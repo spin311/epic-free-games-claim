@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { claimedCountLabel, gameDateLabel, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -95,9 +95,10 @@ describe('healthTooltip', () => {
     expect(healthTooltip(error({ problem: 'network', detail: 'Failed to fetch' }), 'en-US')).toBe(`Failed to fetch (${time})`);
   });
 
-  it('asks for an update when the store changed', () => {
+  // What to do about it is the dialog's job (healthHelp), not this line's.
+  it('reads the same for a changed store', () => {
     expect(healthTooltip(error({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' }), 'en-US'))
-      .toBe(`Couldn't find the "Get" button on a free game's page (${time}). The extension needs an update; click to report it.`);
+      .toBe(`Couldn't find the "Get" button on a free game's page (${time})`);
   });
 
   // A key a later release renamed resolves to "": the tooltip must not
@@ -123,5 +124,18 @@ describe('pendingReasonText', () => {
   it('gives nothing, not an empty line, when a stored key no longer resolves', () => {
     expect(pendingReasonText(entry({ reasonKey: 'renamedKey' as PendingReasonKey }))).toBeUndefined();
     expect(pendingReasonText(entry({}))).toBeUndefined();
+  });
+});
+
+describe('healthHelp', () => {
+  it('explains a problem with the store\'s name in it', () => {
+    expect(healthHelp('network', 'Epic Games')).toContain('couldn\'t connect to Epic Games');
+    expect(healthHelp('changed', 'GOG')).toMatch(/^GOG answered/);
+  });
+
+  it('has an explanation for every problem', () => {
+    for (const problem of ['network', 'changed', 'captcha', 'unfinished'] as const) {
+      expect(healthHelp(problem, 'Steam')).toContain('Steam');
+    }
   });
 });

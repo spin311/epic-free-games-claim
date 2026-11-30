@@ -53,7 +53,7 @@ export function healthLabel(problem: HealthProblem): string {
 }
 
 /**
- * A store warning's tooltip: what went wrong, then when. A claim tab's
+ * A store warning's details line: what went wrong, then when. A claim tab's
  * explanation is stored as a key and translated here; a check's diagnostic
  * stays as it was. With neither (a stored key a later release renamed
  * resolves to ""), the warning's own name stands in, so the tooltip never
@@ -62,7 +62,19 @@ export function healthLabel(problem: HealthProblem): string {
 export function healthTooltip(error: HealthError, locale: string = formatLocale()): string {
     const detail = (error.detailKey && t(error.detailKey)) || error.detail || healthLabel(error.problem);
     const time = new Date(error.at).toLocaleString(locale);
-    return t(error.problem === "changed" ? "healthChangedTooltip" : "healthTooltip", [detail, time]);
+    return t("healthTooltip", [detail, time]);
+}
+
+const HEALTH_HELP_KEYS: Record<HealthProblem, MessageKey> = {
+    network: "healthNetworkHelp",
+    changed: "healthChangedHelp",
+    captcha: "healthCaptchaHelp",
+    unfinished: "healthUnfinishedHelp",
+};
+
+// A store warning's explanation in its dialog: what it means, what to try.
+export function healthHelp(problem: HealthProblem, store: string): string {
+    return t(HEALTH_HELP_KEYS[problem], store);
 }
 
 // Why a code is still pending: its stored key, translated, or the English

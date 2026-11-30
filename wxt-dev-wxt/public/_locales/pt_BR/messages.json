@@ -135,18 +135,53 @@
       }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$ ($TIME$). A extensão precisa de uma atualização; clique para avisar.",
+  "healthOpenDetails": {
+    "message": "Ver o que houve"
+  },
+  "healthNetworkHelp": {
+    "message": "A extensão não conseguiu se conectar à $STORE$, nem tentando de novo. Isso costuma se resolver sozinho. Se continuar, confira se a $STORE$ abre neste navegador e se uma VPN, um filtro de DNS ou um bloqueador de anúncios está bloqueando.",
     "placeholders": {
-      "detail": {
+      "store": {
         "content": "$1",
-        "example": "Steam's search page has no result list"
-      },
-      "time": {
-        "content": "$2",
-        "example": "11/14/2026, 9:30:00 AM"
+        "example": "Epic Games"
       }
     }
+  },
+  "healthChangedHelp": {
+    "message": "A $STORE$ respondeu de um jeito que a extensão não reconhece, então a loja provavelmente mudou. A extensão precisa de uma atualização: por favor, avise.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "A $STORE$ quer que você resolva um captcha na aba aberta. Resolva lá e o resgate termina sozinho.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Um resgate na $STORE$ não terminou. Ele é tentado de novo na próxima verificação. Avise se isso continuar acontecendo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Relatar este problema"
+  },
+  "reportProblemFooter": {
+    "message": "Relatar um problema"
+  },
+  "dialogClose": {
+    "message": "Fechar"
   },
   "healthEpicGetButtonMissing": {
     "message": "Não foi possível encontrar o botão \"Get\" na página de um jogo grátis"

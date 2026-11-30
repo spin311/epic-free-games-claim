@@ -1,33 +1,65 @@
+import { MouseEvent, PointerEvent, useRef } from "react";
 import { useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { activeProblem, HealthError, healthKey, PlatformHealth } from "@/entrypoints/utils/health.ts";
-import { healthLabel, healthTooltip } from "@/entrypoints/utils/popupText.ts";
-
-const ISSUES_URL = "https://github.com/spin311/epic-free-games-claim/issues";
+import { healthHelp, healthLabel, healthTooltip } from "@/entrypoints/utils/popupText.ts";
+import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
+import { t } from "@/entrypoints/utils/i18n.ts";
 
 interface HealthStatusProps {
     platform: Platforms;
 }
 
 // Shown next to a store's login status only while its list check or its
-// latest claim failed (see health.ts), the newer problem first. "Store
-// changed" needs an extension update, so it links to the issue tracker; the
-// others clear by themselves once a check or claim works again.
+// latest claim failed (see health.ts), the newer problem first. Clicking it
+// opens a dialog: what the problem means, what to try, the diagnostic and
+// when it happened, and a prefilled report (see problemReport.ts). A hover
+// tooltip alone went unseen: reports came without the error.
 function HealthStatus({ platform }: HealthStatusProps) {
     const check = useStorageValue<PlatformHealth>(healthKey(platform, "check"));
     const claim = useStorageValue<PlatformHealth>(healthKey(platform, "claim"));
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    // Where the last press started: a text-selection drag that ends on the
+    // backdrop must not close the dialog.
+    const isPressOnBackdrop = useRef(false);
     const problem = newer(activeProblem(check), activeProblem(claim));
     if (!problem) return null;
 
-    if (problem.problem === "changed") {
-        return (
-            <a className="health-status" href={ISSUES_URL} target="_blank" rel="noopener noreferrer"
-               title={healthTooltip(problem)}>
+    const close = () => dialogRef.current?.close();
+    // The dialog element has no padding of its own (its content wrapper has),
+    // so a press and click both on the element itself are on the backdrop.
+    const notePress = (e: PointerEvent<HTMLDialogElement>) => {
+        isPressOnBackdrop.current = e.target === e.currentTarget;
+    };
+    const closeOnBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
+        if (isPressOnBackdrop.current && e.target === e.currentTarget) close();
+    };
+
+    return (
+        <>
+            <button type="button" className="health-status" title={t("healthOpenDetails")}
+                    aria-haspopup="dialog" onClick={() => dialogRef.current?.showModal()}>
                 ⚠ {healthLabel(problem.problem)}
-            </a>
-        );
-    }
-    return <span className="health-status" title={healthTooltip(problem)}>⚠ {healthLabel(problem.problem)}</span>;
+            </button>
+            <dialog ref={dialogRef} className="health-dialog" aria-labelledby={`health-title-${platform}`}
+                    onPointerDown={notePress} onClick={closeOnBackdrop}>
+                <div className="health-dialog__body">
+                    <h2 id={`health-title-${platform}`} className="health-dialog__title">
+                        {platform}: {healthLabel(problem.problem)}
+                    </h2>
+                    <p className="health-dialog__help">{healthHelp(problem.problem, platform)}</p>
+                    <p className="health-dialog__detail">{healthTooltip(problem)}</p>
+                    <div className="health-dialog__actions">
+                        <button type="button" className="btn btn-primary"
+                                onClick={() => void openProblemReport({ platform, problem: problem.problem })}>
+                            {t("reportProblem")}
+                        </button>
+                        <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
+                    </div>
+                </div>
+            </dialog>
+        </>
+    );
 }
 
 function newer(a: HealthError | null, b: HealthError | null): HealthError | null {

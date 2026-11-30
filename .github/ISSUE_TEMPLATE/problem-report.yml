@@ -1,0 +1,30 @@
+# Opened from the extension's popup ("Report this problem" on a store warning,
+# or "Report a problem" in the footer), which fills in `store` and
+# `diagnostics` through the URL: keep those field ids in sync with
+# wxt-dev-wxt/entrypoints/utils/problemReport.ts.
+name: Problem report
+description: Something doesn't work, such as a store, a claim or the popup.
+labels: ["problem-report"]
+body:
+  - type: input
+    id: store
+    attributes:
+      label: Store
+      description: Epic Games, Steam, GOG, IndieGala, Prime Gaming, or "popup" / "other".
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you expected, what happened instead, and whether it keeps happening. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Filled in when you report from the extension's popup: version, browser, language, and each
+        store's switch, login status and last error. No account names, game lists or codes.
+        Reporting from GitHub directly? Use the popup's "Report a problem" link at the bottom instead,
+        or tell us your browser and the extension's version.
+      render: text

@@ -135,18 +135,53 @@
       }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$ ($TIME$). L’extension doit être mise à jour ; cliquez pour le signaler.",
+  "healthOpenDetails": {
+    "message": "Voir le problème"
+  },
+  "healthNetworkHelp": {
+    "message": "L’extension n’a pas pu se connecter à $STORE$, même après plusieurs essais. Cela se règle souvent tout seul. Si le problème persiste, vérifiez que $STORE$ s’ouvre dans ce navigateur et qu’un VPN, un filtre DNS ou un bloqueur de publicités ne le bloque pas.",
     "placeholders": {
-      "detail": {
+      "store": {
         "content": "$1",
-        "example": "Steam's search page has no result list"
-      },
-      "time": {
-        "content": "$2",
-        "example": "11/14/2026, 9:30:00 AM"
+        "example": "Epic Games"
       }
     }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ a répondu d’une façon que l’extension ne reconnaît pas : la boutique a sans doute changé. L’extension a besoin d’une mise à jour, merci de le signaler.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ demande de résoudre un captcha dans son onglet ouvert. Résolvez-le là-bas et la récupération se termine toute seule.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Une récupération sur $STORE$ n’a pas abouti. Elle sera retentée à la prochaine vérification. Merci de le signaler si cela se répète.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Signaler ce problème"
+  },
+  "reportProblemFooter": {
+    "message": "Signaler un problème"
+  },
+  "dialogClose": {
+    "message": "Fermer"
   },
   "healthEpicGetButtonMissing": {
     "message": "Bouton « Get » introuvable sur la page d’un jeu gratuit"

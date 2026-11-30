@@ -135,18 +135,53 @@
       }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$（$TIME$）。擴充功能需要更新，點擊回報問題。",
+  "healthOpenDetails": {
+    "message": "查看問題"
+  },
+  "healthNetworkHelp": {
+    "message": "擴充功能無法連線到 $STORE$，重試後仍然失敗。這通常會自行恢復。如果一直出現，請確認 $STORE$ 能否在此瀏覽器中開啟，以及 VPN、DNS 過濾或廣告封鎖器是否封鎖了它。",
     "placeholders": {
-      "detail": {
+      "store": {
         "content": "$1",
-        "example": "Steam's search page has no result list"
-      },
-      "time": {
-        "content": "$2",
-        "example": "11/14/2026, 9:30:00 AM"
+        "example": "Epic Games"
       }
     }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ 的回應方式擴充功能無法辨識，商店很可能有變動。擴充功能需要更新：請回報此問題。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ 需要你在開啟的分頁中完成驗證碼。完成後會自動繼續領取。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "$STORE$ 上的一次領取未完成，會在下次檢查時重試。如果一直出現，請回報此問題。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "回報此問題"
+  },
+  "reportProblemFooter": {
+    "message": "回報問題"
+  },
+  "dialogClose": {
+    "message": "關閉"
   },
   "healthEpicGetButtonMissing": {
     "message": "在免費遊戲頁面上找不到「Get」按鈕"
