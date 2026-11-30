@@ -235,6 +235,12 @@
   "steamRatingMostlyNegative": {
     "message": "多半差评"
   },
+  "epicSales": {
+    "message": "限时 100% 折扣"
+  },
+  "epicMobile": {
+    "message": "免费手机游戏（Android、iOS）"
+  },
   "indieGalaWheel": {
     "message": "幸运转盘"
   },

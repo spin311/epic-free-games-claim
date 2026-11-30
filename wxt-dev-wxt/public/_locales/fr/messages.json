@@ -235,6 +235,12 @@
   "steamRatingMostlyNegative": {
     "message": "Plutôt négatives"
   },
+  "epicSales": {
+    "message": "Promos à -100 % pour une durée limitée"
+  },
+  "epicMobile": {
+    "message": "Jeux mobiles offerts (Android, iOS)"
+  },
   "indieGalaWheel": {
     "message": "Roue de la Fortune"
   },

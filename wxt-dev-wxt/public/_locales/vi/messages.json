@@ -235,6 +235,12 @@
   "steamRatingMostlyNegative": {
     "message": "Khá tiêu cực"
   },
+  "epicSales": {
+    "message": "Khuyến mãi giảm 100% có thời hạn"
+  },
+  "epicMobile": {
+    "message": "Game di động miễn phí (Android, iOS)"
+  },
   "indieGalaWheel": {
     "message": "Vòng quay may mắn"
   },

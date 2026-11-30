@@ -235,6 +235,12 @@
   "steamRatingMostlyNegative": {
     "message": "Mayormente negativas"
   },
+  "epicSales": {
+    "message": "Rebajas del 100 % por tiempo limitado"
+  },
+  "epicMobile": {
+    "message": "Juegos para móvil gratis (Android, iOS)"
+  },
   "indieGalaWheel": {
     "message": "Rueda de la Fortuna"
   },
