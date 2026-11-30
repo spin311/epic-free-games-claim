@@ -71,9 +71,16 @@ import {
   EPIC_CLAIMED_KEY,
   epicProductKey,
   formatEpicFreeGame,
+  mergeEpicGames,
   partitionEpicPromotions,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
+import {
+  EPIC_EXTRA_TIMEOUT_MS,
+  epicExtraSources,
+  EpicExtras,
+  loadEpicExtraGames,
+} from "@/entrypoints/utils/epicExtras.ts";
 import {
   areDatesDifferent,
   didEnoughTimePass,
@@ -82,7 +89,7 @@ import {
   nextHourStart,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
-import {PLATFORM_ACCESS_TOGGLES, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
+import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
 import {
   AccessGroup,
   hasAccessFor,
@@ -102,6 +109,7 @@ import {
 } from "@/entrypoints/utils/network.ts";
 import {classifyFailure, HealthProblem, parseHealthDetailKey, recordHealthError, recordHealthOk} from "@/entrypoints/utils/health.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 
 const ALARM_NAME = "checkFreeGames";
 // One-off: a run where no store could be reached (offline, e.g. right after
@@ -135,6 +143,11 @@ export const background = {
   claimedSomethingThisRun: false,
   // Set by recordStoreFailure during a run, for the same finally block.
   storeFailedThisRun: false,
+  // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
+  // wait for it to end rather than start a second run, which would open a
+  // second claim tab for every game the first is still claiming. Not the
+  // stored isClaiming: a worker stopped mid-run leaves that one set.
+  isRunInProgress: false,
   // How many store checks ran this run, and how many couldn't reach their
   // store (see getFreeGamesAndSetOpenedFlag).
   storeChecksThisRun: 0,
@@ -310,7 +323,9 @@ export const background = {
   // `force` is set only for the popup's manual "Claim now" (see handleMessage):
   // an explicit request to check now should skip Prime Gaming's automatic
   // throttles (the fallback's day gate and the per-offer retry cooldown).
-  async getFreeGamesList(force: boolean = false) {
+  // `checks` narrows the run to some stores (see retryEpicClaim).
+  async getFreeGamesList(force: boolean = false, checks: () => Promise<void> = () => this.runFreeGamesChecks(force)) {
+    this.isRunInProgress = true;
     this.claimedSomethingThisRun = false;
     this.storeFailedThisRun = false;
     this.storeChecksThisRun = 0;
@@ -319,8 +334,9 @@ export const background = {
     await this.setBadgeText("…");
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
     try {
-      await this.runFreeGamesChecks(force);
+      await checks();
     } finally {
+      this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
       // Leave the count claimGames() already set alone; otherwise replace the
       // "in progress" placeholder with "!" if a store check failed.
@@ -407,6 +423,19 @@ export const background = {
       } catch (fallbackError) {
         console.error(`${platform} fallback tab failed:`, fallbackError);
       }
+    }
+  },
+
+  // Runs a user's request ("Claim now", "Try again") unless a run is going
+  // (see isRunInProgress). The flag is taken before anything awaits, so two
+  // requests a moment apart (a double click) can't both start one.
+  async unlessRunning(run: () => Promise<void>) {
+    if (this.isRunInProgress) return;
+    this.isRunInProgress = true;
+    try {
+      await run();
+    } finally {
+      this.isRunInProgress = false;
     }
   },
 
@@ -572,8 +601,12 @@ export const background = {
     if (request.target !== "background") return;
 
     if (request.action === "claim") {
-      await this.clearGamesList();
-      await this.getFreeGamesList(true);
+      await this.unlessRunning(async () => {
+        await this.clearGamesList();
+        await this.getFreeGamesList(true);
+      });
+    } else if (request.action === "retryEpicClaim") {
+      await this.unlessRunning(() => this.retryEpicClaim());
     } else if (request.action === "claimFreeGames") {
       if (request.data?.loggedIn === false) return;
       const games: FreeGame[] = request.data.freeGames;
@@ -690,16 +723,24 @@ export const background = {
 
   // A fresh install checks right away: otherwise nothing happened until the
   // next browser restart, or a day later on the default frequency, and the
-  // popup just sat at "0 games claimed". An update only badges.
+  // popup just sat at "0 games claimed". An update only badges, and leaves
+  // the popup's "What's new" unseen; a fresh install has nothing to compare
+  // with, so it starts with this release's notes seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
     } else if (r.reason === "install") {
+      // Before the check, which can run for minutes with the popup opened
+      // meanwhile. A failed write only shows the card once; it can't stop the check.
+      await markWhatsNewSeen().catch((e) => console.error("Could not mark What's new as seen:", e));
       await this.checkIfActiveAndDue();
     }
   },
   async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false) {
+    // Asked alongside the curated feed, each within EPIC_EXTRA_TIMEOUT_MS.
+    // Never rejects, so it's safe to leave running if the feed fails.
+    const extrasLoading = this.loadEpicExtras(shouldClaim);
     const response = assertStoreOk(await this.fetchStore(EPIC_API_URL), "Epic's free-games API");
     const data = (await response.json()) as EpicSearchResponse;
 
@@ -709,16 +750,45 @@ export const background = {
     }
 
     const { current: freeGames, future: futureFreeGames } = partitionEpicPromotions(games);
-    const listed = freeGames.map(g => formatEpicFreeGame(g, false));
+    const curated = freeGames.map(g => formatEpicFreeGame(g, false));
 
     // Both lists are persisted before any claiming happens, and both are written
     // unconditionally. Claiming used to sit between the two writes, so a failed
     // claim aborted the futureGames refresh and left last week's "upcoming"
-    // entry next to this week's free entry in the popup.
-    await setStorageItem("epicGames", listed);
+    // entry next to this week's free entry in the popup. The curated list
+    // doesn't wait for the extras either: a worker stopped while they're slow
+    // must still leave this week's games listed.
+    await setStorageItem("epicGames", curated);
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
+    const extras = await extrasLoading;
+    const listed = mergeEpicGames(curated, extras.games);
+    if (listed.length > curated.length) await setStorageItem("epicGames", listed);
 
-    if (shouldClaim) await this.claimEpicGames(listed, force);
+    if (shouldClaim) await this.claimEpicGames(listed, force, extras.failures.length === 0);
+    // Last: a failed extra source costs neither the listing nor the claims
+    // of the rest, yet still shows as Epic's health problem.
+    if (extras.failures.length > 0) throw extras.failures[0];
+  },
+
+  // Separate so tests can shorten it.
+  epicExtraTimeoutMs: EPIC_EXTRA_TIMEOUT_MS,
+
+  // Free games beyond Epic's curated feed: publishers' -100% sales and Epic's
+  // mobile giveaways, each when effective (see resolveEpicExtras). Never
+  // rejects: what failed comes back for getEpicGamesList to report.
+  async loadEpicExtras(isEpicOn: boolean): Promise<EpicExtras> {
+    try {
+      const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
+      const sources = epicExtraSources(resolveEpicExtras(flags, isEpicOn, await this.readGrantedAccess()), new Date());
+      const extras = await loadEpicExtraGames(
+          sources, (input, init) => this.fetchStore(input, init), this.epicExtraTimeoutMs
+      );
+      // Only the first is reported; the rest would otherwise go unseen.
+      extras.failures.slice(1).forEach((failure) => console.error("Epic check failed:", failure));
+      return extras;
+    } catch (e) {
+      return { games: [], failures: [e] };
+    }
   },
 
   // A game is done only once its claim tab confirmed it, as claimed or already
@@ -727,11 +797,14 @@ export const background = {
   // at most once a day (the same throttle as Prime Gaming's offers) and not
   // while Epic reports the account signed out, since every tab would only land
   // on Epic's login page. `force` (manual claim) skips both.
-  async claimEpicGames(listed: FreeGame[], force: boolean) {
+  // `isComplete` is false when a source failed this run (see
+  // getEpicGamesList): its games aren't listed, yet their records stand, or
+  // a game already claimed would get a claim tab again once it's back.
+  async claimEpicGames(listed: FreeGame[], force: boolean, isComplete: boolean = true) {
     const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
+    const storedClaimed = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
     // Pruned to what's still free, so the record can't grow forever.
-    const claimedKeys = ((await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [])
-        .filter((key) => listedKeys.has(key));
+    const claimedKeys = isComplete ? storedClaimed.filter((key) => listedKeys.has(key)) : storedClaimed;
     await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
 
     if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) return;
@@ -746,10 +819,22 @@ export const background = {
     const now = new Date();
     const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
     const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
+    const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({ link }))];
     // Recorded before claiming, so even a run that dies mid-claim still
     // counts as an attempt and can't turn into a reopen-every-run loop.
-    await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, listed, now));
+    await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
     if (toClaim.length > 0) await this.claimGames(toClaim);
+  },
+
+  // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic
+  // alone, forced past the once-a-day retry limit, shown in progress and
+  // recorded in Epic's health like any run. A game whose claim tab is still
+  // open (on its captcha) gets no second tab: that one is still the user's.
+  async retryEpicClaim() {
+    const { epicCheck } = await getStorageItems(["epicCheck"]);
+    if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
+    await this.getFreeGamesList(true, () =>
+        this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(true, true)));
   },
 
   // Separate so tests can stand in for the tabs API.

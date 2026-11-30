@@ -1,5 +1,6 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {AccessToggle} from "@/entrypoints/utils/optionalAccess.ts";
+import {AccessGroup, AccessToggle, hasAccessFor} from "@/entrypoints/utils/optionalAccess.ts";
+import type {EpicMobilePlatform} from "@/entrypoints/utils/epicMobileGiveaways.ts";
 
 // The toggle whose optional hosts each platform's own check needs (see
 // optionalAccess.ts); Steam and Epic use only required hosts.
@@ -44,5 +45,34 @@ export function resolvePlatformToggles(flags: {
     claimGog: flags.gogCheck === true,
     claimIndieGala: flags.indieGalaCheck === true,
     claimPrimeGaming: flags.primeGamingCheck === true,
+  };
+}
+
+// Each mobile platform's switch: most people own only one kind of phone.
+const EPIC_MOBILE_TOGGLES = {
+  android: "epicAndroidCheck",
+  ios: "epicIosCheck",
+} as const satisfies Record<EpicMobilePlatform, AccessToggle>;
+
+type EpicExtraFlags = { epicSalesCheck?: boolean | null } &
+    Partial<Record<typeof EPIC_MOBILE_TOGGLES[EpicMobilePlatform], boolean | null>>;
+
+// What Epic's check adds to Epic's curated list: games a publisher made free
+// for a while (default ON: they're claimed like the curated ones) and Epic's
+// mobile giveaways per platform (default OFF: games for a phone). Each is
+// effective only while Epic is on, its flag is on and its site access is
+// granted.
+export function resolveEpicExtras(
+    flags: EpicExtraFlags,
+    isEpicOn: boolean,
+    granted: ReadonlySet<AccessGroup>
+): { searchSales: boolean; mobilePlatforms: EpicMobilePlatform[] } {
+  const platforms = Object.keys(EPIC_MOBILE_TOGGLES) as EpicMobilePlatform[];
+  return {
+    searchSales: isEpicOn && flags.epicSalesCheck !== false && hasAccessFor("epicSalesCheck", granted),
+    mobilePlatforms: platforms.filter((platform) => {
+      const toggle = EPIC_MOBILE_TOGGLES[platform];
+      return isEpicOn && flags[toggle] === true && hasAccessFor(toggle, granted);
+    }),
   };
 }

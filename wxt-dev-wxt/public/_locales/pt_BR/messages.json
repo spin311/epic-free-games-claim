@@ -235,6 +235,33 @@
   "steamRatingMostlyNegative": {
     "message": "Bem negativas"
   },
+  "epicSales": {
+    "message": "Promoções de 100% por tempo limitado"
+  },
+  "epicAndroid": {
+    "message": "Jogos grátis para Android"
+  },
+  "epicIos": {
+    "message": "Jogos grátis para iPhone e iPad (só na UE)"
+  },
+  "accessRequestFailed": {
+    "message": "O navegador não permitiu que esta extensão use $SITE$. Permita a extensão nesse site nas configurações de extensões do navegador e tente de novo.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: resolva o captcha e o resgate termina sozinho."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthRetry": {
+    "message": "Tentar de novo"
+  },
   "indieGalaWheel": {
     "message": "Roda da Fortuna"
   },
@@ -509,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "Novo"
+  },
+  "whatsNewTitle": {
+    "message": "Novidades da versão $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "As promoções de 100% por tempo limitado da Epic agora também são resgatadas."
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "As promoções de 100% da Epic também podem ser resgatadas: ative \"$SWITCH$\".",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Jogos grátis para celular da Epic: ative \"$ANDROID$\" ou \"$IOS$\".",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Quando a Epic pedir um captcha, a aba dela vem para a frente e o resgate termina assim que você resolver."
+  },
+  "whatsNewGotIt": {
+    "message": "Entendi"
+  },
+  "whatsNewReadMore": {
+    "message": "Saiba mais"
   }
 }

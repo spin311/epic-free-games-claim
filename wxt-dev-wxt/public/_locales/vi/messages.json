@@ -235,6 +235,33 @@
   "steamRatingMostlyNegative": {
     "message": "Khá tiêu cực"
   },
+  "epicSales": {
+    "message": "Khuyến mãi giảm 100% có thời hạn"
+  },
+  "epicAndroid": {
+    "message": "Game Android miễn phí"
+  },
+  "epicIos": {
+    "message": "Game iPhone và iPad miễn phí (chỉ ở EU)"
+  },
+  "accessRequestFailed": {
+    "message": "Trình duyệt không cho phép tiện ích này dùng $SITE$. Hãy cho phép tiện ích trên trang đó trong phần cài đặt tiện ích của trình duyệt rồi thử lại.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: hãy giải captcha, việc nhận game sẽ tự hoàn tất."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthRetry": {
+    "message": "Thử lại"
+  },
   "indieGalaWheel": {
     "message": "Vòng quay may mắn"
   },
@@ -509,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "Mới"
+  },
+  "whatsNewTitle": {
+    "message": "Có gì mới trong phiên bản $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "Giờ đây tiện ích nhận cả game Epic giảm 100% có thời hạn."
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "Giờ có thể nhận cả game Epic giảm 100%: hãy bật \"$SWITCH$\".",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Game di động miễn phí của Epic: hãy bật \"$ANDROID$\" hoặc \"$IOS$\".",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Khi Epic yêu cầu captcha, thẻ của Epic sẽ hiện lên trước và việc nhận game tự hoàn tất khi bạn giải xong."
+  },
+  "whatsNewGotIt": {
+    "message": "Đã hiểu"
+  },
+  "whatsNewReadMore": {
+    "message": "Xem thêm"
   }
 }

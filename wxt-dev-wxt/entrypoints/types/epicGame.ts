@@ -9,13 +9,18 @@ export type EpicPromotionOffer = {
 export type EpicElement = {
     title?: string;
     description?: string;
-    productSlug?: string;
+    productSlug?: string | null;
+    // BASE_GAME, BUNDLE, ADD_ON, OTHERS, ...
+    offerType?: string;
     categories?: { path?: string }[];
 
     price?: {
         totalPrice?: {
             discountPrice?: number;
+            originalPrice?: number;
         };
+        // The discount rules in effect, with when each ends.
+        lineOffers?: { appliedRules?: { endDate?: string }[] }[];
     };
 
     promotions?: {

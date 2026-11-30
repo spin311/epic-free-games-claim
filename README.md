@@ -15,6 +15,7 @@ This project helps users discover and claim free games with minimal effort.
 - **Automatic Claiming:** Configurable frequency options - claim games every hour, 6 hours, 12 hours, daily, or only on browser start.
 - **Claim now:** Instantly claim available free games with a button.
 - **Platform Selection:** Enable/disable Steam, Epic Games, GOG, IndieGala, or Prime Gaming checks.
+- **More free Epic games:** Besides Epic's weekly free games, also claim games a publisher has put on sale at 100% off (on by default) and Epic's weekly free mobile games, opt-in per platform: Android, and iPhone/iPad (EU only).
 - **Games List:** View all currently available free games.
 - **Counter:** Track the number of games claimed.
 - **React UI:** Modern, responsive popup interface.

@@ -5,6 +5,7 @@ import {
     AccessGroup,
     AccessToggle,
     hasAccessFor,
+    AccessRequestOutcome,
     PENDING_ACCESS_REQUEST_KEY,
     readGrantedAccessGroups,
     toggleWithAccess,
@@ -14,9 +15,17 @@ import { setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 // The optional host groups granted right now, kept live while the popup is
 // open: a grant can land after the prompt closes, and a revoke can come from
 // the browser's own extension settings. Until the first read resolves nothing
-// counts as granted, so a feature never shows on before its access is known.
+// counts as granted, so a feature never shows on before its access is known,
+// and nothing is requested either (see toggleWithAccess).
+const NOTHING_GRANTED: ReadonlySet<AccessGroup> = new Set();
+
 export function useOptionalAccess() {
-    const [granted, setGranted] = useState<ReadonlySet<AccessGroup>>(() => new Set());
+    // Null until the first read answers.
+    const [grantedRead, setGranted] = useState<ReadonlySet<AccessGroup> | null>(null);
+    const granted = grantedRead ?? NOTHING_GRANTED;
+    // The toggle whose last request the browser refused to make at all (see
+    // AccessRequestOutcome), for the panel to say so.
+    const [failedToggle, setFailedToggle] = useState<AccessToggle | null>(null);
 
     useEffect(() => {
         let isSubscribed = true;
@@ -45,9 +54,13 @@ export function useOptionalAccess() {
             browser.permissions.request({ origins: [...ACCESS_GROUP_ORIGINS[group]] })
                 .catch((e) => console.error(`Requesting ${group} access failed:`, e));
         },
+        failedToggle,
         // Call first thing in the change handler — see toggleWithAccess.
-        setWithAccess: (toggle: AccessToggle, checked: boolean, setFlag: (value: boolean) => void) =>
-            toggleWithAccess(toggle, checked, setFlag, browser.permissions,
-                (request) => void setStorageItem(PENDING_ACCESS_REQUEST_KEY, request)),
+        setWithAccess: (toggle: AccessToggle, checked: boolean, setFlag: (value: boolean) => void) => {
+            const outcome: Promise<AccessRequestOutcome> = toggleWithAccess(toggle, checked, setFlag, browser.permissions,
+                (request) => void setStorageItem(PENDING_ACCESS_REQUEST_KEY, request), grantedRead);
+            setFailedToggle(null);
+            void outcome.then((result) => setFailedToggle(result === "failed" ? toggle : null));
+        },
     };
 }

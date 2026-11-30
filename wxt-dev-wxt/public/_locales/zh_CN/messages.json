@@ -235,6 +235,33 @@
   "steamRatingMostlyNegative": {
     "message": "多半差评"
   },
+  "epicSales": {
+    "message": "限时 100% 折扣"
+  },
+  "epicAndroid": {
+    "message": "免费 Android 游戏"
+  },
+  "epicIos": {
+    "message": "免费 iPhone 和 iPad 游戏（仅限欧盟）"
+  },
+  "accessRequestFailed": {
+    "message": "浏览器不允许此扩展访问 $SITE$。请在浏览器的扩展设置中允许此扩展访问该网站，然后重试。",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer：完成验证码后，领取会自动完成。"
+  },
+  "captchaTabTitle": {
+    "message": "验证码"
+  },
+  "healthRetry": {
+    "message": "重试"
+  },
   "indieGalaWheel": {
     "message": "幸运转盘"
   },
@@ -509,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "新"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$ 版新功能",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "现在也会领取 Epic 限时 100% 折扣的游戏。"
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "现在也能领取 Epic 100% 折扣的游戏：请开启“$SWITCH$”。",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Epic 免费手机游戏：请开启“$ANDROID$”或“$IOS$”。",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Epic 要求验证码时，其标签页会切换到前台，完成验证后领取会自动完成。"
+  },
+  "whatsNewGotIt": {
+    "message": "知道了"
+  },
+  "whatsNewReadMore": {
+    "message": "了解详情"
   }
 }

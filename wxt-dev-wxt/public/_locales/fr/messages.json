@@ -235,6 +235,33 @@
   "steamRatingMostlyNegative": {
     "message": "Plutôt négatives"
   },
+  "epicSales": {
+    "message": "Promos à -100 % pour une durée limitée"
+  },
+  "epicAndroid": {
+    "message": "Jeux Android offerts"
+  },
+  "epicIos": {
+    "message": "Jeux iPhone et iPad offerts (UE uniquement)"
+  },
+  "accessRequestFailed": {
+    "message": "Le navigateur n'a pas autorisé cette extension sur $SITE$. Autorisez l'extension sur ce site dans les paramètres des extensions du navigateur, puis réessayez.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer : résolvez le captcha et la récupération se terminera toute seule."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthRetry": {
+    "message": "Réessayer"
+  },
   "indieGalaWheel": {
     "message": "Roue de la Fortune"
   },
@@ -509,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "MàJ"
+  },
+  "whatsNewTitle": {
+    "message": "Nouveautés de la version $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "Les promos à -100 % à durée limitée d’Epic sont désormais récupérées aussi."
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "Les promos à -100 % d’Epic peuvent aussi être récupérées : activez « $SWITCH$ ».",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Jeux mobiles offerts par Epic : activez « $ANDROID$ » ou « $IOS$ ».",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Si Epic demande un captcha, son onglet passe au premier plan et la récupération se termine dès qu’il est résolu."
+  },
+  "whatsNewGotIt": {
+    "message": "Compris"
+  },
+  "whatsNewReadMore": {
+    "message": "En savoir plus"
   }
 }

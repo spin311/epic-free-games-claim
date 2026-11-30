@@ -2,9 +2,17 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { parseGameDate } from "@/entrypoints/utils/gameDates.ts";
 import { formatLocale, MessageKey, t, tPlural } from "@/entrypoints/utils/i18n.ts";
 import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
+import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
+
+// Whether a warning's dialog offers "Try again": Epic's captcha, whose tab may
+// be gone (closed, or given up on after 10 minutes) by the time the user sees
+// it. It reruns Epic's claim at once (the background's retryEpicClaim).
+export function canRetryClaim(platform: Platforms, problem: HealthProblem): boolean {
+    return platform === Platforms.Epic && problem === "captcha";
+}
 
 export function claimedCountLabel(count: number): string {
     return tPlural("headerClaimedCount", count);

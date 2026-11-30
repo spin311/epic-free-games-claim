@@ -235,6 +235,33 @@
   "steamRatingMostlyNegative": {
     "message": "大多負評"
   },
+  "epicSales": {
+    "message": "限時 100% 折扣"
+  },
+  "epicAndroid": {
+    "message": "免費 Android 遊戲"
+  },
+  "epicIos": {
+    "message": "免費 iPhone 與 iPad 遊戲（僅限歐盟）"
+  },
+  "accessRequestFailed": {
+    "message": "瀏覽器不允許此擴充功能存取 $SITE$。請在瀏覽器的擴充功能設定中允許此擴充功能存取該網站，然後再試一次。",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer：完成驗證碼後，領取會自動完成。"
+  },
+  "captchaTabTitle": {
+    "message": "驗證碼"
+  },
+  "healthRetry": {
+    "message": "重試"
+  },
   "indieGalaWheel": {
     "message": "幸運轉盤"
   },
@@ -509,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "新"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$ 版新功能",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "現在也會領取 Epic 限時 100% 折扣的遊戲。"
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "現在也能領取 Epic 100% 折扣的遊戲：請開啟「$SWITCH$」。",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Epic 免費手機遊戲：請開啟「$ANDROID$」或「$IOS$」。",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Epic 要求驗證碼時，其分頁會切換到前景，完成驗證後領取會自動完成。"
+  },
+  "whatsNewGotIt": {
+    "message": "知道了"
+  },
+  "whatsNewReadMore": {
+    "message": "了解詳情"
   }
 }

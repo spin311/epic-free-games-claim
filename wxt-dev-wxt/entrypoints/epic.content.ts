@@ -1,11 +1,15 @@
 import { browser } from 'wxt/browser';
-import {mergeIntoStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {getStorageItem, mergeIntoStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {EPIC_CLAIMED_KEY, epicProductKey} from "@/entrypoints/utils/epicGames.ts";
+import {EPIC_CLAIMED_KEY, epicProductKey, isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
+import {CaptchaNotice, showCaptchaNotice} from "@/entrypoints/utils/captchaNotice.ts";
+import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
+import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
     wait,
@@ -62,6 +66,11 @@ export default defineContentScript({
             }
             if (!buyButton) {
                 // Not marked claimed, so the background retries it tomorrow.
+                if (await isIosGiveawayPage()) {
+                    console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
+                    await closeCurrentTab();
+                    return;
+                }
                 console.warn('[claimer] No "Get" button on this page; it may have changed');
                 logClaimDiagnostics();
                 await reportHealth('changed', 'healthEpicGetButtonMissing');
@@ -72,28 +81,46 @@ export default defineContentScript({
             realClick(buyButton);
             console.log('[claimer] Clicked "Get"; completing claim');
 
-            let claimed = await completePurchase(40_000);
-            if (!claimed && isCaptchaUp()) {
-                // Only the user can pass this (see announceCaptcha), so the tab
-                // stays for them, as GOG's redeem page does, and the order is
-                // still completed and counted once they have.
-                claimed = await completePurchase(CAPTCHA_WAIT_MS);
+            // Whatever happens below, the captcha banner and title mark go:
+            // once the script stops, nothing would finish the claim "by itself".
+            let claimed: boolean;
+            try {
+                claimed = await completePurchase(40_000);
+                if (!claimed && isCaptchaUp()) {
+                    // Only the user can pass this (see announceCaptcha), so the tab
+                    // waits for them, as GOG's redeem page does, and the order is
+                    // still completed and counted once they have.
+                    claimed = await completePurchase(CAPTCHA_WAIT_MS);
+                }
+            } finally {
+                hideCaptchaNotice();
             }
-            if (claimed) {
-                await incrementCounter();
-                await markClaimed();
-                await reportHealth();
-                console.log('[claimer] Claim completed');
-            } else if (isCaptchaUp()) {
-                // Still unsolved: the tab stays open, and the background won't
-                // open another for this game while it is.
-                return;
-            } else {
-                console.warn('[claimer] Could not complete claim within timeout');
-                logClaimDiagnostics();
-                await reportHealth('unfinished', 'healthEpicCheckoutUnfinished');
+            // The tab closes whatever the outcome (see epicClaimEnd.ts).
+            await finishEpicClaim(claimed, isCaptchaUp(), {
+                recordClaimed: async () => {
+                    await incrementCounter();
+                    await markClaimed();
+                    await reportHealth();
+                    console.log('[claimer] Claim completed');
+                },
+                reportUnfinished: async () => {
+                    console.warn('[claimer] Could not complete claim within timeout');
+                    logClaimDiagnostics();
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished');
+                },
+                closeTab: closeCurrentTab,
+            });
+        }
+
+        // See isEpicIosGiveaway. Never throws: unreadable storage just means
+        // the usual report.
+        async function isIosGiveawayPage(): Promise<boolean> {
+            try {
+                return isEpicIosGiveaway(location.href, (await getStorageItem<FreeGame[]>('epicGames')) ?? []);
+            } catch (e) {
+                console.warn('[claimer] Could not read the listed Epic games:', e);
+                return false;
             }
-            await closeCurrentTab();
         }
 
         // Waits for a buy button label we can act on: "Get", or "In Library"
@@ -168,12 +195,24 @@ export default defineContentScript({
         // Set while a captcha waits for the user, across completePurchase
         // calls, so each one is announced once.
         let isCaptchaPending = false;
+        // The banner and tab-title mark shown meanwhile (see captchaNotice.ts).
+        let captchaNotice: CaptchaNotice | null = null;
+
+        function hideCaptchaNotice() {
+            captchaNotice?.remove();
+            captchaNotice = null;
+        }
 
         // Only the user can pass a captcha: select its tab and flag the
         // browser window (see the background's bringTabToFront), and say so in
         // the popup. Never throws: the claim carries on either way.
         async function announceCaptcha() {
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
+            try {
+                captchaNotice = showCaptchaNotice(document, t('captchaNotice'), `⚠ ${t('captchaTabTitle')} · `);
+            } catch (error: unknown) {
+                console.error('[claimer] Could not show the captcha notice:', error);
+            }
             await reportHealth('captcha', 'healthEpicCaptcha');
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'bringTabToFront' });
@@ -234,6 +273,7 @@ export default defineContentScript({
                 }
                 if (isCaptchaPending) {
                     isCaptchaPending = false;
+                    hideCaptchaNotice();
                     clickedLabels.clear();
                     await wait(3000);
                     continue;

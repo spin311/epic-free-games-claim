@@ -1,8 +1,9 @@
 import { MouseEvent, PointerEvent, useRef } from "react";
+import { browser } from "wxt/browser";
 import { useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { activeProblem, HealthError, healthKey, PlatformHealth } from "@/entrypoints/utils/health.ts";
-import { healthHelp, healthLabel, healthTooltip } from "@/entrypoints/utils/popupText.ts";
+import { canRetryClaim, healthHelp, healthLabel, healthTooltip } from "@/entrypoints/utils/popupText.ts";
 import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
@@ -18,12 +19,15 @@ interface HealthStatusProps {
 function HealthStatus({ platform }: HealthStatusProps) {
     const check = useStorageValue<PlatformHealth>(healthKey(platform, "check"));
     const claim = useStorageValue<PlatformHealth>(healthKey(platform, "claim"));
+    // Live: a run started anywhere (alarm, "Claim now") disables "Try again".
+    const isClaiming = useStorageValue<boolean>("isClaiming") === true;
     const dialogRef = useRef<HTMLDialogElement>(null);
     // Where the last press started: a text-selection drag that ends on the
     // backdrop must not close the dialog.
     const isPressOnBackdrop = useRef(false);
     const problem = newer(activeProblem(check), activeProblem(claim));
     if (!problem) return null;
+    const isRetryable = canRetryClaim(platform, problem.problem);
 
     const close = () => dialogRef.current?.close();
     // The dialog element has no padding of its own (its content wrapper has),
@@ -33,6 +37,11 @@ function HealthStatus({ platform }: HealthStatusProps) {
     };
     const closeOnBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
         if (isPressOnBackdrop.current && e.target === e.currentTarget) close();
+    };
+    const retry = () => {
+        browser.runtime.sendMessage({ target: "background", action: "retryEpicClaim" })
+            .catch((e: unknown) => console.error("Asking for Epic's claim again failed:", e));
+        close();
     };
 
     return (
@@ -50,7 +59,12 @@ function HealthStatus({ platform }: HealthStatusProps) {
                     <p className="health-dialog__help">{healthHelp(problem.problem, platform)}</p>
                     <p className="health-dialog__detail">{healthTooltip(problem)}</p>
                     <div className="health-dialog__actions">
-                        <button type="button" className="btn btn-primary"
+                        {isRetryable && (
+                            <button type="button" className="btn btn-primary" onClick={retry} disabled={isClaiming}>
+                                {t("healthRetry")}
+                            </button>
+                        )}
+                        <button type="button" className={isRetryable ? "btn btn-secondary" : "btn btn-primary"}
                                 onClick={() => void openProblemReport({ platform, problem: problem.problem })}>
                             {t("reportProblem")}
                         </button>

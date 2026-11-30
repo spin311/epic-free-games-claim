@@ -5,6 +5,8 @@ import {
   epicProductKey,
   withEpicClaimStatus,
   formatEpicFreeGame,
+  isEpicIosGiveaway,
+  mergeEpicGames,
   partitionEpicPromotions,
   resolveEpicSlug,
   withEpicEnglishLocale,
@@ -205,5 +207,61 @@ describe('withEpicClaimStatus', () => {
   it('leaves the list alone when nothing was confirmed', () => {
     const games = [game('https://store.epicgames.com/en-US/p/flotsam-266287')];
     expect(withEpicClaimStatus(games, [])).toEqual(games);
+  });
+});
+
+describe('mergeEpicGames', () => {
+  const game = (title: string, link: string) => ({ title, link, img: '', platform: Platforms.Epic });
+  const curated = [game('Bread and Fred', 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362')];
+
+  it('adds the games the curated list lacks after it', () => {
+    const contractor = game('Contractor', 'https://store.epicgames.com/en-US/p/contractor-the-clean-up-part-ii-1b1b57');
+
+    expect(mergeEpicGames(curated, [contractor])).toEqual([...curated, contractor]);
+  });
+
+  // Bread and Fred was in both this week: the curated entry has Epic's own
+  // giveaway dates and description.
+  it("keeps the curated entry of a game found in both", () => {
+    const fromSearch = game('Bread and Fred (search)', 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362?x=1');
+
+    expect(mergeEpicGames(curated, [fromSearch])).toEqual(curated);
+  });
+
+  it('lists a game found twice outside the curated list once', () => {
+    const twice = game('Contractor', 'https://store.epicgames.com/en-US/p/contractor');
+
+    expect(mergeEpicGames([], [twice, { ...twice }])).toEqual([twice]);
+  });
+
+  it('keeps distinct games that have no product page, by link', () => {
+    const hub = game('No slug', 'https://store.epicgames.com/en-US/free-games');
+
+    expect(mergeEpicGames([hub], [game('Other', 'https://store.epicgames.com/en-US/p/other')])).toHaveLength(2);
+    expect(mergeEpicGames([hub], [{ ...hub }])).toEqual([hub]);
+  });
+});
+
+describe('isEpicIosGiveaway', () => {
+  const listed = [
+    { title: 'A Tiny Sticker Tale (iOS)', link: 'https://store.epicgames.com/en-US/p/a-tiny-sticker-tale-ios-3aad92', img: '', platform: Platforms.Epic, mobilePlatform: 'ios' as const },
+    { title: 'A Tiny Sticker Tale (Android)', link: 'https://store.epicgames.com/en-US/p/a-tiny-sticker-tale-android-7c58b7', img: '', platform: Platforms.Epic, mobilePlatform: 'android' as const },
+    { title: 'Bread and Fred', link: 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362', img: '', platform: Platforms.Epic },
+  ];
+
+  // The claim tab's own address: locale dropped, ?lang added.
+  it("recognises an iOS giveaway's page by the listed iOS offer", () => {
+    expect(isEpicIosGiveaway('https://store.epicgames.com/p/a-tiny-sticker-tale-ios-3aad92?lang=en-US', listed)).toBe(true);
+  });
+
+  // Their missing "Get" is still a store change worth reporting.
+  it('is false for Android and PC pages', () => {
+    expect(isEpicIosGiveaway('https://store.epicgames.com/p/a-tiny-sticker-tale-android-7c58b7?lang=en-US', listed)).toBe(false);
+    expect(isEpicIosGiveaway('https://store.epicgames.com/p/bread-and-fred-1db362?lang=en-US', listed)).toBe(false);
+  });
+
+  it('is false for a page no listed game links to', () => {
+    expect(isEpicIosGiveaway('https://store.epicgames.com/p/some-other-ios-game', listed)).toBe(false);
+    expect(isEpicIosGiveaway('https://store.epicgames.com/p/a-tiny-sticker-tale-ios-3aad92', [])).toBe(false);
   });
 });
