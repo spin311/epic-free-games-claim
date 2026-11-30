@@ -575,5 +575,43 @@
   "badgeUpdated": {
     "message": "New",
     "description": "Text on the toolbar button's badge after the extension updates. At most 4 characters: the badge cuts off the rest."
+  },
+  "whatsNewTitle": {
+    "message": "What's new in $VERSION$",
+    "description": "Title of the \"What's new\" card shown once at the top of the popup after an update. $VERSION$ is the release, like 4.0.",
+    "placeholders": {
+      "version": { "content": "$1", "example": "4.0" }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "Epic's limited-time 100%-off sales are now claimed too.",
+    "description": "What's new card, first point (Chrome): the extension now also claims games a publisher puts on sale at 100% off for a limited time on Epic, not only Epic's weekly free games. One short sentence."
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "Epic's 100%-off sales can be claimed too: turn on \"$SWITCH$\".",
+    "description": "What's new card, first point (Firefox): as whatsNewEpicSales, but the user has to turn the setting on first. $SWITCH$ is that setting's name (epicSales); keep the quotation marks around it.",
+    "placeholders": {
+      "switch": { "content": "$1", "example": "Limited-time 100%-off sales" }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Epic's free mobile games: turn on \"$ANDROID$\" or \"$IOS$\".",
+    "description": "What's new card, second point: Epic's weekly free mobile games can be claimed once the user turns them on. $ANDROID$ and $IOS$ are the two settings' names (epicAndroid, epicIos); keep the quotation marks around them.",
+    "placeholders": {
+      "android": { "content": "$1", "example": "Free Android games" },
+      "ios": { "content": "$2", "example": "Free iPhone and iPad games (EU only)" }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "When Epic wants a captcha, its tab comes forward; solving it finishes the claim.",
+    "description": "What's new card, third point: when Epic asks for a captcha, its tab is brought to the front, and the claim completes by itself once the user solves it. One short sentence."
+  },
+  "whatsNewGotIt": {
+    "message": "Got it",
+    "description": "Button on the What's new card that hides it for good."
+  },
+  "whatsNewReadMore": {
+    "message": "Read more",
+    "description": "Link on the What's new card to the release notes on the website. Shares a row with the button: keep it short."
   }
 }

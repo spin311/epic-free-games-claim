@@ -16,6 +16,7 @@ import { fetchWithRetry } from '../utils/network';
 import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError } from '../utils/health';
 import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
+import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 
 // fake-browser implements neither `permissions` nor `scripting`. Every optional
 // host reads as granted by default, so the suites below run with the full
@@ -61,6 +62,47 @@ describe('handleInstall', () => {
     await new Promise(process.nextTick);
 
     expect(calls).toBe(0);
+  });
+
+  // A new user has nothing to compare with: "what's new" is for updates.
+  it("marks this release's notes as seen on a fresh install, before its first check", async () => {
+    const runner = Object.create(background);
+    let seenAtCheck: unknown = 'not checked';
+    runner.getFreeGamesAndSetOpenedFlag = async () => {
+      seenAtCheck = await getStorageItem(WHATS_NEW_SEEN_KEY);
+    };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(await getStorageItem(WHATS_NEW_SEEN_KEY)).toBe(WHATS_NEW_VERSION);
+    // The first check can run for minutes; the popup may open meanwhile.
+    expect(seenAtCheck).toBe(WHATS_NEW_VERSION);
+  });
+
+  it('still checks on a fresh install when the notes cannot be marked seen', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const set = vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValueOnce(new Error('quota') as never);
+    const runner = Object.create(background);
+    let calls = 0;
+    runner.getFreeGamesAndSetOpenedFlag = async () => { calls++; };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(calls).toBe(1);
+    expect(errors).toHaveBeenCalled();
+    set.mockRestore();
+    errors.mockRestore();
+  });
+
+  it("leaves the notes unseen on an update, so an existing user is told what's new", async () => {
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+    const runner = Object.create(background);
+    runner.getFreeGamesAndSetOpenedFlag = async () => {};
+
+    await runner.handleInstall({ reason: 'update' });
+
+    expect(await getStorageItem(WHATS_NEW_SEEN_KEY)).toBeNull();
   });
 });
 

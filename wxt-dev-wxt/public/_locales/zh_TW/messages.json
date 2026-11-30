@@ -536,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "新"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$ 版新功能",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "現在也會領取 Epic 限時 100% 折扣的遊戲。"
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "現在也能領取 Epic 100% 折扣的遊戲：請開啟「$SWITCH$」。",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Epic 免費手機遊戲：請開啟「$ANDROID$」或「$IOS$」。",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Epic 要求驗證碼時，其分頁會切換到前景，完成驗證後領取會自動完成。"
+  },
+  "whatsNewGotIt": {
+    "message": "知道了"
+  },
+  "whatsNewReadMore": {
+    "message": "了解詳情"
   }
 }

@@ -109,6 +109,7 @@ import {
 } from "@/entrypoints/utils/network.ts";
 import {classifyFailure, HealthProblem, parseHealthDetailKey, recordHealthError, recordHealthOk} from "@/entrypoints/utils/health.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 
 const ALARM_NAME = "checkFreeGames";
 // One-off: a run where no store could be reached (offline, e.g. right after
@@ -722,12 +723,17 @@ export const background = {
 
   // A fresh install checks right away: otherwise nothing happened until the
   // next browser restart, or a day later on the default frequency, and the
-  // popup just sat at "0 games claimed". An update only badges.
+  // popup just sat at "0 games claimed". An update only badges, and leaves
+  // the popup's "What's new" unseen; a fresh install has nothing to compare
+  // with, so it starts with this release's notes seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
     } else if (r.reason === "install") {
+      // Before the check, which can run for minutes with the popup opened
+      // meanwhile. A failed write only shows the card once; it can't stop the check.
+      await markWhatsNewSeen().catch((e) => console.error("Could not mark What's new as seen:", e));
       await this.checkIfActiveAndDue();
     }
   },

@@ -536,5 +536,48 @@
   },
   "badgeUpdated": {
     "message": "New"
+  },
+  "whatsNewTitle": {
+    "message": "Novedades de la versión $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "Ahora también se reclaman las rebajas de Epic del 100 % por tiempo limitado."
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "También se pueden reclamar las rebajas de Epic del 100 %: activa \"$SWITCH$\".",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Juegos móviles gratis de Epic: activa \"$ANDROID$\" o \"$IOS$\".",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Si Epic pide un captcha, su pestaña pasa al frente y la reclamación termina en cuanto lo resuelvas."
+  },
+  "whatsNewGotIt": {
+    "message": "Entendido"
+  },
+  "whatsNewReadMore": {
+    "message": "Más información"
   }
 }

@@ -14,6 +14,8 @@
   --faint: #96989e;
   --brand: #60ea67;
   --brand-hover: #7ef084;
+  --brand-soft: rgba(96, 234, 103, 0.1);
+  --brand-line: rgba(96, 234, 103, 0.4);
   --on-brand: #0d2a10;
   --warn: #f0ad4e;
   --danger: #ef6b65;
@@ -618,7 +620,7 @@ button.health-status:hover {
   color: var(--muted);
 }
 
-/* Wraps: a report link that doesn't fit drops to its own line. */
+/* Wraps: a link that doesn't fit drops to its own line. */
 .prompt-actions {
   display: flex;
   flex-wrap: wrap;
@@ -630,14 +632,14 @@ button.health-status:hover {
   flex: 1;
 }
 
-.prompt-report {
+.prompt-link {
   flex: none;
   color: var(--faint);
   font-size: 12px;
   white-space: nowrap;
 }
 
-.prompt-report:hover {
+.prompt-link:hover {
   color: var(--text);
   text-decoration: underline;
 }
@@ -686,6 +688,26 @@ button.health-status:hover {
 
 .prompt-actions .btn-sponsor:hover {
   background: var(--sponsor-dark);
+}
+
+/* The brand green, as a tint: news, not an ask. */
+.whats-new-card {
+  background: linear-gradient(135deg, var(--brand-soft) 0%, var(--surface) 75%);
+  border-color: var(--brand-line);
+}
+
+.whats-new-list {
+  margin: 4px 0 10px;
+  padding-left: 16px;
+  color: var(--muted);
+}
+
+.whats-new-list li + li {
+  margin-top: 4px;
+}
+
+.whats-new-list li::marker {
+  color: var(--brand);
 }
 
 @keyframes heartbeat {

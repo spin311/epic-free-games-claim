@@ -34,7 +34,7 @@ function ReviewPrompt({claimedCount, onAnswered}: Props) {
             <button type="button" className="btn btn-primary" onClick={rate}>{t("reviewPromptRate")}</button>
             <button type="button" className="btn btn-quiet" onClick={dismiss}>{t("promptNotNow")}</button>
             {/* Beside the buttons rather than under them: a line less in a popup with no height to spare. */}
-            <a href={ISSUES_URL} className="prompt-report" target="_blank" rel="noopener noreferrer">
+            <a href={ISSUES_URL} className="prompt-link" target="_blank" rel="noopener noreferrer">
                 {t("reviewPromptReport")}
             </a>
         </div>

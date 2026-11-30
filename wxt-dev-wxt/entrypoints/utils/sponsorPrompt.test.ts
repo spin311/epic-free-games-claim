@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { getStorageItem } from '@/entrypoints/hooks/useStorage';
 import { saveReviewAnswer } from './reviewPrompt';
+import { WHATS_NEW_VERSION } from './whatsNew';
 import {
   choosePrompt,
   sponsorAndOpen,
@@ -21,6 +22,7 @@ const state = (over: Partial<PromptState> = {}): PromptState => ({
   reviewAnswer: 'dismissed',
   reviewAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS,
   sponsorAnswer: null,
+  whatsNewSeen: WHATS_NEW_VERSION,
   now: NOW,
   env: chromeEnv,
   ...over,
@@ -60,6 +62,23 @@ describe('choosePrompt', () => {
   it('stays hidden forever after either sponsor answer', () => {
     expect(choosePrompt(state({ sponsorAnswer: 'clicked' }))).toBeNull();
     expect(choosePrompt(state({ sponsorAnswer: 'dismissed' }))).toBeNull();
+  });
+
+  it("shows what's new first to a user who updated, ahead of an unanswered review", () => {
+    expect(choosePrompt(state({ whatsNewSeen: null, reviewAnswer: null, reviewAnsweredAt: undefined, claimedCount: 5 })))
+      .toBe('whatsNew');
+  });
+
+  it("shows what's new ahead of a sponsor card that is due", () => {
+    expect(choosePrompt(state({ whatsNewSeen: undefined }))).toBe('whatsNew');
+  });
+
+  it("shows what's new to a user who has claimed nothing yet", () => {
+    expect(choosePrompt(state({ whatsNewSeen: null, claimedCount: 0 }))).toBe('whatsNew');
+  });
+
+  it("shows what's new again when a later release brings new notes", () => {
+    expect(choosePrompt(state({ whatsNewSeen: '3.9' }))).toBe('whatsNew');
   });
 
   it('applies on Firefox the same way as Chrome', () => {
