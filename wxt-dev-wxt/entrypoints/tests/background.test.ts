@@ -2511,6 +2511,91 @@ describe('retryEpicClaim', () => {
   });
 });
 
+// "Claim now" and "Try again" while a run is going: a second run would open
+// a second claim tab for every game the first is still claiming.
+describe('overlapping runs', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+  });
+
+  // A run held open until release() is called.
+  function busyRunner() {
+    const runner = Object.create(background);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const runs: string[] = [];
+    runner.runFreeGamesChecks = async () => { runs.push('all'); await gate; };
+    runner.getEpicGamesList = async () => { runs.push('epic'); };
+    runner.clearGamesList = vi.fn(async () => {});
+    return { runner, runs, release: () => release() };
+  }
+
+  it("ignores \"Claim now\" while a run is in progress, leaving the lists alone", async () => {
+    const { runner, runs, release } = busyRunner();
+    const first = runner.handleMessage({ target: 'background', action: 'claim' });
+    await vi.waitFor(() => expect(runs).toEqual(['all']));
+    runner.clearGamesList.mockClear();
+
+    await runner.handleMessage({ target: 'background', action: 'claim' });
+    release();
+    await first;
+
+    expect(runs).toEqual(['all']);
+    expect(runner.clearGamesList).not.toHaveBeenCalled();
+  });
+
+  it('ignores "Try again" while a run is in progress', async () => {
+    const { runner, runs, release } = busyRunner();
+    const first = runner.handleMessage({ target: 'background', action: 'claim' });
+    await vi.waitFor(() => expect(runs).toEqual(['all']));
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+    release();
+    await first;
+
+    expect(runs).toEqual(['all']);
+  });
+
+  // A double click: the second message arrives before the first run has
+  // got as far as starting its checks.
+  it('starts one run for two requests a moment apart', async () => {
+    const { runner, runs, release } = busyRunner();
+    release();
+
+    await Promise.all([
+      runner.handleMessage({ target: 'background', action: 'claim' }),
+      runner.handleMessage({ target: 'background', action: 'claim' }),
+      runner.handleMessage({ target: 'background', action: 'retryEpicClaim' }),
+    ]);
+
+    expect(runs).toEqual(['all']);
+  });
+
+  it('takes "Claim now" again once the run is over', async () => {
+    const { runner, runs, release } = busyRunner();
+    release();
+
+    await runner.handleMessage({ target: 'background', action: 'claim' });
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(runs).toEqual(['all', 'epic']);
+  });
+
+  // A worker stopped mid-run never cleared the stored flag; a new worker has
+  // no run going, whatever storage says.
+  it('is not held up by an "in progress" flag a stopped worker left behind', async () => {
+    await setStorageItem('isClaiming', true);
+    const { runner, runs, release } = busyRunner();
+    release();
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(runs).toEqual(['epic']);
+  });
+});
+
 describe('store health', () => {
   beforeEach(() => {
     fakeBrowser.reset();

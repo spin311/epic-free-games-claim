@@ -142,6 +142,11 @@ export const background = {
   claimedSomethingThisRun: false,
   // Set by recordStoreFailure during a run, for the same finally block.
   storeFailedThisRun: false,
+  // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
+  // wait for it to end rather than start a second run, which would open a
+  // second claim tab for every game the first is still claiming. Not the
+  // stored isClaiming: a worker stopped mid-run leaves that one set.
+  isRunInProgress: false,
   // How many store checks ran this run, and how many couldn't reach their
   // store (see getFreeGamesAndSetOpenedFlag).
   storeChecksThisRun: 0,
@@ -319,6 +324,7 @@ export const background = {
   // throttles (the fallback's day gate and the per-offer retry cooldown).
   // `checks` narrows the run to some stores (see retryEpicClaim).
   async getFreeGamesList(force: boolean = false, checks: () => Promise<void> = () => this.runFreeGamesChecks(force)) {
+    this.isRunInProgress = true;
     this.claimedSomethingThisRun = false;
     this.storeFailedThisRun = false;
     this.storeChecksThisRun = 0;
@@ -329,6 +335,7 @@ export const background = {
     try {
       await checks();
     } finally {
+      this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
       // Leave the count claimGames() already set alone; otherwise replace the
       // "in progress" placeholder with "!" if a store check failed.
@@ -415,6 +422,19 @@ export const background = {
       } catch (fallbackError) {
         console.error(`${platform} fallback tab failed:`, fallbackError);
       }
+    }
+  },
+
+  // Runs a user's request ("Claim now", "Try again") unless a run is going
+  // (see isRunInProgress). The flag is taken before anything awaits, so two
+  // requests a moment apart (a double click) can't both start one.
+  async unlessRunning(run: () => Promise<void>) {
+    if (this.isRunInProgress) return;
+    this.isRunInProgress = true;
+    try {
+      await run();
+    } finally {
+      this.isRunInProgress = false;
     }
   },
 
@@ -580,10 +600,12 @@ export const background = {
     if (request.target !== "background") return;
 
     if (request.action === "claim") {
-      await this.clearGamesList();
-      await this.getFreeGamesList(true);
+      await this.unlessRunning(async () => {
+        await this.clearGamesList();
+        await this.getFreeGamesList(true);
+      });
     } else if (request.action === "retryEpicClaim") {
-      await this.retryEpicClaim();
+      await this.unlessRunning(() => this.retryEpicClaim());
     } else if (request.action === "claimFreeGames") {
       if (request.data?.loggedIn === false) return;
       const games: FreeGame[] = request.data.freeGames;
