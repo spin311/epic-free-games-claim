@@ -1,4 +1,4 @@
-import { MouseEvent, useRef } from "react";
+import { MouseEvent, PointerEvent, useRef } from "react";
 import { useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { activeProblem, HealthError, healthKey, PlatformHealth } from "@/entrypoints/utils/health.ts";
@@ -19,13 +19,20 @@ function HealthStatus({ platform }: HealthStatusProps) {
     const check = useStorageValue<PlatformHealth>(healthKey(platform, "check"));
     const claim = useStorageValue<PlatformHealth>(healthKey(platform, "claim"));
     const dialogRef = useRef<HTMLDialogElement>(null);
+    // Where the last press started: a text-selection drag that ends on the
+    // backdrop must not close the dialog.
+    const isPressOnBackdrop = useRef(false);
     const problem = newer(activeProblem(check), activeProblem(claim));
     if (!problem) return null;
 
     const close = () => dialogRef.current?.close();
-    // A click on the backdrop lands on the dialog element itself.
+    // The dialog element has no padding of its own (its content wrapper has),
+    // so a press and click both on the element itself are on the backdrop.
+    const notePress = (e: PointerEvent<HTMLDialogElement>) => {
+        isPressOnBackdrop.current = e.target === e.currentTarget;
+    };
     const closeOnBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
-        if (e.target === e.currentTarget) close();
+        if (isPressOnBackdrop.current && e.target === e.currentTarget) close();
     };
 
     return (
@@ -35,18 +42,20 @@ function HealthStatus({ platform }: HealthStatusProps) {
                 ⚠ {healthLabel(problem.problem)}
             </button>
             <dialog ref={dialogRef} className="health-dialog" aria-labelledby={`health-title-${platform}`}
-                    onClick={closeOnBackdrop}>
-                <h2 id={`health-title-${platform}`} className="health-dialog__title">
-                    {platform}: {healthLabel(problem.problem)}
-                </h2>
-                <p className="health-dialog__help">{healthHelp(problem.problem, platform)}</p>
-                <p className="health-dialog__detail">{healthTooltip(problem)}</p>
-                <div className="health-dialog__actions">
-                    <button type="button" className="btn btn-primary"
-                            onClick={() => void openProblemReport({ platform, problem: problem.problem })}>
-                        {t("reportProblem")}
-                    </button>
-                    <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
+                    onPointerDown={notePress} onClick={closeOnBackdrop}>
+                <div className="health-dialog__body">
+                    <h2 id={`health-title-${platform}`} className="health-dialog__title">
+                        {platform}: {healthLabel(problem.problem)}
+                    </h2>
+                    <p className="health-dialog__help">{healthHelp(problem.problem, platform)}</p>
+                    <p className="health-dialog__detail">{healthTooltip(problem)}</p>
+                    <div className="health-dialog__actions">
+                        <button type="button" className="btn btn-primary"
+                                onClick={() => void openProblemReport({ platform, problem: problem.problem })}>
+                            {t("reportProblem")}
+                        </button>
+                        <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
+                    </div>
                 </div>
             </dialog>
         </>

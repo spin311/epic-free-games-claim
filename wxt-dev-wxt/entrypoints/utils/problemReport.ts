@@ -35,6 +35,15 @@ const STORE_TOGGLES: Record<Platforms, string> = {
     [Platforms.PrimeGaming]: "primeGamingCheck",
 };
 
+// GitHub refuses a new-issue URL much past 8 KB, and one store message (an
+// error's own text) could be long: each is cut, and so is the whole.
+export const MAX_DETAIL_LENGTH = 300;
+export const MAX_DIAGNOSTICS_LENGTH = 4000;
+
+function truncate(text: string, max: number): string {
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 export interface ReportContext {
     platform: Platforms;
     problem: HealthProblem;
@@ -47,7 +56,7 @@ export function buildReportUrl(diagnostics: string, context?: ReportContext): st
         url.searchParams.set("title", `[${context.platform}] ${PROBLEM_TITLES[context.problem]}`);
         url.searchParams.set("store", context.platform);
     }
-    url.searchParams.set("diagnostics", diagnostics);
+    url.searchParams.set("diagnostics", truncate(diagnostics, MAX_DIAGNOSTICS_LENGTH));
     return url.href;
 }
 
@@ -59,7 +68,7 @@ export function describeHealth(health: PlatformHealth | null): string {
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
     const problem = activeProblem(health);
     if (!problem) return `OK (last ${health.lastOkAt})`;
-    const detail = problem.detailKey ?? problem.detail;
+    const detail = truncate(problem.detailKey ?? problem.detail, MAX_DETAIL_LENGTH);
     return `${problem.problem} at ${problem.at}${detail ? `: ${detail}` : ""} (${lastOk})`;
 }
 
@@ -104,14 +113,33 @@ export async function collectDiagnostics(
     ].join("\n");
 }
 
-// Opens the prefilled form in a new tab. Never throws: a report that can't
-// gather everything still opens, with what it has.
+// Opens the prefilled form in a new tab, once per click: a double click
+// would otherwise open two forms. Never rejects: a report that can't gather
+// everything still opens with what it has, and if the browser won't open a
+// tab from the extension, the page tries window.open.
+let isOpening = false;
 export async function openProblemReport(context?: ReportContext): Promise<void> {
-    let diagnostics: string;
+    if (isOpening) return;
+    isOpening = true;
     try {
-        diagnostics = await collectDiagnostics();
-    } catch (error: unknown) {
-        diagnostics = `Diagnostics unavailable: ${error instanceof Error ? error.message : String(error)}`;
+        let diagnostics: string;
+        try {
+            diagnostics = await collectDiagnostics();
+        } catch (error: unknown) {
+            diagnostics = `Diagnostics unavailable: ${messageOf(error)}`;
+        }
+        const url = buildReportUrl(diagnostics, context);
+        try {
+            await browser.tabs.create({ url });
+        } catch (error: unknown) {
+            console.error("[report] Could not open the report tab:", error);
+            window.open(url, "_blank", "noopener");
+        }
+    } finally {
+        isOpening = false;
     }
-    await browser.tabs.create({ url: buildReportUrl(diagnostics, context) });
+}
+
+function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
 }

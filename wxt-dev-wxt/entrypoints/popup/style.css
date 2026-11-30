@@ -552,11 +552,17 @@ button.health-status:hover {
 .health-dialog {
   width: calc(100% - 32px);
   max-width: 320px;
-  padding: 14px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
+}
+
+/* Padding lives here, not on the dialog: a click on the dialog element
+   itself is then always on the backdrop (see HealthStatus). */
+.health-dialog__body {
+  padding: 14px;
 }
 
 .health-dialog::backdrop {
@@ -921,6 +927,7 @@ button.health-status:hover {
 
 .app-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 14px;
   padding: 0 12px 8px;

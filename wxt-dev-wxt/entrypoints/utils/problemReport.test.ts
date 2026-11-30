@@ -5,7 +5,16 @@ import { setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { HEALTH_KEYS, PlatformHealth } from '@/entrypoints/utils/health.ts';
 import { ACCESS_GROUP_ORIGINS } from '@/entrypoints/utils/optionalAccess.ts';
-import { buildReportUrl, collectDiagnostics, describeHealth, REPORT_TEMPLATE } from './problemReport';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  buildReportUrl,
+  collectDiagnostics,
+  describeHealth,
+  MAX_DETAIL_LENGTH,
+  MAX_DIAGNOSTICS_LENGTH,
+  REPORT_TEMPLATE,
+} from './problemReport';
 
 const NETWORK_FAILURE: PlatformHealth = {
   lastOkAt: '2026-11-13T08:00:00.000Z',
@@ -103,5 +112,30 @@ describe('collectDiagnostics', () => {
     };
 
     expect(await collectDiagnostics(grantedGog)).toContain('GOG: on, login unknown');
+  });
+});
+
+describe('report size', () => {
+  it('cuts a long store message and the whole diagnostics, so GitHub accepts the URL', () => {
+    const health: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: 'x'.repeat(5000), at: '2026-11-14T05:30:00.000Z' },
+    };
+    const line = describeHealth(health);
+    const url = buildReportUrl('y'.repeat(20_000), { platform: Platforms.Steam, problem: 'changed' });
+
+    expect(line.length).toBeLessThan(MAX_DETAIL_LENGTH + 100);
+    expect(new URL(url).searchParams.get('diagnostics')?.length).toBe(MAX_DIAGNOSTICS_LENGTH);
+    expect(url.length).toBeLessThan(8000);
+  });
+});
+
+// The form's field ids are what buildReportUrl fills in.
+describe('problem-report issue form', () => {
+  it('exists under the template name and has the store and diagnostics fields', () => {
+    const form = readFileSync(fileURLToPath(new URL(`../../../.github/ISSUE_TEMPLATE/${REPORT_TEMPLATE}`, import.meta.url)), 'utf8');
+
+    expect(form).toMatch(/^\s+id: store$/m);
+    expect(form).toMatch(/^\s+id: diagnostics$/m);
   });
 });
