@@ -42,8 +42,10 @@ DOM-dependent suites run under `jsdom`; storage suites use `// @vitest-environme
 avoid an esbuild/jsdom `TextEncoder` clash. Test files live next to sources as `*.test.ts`.
 
 **Store canary:** `canary/stores.canary.ts` checks, signed out and against the live stores, what
-the extension depends on (Epic's API and product-page "Get" button, Steam's search page, GOG's 401
-contract, IndieGala's freebies, Prime Gaming's lookup), using the extension's own parsers. It runs
+the extension depends on (Epic's API and product-page "Get" button, Epic's store search and mobile
+store — both fetched from a store.epicgames.com page, since they answer anything but a browser with
+403 — Steam's search page, GOG's 401 contract, IndieGala's freebies, Prime Gaming's lookup), using
+the extension's own parsers. It runs
 daily in `.github/workflows/canary.yml` (headed Chromium under `xvfb-run`: Epic answers headless
 browsers with 403). A failure means a store changed; a check a store blocks from CI is skipped with
 a warning annotation. When a store's markup or API changes, update the canary along with the code.
@@ -67,7 +69,14 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - `types/` — shared TypeScript types
 - `enums/` — `claimFrequency`, `platforms`, `activeTabs`, `storageValues`
 - `utils/` — `helpers.ts`, `oncePerPageRun.ts`, `contentMessaging.ts`, `badge.ts`,
-  `loginState.ts`, `steamReviews.ts`, `gogGiveaway.ts`, `indieGalaGiveaway.ts`,
+  `loginState.ts`, `steamReviews.ts`, `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
+  -100% sales, issue #16: full games and bundles that normally cost something) and
+  `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one
+  offer per platform, titled "(Android)" / "(iOS)"; iOS is EU-only, so a claim tab finding no "Get"
+  on an iOS giveaway logs it instead of reporting "changed") — both merged into Epic's list while
+  effective (`resolveEpicExtras`); a failed one never costs the curated list, and is thrown afterwards
+  so Epic's health shows it, `gogGiveaway.ts`, `indieGalaGiveaway.ts`,
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
   checked without opening a tab, signed-out / no-Prime accounts included; the claims-page tab
   is only a fallback), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
@@ -90,7 +99,16 @@ a warning annotation. When a store's markup or API changes, update the canary al
   requested from the popup (`hooks/useOptionalAccess.ts`) when the user turns that toggle on — any
   Prime Gaming toggle requests every Prime-related group in one prompt (`requestOrigins`). Amazon
   geo-redirects `luna.amazon.com` to a country's Luna site (`LUNA_REGIONAL_HOSTS`: fr, de, co.uk, …);
-  each is a group of its own that no toggle needs. A Prime check that is redirected to one without
+  each is a group of its own that no toggle needs. Epic's extras have a group each:
+  `epicSalesCheck` (default on) needs `epicStore` (`https://store.epicgames.com/*`, the `/graphql`
+  search) and `epicMobileCheck` (default off) needs `epicMobile`
+  (`https://egs-platform-service.store.epicgames.com/*`). **Chrome counts a static content-script
+  match as a granted host only while that origin is NOT also declared optional** (verified live,
+  Nov 30 2026: `permissions.contains` turned false once it was), so `epicStore` is declared optional
+  on MV2 only (`MV2_ONLY_GROUPS`): in Chrome epic.content.ts's match grants it, in Firefox the user
+  grants it from the popup. A toggle whose groups are already granted is switched on without a
+  request (requesting an undeclared origin throws in Chrome); a refused request shows
+  `accessRequestFailed` under the switch. A Prime check that is redirected to one without
   access (`missingLunaRegionalHost`) has a background tab read where it lands (the `tabs` permission;
   a fetch hides a redirect's target; at most once a day, `primeGamingRegionCheckedAt`), stores it as
   `primeGamingRegionalHost`, and the popup asks for that one site ("Allow access"). A
