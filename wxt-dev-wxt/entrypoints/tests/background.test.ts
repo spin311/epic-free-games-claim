@@ -17,6 +17,7 @@ import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthErro
 import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
+import { readActivityLog } from '../utils/activityLog';
 
 // fake-browser implements neither `permissions` nor `scripting`. Every optional
 // host reads as granted by default, so the suites below run with the full
@@ -2149,9 +2150,20 @@ describe('getEpicGamesList claiming', () => {
 
     await runner.getEpicGamesList(true);
     expect(claimed).toEqual([]);
+    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: signed out, so no claim tab opened');
 
     await runner.getEpicGamesList(true, true);
     expect(claimed).toHaveLength(1);
+  });
+
+  it('logs the games left for their daily retry', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+    await runner.getEpicGamesList(true);
+
+    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: 1 game tried less than a day ago waits for its retry');
   });
 
   it('still lists the free games for the popup when nothing is claimed', async () => {
@@ -2757,6 +2769,72 @@ describe('store health', () => {
 
     await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
     expect(await claimProblem()).toBeNull();
+  });
+
+  // What the page showed goes in the record for problem reports, and in the
+  // activity log with the page it was on (no query: it can hold a purchase token).
+  it('keeps a claim tab\'s note on its page and logs the outcome with the page', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    const sender = { url: 'https://store.epicgames.com/p/game?lang=en-US&purchaseToken=secret' };
+
+    await runner.handleMessage({
+      target: 'background',
+      action: 'reportHealth',
+      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicGetButtonMissing', note: 'buy button "Unavailable"' },
+    }, sender);
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } }, sender);
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError).toMatchObject({ detail: 'buy button "Unavailable"', detailKey: 'healthEpicGetButtonMissing' });
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual([
+      'Epic Games claim store.epicgames.com/p/game: changed healthEpicGetButtonMissing (buy button "Unavailable")',
+      'Epic Games claim store.epicgames.com/p/game: OK',
+    ]);
+  });
+
+  it('drops a claim tab\'s report with a problem it doesn\'t know', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, problem: 'bogus' } });
+
+    expect(await getStorageItem(healthKey(Platforms.Epic, 'claim'))).toBeNull();
+  });
+
+  it('sums each run up in the activity log: what started it, each store and the claim tabs', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    runner.wait = async () => {};
+    runner.openTabAndSendActionToContent = async () => {};
+    runner.runFreeGamesChecks = async function (this: typeof background) {
+      await this.recordStoreOk(Platforms.Epic);
+      await this.recordStoreFailure(Platforms.Steam, new NetworkError('Failed to fetch'));
+      await this.claimGames([
+        { title: 'A', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a', img: '' },
+        { title: 'B', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/b', img: '' },
+      ]);
+    };
+
+    await runner.getFreeGamesList(true, undefined, 'Claim now');
+
+    expect((await readActivityLog()).at(-1)?.text).toBe('run (Claim now): Epic Games OK, Steam network; 2 claim tabs');
+  });
+
+  it('logs a claim tab that got no answer, and where it was instead', async () => {
+    const runner = Object.create(background);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 7 } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 7, url: 'https://www.epicgames.com/id/login?redirectUrl=x' } as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    runner.waitForTabToLoad = async () => {};
+    runner.sendMessageWithRetry = async () => { throw new Error('Could not establish connection. Receiving end does not exist.'); };
+
+    await expect(runner.openTabAndSendActionToContent('https://store.epicgames.com/en-US/p/game?lang=en-US', 'claimGames')).rejects.toThrow();
+
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'claimGames tab for store.epicgames.com/en-US/p/game got no answer; it was on www.epicgames.com/id/login ' +
+      '(Could not establish connection. Receiving end does not exist.)'
+    );
   });
 
   // Checked at the message boundary: the popup would show whatever key it got.
