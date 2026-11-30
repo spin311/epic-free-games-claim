@@ -187,15 +187,12 @@ describe('fetchEpicMobileGiveaways', () => {
   }
 
   // Country is required (400 without); the US answer has the iOS games too.
-  it('asks the discover page of each platform', async () => {
+  it("asks its platform's discover page", async () => {
     const fetchImpl = discoverFetch();
 
-    await fetchEpicMobileGiveaways(fetchImpl, NOW);
+    await fetchEpicMobileGiveaways(fetchImpl, 'ios', NOW);
 
-    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual([
-      epicMobileDiscoverUrl('android'),
-      epicMobileDiscoverUrl('ios'),
-    ]);
+    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual([epicMobileDiscoverUrl('ios')]);
     const url = new URL(epicMobileDiscoverUrl('ios'));
     expect(`${url.origin}${url.pathname}`).toBe('https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home');
     expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -203,20 +200,18 @@ describe('fetchEpicMobileGiveaways', () => {
     });
   });
 
-  it("returns both platforms' giveaways, Android first", async () => {
-    const games = await fetchEpicMobileGiveaways(discoverFetch(), NOW);
+  it("returns its platform's giveaways", async () => {
+    const games = await fetchEpicMobileGiveaways(discoverFetch(), 'android', NOW);
 
     expect(games.map((game) => game.title)).toEqual([
       'A Tiny Sticker Tale (Android)',
       'Firestone – Idle Clicker Online RPG (Android)',
-      'A Tiny Sticker Tale (iOS)',
-      'Firestone – Idle Clicker Online RPG (iOS)',
     ]);
   });
 
-  it('reports a store change when a platform is refused', async () => {
+  it('reports a store change when refused', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 400 }));
 
-    await expect(fetchEpicMobileGiveaways(fetchImpl, NOW)).rejects.toBeInstanceOf(StoreChangedError);
+    await expect(fetchEpicMobileGiveaways(fetchImpl, 'ios', NOW)).rejects.toBeInstanceOf(StoreChangedError);
   });
 });

@@ -2362,6 +2362,59 @@ describe('Epic sales and mobile giveaways', () => {
     expect(requestedHosts(fetchMock)).not.toContain('egs-platform-service.store.epicgames.com');
   });
 
+  // A worker stopped while an extra source is slow must still leave this
+  // week's curated games listed.
+  it('stores the curated list before the extra sources answer', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      sales: async (url) => { await gate; return salesAnswer('contractor-1b1b57')(url); },
+    }));
+    const { runner, claimed } = epicRunner();
+
+    const listing = runner.getEpicGamesList(true);
+    await vi.waitFor(async () => expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362')]));
+    release();
+    await listing;
+
+    expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')]);
+    expect(claimed).toEqual([[epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')]]);
+  });
+
+  it('gives up on an extra source that never answers, and still claims the curated games', async () => {
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      sales: () => new Promise<Response>(() => {}),
+    }));
+    const { runner, claimed } = epicRunner();
+    runner.epicExtraTimeoutMs = 30;
+
+    await runner.runFreeGamesChecks();
+
+    expect(claimed).toEqual([[epicLink('bread-and-fred-1db362')]]);
+    expect((await epicProblem())?.problem).toBe('network');
+    expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]))?.detail)
+        .toMatch(/^Epic's store search: /);
+  });
+
+  // Epic sells iOS games in the EU only: its iOS store is the likelier to fail.
+  it("still lists and claims Android's giveaways when the iOS store fails, and reports it", async () => {
+    await setStorageItem('epicMobileCheck', true);
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      mobile: (url) => url.includes('platform=ios') ? new Response('', { status: 400 }) : mobileAnswer(url),
+    }));
+    const { runner, claimed } = epicRunner();
+
+    await runner.runFreeGamesChecks();
+
+    expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362'), epicLink('a-tiny-sticker-tale-android')]);
+    expect(claimed).toEqual([[epicLink('bread-and-fred-1db362'), epicLink('a-tiny-sticker-tale-android')]]);
+    expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]))?.detail)
+        .toBe("Epic's iOS store answered 400");
+  });
+
   it('still lists the sales when the mobile store fails, and reports it', async () => {
     await setStorageItem('epicMobileCheck', true);
     vi.stubGlobal('fetch', epicSources({

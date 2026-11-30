@@ -13,6 +13,11 @@ export type EpicMobilePlatform = typeof EPIC_MOBILE_PLATFORMS[number];
 
 const PLATFORM_NAMES: Record<EpicMobilePlatform, string> = { android: "Android", ios: "iOS" };
 
+// "Epic's iOS store": how a failure names where it happened.
+export function epicMobileStoreName(platform: EpicMobilePlatform): string {
+  return `Epic's ${PLATFORM_NAMES[platform]} store`;
+}
+
 const DISCOVER_URL = "https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home";
 // The shelf holding the week's free games (topicId "mobile-<platform>-free-game").
 const FREE_GAME_MODULE = "freeGame";
@@ -90,7 +95,7 @@ function formatMobileGiveaway(offer: MobileOffer, platform: EpicMobilePlatform, 
 export function parseEpicMobileGiveaways(data: unknown, platform: EpicMobilePlatform, now: Date): FreeGame[] {
   const modules = (data as { data?: unknown } | null)?.data;
   if (!Array.isArray(modules)) {
-    throw new StoreChangedError(`Epic's ${PLATFORM_NAMES[platform]} store answered without its shelves`);
+    throw new StoreChangedError(`${epicMobileStoreName(platform)} answered without its shelves`);
   }
   const shelf = (modules as DiscoverModule[]).find((module) => module?.type === FREE_GAME_MODULE);
   // A week without a giveaway may simply have no such shelf.
@@ -103,13 +108,13 @@ export function parseEpicMobileGiveaways(data: unknown, platform: EpicMobilePlat
       .filter((game): game is FreeGame => game !== null);
 }
 
-export async function fetchEpicMobileGiveaways(fetchImpl: typeof fetch, now: Date): Promise<FreeGame[]> {
-  const perPlatform = await Promise.all(EPIC_MOBILE_PLATFORMS.map(async (platform) => {
-    const response = assertStoreOk(
-        await fetchImpl(epicMobileDiscoverUrl(platform)),
-        `Epic's ${PLATFORM_NAMES[platform]} store`
-    );
-    return parseEpicMobileGiveaways(await response.json(), platform, now);
-  }));
-  return perPlatform.flat();
+// One platform's giveaways. Each platform is asked on its own (see
+// epicExtras.ts), so one failing still lists the other's.
+export async function fetchEpicMobileGiveaways(
+    fetchImpl: typeof fetch,
+    platform: EpicMobilePlatform,
+    now: Date
+): Promise<FreeGame[]> {
+  const response = assertStoreOk(await fetchImpl(epicMobileDiscoverUrl(platform)), epicMobileStoreName(platform));
+  return parseEpicMobileGiveaways(await response.json(), platform, now);
 }

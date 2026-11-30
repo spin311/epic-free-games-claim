@@ -75,8 +75,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one
   offer per platform, titled "(Android)" / "(iOS)"; iOS is EU-only, so a claim tab finding no "Get"
   on an iOS giveaway logs it instead of reporting "changed") — both merged into Epic's list while
-  effective (`resolveEpicExtras`); a failed one never costs the curated list, and is thrown afterwards
-  so Epic's health shows it, `gogGiveaway.ts`, `indieGalaGiveaway.ts`,
+  effective (`resolveEpicExtras`) by `epicExtras.ts`: each source (the search, each mobile platform)
+  on its own, within 15 s, alongside the curated feed, which is stored first; a failed one never costs
+  the curated list or the other sources, and is thrown afterwards, named, so Epic's health shows it,
+  `gogGiveaway.ts`, `indieGalaGiveaway.ts`,
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
   checked without opening a tab, signed-out / no-Prime accounts included; the claims-page tab
   is only a fallback), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),

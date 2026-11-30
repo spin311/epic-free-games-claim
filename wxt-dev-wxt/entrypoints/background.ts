@@ -75,8 +75,12 @@ import {
   partitionEpicPromotions,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
-import {fetchEpicFreeSales} from "@/entrypoints/utils/epicStoreSearch.ts";
-import {fetchEpicMobileGiveaways} from "@/entrypoints/utils/epicMobileGiveaways.ts";
+import {
+  EPIC_EXTRA_TIMEOUT_MS,
+  epicExtraSources,
+  EpicExtras,
+  loadEpicExtraGames,
+} from "@/entrypoints/utils/epicExtras.ts";
 import {
   areDatesDifferent,
   didEnoughTimePass,
@@ -703,6 +707,9 @@ export const background = {
     }
   },
   async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false) {
+    // Asked alongside the curated feed, each within EPIC_EXTRA_TIMEOUT_MS.
+    // Never rejects, so it's safe to leave running if the feed fails.
+    const extrasLoading = this.loadEpicExtras(shouldClaim);
     const response = assertStoreOk(await this.fetchStore(EPIC_API_URL), "Epic's free-games API");
     const data = (await response.json()) as EpicSearchResponse;
 
@@ -712,16 +719,19 @@ export const background = {
     }
 
     const { current: freeGames, future: futureFreeGames } = partitionEpicPromotions(games);
-    // Only while Epic is on (shouldClaim), like everything Epic's switch adds.
-    const extras = await this.loadEpicExtras(shouldClaim);
-    const listed = mergeEpicGames(freeGames.map(g => formatEpicFreeGame(g, false)), extras.games);
+    const curated = freeGames.map(g => formatEpicFreeGame(g, false));
 
     // Both lists are persisted before any claiming happens, and both are written
     // unconditionally. Claiming used to sit between the two writes, so a failed
     // claim aborted the futureGames refresh and left last week's "upcoming"
-    // entry next to this week's free entry in the popup.
-    await setStorageItem("epicGames", listed);
+    // entry next to this week's free entry in the popup. The curated list
+    // doesn't wait for the extras either: a worker stopped while they're slow
+    // must still leave this week's games listed.
+    await setStorageItem("epicGames", curated);
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
+    const extras = await extrasLoading;
+    const listed = mergeEpicGames(curated, extras.games);
+    if (listed.length > curated.length) await setStorageItem("epicGames", listed);
 
     if (shouldClaim) await this.claimEpicGames(listed, force, extras.failures.length === 0);
     // Last: a failed extra source costs neither the listing nor the claims
@@ -729,21 +739,25 @@ export const background = {
     if (extras.failures.length > 0) throw extras.failures[0];
   },
 
+  // Separate so tests can shorten it.
+  epicExtraTimeoutMs: EPIC_EXTRA_TIMEOUT_MS,
+
   // Free games beyond Epic's curated feed: publishers' -100% sales and Epic's
   // mobile giveaways, each when effective (see resolveEpicExtras). Never
-  // throws: what failed comes back for getEpicGamesList to report.
-  async loadEpicExtras(isEpicOn: boolean): Promise<{ games: FreeGame[]; failures: unknown[] }> {
-    const flags = await getStorageItems(["epicSalesCheck", "epicMobileCheck"]);
-    const { searchSales, checkMobile } = resolveEpicExtras(flags, isEpicOn, await this.readGrantedAccess());
-    const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => this.fetchStore(input, init);
-    const results = await Promise.allSettled([
-      searchSales ? fetchEpicFreeSales(fetchImpl) : Promise.resolve([]),
-      checkMobile ? fetchEpicMobileGiveaways(fetchImpl, new Date()) : Promise.resolve([]),
-    ]);
-    const failures = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
-    // Only the first is reported; the rest would otherwise go unseen.
-    failures.slice(1).forEach((failure) => console.error("Epic check failed:", failure));
-    return { games: results.flatMap((result) => result.status === "fulfilled" ? result.value : []), failures };
+  // rejects: what failed comes back for getEpicGamesList to report.
+  async loadEpicExtras(isEpicOn: boolean): Promise<EpicExtras> {
+    try {
+      const flags = await getStorageItems(["epicSalesCheck", "epicMobileCheck"]);
+      const sources = epicExtraSources(resolveEpicExtras(flags, isEpicOn, await this.readGrantedAccess()), new Date());
+      const extras = await loadEpicExtraGames(
+          sources, (input, init) => this.fetchStore(input, init), this.epicExtraTimeoutMs
+      );
+      // Only the first is reported; the rest would otherwise go unseen.
+      extras.failures.slice(1).forEach((failure) => console.error("Epic check failed:", failure));
+      return extras;
+    } catch (e) {
+      return { games: [], failures: [e] };
+    }
   },
 
   // A game is done only once its claim tab confirmed it, as claimed or already

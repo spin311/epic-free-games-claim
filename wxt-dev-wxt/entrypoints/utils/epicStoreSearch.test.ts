@@ -43,8 +43,8 @@ function saleElement(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function searchAnswer(elements: unknown[]) {
-  return { data: { Catalog: { searchStore: { elements, paging: { count: 40, total: elements.length } } } } };
+function searchAnswer(elements: unknown[], total = elements.length) {
+  return { data: { Catalog: { searchStore: { elements, paging: { count: 40, total } } } } };
 }
 
 describe('parseEpicFreeSales', () => {
@@ -141,13 +141,71 @@ describe('fetchEpicFreeSales', () => {
     expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
     const body = JSON.parse(String(init.body));
     expect(body.query).toContain('searchStore(onSale: true, priceRange: "[0, 0]"');
-    expect(body.variables).toEqual({ count: 40, country: 'US' });
+    expect(body.query).toContain('paging { count total }');
+    expect(body.variables).toEqual({ count: 40, country: 'US', start: 0 });
   });
 
   it('returns the free games it found', async () => {
     const games = await fetchEpicFreeSales(okFetch());
 
     expect(games.map((game) => game.title)).toEqual(['Contractor: The Clean Up Part II']);
+  });
+
+  // Epic answers at most 40 a page (asked for 100, Nov 2026).
+  function pagedFetch(total: number) {
+    return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const { start } = JSON.parse(String(init?.body)).variables;
+      const size = Math.max(0, Math.min(40, total - start));
+      const elements = Array.from({ length: size }, (_, i) =>
+          saleElement({ title: `Game ${start + i}`, catalogNs: { mappings: [{ pageSlug: `game-${start + i}` }] }, offerMappings: [] }));
+      return new Response(JSON.stringify(searchAnswer(elements, total)), { status: 200 });
+    });
+  }
+  const starts = (fetchImpl: ReturnType<typeof pagedFetch>) =>
+      fetchImpl.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).variables.start);
+
+  it('reads every page Epic says there is', async () => {
+    const fetchImpl = pagedFetch(45);
+
+    const games = await fetchEpicFreeSales(fetchImpl);
+
+    expect(starts(fetchImpl)).toEqual([0, 40]);
+    expect(games).toHaveLength(45);
+    expect(games.at(-1)?.title).toBe('Game 44');
+  });
+
+  it('asks for one page when everything fits on it', async () => {
+    const fetchImpl = pagedFetch(2);
+
+    await fetchEpicFreeSales(fetchImpl);
+
+    expect(starts(fetchImpl)).toEqual([0]);
+  });
+
+  // Never seen: a few free sales at a time is the norm. A cap keeps a
+  // broken total from paging forever, and says what it left out.
+  it('stops after a few pages, and says so', async () => {
+    const fetchImpl = pagedFetch(1000);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const games = await fetchEpicFreeSales(fetchImpl);
+
+    expect(starts(fetchImpl)).toEqual([0, 40, 80, 120, 160]);
+    expect(games).toHaveLength(200);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('1000'));
+    warn.mockRestore();
+  });
+
+  it('stops at an empty page, whatever the total says', async () => {
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const { start } = JSON.parse(String(init?.body)).variables;
+      return new Response(JSON.stringify(searchAnswer(start === 0 ? [saleElement()] : [], 50)), { status: 200 });
+    });
+
+    const games = await fetchEpicFreeSales(fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(games).toHaveLength(1);
   });
 
   // The GraphQL endpoint answers a rejected query with 400.
