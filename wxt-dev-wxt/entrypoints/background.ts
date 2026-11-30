@@ -82,11 +82,14 @@ import {
   loadEpicExtraGames,
 } from "@/entrypoints/utils/epicExtras.ts";
 import {
+  ALARM_NAME,
   areDatesDifferent,
   didEnoughTimePass,
   isActive,
   isDailyClaimDue,
   nextHourStart,
+  OFFLINE_RETRY_ALARM,
+  readClaimHour,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
 import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
@@ -119,10 +122,8 @@ import {logActivity, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 
-const ALARM_NAME = "checkFreeGames";
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
-const OFFLINE_RETRY_ALARM = "retryAfterOffline";
 const OFFLINE_RETRY_MINUTES = 15;
 // How long a claim tab may take to load its page before it's given up on,
 // so one page that never loads can't stall the rest of a claim run.
@@ -131,10 +132,6 @@ const TAB_LOAD_POLL_MS = 100;
 const HOURLY_CHECK_MINUTES = 60;
 let isChecking = false;
 
-// Stored as 0-23, or null for "any time".
-function readClaimHour(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23 ? value : null;
-}
 // Distinct from the green claimed-count badge (see handleInstall) so "still
 // working" never reads as "N games claimed".
 const CLAIMING_BADGE_COLOR = "#f0ad4e";

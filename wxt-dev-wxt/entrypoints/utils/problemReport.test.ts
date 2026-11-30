@@ -5,6 +5,8 @@ import { setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { HEALTH_KEYS, PlatformHealth } from '@/entrypoints/utils/health.ts';
 import { ACCESS_GROUP_ORIGINS } from '@/entrypoints/utils/optionalAccess.ts';
+import { logActivity } from '@/entrypoints/utils/activityLog.ts';
+import { ALARM_NAME } from '@/entrypoints/utils/scheduling.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -13,6 +15,7 @@ import {
   describeHealth,
   MAX_DETAIL_LENGTH,
   MAX_DIAGNOSTICS_LENGTH,
+  MAX_REPORT_URL_LENGTH,
   REPORT_TEMPLATE,
 } from './problemReport';
 
@@ -47,6 +50,15 @@ describe('describeHealth', () => {
     };
 
     expect(describeHealth(health)).toBe('captcha at 2026-11-14T05:30:00.000Z: healthEpicCaptcha (never OK)');
+  });
+
+  it('adds the claim tab\'s note on what its page showed', () => {
+    const health: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: 'buy button "Unavailable"', detailKey: 'healthEpicGetButtonMissing', at: '2026-11-27T19:40:53.258Z' },
+    };
+
+    expect(describeHealth(health)).toBe('changed at 2026-11-27T19:40:53.258Z: healthEpicGetButtonMissing (buy button "Unavailable") (never OK)');
   });
 
   it('treats a problem older than the last success as cleared', () => {
@@ -84,7 +96,6 @@ describe('collectDiagnostics', () => {
     await setStorageItem('epicCheck', true);
     await setStorageItem('epicLoggedIn', true);
     await setStorageItem(HEALTH_KEYS[Platforms.Epic], NETWORK_FAILURE);
-    await setStorageItem('epicGames', [{ title: 'Some Game' }]);
 
     const text = await collectDiagnostics(grantedNothing);
 
@@ -95,7 +106,90 @@ describe('collectDiagnostics', () => {
     expect(text).toContain('  check: network at 2026-11-14T05:30:00.000Z');
     expect(text).toContain('  claim: no record');
     for (const platform of Object.values(Platforms)) expect(text).toContain(`${platform}: `);
-    expect(text).not.toContain('Some Game');
+  });
+
+  // "Doesn't run by itself" reports: whether it's on, how often, when it last
+  // ran, and whether the browser has the next check scheduled.
+  it('gives the schedule: switch, frequency, last run and next check', async () => {
+    await setStorageItem('claimFrequency', 'daily');
+    await setStorageItem('claimHour', 10);
+    await setStorageItem('lastOpened', '2026-11-30T09:00:12.000Z');
+    await fakeBrowser.alarms.create(ALARM_NAME, { when: Date.parse('2026-11-30T10:00:00.000Z'), periodInMinutes: 1440 });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      'Schedule: on, daily at 10:00; last run 2026-11-30T09:00:12.000Z; next check 2026-11-30T10:00:00.000Z',
+    );
+  });
+
+  it('says when it is switched off or never ran', async () => {
+    await setStorageItem('active', false);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('Schedule: off, daily; last run never; next check none');
+  });
+
+  it('lists the optional site access granted', async () => {
+    const grantedGog = {
+      contains: async ({ origins }: { origins?: string[] }) =>
+        JSON.stringify(origins) === JSON.stringify(ACCESS_GROUP_ORIGINS.gog),
+    };
+
+    expect(await collectDiagnostics(grantedGog)).toContain('Site access: gog');
+    expect(await collectDiagnostics(grantedNothing)).toContain('Site access: none');
+  });
+
+  it("gives Epic's extra sources as the background applies them", async () => {
+    await setStorageItem('epicCheck', true);
+    await setStorageItem('epicAndroidCheck', true);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      'Epic Games: on, login unknown; -100% sales on, no site access; Android on, no site access; iOS off',
+    );
+  });
+
+  // Which of this week's games were never tried, tried and failed, or claimed.
+  it("lists a store's current free games with what happened to each", async () => {
+    const link = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
+    await setStorageItem('epicCheck', true);
+    await setStorageItem('epicGames', [
+      { title: 'Firestone – Idle Clicker Online RPG', link: link('firestone'), claimed: true },
+      { title: 'Bread and Fred', link: link('bread-and-fred') },
+      { title: 'Next Week', link: link('next'), future: true },
+      { title: 'New Today', link: link('new') },
+    ]);
+    await setStorageItem('epicClaimAttempts', { [link('bread-and-fred')]: '2026-11-27T19:40:30.000Z' });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      '  games: Firestone – Idle Clicker Online RPG: claimed; Bread and Fred: tried 2026-11-27T19:40:30.000Z; New Today: not tried',
+    );
+  });
+
+  it('says when a store that is on lists no free game', async () => {
+    await setStorageItem('epicCheck', true);
+
+    expect(await collectDiagnostics(grantedNothing)).toMatch(/Epic Games: on[^\n]*\n(  [^\n]*\n)*  games: none listed/);
+  });
+
+  it('ends with the recent activity, newest first', async () => {
+    await logActivity('run (scheduled): Epic Games OK; 1 claim tab', new Date('2026-11-27T19:40:20.000Z'));
+    await logActivity('Epic Games claim store.epicgames.com/p/game: changed', new Date('2026-11-27T19:40:53.000Z'));
+
+    const text = await collectDiagnostics(grantedNothing);
+
+    expect(text.endsWith([
+      'Recent activity (newest first):',
+      '  2026-11-27T19:40:53.000Z Epic Games claim store.epicgames.com/p/game: changed',
+      '  2026-11-27T19:40:20.000Z run (scheduled): Epic Games OK; 1 claim tab',
+    ].join('\n'))).toBe(true);
+  });
+
+  it('keeps within its length by leaving out the oldest activity', async () => {
+    for (let i = 0; i < 30; i++) await logActivity(`entry ${i} ${'x'.repeat(180)}`, new Date(Date.UTC(2026, 10, 30, 12, i)));
+
+    const text = await collectDiagnostics(grantedNothing);
+
+    expect(text.length).toBeLessThanOrEqual(MAX_DIAGNOSTICS_LENGTH);
+    expect(text).toContain('entry 29');
+    expect(text).not.toContain('entry 0 ');
   });
 
   it('says when a store is on but its site access is missing', async () => {
@@ -127,6 +221,14 @@ describe('report size', () => {
     expect(line.length).toBeLessThan(MAX_DETAIL_LENGTH + 100);
     expect(new URL(url).searchParams.get('diagnostics')?.length).toBe(MAX_DIAGNOSTICS_LENGTH);
     expect(url.length).toBeLessThan(8000);
+  });
+
+  // Encoded, one "–" or CJK character takes 9 characters of the URL.
+  it('keeps the URL within its limit for text that encodes long', () => {
+    const url = buildReportUrl('Bread – 面包\n'.repeat(400), { platform: Platforms.Epic, problem: 'changed' });
+
+    expect(url.length).toBeLessThanOrEqual(MAX_REPORT_URL_LENGTH);
+    expect(new URL(url).searchParams.get('diagnostics')).toMatch(/^Bread – 面包\n/);
   });
 });
 

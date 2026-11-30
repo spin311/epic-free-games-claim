@@ -57,3 +57,13 @@ export function shouldCheckPrimeGamingToday(lastCheck: string | null, now: Date)
 
   return PRIME_GAMING_CHECK_DAYS_OF_WEEK.includes(now.getDay());
 }
+
+// The background's alarms: the recurring check, and the one-off retry after
+// a run that found no store reachable. Also read by problem reports.
+export const ALARM_NAME = "checkFreeGames";
+export const OFFLINE_RETRY_ALARM = "retryAfterOffline";
+
+// Stored as 0-23, or null for "any time".
+export function readClaimHour(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23 ? value : null;
+}
