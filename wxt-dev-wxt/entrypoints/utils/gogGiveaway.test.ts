@@ -4,17 +4,19 @@ import {
   extractRedeemCodeParam,
   GOG_CLAIM_URL,
   GOG_HOME_URL,
+  GOG_HOMEPAGE_URL,
   GOG_REDEEM_URL,
   GOG_STATUS_URL,
   GOG_OWNED_GAMES_URL,
   claimGiveaway,
   fetchGiveaway,
   fetchOwnedGameIds,
-  parseGiveawayStatus,
+  parseGiveawayFromHomepage,
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
 } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
+import { StoreChangedError } from '@/entrypoints/utils/network.ts';
 
 describe('buildRedeemUrl', () => {
   it('builds a gog.com/redeem URL carrying the code as a query param', () => {
@@ -55,169 +57,163 @@ function response(status: number, body: unknown, ok = status >= 200 && status < 
   } as Response;
 }
 
-describe('parseGiveawayStatus', () => {
-  it('returns null when there is no payload at all', () => {
-    expect(parseGiveawayStatus(null)).toBeNull();
-    expect(parseGiveawayStatus(undefined)).toBeNull();
-    expect(parseGiveawayStatus('')).toBeNull();
-    expect(parseGiveawayStatus(0)).toBeNull();
-    expect(parseGiveawayStatus([])).toBeNull();
-  });
+// The homepage's embedded store state, cut down to what the parser reads.
+// Shape confirmed live (Nov 30 2026, the Dead Age 2 giveaway).
+const GIVEAWAY_SECTION_ID = '5fc1d634-cb15-4288-a390-3d4da7d981b6';
+const QUERY = '?countryCode=SI&locale=en-US&currencyCode=USD';
+const DEAD_AGE_2 = {
+  id: '1979865595',
+  title: 'Dead Age 2',
+  slug: 'dead_age_2',
+  coverHorizontal: 'https://images.gog-statics.com/11df9d69.png',
+};
+const LIVE_END = '2026-11-30T16:00:59.000+02:00';
+const BEFORE_END = new Date('2026-11-30T08:00:00Z');
 
-  it('returns null for an empty object, which is how GOG reports "no giveaway running"', () => {
-    expect(parseGiveawayStatus({})).toBeNull();
-  });
+function homepage(sections: object[], extra: Record<string, unknown> = {}): string {
+  const state = {
+    consulConfig: { salesManagoTracking: true },
+    [`sections.gog/v1/pages/2f${QUERY}`]: { status: 200, body: { config: { pageUrl: '/' }, sections } },
+    ...extra,
+  };
+  return `<html><body><giveaway></giveaway><script id="gogcom-store-state" type="application/json">${JSON.stringify(state)}</script></body></html>`;
+}
 
-  it('returns null for an error envelope rather than treating it as a game', () => {
-    expect(parseGiveawayStatus({ message: 'Unauthorized' })).toBeNull();
-  });
+function giveawayHomepage(properties: Record<string, unknown>): string {
+  return homepage(
+    [
+      { sectionId: 'other', sectionType: 'PRODUCTS_SECTION' },
+      { sectionId: GIVEAWAY_SECTION_ID, sectionType: 'GIVEAWAY_SECTION' },
+    ],
+    { [`sections.gog/v1/pages/2f/sections/${GIVEAWAY_SECTION_ID}${QUERY}`]: { status: 200, body: { properties } } },
+  );
+}
 
-  it('returns null when the giveaway key is explicitly empty', () => {
-    expect(parseGiveawayStatus({ giveaway: null })).toBeNull();
-  });
-
-  it('reads a flat giveaway payload', () => {
-    const game = parseGiveawayStatus({
-      id: '1940274368',
-      title: 'Knytt Classic',
-      slug: 'knytt_classic',
-    });
+describe('parseGiveawayFromHomepage', () => {
+  it('reads the running giveaway from the homepage store state', () => {
+    const game = parseGiveawayFromHomepage(giveawayHomepage({ endDate: LIVE_END, product: DEAD_AGE_2 }), BEFORE_END);
 
     expect(game).toEqual({
-      title: 'Knytt Classic',
+      title: 'Dead Age 2',
       platform: Platforms.GOG,
-      link: 'https://www.gog.com/en/game/knytt_classic',
-      img: '/icon/128.png',
+      link: 'https://www.gog.com/en/game/dead_age_2',
+      img: DEAD_AGE_2.coverHorizontal,
+      endDate: '2026-11-30T14:00:59.000Z',
     });
   });
 
-  it('unwraps a payload nested under "giveaway"', () => {
-    const game = parseGiveawayStatus({
-      giveaway: { id: '42', title: 'Some Game', slug: 'some_game' },
-    });
+  it('returns null when the homepage has no giveaway section', () => {
+    const html = homepage([{ sectionId: 'other', sectionType: 'PRODUCTS_SECTION' }]);
 
-    expect(game?.title).toBe('Some Game');
-    expect(game?.link).toBe('https://www.gog.com/en/game/some_game');
+    expect(parseGiveawayFromHomepage(html, BEFORE_END)).toBeNull();
   });
 
-  it('unwraps a payload nested under "data"', () => {
-    const game = parseGiveawayStatus({ data: { id: '42', title: 'Some Game' } });
-
-    expect(game?.title).toBe('Some Game');
+  it('returns null when the giveaway section carries no product', () => {
+    expect(parseGiveawayFromHomepage(giveawayHomepage({ endDate: LIVE_END }), BEFORE_END)).toBeNull();
   });
 
-  it('prefers an explicit store link over one derived from the slug', () => {
-    const game = parseGiveawayStatus({
-      title: 'Some Game',
-      slug: 'some_game',
-      storeLink: 'https://www.gog.com/en/game/actual_slug',
-    });
+  it('returns null once the giveaway has ended', () => {
+    const html = giveawayHomepage({ endDate: LIVE_END, product: DEAD_AGE_2 });
 
-    expect(game?.link).toBe('https://www.gog.com/en/game/actual_slug');
+    expect(parseGiveawayFromHomepage(html, new Date('2026-11-30T14:01:00Z'))).toBeNull();
   });
 
-  it('accepts alternative title keys GOG might use', () => {
-    expect(parseGiveawayStatus({ id: '1', name: 'By Name' })?.title).toBe('By Name');
-    expect(parseGiveawayStatus({ id: '1', productTitle: 'By Product' })?.title).toBe('By Product');
-    expect(parseGiveawayStatus({ product: { title: 'By Nested' } })?.title).toBe('By Nested');
+  it('keeps a giveaway without an end date', () => {
+    const game = parseGiveawayFromHomepage(giveawayHomepage({ product: DEAD_AGE_2 }), BEFORE_END);
+
+    expect(game?.title).toBe('Dead Age 2');
+    expect(game?.endDate).toBeUndefined();
   });
 
-  it('derives a readable title from the slug when no title field is present', () => {
-    expect(parseGiveawayStatus({ id: '1', slug: 'knytt_classic' })?.title).toBe('Knytt Classic');
+  it('names the game from its slug when the product has no title', () => {
+    const product = { ...DEAD_AGE_2, title: '' };
+
+    expect(parseGiveawayFromHomepage(giveawayHomepage({ product }), BEFORE_END)?.title).toBe('Dead Age 2');
   });
 
-  // The success shape of /giveaway/status is unverified (it needs a signed-in
-  // session AND a live giveaway). A payload we only partly understand must
-  // still produce a claimable game — missing a free game is the worse failure.
-  it('still yields a claimable game when only an id is recognised', () => {
-    const game = parseGiveawayStatus({ id: '1940274368' });
-
-    expect(game).not.toBeNull();
-    expect(game?.title).toBe('GOG Giveaway');
-    expect(game?.link).toBe(GOG_HOME_URL);
+  it('throws StoreChangedError when the homepage has no store state', () => {
+    expect(() => parseGiveawayFromHomepage('<html><body></body></html>', BEFORE_END)).toThrow(StoreChangedError);
   });
 
-  it('picks up cover art when the payload carries any', () => {
-    const url = 'https://images.gog-statics.com/cover.jpg';
-    expect(parseGiveawayStatus({ id: '1', coverHorizontal: url })?.img).toBe(url);
-    expect(parseGiveawayStatus({ id: '1', image: url })?.img).toBe(url);
-  });
+  it('throws StoreChangedError when the store state lists no page sections', () => {
+    const html = '<script id="gogcom-store-state" type="application/json">{"consulConfig":{}}</script>';
 
-  it('picks up a description when the payload carries any', () => {
-    expect(parseGiveawayStatus({ id: '1', description: 'A classic platformer.' })?.description)
-      .toBe('A classic platformer.');
-    expect(parseGiveawayStatus({ id: '1', summary: 'Short blurb.' })?.description)
-      .toBe('Short blurb.');
-    expect(parseGiveawayStatus({ id: '1', product: { description: 'Nested blurb.' } })?.description)
-      .toBe('Nested blurb.');
-  });
-
-  it('omits description entirely rather than an empty string when absent', () => {
-    const game = parseGiveawayStatus({ id: '1', title: 'Some Game' });
-    expect(game).not.toHaveProperty('description');
+    expect(() => parseGiveawayFromHomepage(html, BEFORE_END)).toThrow(StoreChangedError);
   });
 });
 
+// Routes the two requests fetchGiveaway makes: the homepage and the status.
+function storeFetch(home: Response, status: Response) {
+  return vi.fn(async (input: RequestInfo | URL) => (String(input) === GOG_STATUS_URL ? status : home));
+}
+
+const LIVE_HOME = () => response(200, giveawayHomepage({ endDate: '2099-01-01T00:00:00Z', product: DEAD_AGE_2 }));
+
 describe('fetchGiveaway', () => {
-  it('requests the status endpoint with credentials so the session cookie is sent', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(200, {}));
+  it('requests the homepage and the status with credentials so the session cookie is sent', async () => {
+    const fetchImpl = storeFetch(LIVE_HOME(), response(200, { isClaimed: false }));
 
     await fetchGiveaway(fetchImpl);
 
-    expect(fetchImpl).toHaveBeenCalledWith(
-      GOG_STATUS_URL,
-      expect.objectContaining({ credentials: 'include' })
-    );
+    expect(fetchImpl).toHaveBeenCalledWith(GOG_HOMEPAGE_URL, expect.objectContaining({ credentials: 'include' }));
+    expect(fetchImpl).toHaveBeenCalledWith(GOG_STATUS_URL, expect.objectContaining({ credentials: 'include' }));
   });
 
-  it('reports unauthorized without a game on 401', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
+  // Regression (#50): signed in, the status is only {"isClaimed":false}, so
+  // the game must come from the homepage.
+  it('returns the homepage giveaway for a signed-in account that has not claimed it', async () => {
+    const result = await fetchGiveaway(storeFetch(LIVE_HOME(), response(200, { isClaimed: false })));
 
-    await expect(fetchGiveaway(fetchImpl)).resolves.toEqual({ unauthorized: true, game: null });
+    expect(result).toEqual({
+      unauthorized: false,
+      isClaimed: false,
+      game: expect.objectContaining({ title: 'Dead Age 2', claimed: false }),
+    });
+  });
+
+  it('marks the giveaway claimed when the status says so', async () => {
+    const result = await fetchGiveaway(storeFetch(LIVE_HOME(), response(200, { isClaimed: true })));
+
+    expect(result.isClaimed).toBe(true);
+    expect(result.game?.claimed).toBe(true);
+  });
+
+  it('reports unauthorized on 401 but still lists the public giveaway', async () => {
+    const result = await fetchGiveaway(storeFetch(LIVE_HOME(), response(401, { message: 'Unauthorized' })));
+
+    expect(result.unauthorized).toBe(true);
+    expect(result.isClaimed).toBe(false);
+    expect(result.game?.title).toBe('Dead Age 2');
+    expect(result.game?.claimed).toBeUndefined();
   });
 
   it('treats 403 as unauthorized too', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(403, { message: 'Forbidden' }));
+    const result = await fetchGiveaway(storeFetch(LIVE_HOME(), response(403, { message: 'Forbidden' })));
 
-    await expect(fetchGiveaway(fetchImpl)).resolves.toEqual({ unauthorized: true, game: null });
+    expect(result.unauthorized).toBe(true);
   });
 
-  it('returns no game when a signed-in session has no giveaway running', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(200, {}));
+  // Confirmed live: the status 404s when no giveaway is running.
+  it('treats a 404 status as signed in and not claimed', async () => {
+    const home = response(200, homepage([]));
 
-    await expect(fetchGiveaway(fetchImpl)).resolves.toEqual({ unauthorized: false, game: null });
+    await expect(fetchGiveaway(storeFetch(home, response(404, 'Not Found')))).resolves.toEqual({
+      unauthorized: false,
+      isClaimed: false,
+      game: null,
+    });
   });
 
-  // Confirmed live: the endpoint 404s when no giveaway is running, rather
-  // than answering 200 with an empty body — same "nothing to report" outcome
-  // as the case above, not a transport failure worth throwing over.
-  it('treats a 404 as "no giveaway running" rather than throwing', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(404, 'Not Found', false));
-
-    await expect(fetchGiveaway(fetchImpl)).resolves.toEqual({ unauthorized: false, game: null });
+  it('throws on a status server error so the caller can fall back to a real page', async () => {
+    await expect(fetchGiveaway(storeFetch(LIVE_HOME(), response(500, 'boom')))).rejects.toThrow(/500/);
   });
 
-  it('returns the parsed game when a giveaway is running', async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValue(response(200, { id: '1', title: 'Knytt Classic', slug: 'knytt_classic' }));
-
-    const result = await fetchGiveaway(fetchImpl);
-
-    expect(result.unauthorized).toBe(false);
-    expect(result.game?.title).toBe('Knytt Classic');
+  it('throws when the homepage fails', async () => {
+    await expect(fetchGiveaway(storeFetch(response(503, 'down'), response(200, { isClaimed: false })))).rejects.toThrow(/503/);
   });
 
-  it('throws on a server error so the caller can fall back to a real page', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(500, 'boom'));
-
-    await expect(fetchGiveaway(fetchImpl)).rejects.toThrow(/500/);
-  });
-
-  it('throws when the body is not JSON, rather than silently reporting no giveaway', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(200, '<!doctype html><html></html>'));
-
-    await expect(fetchGiveaway(fetchImpl)).rejects.toThrow();
+  it('throws when the status body is not JSON, rather than guessing', async () => {
+    await expect(fetchGiveaway(storeFetch(LIVE_HOME(), response(200, '<!doctype html>')))).rejects.toThrow();
   });
 });
 

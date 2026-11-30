@@ -937,6 +937,30 @@ function respondWith(status: number, body: string) {
   return vi.fn(async () => new Response(body, { status }));
 }
 
+// GOG's homepage with Dead Age 2 as the running giveaway (or none), cut down
+// to the store state the extension reads (shape confirmed live, Nov 2026).
+function gogHomepage(withGiveaway = true): string {
+  const sectionId = 'giveaway-section';
+  const state = {
+    'sections.gog/v1/pages/2f?locale=en-US': {
+      status: 200,
+      body: { sections: withGiveaway ? [{ sectionId, sectionType: 'GIVEAWAY_SECTION' }] : [] },
+    },
+    [`sections.gog/v1/pages/2f/sections/${sectionId}?locale=en-US`]: {
+      status: 200,
+      body: { properties: { endDate: '2099-01-01T00:00:00Z', product: { title: 'Dead Age 2', slug: 'dead_age_2' } } },
+    },
+  };
+  return `<script id="gogcom-store-state" type="application/json">${JSON.stringify(state)}</script>`;
+}
+
+// The homepage answers 200; the giveaway status answers as given.
+function gogRespondWith(status: number, body: string, withGiveaway = true) {
+  return vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/giveaway/status')
+    ? new Response(body, { status })
+    : new Response(gogHomepage(withGiveaway), { status: 200 }));
+}
+
 describe('login state from the background checks', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -950,7 +974,7 @@ describe('login state from the background checks', () => {
   // worker's own checks reached the signed-in account, but only a store tab
   // ever recorded the session, and no tab opens while nothing is claimable.
   it('records a signed-in GOG session once the worker\'s status check gets through', async () => {
-    vi.stubGlobal('fetch', respondWith(404, '{"message":"No active giveaway"}'));
+    vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}', false));
     const runner = Object.create(background);
 
     await runner.getGogGamesList(true);
@@ -959,7 +983,7 @@ describe('login state from the background checks', () => {
   });
 
   it('leaves the GOG login state alone on the worker\'s ambiguous 401', async () => {
-    vi.stubGlobal('fetch', respondWith(401, '{"message":"Unauthorized"}'));
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
     const runner = Object.create(background);
 
     await expect(runner.getGogGamesList(true)).rejects.toThrow();
@@ -1539,7 +1563,7 @@ describe('a store with nothing free', () => {
 
   it('clears the GOG list when no giveaway is running', async () => {
     await setStorageItem('gogGames', [{ ...pastGiveaway, platform: Platforms.GOG }]);
-    vi.stubGlobal('fetch', respondWith(404, '{"message":"No active giveaway"}'));
+    vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}', false));
     const runner = Object.create(background);
 
     await runner.getGogGamesList(true);
@@ -1547,15 +1571,54 @@ describe('a store with nothing free', () => {
     expect(await getStorageItem('gogGames')).toEqual([]);
   });
 
-  it('keeps the GOG list on the worker\'s ambiguous 401', async () => {
-    const listed = [{ ...pastGiveaway, platform: Platforms.GOG }];
-    await setStorageItem('gogGames', listed);
-    vi.stubGlobal('fetch', respondWith(401, '{"message":"Unauthorized"}'));
+  // Regression (#50): the giveaway comes from the public homepage, so it
+  // shows even when the worker's status check isn't signed in.
+  it('lists the homepage giveaway on the worker\'s ambiguous 401', async () => {
+    await setStorageItem('gogGames', [{ ...pastGiveaway, platform: Platforms.GOG }]);
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
     const runner = Object.create(background);
 
     await expect(runner.getGogGamesList(true)).rejects.toThrow();
 
-    expect(await getStorageItem('gogGames')).toEqual(listed);
+    expect((await getStorageItem<{ title: string }[]>('gogGames'))?.map((g) => g.title)).toEqual(['Dead Age 2']);
+  });
+
+  it('claims the running GOG giveaway for a signed-in account that has not claimed it', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const runner = Object.create(background);
+    const claimed: string[][] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(games.map((g) => g.title)); };
+
+    await runner.getGogGamesList(true);
+
+    expect(claimed).toEqual([['Dead Age 2']]);
+    expect((await getStorageItem<{ claimed?: boolean }[]>('gogGames'))?.[0]?.claimed).toBe(false);
+  });
+
+  it('does not claim a GOG giveaway the account already has', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":true}'));
+    const runner = Object.create(background);
+    let claimCalls = 0;
+    runner.claimGames = async () => { claimCalls++; };
+
+    await runner.getGogGamesList(true);
+
+    expect(claimCalls).toBe(0);
+    expect((await getStorageItem<{ claimed?: boolean }[]>('gogGames'))?.[0]?.claimed).toBe(true);
+  });
+
+  it('opens at most one GOG claim tab a day per giveaway, unless forced', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const runner = Object.create(background);
+    let claimCalls = 0;
+    runner.claimGames = async () => { claimCalls++; };
+
+    await runner.getGogGamesList(true);
+    await runner.getGogGamesList(true);
+    expect(claimCalls).toBe(1);
+
+    await runner.getGogGamesList(true, true);
+    expect(claimCalls).toBe(2);
   });
 });
 
@@ -2160,7 +2223,7 @@ describe('store health', () => {
   });
 
   it('does not count a signed-out GOG account as a store problem', async () => {
-    vi.stubGlobal('fetch', respondWith(401, '{"message":"Unauthorized"}'));
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
     const runner = Object.create(background);
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
     runner.openTabAndSendActionToContent = async () => {};
@@ -2222,7 +2285,7 @@ describe('store health', () => {
   // an earlier "can't reach store" up for good.
   it('clears an earlier GOG warning once GOG answers, even signed out', async () => {
     await recordHealthError(Platforms.GOG, 'network', 'Failed to fetch', new Date(Date.now() - 60_000));
-    vi.stubGlobal('fetch', respondWith(401, '{"message":"Unauthorized"}'));
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
     const runner = Object.create(background);
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
     runner.openTabAndSendActionToContent = async () => {};

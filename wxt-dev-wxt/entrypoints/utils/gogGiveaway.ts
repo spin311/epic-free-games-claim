@@ -1,12 +1,10 @@
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
-import { assertStoreOk } from "@/entrypoints/utils/network.ts";
+import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
 
-// GOG's own store client (productcard bundle_min.js) resolves exactly these two
-// endpoints for its giveaway button, so we talk to them directly instead of
-// scraping the homepage — the homepage is an Angular shell whose markup never
-// contains the giveaway banner in the served HTML.
+// GOG's store client calls these two for its giveaway button: the status
+// (whether this account has claimed it) and the claim itself.
 export const GOG_HOME_URL = "https://www.gog.com/";
 export const GOG_STATUS_URL = "https://www.gog.com/giveaway/status";
 export const GOG_CLAIM_URL = "https://www.gog.com/giveaway/claim";
@@ -28,14 +26,25 @@ export function buildRedeemUrl(code: string, title?: string): string {
 }
 
 const FALLBACK_IMAGE = "/icon/128.png";
-const FALLBACK_TITLE = "GOG Giveaway";
+
+// Confirmed live (Nov 30 2026, the Dead Age 2 giveaway): the server-rendered
+// homepage embeds its section data as JSON. A page-config entry lists the
+// sections; the GIVEAWAY_SECTION one points at an entry holding the product.
+// GOG's sections API serves the same data, but only to www.gog.com (CORS),
+// and its host is outside the extension's GOG access.
+export const GOG_HOMEPAGE_URL = "https://www.gog.com/en/";
+const STORE_STATE_PATTERN = /<script id="gogcom-store-state" type="application\/json">([\s\S]*?)<\/script>/;
+const GIVEAWAY_SECTION_TYPE = "GIVEAWAY_SECTION";
 
 export type GiveawayLookup = {
     // Callers must interpret this themselves: from the background service worker
     // a 401 is ambiguous (the session cookie may simply not have been attached),
     // while from a gog.com page it definitively means "signed out".
     unauthorized: boolean;
+    // The running giveaway, from the public homepage: known even signed out.
     game: FreeGame | null;
+    // This account already has it. False when signed out (unknown).
+    isClaimed: boolean;
 };
 
 export type ClaimOutcome = "claimed" | "already-claimed" | "unauthorized" | "failed";
@@ -53,7 +62,7 @@ function readString(source: Record<string, unknown>, keys: string[]): string {
     return "";
 }
 
-// "knytt_classic" -> "Knytt Classic". Only used when the payload gives us a slug
+// "knytt_classic" -> "Knytt Classic". Only used when the product has a slug
 // but no title, so the popup still shows something a human recognises.
 export function titleFromSlug(slug: string): string {
     return slug
@@ -63,44 +72,61 @@ export function titleFromSlug(slug: string): string {
         .join(" ");
 }
 
-// The success shape of /giveaway/status could not be observed directly — it needs
-// both a signed-in GOG session and a live giveaway. So this reads defensively:
-// it accepts the field names GOG uses elsewhere in its catalog API, and treats
-// *any* payload carrying an identifier as claimable. Failing to recognise a
-// running giveaway is the costlier mistake, since giveaways expire.
-export function parseGiveawayStatus(payload: unknown): FreeGame | null {
-    const outer = asRecord(payload);
-    if (!outer) return null;
+function entryBody(entry: unknown): Record<string, unknown> | null {
+    return asRecord(asRecord(entry)?.body);
+}
 
-    const source = asRecord(outer.giveaway) ?? asRecord(outer.data) ?? outer;
-    const product = asRecord(source.product) ?? asRecord(source.game);
+// The page config is the one entry whose body lists the sections. Null when
+// there's none at all: the page no longer looks the way this expects.
+function findPageSections(state: Record<string, unknown>): Record<string, unknown>[] | null {
+    for (const entry of Object.values(state)) {
+        const sections = entryBody(entry)?.sections;
+        if (Array.isArray(sections)) {
+            return sections.map(asRecord).filter((s): s is Record<string, unknown> => s !== null);
+        }
+    }
+    return null;
+}
 
-    const id = readString(source, ["id", "productId", "giveawayId"]);
-    const slug = readString(source, ["slug", "productSlug"]) ||
-        (product ? readString(product, ["slug"]) : "");
-    const title = readString(source, ["title", "name", "productTitle"]) ||
-        (product ? readString(product, ["title", "name"]) : "");
+function findSectionProperties(state: Record<string, unknown>, sectionId: string): Record<string, unknown> | null {
+    const key = Object.keys(state).find((k) => k.includes(`/sections/${sectionId}`));
+    return key ? asRecord(entryBody(state[key])?.properties) : null;
+}
 
-    // Nothing identifiable — an empty body ("no giveaway running") or a bare
-    // error envelope such as {"message":"Unauthorized"}.
-    if (!id && !slug && !title) return null;
+function toIsoDate(value: string): string | undefined {
+    const time = Date.parse(value);
+    return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+}
 
-    const storeLink = readString(source, ["storeLink", "url", "link"]) ||
-        (product ? readString(product, ["storeLink", "url"]) : "");
-    const image = readString(source, ["coverHorizontal", "image", "img", "logo"]) ||
-        (product ? readString(product, ["coverHorizontal", "image"]) : "");
-    // Same "unverified shape" caveat as the rest of this function — description
-    // is optional on FreeGame and GameCard only renders it when present, so a
-    // wrong guess here just means no description shows, same as today.
-    const description = readString(source, ["description", "summary", "shortDescription"]) ||
-        (product ? readString(product, ["description", "summary", "shortDescription"]) : "");
+// The running giveaway, or null when there is none (no giveaway section, no
+// product in it, or past its end). Throws StoreChangedError when the page
+// doesn't carry the store state this reads at all.
+export function parseGiveawayFromHomepage(html: string, now: Date = new Date()): FreeGame | null {
+    const match = STORE_STATE_PATTERN.exec(html);
+    if (!match) throw new StoreChangedError("GOG's homepage has no store state");
+    const state = asRecord(JSON.parse(match[1]));
+    const sections = state ? findPageSections(state) : null;
+    if (!state || !sections) throw new StoreChangedError("GOG's homepage lists no page sections");
+
+    const sectionId = sections.find((s) => s.sectionType === GIVEAWAY_SECTION_TYPE)?.sectionId;
+    if (typeof sectionId !== "string") return null;
+    const properties = findSectionProperties(state, sectionId);
+    const product = properties ? asRecord(properties.product) : null;
+    if (!properties || !product) return null;
+
+    const endDate = toIsoDate(readString(properties, ["endDate"]));
+    if (endDate && Date.parse(endDate) <= now.getTime()) return null;
+
+    const slug = readString(product, ["slug"]);
+    const title = readString(product, ["title"]) || titleFromSlug(slug);
+    if (!title) return null;
 
     return {
-        title: title || (slug ? titleFromSlug(slug) : FALLBACK_TITLE),
+        title,
         platform: Platforms.GOG,
-        link: storeLink || (slug ? `https://www.gog.com/en/game/${slug}` : GOG_HOME_URL),
-        img: image || FALLBACK_IMAGE,
-        ...(description ? { description } : {}),
+        link: slug ? `https://www.gog.com/en/game/${slug}` : GOG_HOME_URL,
+        img: readString(product, ["coverHorizontal", "image"]) || FALLBACK_IMAGE,
+        ...(endDate ? { endDate } : {}),
     };
 }
 
@@ -110,27 +136,29 @@ function parseJsonBody(body: string): unknown {
     return JSON.parse(trimmed);
 }
 
-// Reads the currently running giveaway. Throws on transport/server failures so
-// the background can fall back to driving a real gog.com tab; a 401/403 is
-// reported rather than thrown because it is an expected, actionable state.
-// Confirmed live: a 404 is GOG's normal "no giveaway running right now"
-// response (not an auth problem, not a broken endpoint) — reported the same
-// way as an empty 200 body rather than thrown.
+const JSON_REQUEST: RequestInit = { credentials: "include", headers: { Accept: "application/json" } };
+
+// The running giveaway (from the homepage) and whether this account has it
+// (from /giveaway/status, which says nothing else: confirmed live, Nov 2026,
+// signed in it answers {"isClaimed":false}). Throws on transport/server
+// failures so the background can fall back to a real gog.com tab; a 401/403
+// is reported rather than thrown because it is an expected, actionable state.
+// Confirmed live: the status 404s while no giveaway is running.
 export async function fetchGiveaway(fetchImpl: typeof fetch = fetch): Promise<GiveawayLookup> {
-    const response = await fetchImpl(GOG_STATUS_URL, {
-        credentials: "include",
-        headers: { Accept: "application/json" },
-    });
+    const home = assertStoreOk(await fetchImpl(GOG_HOMEPAGE_URL, { credentials: "include" }), "GOG's homepage");
+    const game = parseGiveawayFromHomepage(await home.text());
 
-    if (response.status === 401 || response.status === 403) {
-        return { unauthorized: true, game: null };
+    const status = await fetchImpl(GOG_STATUS_URL, JSON_REQUEST);
+    if (status.status === 401 || status.status === 403) {
+        return { unauthorized: true, game, isClaimed: false };
     }
-    if (response.status === 404) {
-        return { unauthorized: false, game: null };
+    if (status.status === 404) {
+        return { unauthorized: false, game, isClaimed: false };
     }
-    assertStoreOk(response, "GOG's giveaway status");
+    assertStoreOk(status, "GOG's giveaway status");
 
-    return { unauthorized: false, game: parseGiveawayStatus(parseJsonBody(await response.text())) };
+    const isClaimed = asRecord(parseJsonBody(await status.text()))?.isClaimed === true;
+    return { unauthorized: false, game: game ? { ...game, claimed: isClaimed } : null, isClaimed };
 }
 
 // Claims via GET: GOG answers POST with 403 (its CSRF guard rejects a token-less
