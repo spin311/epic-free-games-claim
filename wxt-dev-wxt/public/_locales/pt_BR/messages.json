@@ -238,8 +238,11 @@
   "epicSales": {
     "message": "Promoções de 100% por tempo limitado"
   },
-  "epicMobile": {
-    "message": "Jogos para celular grátis (Android, iOS)"
+  "epicAndroid": {
+    "message": "Jogos grátis para Android"
+  },
+  "epicIos": {
+    "message": "Jogos grátis para iPhone e iPad (só na UE)"
   },
   "accessRequestFailed": {
     "message": "O navegador não permitiu que esta extensão use $SITE$. Permita a extensão nesse site nas configurações de extensões do navegador e tente de novo.",

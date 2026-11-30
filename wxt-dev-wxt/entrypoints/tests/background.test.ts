@@ -2219,6 +2219,10 @@ describe('Epic sales and mobile giveaways', () => {
   }
 
   const listedLinks = async () => (await getStorageItem<{ link: string }[]>('epicGames'))?.map((g) => g.link);
+  const setBothMobileSwitches = async (isOn: boolean) => {
+    await setStorageItem('epicAndroidCheck', isOn);
+    await setStorageItem('epicIosCheck', isOn);
+  };
   const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
 
   // Issue #16: a publisher's -100% sale never shows up in the curated feed.
@@ -2314,7 +2318,7 @@ describe('Epic sales and mobile giveaways', () => {
   });
 
   it('asks neither extra source while Epic is off', async () => {
-    await setStorageItem('epicMobileCheck', true);
+    await setBothMobileSwitches(true);
     const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362') });
     vi.stubGlobal('fetch', fetchMock);
     const { runner } = epicRunner();
@@ -2335,7 +2339,7 @@ describe('Epic sales and mobile giveaways', () => {
   });
 
   it("lists and claims Epic's mobile giveaways once switched on, one per platform", async () => {
-    await setStorageItem('epicMobileCheck', true);
+    await setBothMobileSwitches(true);
     vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362') }));
     const { runner, claimed } = epicRunner();
 
@@ -2350,8 +2354,23 @@ describe('Epic sales and mobile giveaways', () => {
     ]));
   });
 
+  // Most people own only one kind of phone.
+  it('asks only the mobile store of the platform switched on', async () => {
+    await setStorageItem('epicAndroidCheck', true);
+    const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362') });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    const mobileRequests = fetchMock.mock.calls.map(([input]) => String(input)).filter((url) => url.includes('egs-platform-service'));
+    expect(mobileRequests.map((url) => new URL(url).searchParams.get('platform'))).toEqual(['android']);
+    expect((await getStorageItem<{ title: string }[]>('epicGames'))?.map((g) => g.title))
+        .toEqual(['bread-and-fred-1db362', 'A Tiny Sticker Tale (Android)']);
+  });
+
   it('checks no mobile store without its access, even switched on', async () => {
-    await setStorageItem('epicMobileCheck', true);
+    await setBothMobileSwitches(true);
     const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362') });
     vi.stubGlobal('fetch', fetchMock);
     const { runner } = epicRunner();
@@ -2400,7 +2419,7 @@ describe('Epic sales and mobile giveaways', () => {
 
   // Epic sells iOS games in the EU only: its iOS store is the likelier to fail.
   it("still lists and claims Android's giveaways when the iOS store fails, and reports it", async () => {
-    await setStorageItem('epicMobileCheck', true);
+    await setBothMobileSwitches(true);
     vi.stubGlobal('fetch', epicSources({
       curated: curatedAnswer('bread-and-fred-1db362'),
       mobile: (url) => url.includes('platform=ios') ? new Response('', { status: 400 }) : mobileAnswer(url),
@@ -2416,7 +2435,7 @@ describe('Epic sales and mobile giveaways', () => {
   });
 
   it('still lists the sales when the mobile store fails, and reports it', async () => {
-    await setStorageItem('epicMobileCheck', true);
+    await setBothMobileSwitches(true);
     vi.stubGlobal('fetch', epicSources({
       curated: curatedAnswer('bread-and-fred-1db362'),
       sales: salesAnswer('contractor-1b1b57'),

@@ -238,8 +238,11 @@
   "epicSales": {
     "message": "限時 100% 折扣"
   },
-  "epicMobile": {
-    "message": "免費手機遊戲（Android、iOS）"
+  "epicAndroid": {
+    "message": "免費 Android 遊戲"
+  },
+  "epicIos": {
+    "message": "免費 iPhone 與 iPad 遊戲（僅限歐盟）"
   },
   "accessRequestFailed": {
     "message": "瀏覽器不允許此擴充功能存取 $SITE$。請在瀏覽器的擴充功能設定中允許此擴充功能存取該網站，然後再試一次。",

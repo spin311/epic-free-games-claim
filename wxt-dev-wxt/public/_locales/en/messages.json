@@ -264,9 +264,13 @@
     "message": "Limited-time 100%-off sales",
     "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games)."
   },
-  "epicMobile": {
-    "message": "Free mobile games (Android, iOS)",
-    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free games for phones (Android everywhere, iOS in the EU). Keep the names Android and iOS."
+  "epicAndroid": {
+    "message": "Free Android games",
+    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free Android games. Keep the name Android."
+  },
+  "epicIos": {
+    "message": "Free iPhone and iPad games (EU only)",
+    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU."
   },
   "accessRequestFailed": {
     "message": "The browser didn't let this extension use $SITE$. Allow the extension on that site in the browser's extension settings, then try again.",

@@ -76,7 +76,8 @@ export const TOGGLE_ACCESS_GROUPS = {
   primeGamingClaimWindows: ["primeGaming", "microsoft"],
   primeGamingClaimLegacy: ["primeGaming", "legacyGames"],
   epicSalesCheck: ["epicStore"],
-  epicMobileCheck: ["epicMobile"],
+  epicAndroidCheck: ["epicMobile"],
+  epicIosCheck: ["epicMobile"],
 } as const satisfies Record<string, readonly AccessGroup[]>;
 
 export type AccessToggle = keyof typeof TOGGLE_ACCESS_GROUPS;

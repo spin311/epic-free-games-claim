@@ -747,7 +747,7 @@ export const background = {
   // rejects: what failed comes back for getEpicGamesList to report.
   async loadEpicExtras(isEpicOn: boolean): Promise<EpicExtras> {
     try {
-      const flags = await getStorageItems(["epicSalesCheck", "epicMobileCheck"]);
+      const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
       const sources = epicExtraSources(resolveEpicExtras(flags, isEpicOn, await this.readGrantedAccess()), new Date());
       const extras = await loadEpicExtraGames(
           sources, (input, init) => this.fetchStore(input, init), this.epicExtraTimeoutMs

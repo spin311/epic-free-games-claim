@@ -238,8 +238,11 @@
   "epicSales": {
     "message": "Promos à -100 % pour une durée limitée"
   },
-  "epicMobile": {
-    "message": "Jeux mobiles offerts (Android, iOS)"
+  "epicAndroid": {
+    "message": "Jeux Android offerts"
+  },
+  "epicIos": {
+    "message": "Jeux iPhone et iPad offerts (UE uniquement)"
   },
   "accessRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension sur $SITE$. Autorisez l'extension sur ce site dans les paramètres des extensions du navigateur, puis réessayez.",

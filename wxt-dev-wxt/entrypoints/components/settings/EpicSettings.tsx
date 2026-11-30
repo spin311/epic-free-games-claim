@@ -22,13 +22,16 @@ function EpicSettings() {
     // can't be asked for that host (it isn't declared optional there), so a
     // user who withheld the extension's site access gets the message below.
     const [epicSalesCheck, setEpicSalesCheck] = useStorage<boolean>("epicSalesCheck", true);
-    const [epicMobileCheck, setEpicMobileCheck] = useStorage<boolean>("epicMobileCheck", false);
+    // One switch per platform: most people own only one kind of phone.
+    const [epicAndroidCheck, setEpicAndroidCheck] = useStorage<boolean>("epicAndroidCheck", false);
+    const [epicIosCheck, setEpicIosCheck] = useStorage<boolean>("epicIosCheck", false);
     // Live and read-only: a store visit can record it while the popup is open.
     const epicLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic]);
     // Each checkbox shows its flag AND its host access.
     const access = useOptionalAccess();
     const isSalesOn = access.isOn("epicSalesCheck", epicSalesCheck);
-    const isMobileOn = access.isOn("epicMobileCheck", epicMobileCheck);
+    const isAndroidOn = access.isOn("epicAndroidCheck", epicAndroidCheck);
+    const isIosOn = access.isOn("epicIosCheck", epicIosCheck);
 
     return (
         <div className="platform-group">
@@ -38,8 +41,10 @@ function EpicSettings() {
                 <div className="sub-options">
                     <Checkbox name={t("epicSales")} id="epic-sales" checked={isSalesOn}
                               onChange={e => access.setWithAccess("epicSalesCheck", e.target.checked, setEpicSalesCheck)}/>
-                    <Checkbox name={t("epicMobile")} id="epic-mobile" checked={isMobileOn}
-                              onChange={e => access.setWithAccess("epicMobileCheck", e.target.checked, setEpicMobileCheck)}/>
+                    <Checkbox name={t("epicAndroid")} id="epic-android" checked={isAndroidOn}
+                              onChange={e => access.setWithAccess("epicAndroidCheck", e.target.checked, setEpicAndroidCheck)}/>
+                    <Checkbox name={t("epicIos")} id="epic-ios" checked={isIosOn}
+                              onChange={e => access.setWithAccess("epicIosCheck", e.target.checked, setEpicIosCheck)}/>
                     {access.failedToggle && (
                         <p className="hint hint-warn" role="alert">
                             {t("accessRequestFailed", accessHosts(access.failedToggle).join(", "))}

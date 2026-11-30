@@ -49,8 +49,10 @@ describe('hasAccessFor', () => {
   it('gates the Epic sales search and mobile giveaways on their own Epic hosts', () => {
     expect(hasAccessFor('epicSalesCheck', new Set<AccessGroup>(['epicStore']))).toBe(true);
     expect(hasAccessFor('epicSalesCheck', new Set<AccessGroup>(['epicMobile']))).toBe(false);
-    expect(hasAccessFor('epicMobileCheck', new Set<AccessGroup>(['epicMobile']))).toBe(true);
-    expect(hasAccessFor('epicMobileCheck', new Set<AccessGroup>(['epicStore']))).toBe(false);
+    for (const toggle of ['epicAndroidCheck', 'epicIosCheck'] as const) {
+      expect(hasAccessFor(toggle, new Set<AccessGroup>(['epicMobile']))).toBe(true);
+      expect(hasAccessFor(toggle, new Set<AccessGroup>(['epicStore']))).toBe(false);
+    }
   });
 
   it('needs only Prime Gaming for offers redeemed without one of our content scripts', () => {
@@ -107,7 +109,8 @@ describe('requestOrigins', () => {
     expect(requestOrigins('gogCheck')).toEqual(['https://www.gog.com/*']);
     expect(requestOrigins('indieGalaWheelCheck')).toEqual(accessOrigins('indieGalaWheelCheck'));
     expect(requestOrigins('epicSalesCheck')).toEqual(['https://store.epicgames.com/*']);
-    expect(requestOrigins('epicMobileCheck')).toEqual(['https://egs-platform-service.store.epicgames.com/*']);
+    expect(requestOrigins('epicAndroidCheck')).toEqual(['https://egs-platform-service.store.epicgames.com/*']);
+    expect(requestOrigins('epicIosCheck')).toEqual(['https://egs-platform-service.store.epicgames.com/*']);
   });
 
   // What a toggle needs to work stays per store: a site removed later in the

@@ -103,7 +103,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   geo-redirects `luna.amazon.com` to a country's Luna site (`LUNA_REGIONAL_HOSTS`: fr, de, co.uk, …);
   each is a group of its own that no toggle needs. Epic's extras have a group each:
   `epicSalesCheck` (default on) needs `epicStore` (`https://store.epicgames.com/*`, the `/graphql`
-  search) and `epicMobileCheck` (default off) needs `epicMobile`
+  search) and `epicAndroidCheck` / `epicIosCheck` (one per platform, default off; only the platforms
+  switched on are fetched) need `epicMobile`
   (`https://egs-platform-service.store.epicgames.com/*`). **Chrome counts a static content-script
   match as a granted host only while that origin is NOT also declared optional** (verified live,
   Nov 30 2026: `permissions.contains` turned false once it was), so `epicStore` is declared optional

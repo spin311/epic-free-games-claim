@@ -11,20 +11,20 @@ const okFetch = vi.fn(async () => new Response('{}'));
 
 describe('epicExtraSources', () => {
   it('asks nothing while both are off', () => {
-    expect(epicExtraSources({ searchSales: false, checkMobile: false }, NOW)).toEqual([]);
+    expect(epicExtraSources({ searchSales: false, mobilePlatforms: [] }, NOW)).toEqual([]);
   });
 
   // One platform failing (iOS is the likelier) must not cost the other.
   it('asks the store search, then each mobile platform on its own', () => {
-    const names = epicExtraSources({ searchSales: true, checkMobile: true }, NOW).map((s) => s.name);
+    const names = epicExtraSources({ searchSales: true, mobilePlatforms: ['android', 'ios'] }, NOW).map((s) => s.name);
 
     expect(names).toEqual(["Epic's store search", "Epic's Android store", "Epic's iOS store"]);
   });
 
   it('asks only what is switched on', () => {
-    expect(epicExtraSources({ searchSales: false, checkMobile: true }, NOW).map((s) => s.name))
-        .toEqual(["Epic's Android store", "Epic's iOS store"]);
-    expect(epicExtraSources({ searchSales: true, checkMobile: false }, NOW).map((s) => s.name))
+    expect(epicExtraSources({ searchSales: false, mobilePlatforms: ['ios'] }, NOW).map((s) => s.name))
+        .toEqual(["Epic's iOS store"]);
+    expect(epicExtraSources({ searchSales: true, mobilePlatforms: [] }, NOW).map((s) => s.name))
         .toEqual(["Epic's store search"]);
   });
 });

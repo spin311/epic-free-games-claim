@@ -1,7 +1,7 @@
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {fetchEpicFreeSales} from "@/entrypoints/utils/epicStoreSearch.ts";
 import {
-  EPIC_MOBILE_PLATFORMS,
+  EpicMobilePlatform,
   epicMobileStoreName,
   fetchEpicMobileGiveaways,
 } from "@/entrypoints/utils/epicMobileGiveaways.ts";
@@ -27,18 +27,16 @@ export type EpicExtras = { games: FreeGame[]; failures: unknown[] };
 // What resolveEpicExtras switched on. Each mobile platform is a source of
 // its own, so one failing (iOS is the likelier) still lists the other's.
 export function epicExtraSources(
-    extras: { searchSales: boolean; checkMobile: boolean },
+    extras: { searchSales: boolean; mobilePlatforms: readonly EpicMobilePlatform[] },
     now: Date
 ): EpicExtraSource[] {
   const sales: EpicExtraSource[] = extras.searchSales
       ? [{ name: "Epic's store search", load: (fetchImpl) => fetchEpicFreeSales(fetchImpl) }]
       : [];
-  const mobile: EpicExtraSource[] = extras.checkMobile
-      ? EPIC_MOBILE_PLATFORMS.map((platform) => ({
-        name: epicMobileStoreName(platform),
-        load: (fetchImpl: typeof fetch) => fetchEpicMobileGiveaways(fetchImpl, platform, now),
-      }))
-      : [];
+  const mobile: EpicExtraSource[] = extras.mobilePlatforms.map((platform) => ({
+    name: epicMobileStoreName(platform),
+    load: (fetchImpl: typeof fetch) => fetchEpicMobileGiveaways(fetchImpl, platform, now),
+  }));
   return [...sales, ...mobile];
 }
 
