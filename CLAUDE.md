@@ -85,17 +85,39 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
   `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`),
   `health.ts` (per-store last-check health shown in the popup's `HealthStatus` and as a red "!" badge:
-  "network", "changed" — a store no longer matches the extension — or "captcha"; throw
+  "network", "changed" — a store no longer matches the extension — "captcha", or "action" (Epic's
+  content gate or Cloudflare's check waits for the user, see `epicPageState.ts`); throw
   `StoreChangedError` where a response has an unexpected shape, never fail silently; Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`),
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
-  and marks the tab title; both go when the captcha does or the script gives up), `epicClaimEnd.ts`
+  and marks the tab title; both go when the captcha does or the script gives up),
+  `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", one of Epic's full-screen
+  content gates — date of birth, age verification, parental PIN, region; `#btn_age_continue` is gone —
+  Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
+  the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
+  `describeEpicPage`'s note, never the page's body text), `epicCheckoutTrace.ts` (the steps a claim
+  took after "Get" — dialogs dismissed, buttons clicked, captcha, with seconds — and, when it stalls,
+  what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
+  of Epic's alerts (never their text: it could name the account); sent as the
+  claim's note, OK or "unfinished", also when the page navigates away mid-checkout or the script
+  throws), `diagnosticText.ts` (`scrubText`: one line, no links or e-mail addresses; `describeError`:
+  message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
+  sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first
+  shown, so a check that keeps reloading itself is announced once and given up after the same 10
+  minutes), `epicClaimEnd.ts`
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run). "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
-  prefilled with diagnostics — version, browser, each store's switch/login/last error, no account
-  data; keep its field ids in sync)
+  prefilled with diagnostics — version, browser, schedule (last run, next alarm), granted site access,
+  each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
+  not tried), then `activityLog.ts`'s recent entries as far as GitHub's URL limit allows; no account
+  names or codes; keep its field ids in sync), `activityLog.ts` (last 30 entries, background-only:
+  each run's per-store outcome, claim tabs that got no answer and where they were, each claim tab's
+  outcome, Epic claims skipped, installs/updates and browser starts; page addresses without their
+  query; `logError` adds background errors nothing else records — uncaught ones, unhandled
+  rejections, a message handler's, failed start-up steps — once an hour per error, read from the log
+  itself since an idle MV3 worker loses its memory)
 - `wxt.config.ts` — manifest, permissions, browser targets. `@/*` aliases the project root.
   `declarativeNetRequestWithHostAccess` exists only so the background lookup can send Luna's
   Origin on its own GraphQL request (Luna rejects the extension origin with 403); it carries no

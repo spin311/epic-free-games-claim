@@ -134,7 +134,7 @@ describe('healthHelp', () => {
   });
 
   it('has an explanation for every problem', () => {
-    for (const problem of ['network', 'changed', 'captcha', 'unfinished'] as const) {
+    for (const problem of ['network', 'changed', 'captcha', 'action', 'unfinished'] as const) {
       expect(healthHelp(problem, 'Steam')).toContain('Steam');
     }
   });
@@ -145,6 +145,12 @@ describe('canRetryClaim', () => {
   // the warning offers to claim again right away.
   it("offers to try again on Epic's captcha warning", () => {
     expect(canRetryClaim(Platforms.Epic, 'captcha')).toBe(true);
+  });
+
+  // An age gate or security check left for the user: once they have passed
+  // it on the store, a fresh tab claims.
+  it('offers it on a check Epic left for the user too', () => {
+    expect(canRetryClaim(Platforms.Epic, 'action')).toBe(true);
   });
 
   it('offers it nowhere else', () => {

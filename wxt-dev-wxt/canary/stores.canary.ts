@@ -23,6 +23,7 @@ import {
   parseEpicMobileGiveaways,
 } from '@/entrypoints/utils/epicMobileGiveaways';
 import { findEpicGetButton, isEpicGameOwned } from '@/entrypoints/utils/helpers';
+import { describeEpicPage, readEpicPage } from '@/entrypoints/utils/epicPageState';
 import { readEpicLoginState } from '@/entrypoints/utils/loginState';
 import {
   hasSteamResultList,
@@ -145,8 +146,11 @@ describe('Epic', () => {
         doc = parseHtml(await page.content());
       }
 
-      // Signed out, a free game always offers "Get".
-      expect(findEpicGetButton(doc), `"Get" button on ${link}`).not.toBeNull();
+      // Signed out, a free game always offers "Get", under the date-of-birth
+      // gate of an age-rated one too; if not, the failure says what the page
+      // showed instead (another label, no buy button, ...).
+      expect(findEpicGetButton(doc), `"Get" button on ${link}; the page showed: ${describeEpicPage(readEpicPage(doc), doc)}`)
+          .not.toBeNull();
       expect(readEpicLoginState(doc), 'egs-navigation isloggedin marker').toBe(false);
     } finally {
       await page.close();

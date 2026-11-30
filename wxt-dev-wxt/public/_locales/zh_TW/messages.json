@@ -119,6 +119,9 @@
   "healthCaptcha": {
     "message": "需要驗證碼"
   },
+  "healthAction": {
+    "message": "需要你操作"
+  },
   "healthUnfinished": {
     "message": "領取未完成"
   },
@@ -165,6 +168,15 @@
       }
     }
   },
+  "healthActionHelp": {
+    "message": "$STORE$ 需要你先在遊戲頁面上完成一個步驟，例如確認年齡或通過安全驗證。在開啟的分頁中完成後會自動繼續領取，完成後也可以點「重試」。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthUnfinishedHelp": {
     "message": "$STORE$ 上的一次領取未完成，會在下次檢查時重試。如果一直出現，請回報此問題。",
     "placeholders": {
@@ -191,6 +203,12 @@
   },
   "healthEpicCaptcha": {
     "message": "Epic 需要你在開啟的分頁中完成驗證碼才能領取"
+  },
+  "healthEpicGate": {
+    "message": "Epic 要求你在遊戲頁面上確認資訊，例如出生日期"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic 顯示了安全驗證（「確認你是真人」），而不是遊戲頁面"
   },
   "steamMinRatingLabel": {
     "message": "最低評價"
@@ -255,6 +273,9 @@
   },
   "captchaNotice": {
     "message": "Free Game Claimer：完成驗證碼後，領取會自動完成。"
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer：依此頁面的要求完成後，領取會自動完成。"
   },
   "captchaTabTitle": {
     "message": "驗證碼"

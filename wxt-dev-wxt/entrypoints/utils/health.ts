@@ -8,9 +8,18 @@ import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 // - "changed": it answered, but not in the shape the extension expects
 //   (a page or API change, like Epic's 2026 redesign) and needs an update
 // - "captcha": a claim is waiting for the user to solve one
+// - "action": a claim is waiting for the user to do something else on the
+//   store's page first: one of Epic's content gates (their date of birth, an
+//   age check) or Cloudflare's security check (see epicPageState.ts)
 // - "unfinished": a claim tab didn't get to the end (could be a slow page as
 //   much as a change; it's retried, and only a lasting one needs a report)
-export type HealthProblem = "network" | "changed" | "captcha" | "unfinished";
+export const HEALTH_PROBLEMS = ["network", "changed", "captcha", "action", "unfinished"] as const;
+export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
+
+// Checked where a claim tab's message comes in; anything else is dropped.
+export function parseHealthProblem(value: unknown): HealthProblem | undefined {
+    return HEALTH_PROBLEMS.find((problem) => problem === value);
+}
 
 // Kept apart: a store's list check working (e.g. Epic's API) says nothing
 // about its claim flow (the part Epic's redesign broke), so it must not clear
@@ -25,6 +34,8 @@ export const HEALTH_DETAIL_KEYS = [
     "healthEpicGetButtonMissing",
     "healthEpicCheckoutUnfinished",
     "healthEpicCaptcha",
+    "healthEpicGate",
+    "healthEpicSecurityCheck",
 ] as const satisfies readonly MessageKey[];
 
 export type HealthDetailKey = (typeof HEALTH_DETAIL_KEYS)[number];
@@ -34,17 +45,29 @@ export function parseHealthDetailKey(value: unknown): HealthDetailKey | undefine
     return HEALTH_DETAIL_KEYS.find((key) => key === value);
 }
 
+// A claim tab's note on what its page showed (see describeEpicPage), kept for
+// problem reports: one line, and short, since a report URL has a limit.
+export const MAX_HEALTH_NOTE_LENGTH = 400;
+
+// Checked where a claim tab's message comes in; anything but text is dropped.
+export function parseHealthNote(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    const note = value.replace(/\s+/g, " ").trim().slice(0, MAX_HEALTH_NOTE_LENGTH);
+    return note || undefined;
+}
+
 export interface HealthError {
     problem: HealthProblem;
-    // A diagnostic (an error's message, in English); empty when detailKey
-    // gives the explanation instead.
+    // A diagnostic in English: an error's message, or with detailKey a claim
+    // tab's note on what its page showed (may be empty).
     detail: string;
     detailKey?: HealthDetailKey;
     at: string;
 }
 
-// A diagnostic, or an explanation the popup translates.
-export type HealthDetail = string | { key: HealthDetailKey };
+// A diagnostic, or an explanation the popup translates (with an optional
+// note for problem reports).
+export type HealthDetail = string | { key: HealthDetailKey; note?: string };
 
 // Both kept, so a later success clears the warning by being newer, without
 // losing what the last failure was.
@@ -111,7 +134,7 @@ export async function recordHealthError(
     stage: HealthStage = "check"
 ): Promise<void> {
     const key = healthKey(platform, stage);
-    const described = typeof detail === "string" ? { detail } : { detail: "", detailKey: detail.key };
+    const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
     const lastError: HealthError = { problem, ...described, at: now.toISOString() };
     await setStorageItem(key, { ...(await readHealth(key)), lastError });
 }

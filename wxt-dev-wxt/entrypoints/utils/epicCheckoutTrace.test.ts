@@ -1,0 +1,147 @@
+import { describe, it, expect } from 'vitest';
+import {
+  addCheckoutStep,
+  describeCheckoutScreen,
+  describeCheckoutSteps,
+  startCheckoutTrace,
+} from './epicCheckoutTrace';
+
+function page(body: string): Document {
+  const doc = document.implementation.createHTMLDocument();
+  doc.body.innerHTML = body;
+  return doc;
+}
+
+// Epic's checkout is a same-origin iframe inside a dialog (verified live,
+// Oct 2026): its document is stood in for here, at its real path. Fixture
+// frames have an empty srcdoc and their src set here: happy-dom tries (and
+// fails, noisily) to load a frame's src.
+function withFrame(doc: Document, selector: string, inner: Document | 'cross-origin', path = '/checkout', src = '') {
+  const frame = doc.querySelector<HTMLIFrameElement>(selector)!;
+  Object.defineProperty(frame, 'src', { value: src });
+  if (inner === 'cross-origin') {
+    Object.defineProperty(frame, 'contentDocument', { get: () => { throw new DOMException('Blocked', 'SecurityError'); } });
+  } else {
+    Object.defineProperty(inner, 'location', { value: new URL(`https://store.epicgames.com${path}?purchaseToken=secret`) });
+    Object.defineProperty(frame, 'contentDocument', { value: inner });
+  }
+  return doc;
+}
+
+describe('describeCheckoutSteps', () => {
+  it('lists each step with the seconds since "Get"', () => {
+    let trace = startCheckoutTrace(1_000);
+    trace = addCheckoutStep(trace, 'Get', 1_000);
+    trace = addCheckoutStep(trace, 'Add to library', 4_200);
+    trace = addCheckoutStep(trace, 'I accept', 6_900);
+
+    expect(describeCheckoutSteps(trace)).toBe('Get 0s > Add to library 3s > I accept 6s');
+  });
+
+  it('counts a step repeated right after itself', () => {
+    let trace = startCheckoutTrace(0);
+    trace = addCheckoutStep(trace, 'Device not supported', 1_000);
+    trace = addCheckoutStep(trace, 'Device not supported', 2_000);
+    trace = addCheckoutStep(trace, 'Device not supported', 3_000);
+
+    expect(describeCheckoutSteps(trace)).toBe('Device not supported 1s ×3');
+  });
+
+  it('never changes the trace it was given', () => {
+    const trace = startCheckoutTrace(0);
+    addCheckoutStep(trace, 'Get', 0);
+
+    expect(trace.steps).toEqual([]);
+  });
+
+  it('keeps the latest steps when there are too many to list', () => {
+    let trace = startCheckoutTrace(0);
+    for (let i = 0; i < 30; i++) trace = addCheckoutStep(trace, `step ${i}`, i * 1000);
+
+    const text = describeCheckoutSteps(trace);
+
+    expect(text.length).toBeLessThanOrEqual(150);
+    expect(text.startsWith('… > ')).toBe(true);
+    expect(text.endsWith('step 29 29s')).toBe(true);
+  });
+
+  it('says so when nothing happened', () => {
+    expect(describeCheckoutSteps(startCheckoutTrace(0))).toBe('no steps');
+  });
+});
+
+describe('describeCheckoutScreen', () => {
+  it('names the checkout frame inside its dialog and the buttons it shows, without the query', () => {
+    const doc = withFrame(
+      page('<section role="dialog" aria-label="Checkout"><button aria-label="Close"></button><iframe srcdoc=""></iframe></section>'),
+      'iframe',
+      page('<button disabled>Place Order</button><button>Cancel</button>'),
+      '/checkout',
+      'https://store.epicgames.com/checkout?purchaseToken=secret',
+    );
+
+    const text = describeCheckoutScreen(doc);
+
+    expect(text).toBe('dialog "Checkout" with "Close" frame /checkout with "Place Order" (disabled), "Cancel"');
+    expect(text).not.toContain('secret');
+  });
+
+  it('names the host of a frame from another site', () => {
+    const doc = withFrame(
+      page('<div role="dialog"><iframe srcdoc=""></iframe></div>'),
+      'iframe',
+      'cross-origin',
+      '',
+      'https://payment-website-pci.ol.epicgames.com/purchase?token=secret',
+    );
+
+    expect(describeCheckoutScreen(doc)).toBe('dialog frame payment-website-pci.ol.epicgames.com');
+  });
+
+  // An alert's text could name the account, so it's only counted.
+  it("counts Epic's alerts, from the page and the checkout frame, without their text", () => {
+    const doc = withFrame(
+      page('<div role="dialog" aria-label="Checkout"><iframe srcdoc=""></iframe></div><p role="alert">Sorry PlayerName123, something went wrong</p><p role="alert"> </p>'),
+      'iframe',
+      page('<div role="alert">This offer is not available in your region</div>'),
+    );
+
+    const text = describeCheckoutScreen(doc);
+
+    expect(text).toContain('2 alerts shown');
+    expect(text).not.toContain('PlayerName123');
+  });
+
+  it("keeps only the first part of a checkout frame's path", () => {
+    const doc = withFrame(page('<div role="dialog"><iframe srcdoc=""></iframe></div>'), 'iframe', page(''), '/purchase/order-8f3a2b');
+
+    expect(describeCheckoutScreen(doc)).toBe('dialog frame /purchase/…');
+  });
+
+  it("leaves out a menu button, which can show the account's name", () => {
+    const doc = page('<div role="dialog"><button aria-haspopup="menu">PlayerName123</button><button>I accept</button></div>');
+
+    const text = describeCheckoutScreen(doc);
+
+    expect(text).not.toContain('PlayerName123');
+    expect(text).toContain('"I accept"');
+  });
+
+  it('describes a dialog inside another once, with the outer one', () => {
+    const doc = page('<div role="dialog" aria-label="Outer"><div role="dialog" aria-label="Inner"><button>Continue</button></div></div>');
+
+    expect(describeCheckoutScreen(doc)).toBe('dialog "Outer" with "Continue"');
+  });
+
+  it('says so when no dialog is open', () => {
+    expect(describeCheckoutScreen(page('<main><button>Get</button></main>'))).toBe('no dialog open');
+  });
+
+  it('stays short however many buttons there are', () => {
+    const buttons = Array.from({ length: 20 }, (_, i) => `<button>Option number ${i}</button>`).join('');
+    const text = describeCheckoutScreen(page(`<div role="dialog">${buttons}</div>`));
+
+    expect(text).toContain('+14 more');
+    expect(text.length).toBeLessThanOrEqual(200);
+  });
+});

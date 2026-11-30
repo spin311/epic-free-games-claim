@@ -119,6 +119,9 @@
   "healthCaptcha": {
     "message": "Precisa de captcha"
   },
+  "healthAction": {
+    "message": "Precisa de você"
+  },
   "healthUnfinished": {
     "message": "Resgate incompleto"
   },
@@ -165,6 +168,15 @@
       }
     }
   },
+  "healthActionHelp": {
+    "message": "A $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou toque em \"Tentar de novo\" depois.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthUnfinishedHelp": {
     "message": "Um resgate na $STORE$ não terminou. Ele é tentado de novo na próxima verificação. Avise se isso continuar acontecendo.",
     "placeholders": {
@@ -191,6 +203,12 @@
   },
   "healthEpicCaptcha": {
     "message": "A Epic quer que você resolva um captcha na aba aberta para concluir o resgate"
+  },
+  "healthEpicGate": {
+    "message": "A Epic pede que você confirme algo na página de um jogo, como sua data de nascimento"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "A Epic mostrou uma verificação de segurança (\"Confirme que você é humano\") em vez da página de um jogo"
   },
   "steamMinRatingLabel": {
     "message": "Nota mín."
@@ -255,6 +273,9 @@
   },
   "captchaNotice": {
     "message": "Free Game Claimer: resolva o captcha e o resgate termina sozinho."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: faça o que esta página pede e o resgate termina sozinho."
   },
   "captchaTabTitle": {
     "message": "Captcha"

@@ -82,11 +82,14 @@ import {
   loadEpicExtraGames,
 } from "@/entrypoints/utils/epicExtras.ts";
 import {
+  ALARM_NAME,
   areDatesDifferent,
   didEnoughTimePass,
   isActive,
   isDailyClaimDue,
   nextHourStart,
+  OFFLINE_RETRY_ALARM,
+  readClaimHour,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
 import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
@@ -107,14 +110,21 @@ import {
   SignedOutError,
   StoreChangedError,
 } from "@/entrypoints/utils/network.ts";
-import {classifyFailure, HealthProblem, parseHealthDetailKey, recordHealthError, recordHealthOk} from "@/entrypoints/utils/health.ts";
+import {
+  classifyFailure,
+  parseHealthDetailKey,
+  parseHealthNote,
+  parseHealthProblem,
+  recordHealthError,
+  recordHealthOk,
+} from "@/entrypoints/utils/health.ts";
+import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 
-const ALARM_NAME = "checkFreeGames";
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
-const OFFLINE_RETRY_ALARM = "retryAfterOffline";
 const OFFLINE_RETRY_MINUTES = 15;
 // How long a claim tab may take to load its page before it's given up on,
 // so one page that never loads can't stall the rest of a claim run.
@@ -123,10 +133,6 @@ const TAB_LOAD_POLL_MS = 100;
 const HOURLY_CHECK_MINUTES = 60;
 let isChecking = false;
 
-// Stored as 0-23, or null for "any time".
-function readClaimHour(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23 ? value : null;
-}
 // Distinct from the green claimed-count badge (see handleInstall) so "still
 // working" never reads as "N games claimed".
 const CLAIMING_BADGE_COLOR = "#f0ad4e";
@@ -151,13 +157,23 @@ export const background = {
   // How many store checks ran this run, and how many couldn't reach their
   // store (see getFreeGamesAndSetOpenedFlag).
   storeChecksThisRun: 0,
+  // For the run's line in the activity log (see logActivity): each store's
+  // outcome, and how many claim tabs it opened.
+  runOutcomes: [] as string[],
+  claimTabsThisRun: 0,
   unreachableStoresThisRun: 0,
 
   async main() {
-    browser.runtime.onStartup.addListener(() => this.checkIfActiveAndDue());
+    // First, so nothing below can fail unseen.
+    this.watchErrors();
+
+    browser.runtime.onStartup.addListener(() => {
+      void logActivity("browser started");
+      return this.checkIfActiveAndDue();
+    });
 
     browser.runtime.onMessage.addListener((request: MessageRequest, sender: Browser.runtime.MessageSender) =>
-        this.handleMessage(request, sender)
+        this.receiveMessage(request, sender)
     );
 
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
@@ -186,6 +202,20 @@ export const background = {
     await contentScriptsSynced;
   },
 
+  // An error nothing catches (a listener's, a start-up step's) goes to the
+  // activity log, so a problem report shows it. A service worker and a
+  // background page both fire these on their global scope.
+  watchErrors() {
+    const scope = globalThis as Partial<Pick<EventTarget, "addEventListener">>;
+    scope.addEventListener?.("error", (event) => {
+      const { error, message } = event as ErrorEvent;
+      void logError("background", error ?? message);
+    });
+    scope.addEventListener?.("unhandledrejection", (event) => {
+      void logError("background", (event as PromiseRejectionEvent).reason);
+    });
+  },
+
   // Separate so tests can stand in for the permissions API.
   readGrantedAccess(): Promise<ReadonlySet<AccessGroup>> {
     return readGrantedAccessGroups(browser.permissions);
@@ -196,7 +226,10 @@ export const background = {
   syncContentScripts(): Promise<void> {
     contentScriptSync = contentScriptSync
         .then(async () => syncRuntimeContentScripts(browser.scripting, await this.readGrantedAccess()))
-        .catch((e) => console.error("syncContentScripts failed:", e));
+        .catch((e) => {
+          console.error("syncContentScripts failed:", e);
+          void logError("syncContentScripts", e);
+        });
     return contentScriptSync;
   },
 
@@ -214,6 +247,7 @@ export const background = {
       await setStorageItem(PENDING_ACCESS_REQUEST_KEY, null);
     } catch (e) {
       console.error("completePendingAccessRequest failed:", e);
+      await logError("completePendingAccessRequest", e);
     }
   },
 
@@ -324,12 +358,19 @@ export const background = {
   // an explicit request to check now should skip Prime Gaming's automatic
   // throttles (the fallback's day gate and the per-offer retry cooldown).
   // `checks` narrows the run to some stores (see retryEpicClaim).
-  async getFreeGamesList(force: boolean = false, checks: () => Promise<void> = () => this.runFreeGamesChecks(force)) {
+  // `trigger` names what started the run, for the activity log.
+  async getFreeGamesList(
+      force: boolean = false,
+      checks: () => Promise<void> = () => this.runFreeGamesChecks(force),
+      trigger: string = "scheduled"
+  ) {
     this.isRunInProgress = true;
     this.claimedSomethingThisRun = false;
     this.storeFailedThisRun = false;
     this.storeChecksThisRun = 0;
     this.unreachableStoresThisRun = 0;
+    this.runOutcomes = [];
+    this.claimTabsThisRun = 0;
     await setStorageItem("isClaiming", true);
     await this.setBadgeText("…");
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
@@ -344,7 +385,15 @@ export const background = {
         if (this.storeFailedThisRun) await this.showProblemBadge();
         else await this.setBadgeText("");
       }
+      await logActivity(`run (${trigger}): ${this.describeRun()}`);
     }
+  },
+
+  // "Epic Games OK, Steam network; 2 claim tabs"
+  describeRun(): string {
+    const stores = this.runOutcomes.length > 0 ? this.runOutcomes.join(", ") : "no store checked";
+    const tabs = this.claimTabsThisRun;
+    return tabs > 0 ? `${stores}; ${tabs} claim ${tabs === 1 ? "tab" : "tabs"}` : stores;
   },
 
   async runFreeGamesChecks(force: boolean = false) {
@@ -377,6 +426,7 @@ export const background = {
         await this.checkGog(force);
       } catch (e) {
         console.error("checkGog failed:", e);
+        await logError("checkGog", e);
       }
     }
     // Wheel spun before the regular freebie claim, per spec — the two are
@@ -386,6 +436,7 @@ export const background = {
       await this.checkIndieGalaWheel(spinWheel);
     } catch (e) {
       console.error("checkIndieGalaWheel failed:", e);
+      await logError("checkIndieGalaWheel", e);
     }
     // Listing only (no claim) still needs the host: without it the browser
     // blocks the cross-origin fetch, which would just fail every run.
@@ -422,6 +473,7 @@ export const background = {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
         console.error(`${platform} fallback tab failed:`, fallbackError);
+        await logError(`${platform} fallback tab`, fallbackError);
       }
     }
   },
@@ -439,8 +491,9 @@ export const background = {
     }
   },
 
-  async recordStoreOk(platform: Platforms) {
+  async recordStoreOk(platform: Platforms, outcome: string = "OK") {
     this.storeChecksThisRun++;
+    this.runOutcomes = [...this.runOutcomes, `${platform} ${outcome}`];
     await recordHealthOk(platform);
   },
 
@@ -448,8 +501,9 @@ export const background = {
     console.error(`${platform} check failed:`, error);
     const problem = classifyFailure(error);
     // Signed out: the store answered, which is all health tracks.
-    if (!problem) return this.recordStoreOk(platform);
+    if (!problem) return this.recordStoreOk(platform, "signed out");
     this.storeChecksThisRun++;
+    this.runOutcomes = [...this.runOutcomes, `${platform} ${problem}`];
     if (problem === "network") this.unreachableStoresThisRun++;
     await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
     this.storeFailedThisRun = true;
@@ -483,6 +537,7 @@ export const background = {
     const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
 
     this.claimedSomethingThisRun = true;
+    this.claimTabsThisRun += uniqueByLink.length;
     void this.setBadgeText(claimable.length.toString());
     for (let i = 0; i < uniqueByLink.length; i++) {
       const game = uniqueByLink[i];
@@ -556,11 +611,23 @@ export const background = {
       if (url.includes("amazon.")) await this.noteLunaSite(tab.id);
       await this.sendMessageWithRetry(tab.id, data === undefined ? { target: "content", action } : { target: "content", action, data });
     } catch (e) {
+      await this.logUnansweredTab(url, action, tab.id, e);
       await browser.tabs.remove(tab.id).catch(() => {
         // Already closed (e.g. by the user).
       });
       throw e;
     }
+  },
+
+  // A tab whose page never answered: often one that ended up somewhere else
+  // (a sign-in page, an error page) where no content script runs, and
+  // otherwise silent. Never throws.
+  async logUnansweredTab(url: string, action: string, tabId: number, error: unknown) {
+    const landed = await browser.tabs.get(tabId).then((tab) => tab?.url, () => undefined);
+    const requested = pageAddress(url);
+    const elsewhere = landed && pageAddress(landed) !== requested ? `; it was on ${pageAddress(landed)}` : "";
+    const reason = error instanceof Error ? error.message : String(error);
+    await logActivity(`${action} tab for ${requested} got no answer${elsewhere} (${reason})`);
   },
 
   // Any tab that lands on a regional Luna site (a claims page Amazon
@@ -597,13 +664,23 @@ export const background = {
     }
   },
 
+  // A message's error is logged; it still goes back to the sender, as before.
+  async receiveMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
+    try {
+      return await this.handleMessage(request, sender);
+    } catch (e) {
+      await logError(`message "${scrubText(String(request?.action), 40)}"`, e);
+      throw e;
+    }
+  },
+
   async handleMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
     if (request.target !== "background") return;
 
     if (request.action === "claim") {
       await this.unlessRunning(async () => {
         await this.clearGamesList();
-        await this.getFreeGamesList(true);
+        await this.getFreeGamesList(true, undefined, "Claim now");
       });
     } else if (request.action === "retryEpicClaim") {
       await this.unlessRunning(() => this.retryEpicClaim());
@@ -633,13 +710,19 @@ export const background = {
       // A claim tab's outcome (see epic.content.ts); no problem means it worked.
       const platform = request.data?.platform as Platforms | undefined;
       if (!platform) return;
-      const problem = request.data?.problem as HealthProblem | undefined;
-      if (!problem) {
+      const page = pageAddress(sender?.url);
+      // A claim's note: what the page showed, or the checkout's steps.
+      const note = parseHealthNote(request.data?.note);
+      if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
+        await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);
         return;
       }
+      const problem = parseHealthProblem(request.data.problem);
+      if (!problem) return;
       const detailKey = parseHealthDetailKey(request.data?.detailKey);
-      await recordHealthError(platform, problem, detailKey ? { key: detailKey } : "", new Date(), "claim");
+      await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
+      await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
       // Over a claimed count, if one is showing: a claim that needs the user
       // matters more than how many tabs opened.
       await this.showProblemBadge();
@@ -730,10 +813,15 @@ export const background = {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
+      await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
     } else if (r.reason === "install") {
       // Before the check, which can run for minutes with the popup opened
       // meanwhile. A failed write only shows the card once; it can't stop the check.
-      await markWhatsNewSeen().catch((e) => console.error("Could not mark What's new as seen:", e));
+      await markWhatsNewSeen().catch((e) => {
+        console.error("Could not mark What's new as seen:", e);
+        void logError("markWhatsNewSeen", e);
+      });
+      await logActivity(`installed ${extensionVersion()}`);
       await this.checkIfActiveAndDue();
     }
   },
@@ -807,7 +895,10 @@ export const background = {
     const claimedKeys = isComplete ? storedClaimed.filter((key) => listedKeys.has(key)) : storedClaimed;
     await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
 
-    if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) return;
+    if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) {
+      await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
+      return;
+    }
 
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
@@ -823,6 +914,10 @@ export const background = {
     // Recorded before claiming, so even a run that dies mid-claim still
     // counts as an attempt and can't turn into a reopen-every-run loop.
     await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
+    const waiting = pending.length - toClaim.length;
+    if (waiting > 0) {
+      await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
+    }
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
@@ -834,7 +929,7 @@ export const background = {
     const { epicCheck } = await getStorageItems(["epicCheck"]);
     if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
     await this.getFreeGamesList(true, () =>
-        this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(true, true)));
+        this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(true, true)), "Try again");
   },
 
   // Separate so tests can stand in for the tabs API.
@@ -1239,6 +1334,7 @@ export const background = {
       }
     } catch (e) {
       console.error(`checkPlatformLogin failed for ${platform}:`, e);
+      await logError(`${platform} login check`, e);
       const fallbackUrl = {
         [Platforms.Steam]: STEAM_GAMES_URL,
         // Its store-page scrape lost its selectors in Epic's 2026 redesign.
@@ -1253,6 +1349,7 @@ export const background = {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
         console.error(`checkPlatformLogin fallback tab failed for ${platform}:`, fallbackError);
+        await logError(`${platform} login check's fallback tab`, fallbackError);
       }
     }
   },
@@ -1270,5 +1367,14 @@ export const background = {
     await setActionBadgeText(text);
   }
 };
+
+// For the activity log. Never throws.
+function extensionVersion(): string {
+  try {
+    return browser.runtime.getManifest().version;
+  } catch {
+    return "?";
+  }
+}
 
 export default defineBackground(background);

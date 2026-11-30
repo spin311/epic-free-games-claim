@@ -119,6 +119,9 @@
   "healthCaptcha": {
     "message": "Cần captcha"
   },
+  "healthAction": {
+    "message": "Cần bạn xử lý"
+  },
   "healthUnfinished": {
     "message": "Chưa nhận xong"
   },
@@ -165,6 +168,15 @@
       }
     }
   },
+  "healthActionHelp": {
+    "message": "$STORE$ cần bạn làm một bước trên trang game trước, ví dụ xác nhận tuổi hoặc vượt qua bước kiểm tra bảo mật. Hãy làm trong thẻ đang mở và việc nhận sẽ tự hoàn tất, hoặc bấm \"Thử lại\" sau khi xong.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthUnfinishedHelp": {
     "message": "Một lần nhận trên $STORE$ chưa xong. Sẽ thử lại ở lần kiểm tra tiếp theo. Vui lòng báo lỗi nếu việc này cứ lặp lại.",
     "placeholders": {
@@ -191,6 +203,12 @@
   },
   "healthEpicCaptcha": {
     "message": "Epic yêu cầu giải captcha trong thẻ đang mở để hoàn tất việc nhận"
+  },
+  "healthEpicGate": {
+    "message": "Epic yêu cầu bạn xác nhận một thông tin trên trang game, ví dụ ngày sinh"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic hiện bước kiểm tra bảo mật (\"Xác minh bạn là con người\") thay cho trang game"
   },
   "steamMinRatingLabel": {
     "message": "Đánh giá tối thiểu"
@@ -255,6 +273,9 @@
   },
   "captchaNotice": {
     "message": "Free Game Claimer: hãy giải captcha, việc nhận game sẽ tự hoàn tất."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: hãy làm theo yêu cầu của trang này, việc nhận game sẽ tự hoàn tất."
   },
   "captchaTabTitle": {
     "message": "Captcha"
