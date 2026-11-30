@@ -135,6 +135,30 @@ describe('parseGiveawayFromHomepage', () => {
     expect(() => parseGiveawayFromHomepage('<html><body></body></html>', BEFORE_END)).toThrow(StoreChangedError);
   });
 
+  it('throws StoreChangedError when a listed giveaway section has no data entry', () => {
+    const html = homepage([{ sectionId: GIVEAWAY_SECTION_ID, sectionType: 'GIVEAWAY_SECTION' }]);
+
+    expect(() => parseGiveawayFromHomepage(html, BEFORE_END)).toThrow(StoreChangedError);
+  });
+
+  it('reads the sections from the page config, not another entry that lists sections', () => {
+    const html = giveawayHomepage({ product: DEAD_AGE_2 }).replace(
+      '"consulConfig":{"salesManagoTracking":true}',
+      '"consulConfig":{"salesManagoTracking":true},"sections.gog/v1/pages/2f/sections/x?q=1":{"status":200,"body":{"sections":[]}}',
+    );
+
+    expect(parseGiveawayFromHomepage(html, BEFORE_END)?.title).toBe('Dead Age 2');
+  });
+
+  it('does not take a section whose id only starts with the giveaway section id', () => {
+    const html = homepage(
+      [{ sectionId: 'abc', sectionType: 'GIVEAWAY_SECTION' }],
+      { [`sections.gog/v1/pages/2f/sections/abcd${QUERY}`]: { status: 200, body: { properties: { product: DEAD_AGE_2 } } } },
+    );
+
+    expect(() => parseGiveawayFromHomepage(html, BEFORE_END)).toThrow(StoreChangedError);
+  });
+
   it('throws StoreChangedError when the store state lists no page sections', () => {
     const html = '<script id="gogcom-store-state" type="application/json">{"consulConfig":{}}</script>';
 

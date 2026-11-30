@@ -76,10 +76,17 @@ function entryBody(entry: unknown): Record<string, unknown> | null {
     return asRecord(asRecord(entry)?.body);
 }
 
-// The page config is the one entry whose body lists the sections. Null when
-// there's none at all: the page no longer looks the way this expects.
+// A store-state key's path, without its query string.
+function keyPath(key: string): string {
+    return key.split("?")[0];
+}
+
+// The page config: the entry keyed by the page itself (".../v1/pages/<page>"),
+// whose body lists the sections. Null when there's none at all: the page no
+// longer looks the way this expects.
 function findPageSections(state: Record<string, unknown>): Record<string, unknown>[] | null {
-    for (const entry of Object.values(state)) {
+    for (const [key, entry] of Object.entries(state)) {
+        if (!/\/v1\/pages\/[^/]+$/.test(keyPath(key))) continue;
         const sections = entryBody(entry)?.sections;
         if (Array.isArray(sections)) {
             return sections.map(asRecord).filter((s): s is Record<string, unknown> => s !== null);
@@ -89,7 +96,7 @@ function findPageSections(state: Record<string, unknown>): Record<string, unknow
 }
 
 function findSectionProperties(state: Record<string, unknown>, sectionId: string): Record<string, unknown> | null {
-    const key = Object.keys(state).find((k) => k.includes(`/sections/${sectionId}`));
+    const key = Object.keys(state).find((k) => keyPath(k).endsWith(`/sections/${sectionId}`));
     return key ? asRecord(entryBody(state[key])?.properties) : null;
 }
 
@@ -100,7 +107,8 @@ function toIsoDate(value: string): string | undefined {
 
 // The running giveaway, or null when there is none (no giveaway section, no
 // product in it, or past its end). Throws StoreChangedError when the page
-// doesn't carry the store state this reads at all.
+// doesn't carry the store state this reads, or lists a giveaway section
+// whose data it doesn't embed.
 export function parseGiveawayFromHomepage(html: string, now: Date = new Date()): FreeGame | null {
     const match = STORE_STATE_PATTERN.exec(html);
     if (!match) throw new StoreChangedError("GOG's homepage has no store state");
@@ -110,9 +118,13 @@ export function parseGiveawayFromHomepage(html: string, now: Date = new Date()):
 
     const sectionId = sections.find((s) => s.sectionType === GIVEAWAY_SECTION_TYPE)?.sectionId;
     if (typeof sectionId !== "string") return null;
+    // Listed but not embedded: the page changed, and reading that as "no
+    // giveaway" would silently bring back #50.
     const properties = findSectionProperties(state, sectionId);
-    const product = properties ? asRecord(properties.product) : null;
-    if (!properties || !product) return null;
+    if (!properties) throw new StoreChangedError("GOG's homepage lists a giveaway section without its data");
+    // Not observed between giveaways, so read as none rather than an error.
+    const product = asRecord(properties.product);
+    if (!product) return null;
 
     const endDate = toIsoDate(readString(properties, ["endDate"]));
     if (endDate && Date.parse(endDate) <= now.getTime()) return null;
