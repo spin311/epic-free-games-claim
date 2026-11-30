@@ -140,8 +140,9 @@ export async function readGrantedAccessGroups(
 
 // What became of turning a toggle on (or off), for the popup to explain a
 // failure: "failed" is a request the browser refused to make at all, e.g.
-// Chrome asked for an origin the manifest doesn't declare.
-export type AccessRequestOutcome = "off" | "granted" | "denied" | "failed";
+// Chrome asked for an origin the manifest doesn't declare; "notReady", a
+// click before the popup knew what is granted.
+export type AccessRequestOutcome = "off" | "granted" | "denied" | "failed" | "notReady";
 
 // The one request the popup may not live to see answered — see
 // toggleWithAccess and toggleToCompleteAfterGrant.
@@ -171,19 +172,22 @@ export const TOGGLES_ENABLED_WITH: Partial<Record<AccessToggle, readonly AccessT
 // its flag: groups are shared (GOG and GOG-linked Prime offers), so removing
 // one could break another feature. Groups already granted need no request:
 // one Chrome grants through a content script (MV2_ONLY_GROUPS) isn't
-// declared optional there, and requesting it would throw.
+// declared optional there, and requesting it would throw. So with `granted`
+// not read yet (null), turning one on does nothing: the switch stays as it
+// shows, and the user clicks again a moment later.
 export function toggleWithAccess(
     toggle: AccessToggle,
     checked: boolean,
     setFlag: (value: boolean) => void,
     permissions: Pick<PermissionsApi, "request">,
     rememberRequest: (request: PendingAccessRequest | null) => void,
-    granted: ReadonlySet<AccessGroup> = new Set()
+    granted: ReadonlySet<AccessGroup> | null = new Set()
 ): Promise<AccessRequestOutcome> {
   if (!checked) {
     setFlag(false);
     return Promise.resolve("off");
   }
+  if (granted === null) return Promise.resolve("notReady");
   if (hasAccessFor(toggle, granted)) {
     setFlag(true);
     return Promise.resolve("granted");

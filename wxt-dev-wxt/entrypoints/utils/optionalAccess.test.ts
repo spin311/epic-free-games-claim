@@ -213,6 +213,28 @@ describe('toggleWithAccess', () => {
     expect(await outcome).toBe('granted');
   });
 
+  // The popup's first read of the granted groups hasn't answered yet: an
+  // empty set then would request the Epic store in Chrome, where it isn't
+  // declared optional and the request throws.
+  it('turns nothing on while the granted access is not known yet', async () => {
+    const request = vi.fn();
+    const values: boolean[] = [];
+
+    const outcome = toggleWithAccess('epicSalesCheck', true, (value) => values.push(value), { request }, () => {}, null);
+
+    expect(request).not.toHaveBeenCalled();
+    expect(values).toEqual([]);
+    expect(await outcome).toBe('notReady');
+  });
+
+  it('still turns a toggle off while the granted access is not known yet', async () => {
+    const values: boolean[] = [];
+
+    expect(await toggleWithAccess('epicSalesCheck', false, (value) => values.push(value), { request: vi.fn() }, () => {}, null))
+        .toBe('off');
+    expect(values).toEqual([false]);
+  });
+
   it('answers what became of the request', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const toggle = (request: () => Promise<boolean>) =>
