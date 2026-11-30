@@ -47,7 +47,7 @@ export function parseHealthDetailKey(value: unknown): HealthDetailKey | undefine
 
 // A claim tab's note on what its page showed (see describeEpicPage), kept for
 // problem reports: one line, and short, since a report URL has a limit.
-export const MAX_HEALTH_NOTE_LENGTH = 200;
+export const MAX_HEALTH_NOTE_LENGTH = 400;
 
 // Checked where a claim tab's message comes in; anything but text is dropped.
 export function parseHealthNote(value: unknown): string | undefined {

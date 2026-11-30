@@ -118,7 +118,7 @@ import {
   recordHealthError,
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
-import {logActivity, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 
@@ -163,10 +163,16 @@ export const background = {
   unreachableStoresThisRun: 0,
 
   async main() {
-    browser.runtime.onStartup.addListener(() => this.checkIfActiveAndDue());
+    // First, so nothing below can fail unseen.
+    this.watchErrors();
+
+    browser.runtime.onStartup.addListener(() => {
+      void logActivity("browser started");
+      return this.checkIfActiveAndDue();
+    });
 
     browser.runtime.onMessage.addListener((request: MessageRequest, sender: Browser.runtime.MessageSender) =>
-        this.handleMessage(request, sender)
+        this.receiveMessage(request, sender)
     );
 
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
@@ -195,6 +201,20 @@ export const background = {
     await contentScriptsSynced;
   },
 
+  // An error nothing catches (a listener's, a start-up step's) goes to the
+  // activity log, so a problem report shows it. A service worker and a
+  // background page both fire these on their global scope.
+  watchErrors() {
+    const scope = globalThis as Partial<Pick<EventTarget, "addEventListener">>;
+    scope.addEventListener?.("error", (event) => {
+      const { error, message } = event as ErrorEvent;
+      void logError("background", error ?? message);
+    });
+    scope.addEventListener?.("unhandledrejection", (event) => {
+      void logError("background", (event as PromiseRejectionEvent).reason);
+    });
+  },
+
   // Separate so tests can stand in for the permissions API.
   readGrantedAccess(): Promise<ReadonlySet<AccessGroup>> {
     return readGrantedAccessGroups(browser.permissions);
@@ -205,7 +225,10 @@ export const background = {
   syncContentScripts(): Promise<void> {
     contentScriptSync = contentScriptSync
         .then(async () => syncRuntimeContentScripts(browser.scripting, await this.readGrantedAccess()))
-        .catch((e) => console.error("syncContentScripts failed:", e));
+        .catch((e) => {
+          console.error("syncContentScripts failed:", e);
+          void logError("syncContentScripts", e);
+        });
     return contentScriptSync;
   },
 
@@ -223,6 +246,7 @@ export const background = {
       await setStorageItem(PENDING_ACCESS_REQUEST_KEY, null);
     } catch (e) {
       console.error("completePendingAccessRequest failed:", e);
+      await logError("completePendingAccessRequest", e);
     }
   },
 
@@ -401,6 +425,7 @@ export const background = {
         await this.checkGog(force);
       } catch (e) {
         console.error("checkGog failed:", e);
+        await logError("checkGog", e);
       }
     }
     // Wheel spun before the regular freebie claim, per spec — the two are
@@ -410,6 +435,7 @@ export const background = {
       await this.checkIndieGalaWheel(spinWheel);
     } catch (e) {
       console.error("checkIndieGalaWheel failed:", e);
+      await logError("checkIndieGalaWheel", e);
     }
     // Listing only (no claim) still needs the host: without it the browser
     // blocks the cross-origin fetch, which would just fail every run.
@@ -446,6 +472,7 @@ export const background = {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
         console.error(`${platform} fallback tab failed:`, fallbackError);
+        await logError(`${platform} fallback tab`, fallbackError);
       }
     }
   },
@@ -636,6 +663,16 @@ export const background = {
     }
   },
 
+  // A message's error is logged; it still goes back to the sender, as before.
+  async receiveMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
+    try {
+      return await this.handleMessage(request, sender);
+    } catch (e) {
+      await logError(`message "${String(request?.action)}"`, e);
+      throw e;
+    }
+  },
+
   async handleMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
     if (request.target !== "background") return;
 
@@ -673,15 +710,16 @@ export const background = {
       const platform = request.data?.platform as Platforms | undefined;
       if (!platform) return;
       const page = pageAddress(sender?.url);
+      // A claim's note: what the page showed, or the checkout's steps.
+      const note = parseHealthNote(request.data?.note);
       if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
-        await logActivity(`${platform} claim ${page}: OK`);
+        await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);
         return;
       }
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
       const detailKey = parseHealthDetailKey(request.data?.detailKey);
-      const note = parseHealthNote(request.data?.note);
       await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
       await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
       // Over a claimed count, if one is showing: a claim that needs the user
@@ -774,10 +812,15 @@ export const background = {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
+      await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
     } else if (r.reason === "install") {
       // Before the check, which can run for minutes with the popup opened
       // meanwhile. A failed write only shows the card once; it can't stop the check.
-      await markWhatsNewSeen().catch((e) => console.error("Could not mark What's new as seen:", e));
+      await markWhatsNewSeen().catch((e) => {
+        console.error("Could not mark What's new as seen:", e);
+        void logError("markWhatsNewSeen", e);
+      });
+      await logActivity(`installed ${extensionVersion()}`);
       await this.checkIfActiveAndDue();
     }
   },
@@ -1290,6 +1333,7 @@ export const background = {
       }
     } catch (e) {
       console.error(`checkPlatformLogin failed for ${platform}:`, e);
+      await logError(`${platform} login check`, e);
       const fallbackUrl = {
         [Platforms.Steam]: STEAM_GAMES_URL,
         // Its store-page scrape lost its selectors in Epic's 2026 redesign.
@@ -1304,6 +1348,7 @@ export const background = {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
         console.error(`checkPlatformLogin fallback tab failed for ${platform}:`, fallbackError);
+        await logError(`${platform} login check's fallback tab`, fallbackError);
       }
     }
   },
@@ -1321,5 +1366,14 @@ export const background = {
     await setActionBadgeText(text);
   }
 };
+
+// For the activity log. Never throws.
+function extensionVersion(): string {
+  try {
+    return browser.runtime.getManifest().version;
+  } catch {
+    return "?";
+  }
+}
 
 export default defineBackground(background);

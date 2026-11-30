@@ -1,4 +1,5 @@
 import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.ts";
+import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 
 // What an Epic claim tab is looking at, read from its markup (verified on
 // Epic's live pages and in its store bundle, Nov 30 2026; issue #54):
@@ -109,13 +110,6 @@ function pageAddress(doc: Document): string {
     return location ? `${location.host}${location.pathname}` : "unknown address";
 }
 
-// Short, on one line, and with nothing that looks like an e-mail address or
-// a link (Epic's age verification can show a per-account short link).
 function clean(text: string): string {
-    const plain = text
-        .replace(/\S+@\S+/g, "…")
-        .replace(/\S*:\/\/\S*|\S+\.[a-z]{2,}\/\S*/gi, "…")
-        .replace(/\s+/g, " ")
-        .trim();
-    return plain.length > MAX_TEXT_LENGTH ? `${plain.slice(0, MAX_TEXT_LENGTH - 1)}…` : plain;
+    return scrubText(text, MAX_TEXT_LENGTH);
 }

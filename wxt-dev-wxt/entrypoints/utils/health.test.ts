@@ -12,6 +12,7 @@ import {
   parseHealthProblem,
   HEALTH_KEYS,
   healthKey,
+  MAX_HEALTH_NOTE_LENGTH,
   PlatformHealth,
   recordHealthError,
   recordHealthOk,
@@ -127,7 +128,7 @@ describe('a claim tab\'s explanation', () => {
 describe('parseHealthNote', () => {
   it('keeps a note on one line, cut to its limit', () => {
     expect(parseHealthNote('buy button\n  "Unavailable"')).toBe('buy button "Unavailable"');
-    expect(parseHealthNote('x'.repeat(500))).toHaveLength(200);
+    expect(parseHealthNote('x'.repeat(1000))).toHaveLength(MAX_HEALTH_NOTE_LENGTH);
   });
 
   it('drops anything that is not text, or is empty', () => {

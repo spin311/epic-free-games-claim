@@ -95,6 +95,20 @@ describe('handleInstall', () => {
     errors.mockRestore();
   });
 
+  // When an update happened, next to what went wrong after it (#21, #24).
+  it('logs an install and an update with their versions', async () => {
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+    fakeBrowser.runtime.getManifest = (() => ({ version: '4.0.1' })) as unknown as typeof fakeBrowser.runtime.getManifest;
+    const runner = Object.create(background);
+    runner.getFreeGamesAndSetOpenedFlag = async () => {};
+
+    await runner.handleInstall({ reason: 'install' });
+    await runner.handleInstall({ reason: 'update', previousVersion: '4.0.0' });
+
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual(['installed 4.0.1', 'updated from 4.0.0 to 4.0.1']);
+  });
+
   it("leaves the notes unseen on an update, so an existing user is told what's new", async () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
@@ -2793,6 +2807,20 @@ describe('store health', () => {
     ]);
   });
 
+  // The steps a claim took, for learning what Epic's checkout asks of real accounts.
+  it('logs the note a successful claim sends', async () => {
+    const runner = Object.create(background);
+    const sender = { url: 'https://store.epicgames.com/p/game' };
+
+    await runner.handleMessage({
+      target: 'background',
+      action: 'reportHealth',
+      data: { platform: Platforms.Epic, note: 'Get 0s > Add to library 3s > confirmed 8s' },
+    }, sender);
+
+    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games claim store.epicgames.com/p/game: OK (Get 0s > Add to library 3s > confirmed 8s)');
+  });
+
   it('drops a claim tab\'s report with a problem it doesn\'t know', async () => {
     const runner = Object.create(background);
     runner.setBadgeText = async () => {};
@@ -2961,5 +2989,60 @@ describe('bringing a captcha tab to the user', () => {
 
     await expect(runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: 7, windowId: 3 } }))
         .resolves.toBeUndefined();
+  });
+});
+
+describe('background errors', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('logs an error a message caused and still hands it back to the sender', async () => {
+    const runner = Object.create(background);
+    const error = new Error('No tab with id: 12');
+    error.stack = '';
+    runner.handleMessage = async () => { throw error; };
+
+    await expect(runner.receiveMessage({ target: 'background', action: 'closeTab' })).rejects.toBe(error);
+
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual(['error in message "closeTab": Error: No tab with id: 12']);
+  });
+
+  it("logs errors and rejections nothing caught", async () => {
+    const listeners: Record<string, (event: unknown) => void> = {};
+    vi.stubGlobal('addEventListener', (type: string, listener: (event: unknown) => void) => { listeners[type] = listener; });
+    const thrown = new TypeError('x is undefined');
+    thrown.stack = '';
+
+    Object.create(background).watchErrors();
+    listeners.error({ error: thrown, message: 'Uncaught TypeError: x is undefined' });
+    listeners.unhandledrejection({ reason: 'quota exceeded' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual([
+      'error in background: TypeError: x is undefined',
+      'error in background: quota exceeded',
+    ]);
+  });
+
+  it('logs a GOG check that failed outside its own health record', async () => {
+    await setStorageItem('gogCheck', true);
+    const runner = Object.create(background);
+    runner.runStoreCheck = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    const error = new Error('GOG blew up');
+    error.stack = '';
+    runner.checkGog = async () => { throw error; };
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await runner.runFreeGamesChecks(true);
+    errors.mockRestore();
+
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain('error in checkGog: Error: GOG blew up');
   });
 });

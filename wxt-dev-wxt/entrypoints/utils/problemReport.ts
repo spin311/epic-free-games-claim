@@ -52,7 +52,7 @@ const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
 
 // GitHub refuses a new-issue URL much past 8 KB, and one store message (an
 // error's own text) could be long: each is cut, and so is the whole.
-export const MAX_DETAIL_LENGTH = 300;
+export const MAX_DETAIL_LENGTH = 440;
 export const MAX_DIAGNOSTICS_LENGTH = 4000;
 export const MAX_REPORT_URL_LENGTH = 8000;
 const MAX_GAMES_LISTED = 6;

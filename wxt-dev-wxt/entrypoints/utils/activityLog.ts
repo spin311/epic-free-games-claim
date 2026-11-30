@@ -1,4 +1,5 @@
 import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
 
 // A short record of what the extension did lately (runs, store failures,
 // claim tabs and what they found), so a problem report shows what happened
@@ -7,7 +8,8 @@ import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.t
 // without their query, Epic's own labels, error messages, never page text.
 export const ACTIVITY_LOG_KEY = "activityLog";
 export const MAX_ACTIVITY_ENTRIES = 30;
-const MAX_ACTIVITY_TEXT = 200;
+// Room for a claim's checkout steps (see epicCheckoutTrace.ts).
+export const MAX_ACTIVITY_TEXT = 300;
 
 export interface ActivityEntry {
     at: string;
@@ -28,6 +30,30 @@ export function logActivity(text: string, now: Date = new Date()): Promise<void>
         })
         .catch((error: unknown) => console.warn("Could not log activity:", error));
     return writes;
+}
+
+// The same error from the same place is logged again only after this long,
+// so one that repeats (every alarm, every message) can't fill the log.
+export const ERROR_REPEAT_MS = 60 * 60_000;
+const MAX_ERRORS_REMEMBERED = 50;
+const lastLoggedErrors = new Map<string, number>();
+// An error logged where it was caught and then thrown on (a message's, which
+// goes back to its sender) can surface again as an unhandled rejection.
+const loggedErrorObjects = new WeakSet<object>();
+
+// A background error nothing else records (an uncaught one, a failed
+// start-up step), with where it happened. Never rejects.
+export function logError(where: string, error: unknown, now: Date = new Date()): Promise<void> {
+    if (typeof error === "object" && error !== null) {
+        if (loggedErrorObjects.has(error)) return writes;
+        loggedErrorObjects.add(error);
+    }
+    const text = `error in ${where}: ${describeError(error)}`;
+    const last = lastLoggedErrors.get(text);
+    if (last !== undefined && now.getTime() - last < ERROR_REPEAT_MS) return writes;
+    if (lastLoggedErrors.size >= MAX_ERRORS_REMEMBERED) lastLoggedErrors.clear();
+    lastLoggedErrors.set(text, now.getTime());
+    return logActivity(text, now);
 }
 
 export async function readActivityLog(): Promise<ActivityEntry[]> {

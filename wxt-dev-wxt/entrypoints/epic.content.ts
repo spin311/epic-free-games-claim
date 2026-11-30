@@ -17,6 +17,14 @@ import {
     readEpicPage,
 } from "@/entrypoints/utils/epicPageState.ts";
 import {waitForClaimablePage} from "@/entrypoints/utils/epicClaimStart.ts";
+import {
+    addCheckoutStep,
+    CheckoutTrace,
+    describeCheckoutScreen,
+    describeCheckoutSteps,
+    startCheckoutTrace,
+} from "@/entrypoints/utils/epicCheckoutTrace.ts";
+import {describeError} from "@/entrypoints/utils/diagnosticText.ts";
 import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
@@ -72,9 +80,42 @@ export default defineContentScript({
             void claimCurrentFreeGame();
         }
 
+        // What the claim did after clicking "Get" (see epicCheckoutTrace.ts),
+        // reported with its outcome; and whether that outcome is in, so the
+        // tab closing doesn't read as the page being left mid-checkout.
+        let checkoutTrace: CheckoutTrace | null = null;
+        let isClaimOver = false;
+
+        function traceStep(step: string) {
+            if (checkoutTrace) checkoutTrace = addCheckoutStep(checkoutTrace, step, Date.now());
+        }
+
+        // A checkout that navigates the tab away (to a sign-in page, say) ends
+        // this script with nothing reported. Sent as the page goes; best effort.
+        window.addEventListener('pagehide', () => {
+            if (!checkoutTrace || isClaimOver) return;
+            traceStep('page left');
+            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckoutSteps(checkoutTrace));
+        });
+
+        // A script error mid-claim is reported, and the tab still closes:
+        // left open, nothing in it would finish the claim.
         async function claimCurrentFreeGame() {
             if (isClaimStarted) return;
             isClaimStarted = true;
+            try {
+                await runClaim();
+            } catch (error: unknown) {
+                console.error('[claimer] The claim script failed:', error);
+                isClaimOver = true;
+                hideCaptchaNotice();
+                const steps = checkoutTrace ? `${describeCheckoutSteps(checkoutTrace)}; ` : '';
+                await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps}script error: ${describeError(error)}`);
+                await closeCurrentTab().catch(() => undefined);
+            }
+        }
+
+        async function runClaim() {
             await waitForPageLoad();
             await wait(getRndInteger(100, 500));
             const page = await waitForClaimablePage(
@@ -95,6 +136,7 @@ export default defineContentScript({
                 return;
             }
             realClick(page.button);
+            checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
 
             // Whatever happens below, the captcha banner and title mark go:
@@ -112,20 +154,29 @@ export default defineContentScript({
                 hideCaptchaNotice();
             }
             // The tab closes whatever the outcome (see epicClaimEnd.ts).
+            isClaimOver = true;
             await finishEpicClaim(claimed, isCaptchaUp(), {
                 recordClaimed: async () => {
                     await incrementCounter();
                     await markClaimed();
-                    await reportHealth();
+                    await reportHealth(undefined, undefined, describeCheckout());
                     console.log('[claimer] Claim completed');
                 },
                 reportUnfinished: async () => {
                     console.warn('[claimer] Could not complete claim within timeout');
                     logClaimDiagnostics();
-                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished');
+                    const seen = describeCheckout();
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${seen}; showing: ${describeCheckoutScreen(document)}`);
                 },
                 closeTab: closeCurrentTab,
             });
+        }
+
+        // The checkout's steps, and how long it took in all.
+        function describeCheckout(): string {
+            if (!checkoutTrace) return 'no steps';
+            const seconds = Math.round((Date.now() - checkoutTrace.start) / 1000);
+            return `${describeCheckoutSteps(checkoutTrace)}; ${seconds}s in all`;
         }
 
         // See isEpicIosGiveaway. Never throws: unreadable storage just means
@@ -267,6 +318,7 @@ export default defineContentScript({
         // the popup. Never throws: the claim carries on either way.
         async function announceCaptcha() {
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
+            traceStep('captcha');
             captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')} · `);
             await reportHealth('captcha', 'healthEpicCaptcha');
             await requestTabToFront();
@@ -306,6 +358,7 @@ export default defineContentScript({
 
                 // Done once the confirmation screen renders in any reachable frame.
                 if (roots.some((root) => SUCCESS_RE.test(getRenderedText(root)))) {
+                    traceStep('confirmed');
                     return true;
                 }
 
@@ -324,6 +377,7 @@ export default defineContentScript({
                 }
                 if (isCaptchaPending) {
                     isCaptchaPending = false;
+                    traceStep('captcha passed');
                     hideCaptchaNotice();
                     clickedLabels.clear();
                     await wait(3000);
@@ -335,6 +389,7 @@ export default defineContentScript({
                 const dismiss = findDeviceNotSupported(roots);
                 if (dismiss) {
                     console.log('[claimer] Dismissing "Device not supported" modal');
+                    traceStep('Device not supported');
                     await wait(getRndInteger(200, 400)); // let the modal settle before clicking
                     realClick(dismiss);
                     await wait(getRndInteger(300, 600));
@@ -348,6 +403,7 @@ export default defineContentScript({
                     const label = (confirm.textContent ?? '').trim().toLowerCase();
                     clickedLabels.add(label);
                     console.log(`[claimer] Clicking: "${confirm.textContent?.trim()}"`);
+                    traceStep(confirm.textContent?.trim() || label);
                     await wait(getRndInteger(200, 400)); // let the modal settle before clicking
                     realClick(confirm);
                     await wait(getRndInteger(800, 1200)); // let the modal transition finish before re-scanning
