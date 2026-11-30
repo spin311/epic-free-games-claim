@@ -13,10 +13,10 @@ import {
     describeEpicPage,
     EpicPageState,
     EpicUserCheck,
-    isEpicPageSettled,
     isEpicUserCheck,
     readEpicPage,
 } from "@/entrypoints/utils/epicPageState.ts";
+import {waitForClaimablePage} from "@/entrypoints/utils/epicClaimStart.ts";
 import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
@@ -77,8 +77,10 @@ export default defineContentScript({
             isClaimStarted = true;
             await waitForPageLoad();
             await wait(getRndInteger(100, 500));
-            let page = await waitForEpicPage(BUY_BUTTON_TIMEOUT_MS);
-            if (isEpicUserCheck(page)) page = await waitForUser(page);
+            const page = await waitForClaimablePage(
+                { read: () => readEpicPage(document), wait, now: Date.now, waitForUser },
+                { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
+            );
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
@@ -92,9 +94,7 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
-            const buyButton = page.button;
-            await wait(getRndInteger(100, 500));
-            realClick(buyButton);
+            realClick(page.button);
             console.log('[claimer] Clicked "Get"; completing claim');
 
             // Whatever happens below, the captcha banner and title mark go:
@@ -136,19 +136,6 @@ export default defineContentScript({
             } catch (e) {
                 console.warn('[claimer] Could not read the listed Epic games:', e);
                 return false;
-            }
-        }
-
-        // Waits until the page shows something the claim acts on (see
-        // isEpicPageSettled), or the time is up: then whatever it shows.
-        async function waitForEpicPage(timeoutMs: number): Promise<EpicPageState> {
-            const start = Date.now();
-            for (;;) {
-                const state = readEpicPage(document);
-                if (isEpicPageSettled(state)) return state;
-                const limit = state.kind === 'loading' ? LOADING_TIMEOUT_MS : timeoutMs;
-                if (Date.now() - start >= limit) return state;
-                await wait(500);
             }
         }
 

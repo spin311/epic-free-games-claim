@@ -103,6 +103,14 @@ describe('describeEpicPage', () => {
     expect(text).not.toContain('secret');
   });
 
+  it('drops a link from a heading, such as an age check\'s per-account short link', () => {
+    const gate = `<section data-testid="content-gate" aria-label="Game"><span>You can also verify on another device at epic.gm/age/AB12CD or https://example.com/x?y=z</span></section>`;
+    const doc = page(gate);
+    const text = describeEpicPage(readEpicPage(doc), doc);
+    expect(text).not.toContain('AB12CD');
+    expect(text).not.toContain('example.com');
+  });
+
   it('cuts a long heading and drops anything that looks like an e-mail address', () => {
     const gate = `<section data-testid="content-gate" aria-label="Game"><span>Enter the PIN sent to someone@example.com ${'x'.repeat(200)}</span></section>`;
     const doc = page(gate);

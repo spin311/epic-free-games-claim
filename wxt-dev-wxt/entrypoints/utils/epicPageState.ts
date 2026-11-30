@@ -109,8 +109,13 @@ function pageAddress(doc: Document): string {
     return location ? `${location.host}${location.pathname}` : "unknown address";
 }
 
-// Short, on one line, and with nothing that looks like an e-mail address.
+// Short, on one line, and with nothing that looks like an e-mail address or
+// a link (Epic's age verification can show a per-account short link).
 function clean(text: string): string {
-    const plain = text.replace(/\S+@\S+/g, "…").replace(/\s+/g, " ").trim();
+    const plain = text
+        .replace(/\S+@\S+/g, "…")
+        .replace(/\S*:\/\/\S*|\S+\.[a-z]{2,}\/\S*/gi, "…")
+        .replace(/\s+/g, " ")
+        .trim();
     return plain.length > MAX_TEXT_LENGTH ? `${plain.slice(0, MAX_TEXT_LENGTH - 1)}…` : plain;
 }
