@@ -3,8 +3,9 @@ import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 // What an Epic claim tab did after clicking "Get" (see completePurchase in
 // epic.content.ts), and what the checkout showed when it stopped. It goes
 // with the claim's outcome as its note, so a problem report shows which step
-// Epic's checkout stalled on: from Epic's own labels (buttons, dialogs,
-// alerts) and frame paths only, never the page's other text or a query.
+// Epic's checkout stalled on: from Epic's own labels (buttons, dialogs) and
+// the first part of a frame's path only. Never the page's other text, an
+// alert's included (it could name the account), or a query.
 
 export interface CheckoutStep {
     readonly step: string;
@@ -20,7 +21,6 @@ export interface CheckoutTrace {
 const MAX_STEPS_TEXT = 150;
 const MAX_SCREEN_TEXT = 200;
 const MAX_LABEL_LENGTH = 30;
-const MAX_ALERT_LENGTH = 80;
 const MAX_BUTTONS_LISTED = 6;
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
 
@@ -54,13 +54,13 @@ export function describeCheckoutSteps(trace: CheckoutTrace): string {
 
 // What's in front when the checkout stopped: each open dialog with its
 // buttons, the frames inside it (a same-origin checkout frame's path and
-// buttons, another site's host), and any alert Epic shows.
+// buttons, another site's host), and how many alerts Epic shows.
 export function describeCheckoutScreen(doc: Document): string {
     const dialogs = Array.from(doc.querySelectorAll<HTMLElement>(DIALOG_SELECTOR))
         .filter((dialog) => !dialog.parentElement?.closest(DIALOG_SELECTOR));
     const parts = dialogs.map(describeDialog);
-    const alerts = [doc, ...frameDocuments(doc)].flatMap(alertTexts);
-    if (alerts.length) parts.push(`alert ${alerts.map(quote).join(", ")}`);
+    const alerts = [doc, ...frameDocuments(doc)].reduce((count, root) => count + countAlerts(root), 0);
+    if (alerts) parts.push(`${alerts} ${alerts === 1 ? "alert" : "alerts"} shown`);
     const text = parts.length ? parts.join("; ") : "no dialog open";
     return scrubText(text, MAX_SCREEN_TEXT);
 }
@@ -78,7 +78,7 @@ function describeFrame(frame: HTMLIFrameElement): string {
     const inner = readableDocument(frame);
     if (!inner) return `frame ${hostOf(frame.src)}`;
     const buttons = describeButtons(inner);
-    return `frame ${inner.location?.pathname ?? "?"}${buttons ? ` with ${buttons}` : ""}`;
+    return `frame ${firstPathSegment(inner)}${buttons ? ` with ${buttons}` : ""}`;
 }
 
 // Labels only, a disabled one marked. Not a menu button (aria-haspopup):
@@ -96,10 +96,17 @@ function describeButtons(root: Document | HTMLElement): string {
     return unique.length > MAX_BUTTONS_LISTED ? `${listed} +${unique.length - MAX_BUTTONS_LISTED} more` : listed;
 }
 
-function alertTexts(doc: Document): string[] {
+// Alerts with something in them; Epic keeps empty live regions around.
+function countAlerts(doc: Document): number {
     return Array.from(doc.querySelectorAll<HTMLElement>('[role="alert"]'))
-        .map((alert) => scrubText(alert.textContent ?? "", MAX_ALERT_LENGTH))
-        .filter((text) => text.length > 0);
+        .filter((alert) => (alert.textContent ?? "").trim().length > 0).length;
+}
+
+// "/checkout": the rest of a path could hold an order's id.
+function firstPathSegment(doc: Document): string {
+    const segments = (doc.location?.pathname ?? "").split("/").filter(Boolean);
+    if (!segments.length) return "/";
+    return `/${segments[0]}${segments.length > 1 ? "/…" : ""}`;
 }
 
 function frameDocuments(doc: Document): Document[] {

@@ -71,12 +71,17 @@ export default defineContentScript({
         // runs must not click "Get" a second time. Declared before anything
         // can start a claim.
         let isClaimStarted = false;
+        // When Cloudflare's check was first handed to the user, if this page
+        // is that check reloading (see claimResume.ts).
+        let securityCheckSince: number | null = null;
         const sessionStore = pageSessionStorage();
         onClaimMessage({ claimGames: claimCurrentFreeGame });
         // Cloudflare's security check reloads the tab once passed: this page
         // carries on with the claim the one before it was making.
-        if (sessionStore && takeClaimResume(sessionStore, location.href, Date.now())) {
+        const resumedSince = sessionStore ? takeClaimResume(sessionStore, location.href, Date.now()) : null;
+        if (resumedSince !== null) {
             console.log('[claimer] Resuming the claim after the security check');
+            securityCheckSince = resumedSince;
             void claimCurrentFreeGame();
         }
 
@@ -92,8 +97,10 @@ export default defineContentScript({
 
         // A checkout that navigates the tab away (to a sign-in page, say) ends
         // this script with nothing reported. Sent as the page goes; best effort.
+        // Not while a captcha waits: its warning is the one that offers "Try
+        // again", and the user may just have closed the tab.
         window.addEventListener('pagehide', () => {
-            if (!checkoutTrace || isClaimOver) return;
+            if (!checkoutTrace || isClaimOver || isCaptchaPending) return;
             traceStep('page left');
             void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckoutSteps(checkoutTrace));
         });
@@ -107,10 +114,15 @@ export default defineContentScript({
                 await runClaim();
             } catch (error: unknown) {
                 console.error('[claimer] The claim script failed:', error);
+                // An outcome already reported (a claim counted, then the
+                // tab failed to close) isn't contradicted.
+                const wasOver = isClaimOver;
                 isClaimOver = true;
                 hideCaptchaNotice();
-                const steps = checkoutTrace ? `${describeCheckoutSteps(checkoutTrace)}; ` : '';
-                await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps}script error: ${describeError(error)}`);
+                if (!wasOver) {
+                    const steps = checkoutTrace ? `${describeCheckoutSteps(checkoutTrace)}; ` : '';
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps}script error: ${describeError(error)}`);
+                }
                 await closeCurrentTab().catch(() => undefined);
             }
         }
@@ -198,12 +210,19 @@ export default defineContentScript({
         async function waitForUser(check: EpicUserCheck): Promise<EpicPageState> {
             const seen = describeEpicPage(check, document);
             console.warn(`[claimer] Epic wants the user first: ${seen}`);
-            if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, Date.now());
+            // Cloudflare's check again after a reload: it was announced, and its
+            // wait runs on from then, so a check reloading itself can't hold
+            // the tab (and keep pulling it forward) for good.
+            const isRepeat = check.kind === 'securityCheck' && securityCheckSince !== null;
+            const since = isRepeat ? securityCheckSince! : Date.now();
+            if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')} · `);
-            await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', seen);
-            await requestTabToFront();
+            if (!isRepeat) {
+                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', seen);
+                await requestTabToFront();
+            }
             try {
-                const deadline = Date.now() + CAPTCHA_WAIT_MS;
+                const deadline = since + CAPTCHA_WAIT_MS;
                 let state: EpicPageState = check;
                 while (Date.now() < deadline) {
                     await wait(1000);

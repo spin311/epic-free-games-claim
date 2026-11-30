@@ -98,14 +98,24 @@ describe('describeCheckoutScreen', () => {
     expect(describeCheckoutScreen(doc)).toBe('dialog frame payment-website-pci.ol.epicgames.com');
   });
 
-  it("adds Epic's alerts, from the page and from the checkout frame", () => {
+  // An alert's text could name the account, so it's only counted.
+  it("counts Epic's alerts, from the page and the checkout frame, without their text", () => {
     const doc = withFrame(
-      page('<div role="dialog" aria-label="Checkout"><iframe srcdoc=""></iframe></div><p role="alert">Something went wrong</p>'),
+      page('<div role="dialog" aria-label="Checkout"><iframe srcdoc=""></iframe></div><p role="alert">Sorry PlayerName123, something went wrong</p><p role="alert"> </p>'),
       'iframe',
       page('<div role="alert">This offer is not available in your region</div>'),
     );
 
-    expect(describeCheckoutScreen(doc)).toContain('alert "Something went wrong", "This offer is not available in your region"');
+    const text = describeCheckoutScreen(doc);
+
+    expect(text).toContain('2 alerts shown');
+    expect(text).not.toContain('PlayerName123');
+  });
+
+  it("keeps only the first part of a checkout frame's path", () => {
+    const doc = withFrame(page('<div role="dialog"><iframe srcdoc=""></iframe></div>'), 'iframe', page(''), '/purchase/order-8f3a2b');
+
+    expect(describeCheckoutScreen(doc)).toBe('dialog frame /purchase/…');
   });
 
   it("leaves out a menu button, which can show the account's name", () => {

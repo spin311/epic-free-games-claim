@@ -45,6 +45,16 @@ describe('describeError', () => {
     expect(describeError(undefined)).toBe('undefined');
   });
 
+  it('cuts a long message but keeps where it was thrown', () => {
+    const error = new Error('x'.repeat(500));
+    error.stack = 'Error\n    at checkGog (chrome-extension://abc/background.js:3:210)';
+
+    const text = describeError(error);
+
+    expect(text.endsWith('(at checkGog background.js:3:210)')).toBe(true);
+    expect(text.length).toBeLessThan(220);
+  });
+
   it("drops a link from an error's message", () => {
     const error = new Error('fetch https://store.epicgames.com/checkout?purchaseToken=secret failed');
     error.stack = '';

@@ -119,6 +119,7 @@ import {
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
 import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 
@@ -668,7 +669,7 @@ export const background = {
     try {
       return await this.handleMessage(request, sender);
     } catch (e) {
-      await logError(`message "${String(request?.action)}"`, e);
+      await logError(`message "${scrubText(String(request?.action), 40)}"`, e);
       throw e;
     }
   },

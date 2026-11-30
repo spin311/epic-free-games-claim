@@ -11,14 +11,16 @@ export function scrubText(text: string, maxLength: number): string {
     return plain.length > maxLength ? `${plain.slice(0, maxLength - 1)}…` : plain;
 }
 
-const MAX_ERROR_LENGTH = 180;
+const MAX_ERROR_MESSAGE_LENGTH = 140;
+const MAX_ERROR_PLACE_LENGTH = 60;
 
 // An error as one line: its name and message, and where it was thrown in the
 // extension's own code (function, file, line), without the extension's id.
+// The message is cut, never the place.
 export function describeError(error: unknown): string {
-    const where = error instanceof Error ? thrownAt(error.stack) : "";
-    const text = where ? `${messageOf(error)} (at ${where})` : messageOf(error);
-    return scrubText(text, MAX_ERROR_LENGTH) || "unknown error";
+    const message = scrubText(messageOf(error), MAX_ERROR_MESSAGE_LENGTH) || "unknown error";
+    const where = error instanceof Error ? scrubText(thrownAt(error.stack), MAX_ERROR_PLACE_LENGTH) : "";
+    return where ? `${message} (at ${where})` : message;
 }
 
 function messageOf(error: unknown): string {

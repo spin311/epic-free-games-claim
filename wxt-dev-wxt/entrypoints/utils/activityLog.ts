@@ -8,8 +8,8 @@ import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
 // without their query, Epic's own labels, error messages, never page text.
 export const ACTIVITY_LOG_KEY = "activityLog";
 export const MAX_ACTIVITY_ENTRIES = 30;
-// Room for a claim's checkout steps (see epicCheckoutTrace.ts).
-export const MAX_ACTIVITY_TEXT = 300;
+// Room for a stalled claim's checkout steps and screen (see epicCheckoutTrace.ts).
+export const MAX_ACTIVITY_TEXT = 500;
 
 export interface ActivityEntry {
     at: string;
@@ -22,10 +22,16 @@ let writes: Promise<void> = Promise.resolve();
 
 // Never rejects: a lost entry must not break what it describes.
 export function logActivity(text: string, now: Date = new Date()): Promise<void> {
+    return append(text, now, () => false);
+}
+
+// Appends unless `isRepeat` says the log already has it.
+function append(text: string, now: Date, isRepeat: (log: ActivityEntry[], entry: ActivityEntry) => boolean): Promise<void> {
     const entry: ActivityEntry = { at: now.toISOString(), text: oneLine(text) };
     writes = writes
         .then(async () => {
             const log = await readActivityLog();
+            if (isRepeat(log, entry)) return;
             await setStorageItem(ACTIVITY_LOG_KEY, [...log, entry].slice(-MAX_ACTIVITY_ENTRIES));
         })
         .catch((error: unknown) => console.warn("Could not log activity:", error));
@@ -33,10 +39,10 @@ export function logActivity(text: string, now: Date = new Date()): Promise<void>
 }
 
 // The same error from the same place is logged again only after this long,
-// so one that repeats (every alarm, every message) can't fill the log.
+// so one that repeats (every alarm, every message) can't fill the log. Read
+// from the log itself: Chrome stops an idle background worker within a
+// minute, and anything kept in memory goes with it.
 export const ERROR_REPEAT_MS = 60 * 60_000;
-const MAX_ERRORS_REMEMBERED = 50;
-const lastLoggedErrors = new Map<string, number>();
 // An error logged where it was caught and then thrown on (a message's, which
 // goes back to its sender) can surface again as an unhandled rejection.
 const loggedErrorObjects = new WeakSet<object>();
@@ -48,12 +54,9 @@ export function logError(where: string, error: unknown, now: Date = new Date()):
         if (loggedErrorObjects.has(error)) return writes;
         loggedErrorObjects.add(error);
     }
-    const text = `error in ${where}: ${describeError(error)}`;
-    const last = lastLoggedErrors.get(text);
-    if (last !== undefined && now.getTime() - last < ERROR_REPEAT_MS) return writes;
-    if (lastLoggedErrors.size >= MAX_ERRORS_REMEMBERED) lastLoggedErrors.clear();
-    lastLoggedErrors.set(text, now.getTime());
-    return logActivity(text, now);
+    return append(`error in ${where}: ${describeError(error)}`, now, (log, entry) =>
+        log.some((logged) => logged.text === entry.text && now.getTime() - Date.parse(logged.at) < ERROR_REPEAT_MS)
+    );
 }
 
 export async function readActivityLog(): Promise<ActivityEntry[]> {

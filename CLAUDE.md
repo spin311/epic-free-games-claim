@@ -97,10 +97,14 @@ a warning annotation. When a store's markup or API changes, update the canary al
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
   `describeEpicPage`'s note, never the page's body text), `epicCheckoutTrace.ts` (the steps a claim
   took after "Get" — dialogs dismissed, buttons clicked, captcha, with seconds — and, when it stalls,
-  what's in front: open dialogs, their buttons, the checkout frame's path, Epic's alerts; sent as the
+  what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
+  of Epic's alerts (never their text: it could name the account); sent as the
   claim's note, OK or "unfinished", also when the page navigates away mid-checkout or the script
   throws), `diagnosticText.ts` (`scrubText`: one line, no links or e-mail addresses; `describeError`:
-  message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a sessionStorage mark lets the reloaded page resume the claim), `epicClaimEnd.ts`
+  message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
+  sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first
+  shown, so a check that keeps reloading itself is announced once and given up after the same 10
+  minutes), `epicClaimEnd.ts`
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run). "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
@@ -112,7 +116,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   each run's per-store outcome, claim tabs that got no answer and where they were, each claim tab's
   outcome, Epic claims skipped, installs/updates and browser starts; page addresses without their
   query; `logError` adds background errors nothing else records — uncaught ones, unhandled
-  rejections, a message handler's, failed start-up steps — once an hour per error)
+  rejections, a message handler's, failed start-up steps — once an hour per error, read from the log
+  itself since an idle MV3 worker loses its memory)
 - `wxt.config.ts` — manifest, permissions, browser targets. `@/*` aliases the project root.
   `declarativeNetRequestWithHostAccess` exists only so the background lookup can send Luna's
   Origin on its own GraphQL request (Luna rejects the extension origin with 403); it carries no

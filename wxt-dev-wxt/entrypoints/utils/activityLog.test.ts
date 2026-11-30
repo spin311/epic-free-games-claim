@@ -127,6 +127,15 @@ describe('logError', () => {
     ]);
   });
 
+  // Chrome stops an idle worker, and its memory with it.
+  it('reads repeats from the log, so a restarted worker skips them too', async () => {
+    await setStorageItem(ACTIVITY_LOG_KEY, [{ at: at(30).toISOString(), text: 'error in alarm: storage is full' }]);
+
+    await logError('alarm', 'storage is full', at(40));
+
+    expect(await readActivityLog()).toHaveLength(1);
+  });
+
   // A message's error is logged, then thrown back to its sender, and can come
   // round again as an unhandled rejection.
   it('logs an error object once, wherever it comes round again', async () => {
