@@ -45,6 +45,13 @@ describe('hasAccessFor', () => {
     expect(hasAccessFor('primeGamingClaimLegacy', new Set<AccessGroup>(['primeGaming', 'legacyGames']))).toBe(true);
   });
 
+  it('gates the Epic sales search and mobile giveaways on their own Epic hosts', () => {
+    expect(hasAccessFor('epicSalesCheck', new Set<AccessGroup>(['epicStore']))).toBe(true);
+    expect(hasAccessFor('epicSalesCheck', new Set<AccessGroup>(['epicMobile']))).toBe(false);
+    expect(hasAccessFor('epicMobileCheck', new Set<AccessGroup>(['epicMobile']))).toBe(true);
+    expect(hasAccessFor('epicMobileCheck', new Set<AccessGroup>(['epicStore']))).toBe(false);
+  });
+
   it('needs only Prime Gaming for offers redeemed without one of our content scripts', () => {
     const primeOnly = new Set<AccessGroup>(['primeGaming']);
     expect(hasAccessFor('primeGamingClaimEpic', primeOnly)).toBe(true);
@@ -98,6 +105,8 @@ describe('requestOrigins', () => {
   it('asks only for its own hosts outside Prime Gaming', () => {
     expect(requestOrigins('gogCheck')).toEqual(['https://www.gog.com/*']);
     expect(requestOrigins('indieGalaWheelCheck')).toEqual(accessOrigins('indieGalaWheelCheck'));
+    expect(requestOrigins('epicSalesCheck')).toEqual(['https://store.epicgames.com/*']);
+    expect(requestOrigins('epicMobileCheck')).toEqual(['https://egs-platform-service.store.epicgames.com/*']);
   });
 
   // What a toggle needs to work stays per store: a site removed later in the
@@ -249,6 +258,19 @@ describe('withOptionalHostAccess', () => {
     expect(result.host_permissions).toEqual(REQUIRED_HOSTS);
     expect(result.optional_permissions).toEqual(['notifications', ...OPTIONAL_ORIGINS]);
     expect(result.optional_host_permissions).toBeUndefined();
+  });
+
+  // store.epicgames.com is already a static content-script match; as a
+  // required host it would add nothing in Chrome and an install-time prompt
+  // in Firefox.
+  it('keeps the Epic store and mobile hosts optional', () => {
+    const result = withOptionalHostAccess(generated, 3, runtimeMatches);
+
+    expect(result.optional_host_permissions).toEqual(expect.arrayContaining([
+      'https://store.epicgames.com/*',
+      'https://egs-platform-service.store.epicgames.com/*',
+    ]));
+    expect(result.host_permissions).toEqual(REQUIRED_HOSTS);
   });
 
   it('covers every origin of every group exactly once', () => {

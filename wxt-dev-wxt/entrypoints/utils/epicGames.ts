@@ -141,3 +141,17 @@ export function formatEpicFreeGame(game: EpicElement, future: boolean): FreeGame
     future,
   };
 }
+
+// The curated list followed by what other sources found (see background's
+// getEpicGamesList), each game once. A game in both keeps its curated entry,
+// which has Epic's own giveaway dates.
+export function mergeEpicGames(curated: readonly FreeGame[], extra: readonly FreeGame[]): FreeGame[] {
+  const identity = (game: FreeGame) => epicProductKey(game.link) ?? game.link;
+  const seen = new Set<string>();
+  return [...curated, ...extra].filter((game) => {
+    const id = identity(game);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}

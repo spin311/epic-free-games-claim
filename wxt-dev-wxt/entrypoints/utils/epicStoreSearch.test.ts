@@ -1,0 +1,165 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import {
+  EPIC_GRAPHQL_URL,
+  fetchEpicFreeSales,
+  parseEpicFreeSales,
+} from './epicStoreSearch';
+import { NetworkError, StoreChangedError } from './network';
+import { Platforms } from '../enums/platforms';
+
+// One element of Epic's store search, shaped like the live answer for
+// "Contractor: The Clean Up Part II" (free in a publisher's -100% sale,
+// Nov 17 - Dec 2 2026; confirmed live Nov 30 2026).
+function saleElement(overrides: Record<string, unknown> = {}) {
+  return {
+    title: 'Contractor: The Clean Up Part II',
+    description: 'Take control of a powerful loader and clear construction sites.',
+    id: '37ef2b5aa9ae4649b007da96b6274035',
+    namespace: 'acf09ea2832c435ebf9aba227e7056a1',
+    offerType: 'BASE_GAME',
+    productSlug: null,
+    categories: [{ path: 'games/edition/base' }, { path: 'games/edition' }, { path: 'games' }],
+    offerMappings: [{ pageSlug: 'contractor-the-clean-up-part-ii-1b1b57', pageType: 'productHome' }],
+    catalogNs: { mappings: [{ pageSlug: 'contractor-the-clean-up-part-ii-1b1b57', pageType: 'productHome' }] },
+    keyImages: [
+      { type: 'OfferImageWide', url: 'https://cdn1.epicgames.com/spt-assets/contractor-wide.png' },
+      { type: 'Thumbnail', url: 'https://cdn1.epicgames.com/spt-assets/contractor-tall.png' },
+    ],
+    price: {
+      totalPrice: { discountPrice: 0, originalPrice: 399 },
+      lineOffers: [{ appliedRules: [{ endDate: '2026-12-02T10:00:00.000Z' }] }],
+    },
+    promotions: {
+      promotionalOffers: [{
+        promotionalOffers: [{
+          startDate: '2026-11-17T10:00:00.000Z',
+          endDate: '2026-12-02T10:00:00.000Z',
+          discountSetting: { discountPercentage: 0 },
+        }],
+      }],
+    },
+    ...overrides,
+  };
+}
+
+function searchAnswer(elements: unknown[]) {
+  return { data: { Catalog: { searchStore: { elements, paging: { count: 40, total: elements.length } } } } };
+}
+
+describe('parseEpicFreeSales', () => {
+  it('lists a full game a publisher has made free for a limited time', () => {
+    const [game] = parseEpicFreeSales(searchAnswer([saleElement()]));
+
+    expect(game).toEqual({
+      title: 'Contractor: The Clean Up Part II',
+      platform: Platforms.Epic,
+      link: 'https://store.epicgames.com/en-US/p/contractor-the-clean-up-part-ii-1b1b57',
+      img: 'https://cdn1.epicgames.com/spt-assets/contractor-wide.png',
+      description: 'Take control of a powerful loader and clear construction sites.',
+      startDate: '2026-11-17T10:00:00.000Z',
+      endDate: '2026-12-02T10:00:00.000Z',
+      future: false,
+    });
+  });
+
+  it('links a free bundle to its /bundle/ page', () => {
+    const bundle = saleElement({
+      offerType: 'BUNDLE',
+      categories: [{ path: 'bundles' }, { path: 'bundles/games' }],
+      offerMappings: [{ pageSlug: 'some-bundle', pageType: 'productHome' }],
+      catalogNs: { mappings: [] },
+    });
+
+    expect(parseEpicFreeSales(searchAnswer([bundle])).map((game) => game.link))
+        .toEqual(['https://store.epicgames.com/en-US/bundle/some-bundle']);
+  });
+
+  // The search returns every offer type at 0: add-ons, "digital extras" ...
+  it('skips anything that is not a full game or bundle', () => {
+    const addOn = saleElement({ title: 'Soundtrack', offerType: 'ADD_ON' });
+    const extras = saleElement({ title: 'Artbook', offerType: 'OTHERS', categories: [{ path: 'digitalextras' }] });
+
+    expect(parseEpicFreeSales(searchAnswer([addOn, extras]))).toEqual([]);
+  });
+
+  // Free-to-play games cost 0 all the time: no sale, nothing to claim in time.
+  it('skips games that are always free', () => {
+    const freeToPlay = saleElement({ price: { totalPrice: { discountPrice: 0, originalPrice: 0 } } });
+
+    expect(parseEpicFreeSales(searchAnswer([freeToPlay]))).toEqual([]);
+  });
+
+  it('skips games that are on sale but not free', () => {
+    const discounted = saleElement({ price: { totalPrice: { discountPrice: 199, originalPrice: 399 } } });
+
+    expect(parseEpicFreeSales(searchAnswer([discounted]))).toEqual([]);
+  });
+
+  // A claim tab on the free-games hub (the curated list's last resort) would
+  // find no "Get" button to click.
+  it('skips a game without a product page', () => {
+    const noSlug = saleElement({ offerMappings: [], catalogNs: { mappings: [] }, productSlug: null });
+
+    expect(parseEpicFreeSales(searchAnswer([noSlug]))).toEqual([]);
+  });
+
+  it("takes the sale's end from the price rule when the promotion gives none", () => {
+    const noPromotion = saleElement({ promotions: { promotionalOffers: [] } });
+
+    expect(parseEpicFreeSales(searchAnswer([noPromotion]))[0].endDate).toBe('2026-12-02T10:00:00.000Z');
+  });
+
+  it('answers an empty list when nothing is free', () => {
+    expect(parseEpicFreeSales(searchAnswer([]))).toEqual([]);
+  });
+
+  it('reports a store change when the answer has no game list', () => {
+    expect(() => parseEpicFreeSales({ data: { Catalog: null } })).toThrow(StoreChangedError);
+    expect(() => parseEpicFreeSales(null)).toThrow(StoreChangedError);
+  });
+
+  // A query Epic's schema no longer accepts comes back as errors, no data.
+  it("names Epic's own error when the query is rejected", () => {
+    const rejected = { errors: [{ message: 'Cannot query field "offerType" on type "CatalogOffer".' }] };
+
+    expect(() => parseEpicFreeSales(rejected)).toThrow(/Cannot query field "offerType"/);
+  });
+});
+
+describe('fetchEpicFreeSales', () => {
+  const okFetch = () => vi.fn(async () => new Response(JSON.stringify(searchAnswer([saleElement()])), { status: 200 }));
+
+  it("posts the free-sales search to the store's GraphQL endpoint", async () => {
+    const fetchImpl = okFetch();
+
+    await fetchEpicFreeSales(fetchImpl);
+
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(EPIC_GRAPHQL_URL);
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
+    const body = JSON.parse(String(init.body));
+    expect(body.query).toContain('searchStore(onSale: true, priceRange: "[0, 0]"');
+    expect(body.variables).toEqual({ count: 40, country: 'US' });
+  });
+
+  it('returns the free games it found', async () => {
+    const games = await fetchEpicFreeSales(okFetch());
+
+    expect(games.map((game) => game.title)).toEqual(['Contractor: The Clean Up Part II']);
+  });
+
+  // The GraphQL endpoint answers a rejected query with 400.
+  it('reports a store change when the search is refused', async () => {
+    const fetchImpl = vi.fn(async () => new Response('{"errors":[]}', { status: 400 }));
+
+    await expect(fetchEpicFreeSales(fetchImpl)).rejects.toBeInstanceOf(StoreChangedError);
+  });
+
+  it('reports an overloaded store as unreachable', async () => {
+    const fetchImpl = vi.fn(async () => new Response('', { status: 503 }));
+
+    await expect(fetchEpicFreeSales(fetchImpl)).rejects.toBeInstanceOf(NetworkError);
+  });
+});

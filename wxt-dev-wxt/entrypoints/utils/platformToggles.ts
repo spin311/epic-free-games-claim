@@ -1,5 +1,5 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {AccessToggle} from "@/entrypoints/utils/optionalAccess.ts";
+import {AccessGroup, AccessToggle, hasAccessFor} from "@/entrypoints/utils/optionalAccess.ts";
 
 // The toggle whose optional hosts each platform's own check needs (see
 // optionalAccess.ts); Steam and Epic use only required hosts.
@@ -44,5 +44,20 @@ export function resolvePlatformToggles(flags: {
     claimGog: flags.gogCheck === true,
     claimIndieGala: flags.indieGalaCheck === true,
     claimPrimeGaming: flags.primeGamingCheck === true,
+  };
+}
+
+// What Epic's check adds to Epic's curated list: games a publisher made free
+// for a while (default ON: they're claimed like the curated ones) and Epic's
+// mobile giveaways (default OFF: games for a phone). Each is effective only
+// while Epic is on, its flag is on and its site access is granted.
+export function resolveEpicExtras(
+    flags: { epicSalesCheck?: boolean | null; epicMobileCheck?: boolean | null },
+    isEpicOn: boolean,
+    granted: ReadonlySet<AccessGroup>
+): { searchSales: boolean; checkMobile: boolean } {
+  return {
+    searchSales: isEpicOn && flags.epicSalesCheck !== false && hasAccessFor("epicSalesCheck", granted),
+    checkMobile: isEpicOn && flags.epicMobileCheck === true && hasAccessFor("epicMobileCheck", granted),
   };
 }

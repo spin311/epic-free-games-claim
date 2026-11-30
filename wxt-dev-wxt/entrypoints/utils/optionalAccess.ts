@@ -21,7 +21,9 @@ export type LunaRegionalHost = typeof LUNA_REGIONAL_HOSTS[number];
 // Each regional Luna site is a group of its own, named by its host: a user
 // only ever needs the one Amazon sends them to, so that's all they're asked
 // for (from the popup, once a check has found it). No toggle requires one.
-export type AccessGroup = "gog" | "indieGala" | "primeGaming" | "microsoft" | "legacyGames" | LunaRegionalHost;
+export type AccessGroup =
+    | "gog" | "indieGala" | "primeGaming" | "microsoft" | "legacyGames" | "epicStore" | "epicMobile"
+    | LunaRegionalHost;
 
 export function isLunaRegionalHost(host: unknown): host is LunaRegionalHost {
   return typeof host === "string" && (LUNA_REGIONAL_HOSTS as readonly string[]).includes(host);
@@ -40,6 +42,12 @@ export const ACCESS_GROUP_ORIGINS: Readonly<Record<AccessGroup, readonly string[
   // cross-origin iframe on this separate host — confirmed live.
   microsoft: ["https://account.microsoft.com/*", "https://www.microsoft.com/store/purchase/buynowui/*"],
   legacyGames: ["https://legacygames.com/*", "https://promo.legacygames.com/*"],
+  // The background's store search (/graphql, see epicStoreSearch.ts). Chrome
+  // already counts it as granted through epic.content.ts's static match
+  // (confirmed live, Nov 2026), so only Firefox asks for it.
+  epicStore: ["https://store.epicgames.com/*"],
+  // Epic's mobile store data (see epicMobileGiveaways.ts).
+  epicMobile: ["https://egs-platform-service.store.epicgames.com/*"],
   ...LUNA_REGIONAL_ORIGINS,
 };
 
@@ -60,6 +68,8 @@ export const TOGGLE_ACCESS_GROUPS = {
   primeGamingClaimGog: ["primeGaming", "gog"],
   primeGamingClaimWindows: ["primeGaming", "microsoft"],
   primeGamingClaimLegacy: ["primeGaming", "legacyGames"],
+  epicSalesCheck: ["epicStore"],
+  epicMobileCheck: ["epicMobile"],
 } as const satisfies Record<string, readonly AccessGroup[]>;
 
 export type AccessToggle = keyof typeof TOGGLE_ACCESS_GROUPS;
