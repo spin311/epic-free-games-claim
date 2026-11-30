@@ -34,6 +34,12 @@ function styleBanner(banner: HTMLElement): void {
     } satisfies Partial<CSSStyleDeclaration>);
 }
 
+// As browsers read document.title back: whitespace stripped and collapsed,
+// so a mark on an empty title reads "⚠ Captcha ·", without its last space.
+function asRead(title: string): string {
+    return title.replace(/\s+/g, " ").trim();
+}
+
 export function showCaptchaNotice(doc: Document, message: string, titlePrefix: string): CaptchaNotice {
     doc.getElementById(CAPTCHA_NOTICE_ID)?.remove();
     const banner = doc.createElement("div");
@@ -43,7 +49,9 @@ export function showCaptchaNotice(doc: Document, message: string, titlePrefix: s
     styleBanner(banner);
     (doc.body ?? doc.documentElement).append(banner);
 
-    const original = doc.title.startsWith(titlePrefix) ? doc.title.slice(titlePrefix.length) : doc.title;
+    const mark = asRead(titlePrefix);
+    const withoutMark = (title: string) => asRead(title).startsWith(mark) ? asRead(asRead(title).slice(mark.length)) : null;
+    const original = withoutMark(doc.title) ?? doc.title;
     const marked = `${titlePrefix}${original}`;
     doc.title = marked;
 
@@ -51,8 +59,8 @@ export function showCaptchaNotice(doc: Document, message: string, titlePrefix: s
         remove() {
             banner.remove();
             // A title the page set meanwhile stays, minus the mark if it kept it.
-            if (doc.title === marked) doc.title = original;
-            else if (doc.title.startsWith(titlePrefix)) doc.title = doc.title.slice(titlePrefix.length);
+            if (asRead(doc.title) === asRead(marked)) doc.title = original;
+            else doc.title = withoutMark(doc.title) ?? doc.title;
         },
     };
 }

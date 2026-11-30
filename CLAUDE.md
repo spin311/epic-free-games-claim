@@ -89,7 +89,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `StoreChangedError` where a response has an unexpected shape, never fail silently; Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`),
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
-  and marks the tab title; both go when the captcha does or the script gives up),
+  and marks the tab title; both go when the captcha does or the script gives up), `epicClaimEnd.ts`
+  (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
+  "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
+  any run). "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   prefilled with diagnostics — version, browser, each store's switch/login/last error, no account
   data; keep its field ids in sync)

@@ -77,6 +77,27 @@ describe('showCaptchaNotice', () => {
     expect(document.title).toBe('Contractor: The Clean Up Part II | Epic Games Store');
   });
 
+  // Browsers strip and collapse whitespace when reading document.title, so
+  // a page with no title reads back as "⚠ Captcha ·", without the space.
+  it('gives an empty title back, as browsers read titles', () => {
+    let stored = '';
+    Object.defineProperty(document, 'title', {
+      configurable: true,
+      get: () => stored.replace(/\s+/g, ' ').trim(),
+      set: (value: string) => { stored = value; },
+    });
+    try {
+      const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
+      expect(document.title).toBe('⚠ Captcha ·');
+
+      notice.remove();
+
+      expect(document.title).toBe('');
+    } finally {
+      delete (document as unknown as { title?: string }).title;
+    }
+  });
+
   it('can be removed twice', () => {
     const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
 

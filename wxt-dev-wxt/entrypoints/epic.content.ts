@@ -8,6 +8,7 @@ import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {EPIC_CLAIMED_KEY, epicProductKey, isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
 import {CaptchaNotice, showCaptchaNotice} from "@/entrypoints/utils/captchaNotice.ts";
+import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -82,32 +83,33 @@ export default defineContentScript({
 
             // Whatever happens below, the captcha banner and title mark go:
             // once the script stops, nothing would finish the claim "by itself".
+            let claimed: boolean;
             try {
-                let claimed = await completePurchase(40_000);
+                claimed = await completePurchase(40_000);
                 if (!claimed && isCaptchaUp()) {
                     // Only the user can pass this (see announceCaptcha), so the tab
-                    // stays for them, as GOG's redeem page does, and the order is
+                    // waits for them, as GOG's redeem page does, and the order is
                     // still completed and counted once they have.
                     claimed = await completePurchase(CAPTCHA_WAIT_MS);
-                }
-                if (claimed) {
-                    await incrementCounter();
-                    await markClaimed();
-                    await reportHealth();
-                    console.log('[claimer] Claim completed');
-                } else if (isCaptchaUp()) {
-                    // Still unsolved: the tab stays open, and the background won't
-                    // open another for this game while it is.
-                    return;
-                } else {
-                    console.warn('[claimer] Could not complete claim within timeout');
-                    logClaimDiagnostics();
-                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished');
                 }
             } finally {
                 hideCaptchaNotice();
             }
-            await closeCurrentTab();
+            // The tab closes whatever the outcome (see epicClaimEnd.ts).
+            await finishEpicClaim(claimed, isCaptchaUp(), {
+                recordClaimed: async () => {
+                    await incrementCounter();
+                    await markClaimed();
+                    await reportHealth();
+                    console.log('[claimer] Claim completed');
+                },
+                reportUnfinished: async () => {
+                    console.warn('[claimer] Could not complete claim within timeout');
+                    logClaimDiagnostics();
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished');
+                },
+                closeTab: closeCurrentTab,
+            });
         }
 
         // See isEpicIosGiveaway. Never throws: unreadable storage just means
