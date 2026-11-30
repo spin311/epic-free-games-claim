@@ -317,7 +317,8 @@ export const background = {
   // `force` is set only for the popup's manual "Claim now" (see handleMessage):
   // an explicit request to check now should skip Prime Gaming's automatic
   // throttles (the fallback's day gate and the per-offer retry cooldown).
-  async getFreeGamesList(force: boolean = false) {
+  // `checks` narrows the run to some stores (see retryEpicClaim).
+  async getFreeGamesList(force: boolean = false, checks: () => Promise<void> = () => this.runFreeGamesChecks(force)) {
     this.claimedSomethingThisRun = false;
     this.storeFailedThisRun = false;
     this.storeChecksThisRun = 0;
@@ -326,7 +327,7 @@ export const background = {
     await this.setBadgeText("…");
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
     try {
-      await this.runFreeGamesChecks(force);
+      await checks();
     } finally {
       await setStorageItem("isClaiming", false);
       // Leave the count claimGames() already set alone; otherwise replace the
@@ -581,6 +582,8 @@ export const background = {
     if (request.action === "claim") {
       await this.clearGamesList();
       await this.getFreeGamesList(true);
+    } else if (request.action === "retryEpicClaim") {
+      await this.retryEpicClaim();
     } else if (request.action === "claimFreeGames") {
       if (request.data?.loggedIn === false) return;
       const games: FreeGame[] = request.data.freeGames;
@@ -793,6 +796,17 @@ export const background = {
     // counts as an attempt and can't turn into a reopen-every-run loop.
     await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
     if (toClaim.length > 0) await this.claimGames(toClaim);
+  },
+
+  // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic
+  // alone, forced past the once-a-day retry limit, shown in progress and
+  // recorded in Epic's health like any run. A game whose claim tab is still
+  // open (on its captcha) gets no second tab: that one is still the user's.
+  async retryEpicClaim() {
+    const { epicCheck } = await getStorageItems(["epicCheck"]);
+    if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
+    await this.getFreeGamesList(true, () =>
+        this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(true, true)));
   },
 
   // Separate so tests can stand in for the tabs API.

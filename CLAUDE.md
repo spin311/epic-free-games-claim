@@ -86,7 +86,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`),
   `health.ts` (per-store last-check health shown in the popup's `HealthStatus` and as a red "!" badge:
   "network", "changed" — a store no longer matches the extension — or "captcha"; throw
-  `StoreChangedError` where a response has an unexpected shape, never fail silently),
+  `StoreChangedError` where a response has an unexpected shape, never fail silently; Epic's
+  "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`),
+  `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
+  and marks the tab title; both go when the captcha does or the script gives up),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   prefilled with diagnostics — version, browser, each store's switch/login/last error, no account
   data; keep its field ids in sync)

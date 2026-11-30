@@ -253,6 +253,15 @@
       }
     }
   },
+  "captchaNotice": {
+    "message": "Free Game Claimer: resuelve el captcha y la reclamación terminará sola."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthRetry": {
+    "message": "Reintentar"
+  },
   "indieGalaWheel": {
     "message": "Rueda de la Fortuna"
   },

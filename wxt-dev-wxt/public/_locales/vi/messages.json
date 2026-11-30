@@ -253,6 +253,15 @@
       }
     }
   },
+  "captchaNotice": {
+    "message": "Free Game Claimer: hãy giải captcha, việc nhận game sẽ tự hoàn tất."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthRetry": {
+    "message": "Thử lại"
+  },
   "indieGalaWheel": {
     "message": "Vòng quay may mắn"
   },

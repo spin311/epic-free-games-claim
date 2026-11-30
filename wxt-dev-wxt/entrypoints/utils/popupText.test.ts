@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -137,5 +137,19 @@ describe('healthHelp', () => {
     for (const problem of ['network', 'changed', 'captcha', 'unfinished'] as const) {
       expect(healthHelp(problem, 'Steam')).toContain('Steam');
     }
+  });
+});
+
+describe('canRetryClaim', () => {
+  // The captcha's tab may be gone (closed, or given up after 10 minutes):
+  // the warning offers to claim again right away.
+  it("offers to try again on Epic's captcha warning", () => {
+    expect(canRetryClaim(Platforms.Epic, 'captcha')).toBe(true);
+  });
+
+  it('offers it nowhere else', () => {
+    expect(canRetryClaim(Platforms.Epic, 'changed')).toBe(false);
+    expect(canRetryClaim(Platforms.Epic, 'network')).toBe(false);
+    expect(canRetryClaim(Platforms.GOG, 'captcha')).toBe(false);
   });
 });

@@ -279,6 +279,18 @@
       "site": { "content": "$1", "example": "store.epicgames.com" }
     }
   },
+  "captchaNotice": {
+    "message": "Free Game Claimer: solve the captcha and the claim will finish by itself.",
+    "description": "Banner shown on Epic's page while a captcha waits for the user. Keep \"Free Game Claimer\" in English."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha",
+    "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha · <title>\"): the usual word for a captcha. Keep it short."
+  },
+  "healthRetry": {
+    "message": "Try again",
+    "description": "Button in the \"Needs captcha\" warning's dialog: claims Epic's free games again right away."
+  },
   "indieGalaWheel": {
     "message": "Wheel of Fortune",
     "description": "Settings, under IndieGala: checkbox to spin IndieGala's daily prize wheel. Use the name IndieGala's site gives it in your language, if it has one."

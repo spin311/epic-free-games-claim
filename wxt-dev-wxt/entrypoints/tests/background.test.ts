@@ -2450,6 +2450,67 @@ describe('Epic sales and mobile giveaways', () => {
   });
 });
 
+// The captcha warning's "Try again" (see HealthStatus).
+describe('retryEpicClaim', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+  });
+
+  function retryRunner() {
+    const runner = Object.create(background);
+    const calls: string[] = [];
+    const isClaimingDuring: unknown[] = [];
+    runner.getEpicGamesList = async (shouldClaim: boolean, force: boolean) => {
+      isClaimingDuring.push(await getStorageItem('isClaiming'));
+      calls.push(`epic:${shouldClaim}:${force}`);
+    };
+    runner.getSteamGamesList = async () => { calls.push('steam'); };
+    runner.checkGog = async () => { calls.push('gog'); };
+    runner.checkIndieGalaWheel = async () => { calls.push('wheel'); };
+    runner.getIndieGalaGamesList = async () => { calls.push('indiegala'); };
+    runner.checkPrimeGaming = async () => { calls.push('prime'); };
+    return { runner, calls, isClaimingDuring };
+  }
+
+  // Forced like "Claim now" (past the once-a-day retry limit), for Epic only.
+  it("reruns Epic's claim right away, and no other store", async () => {
+    const { runner, calls } = retryRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(calls).toEqual(['epic:true:true']);
+  });
+
+  it('shows the run in progress like any other', async () => {
+    const { runner, isClaimingDuring } = retryRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(isClaimingDuring).toEqual([true]);
+    expect(await getStorageItem('isClaiming')).toBe(false);
+  });
+
+  it('records how the check went in Epic\'s health', async () => {
+    const { runner } = retryRunner();
+    runner.getEpicGamesList = async () => { throw new StoreChangedError('no game list'); };
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]))?.problem).toBe('changed');
+  });
+
+  it('does nothing while Epic is switched off', async () => {
+    await setStorageItem('epicCheck', false);
+    const { runner, calls } = retryRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('store health', () => {
   beforeEach(() => {
     fakeBrowser.reset();

@@ -253,6 +253,15 @@
       }
     }
   },
+  "captchaNotice": {
+    "message": "Free Game Claimer : résolvez le captcha et la récupération se terminera toute seule."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthRetry": {
+    "message": "Réessayer"
+  },
   "indieGalaWheel": {
     "message": "Roue de la Fortune"
   },

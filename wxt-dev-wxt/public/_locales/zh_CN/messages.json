@@ -253,6 +253,15 @@
       }
     }
   },
+  "captchaNotice": {
+    "message": "Free Game Claimer：完成验证码后，领取会自动完成。"
+  },
+  "captchaTabTitle": {
+    "message": "验证码"
+  },
+  "healthRetry": {
+    "message": "重试"
+  },
   "indieGalaWheel": {
     "message": "幸运转盘"
   },
