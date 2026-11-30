@@ -135,18 +135,53 @@
       }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$ ($TIME$). Tiện ích cần cập nhật; bấm để báo lỗi.",
+  "healthOpenDetails": {
+    "message": "Xem lỗi gì"
+  },
+  "healthNetworkHelp": {
+    "message": "Tiện ích không kết nối được với $STORE$, kể cả sau khi thử lại. Lỗi này thường tự hết. Nếu vẫn tiếp diễn, hãy kiểm tra $STORE$ có mở được trong trình duyệt này không, và VPN, bộ lọc DNS hay trình chặn quảng cáo có đang chặn nó không.",
     "placeholders": {
-      "detail": {
+      "store": {
         "content": "$1",
-        "example": "Steam's search page has no result list"
-      },
-      "time": {
-        "content": "$2",
-        "example": "11/14/2026, 9:30:00 AM"
+        "example": "Epic Games"
       }
     }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ trả lời theo cách tiện ích không nhận ra, nên có lẽ cửa hàng đã thay đổi. Tiện ích cần được cập nhật: vui lòng báo lỗi.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ yêu cầu giải captcha trong thẻ đang mở. Hãy giải ở đó và việc nhận sẽ tự hoàn tất.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Một lần nhận trên $STORE$ chưa xong. Sẽ thử lại ở lần kiểm tra tiếp theo. Vui lòng báo lỗi nếu việc này cứ lặp lại.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Báo lỗi này"
+  },
+  "reportProblemFooter": {
+    "message": "Báo lỗi"
+  },
+  "dialogClose": {
+    "message": "Đóng"
   },
   "healthEpicGetButtonMissing": {
     "message": "Không tìm thấy nút \"Get\" trên trang game miễn phí"

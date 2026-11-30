@@ -135,18 +135,53 @@
       }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$ ($TIME$). La extensión necesita una actualización; haz clic para avisar.",
+  "healthOpenDetails": {
+    "message": "Ver qué falla"
+  },
+  "healthNetworkHelp": {
+    "message": "La extensión no pudo conectarse a $STORE$, ni siquiera tras reintentarlo. Suele resolverse solo. Si sigue pasando, comprueba que $STORE$ se abre en este navegador y si una VPN, un filtro DNS o un bloqueador de anuncios lo está bloqueando.",
     "placeholders": {
-      "detail": {
+      "store": {
         "content": "$1",
-        "example": "Steam's search page has no result list"
-      },
-      "time": {
-        "content": "$2",
-        "example": "11/14/2026, 9:30:00 AM"
+        "example": "Epic Games"
       }
     }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ respondió de una forma que la extensión no reconoce, así que probablemente la tienda cambió. La extensión necesita una actualización: por favor, avísanos.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ pide resolver un captcha en su pestaña abierta. Resuélvelo allí y el juego se terminará de reclamar solo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "No se terminó de reclamar un juego en $STORE$. Se vuelve a intentar en la próxima comprobación. Avísanos si sigue pasando.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Informar del problema"
+  },
+  "reportProblemFooter": {
+    "message": "Informar de un problema"
+  },
+  "dialogClose": {
+    "message": "Cerrar"
   },
   "healthEpicGetButtonMissing": {
     "message": "No se encontró el botón \"Get\" en la página de un juego gratis"

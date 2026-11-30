@@ -75,7 +75,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`),
   `health.ts` (per-store last-check health shown in the popup's `HealthStatus` and as a red "!" badge:
   "network", "changed" — a store no longer matches the extension — or "captcha"; throw
-  `StoreChangedError` where a response has an unexpected shape, never fail silently)
+  `StoreChangedError` where a response has an unexpected shape, never fail silently),
+  `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
+  prefilled with diagnostics — version, browser, each store's switch/login/last error, no account
+  data; keep its field ids in sync)
 - `wxt.config.ts` — manifest, permissions, browser targets. `@/*` aliases the project root.
   `declarativeNetRequestWithHostAccess` exists only so the background lookup can send Luna's
   Origin on its own GraphQL request (Luna rejects the extension origin with 403); it carries no

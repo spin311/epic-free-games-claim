@@ -161,13 +161,49 @@
       "time": { "content": "$2", "example": "11/14/2026, 9:30:00 AM" }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$ ($TIME$). The extension needs an update; click to report it.",
-    "description": "Tooltip on the \"Store changed\" warning, which links to the issue tracker: what went wrong, when, and what to do.",
+  "healthOpenDetails": {
+    "message": "Show what's wrong",
+    "description": "Tooltip on a store's warning button, which opens an explanation of the problem."
+  },
+  "healthNetworkHelp": {
+    "message": "The extension couldn't connect to $STORE$, even after retrying. This often clears up by itself. If it keeps happening, check that $STORE$ opens in this browser, and whether a VPN, DNS filter or ad blocker is blocking it.",
+    "description": "Explanation of the \"Can't reach store\" warning, with what the user can try. $STORE$ is the store's name.",
     "placeholders": {
-      "detail": { "content": "$1", "example": "Steam's search page has no result list" },
-      "time": { "content": "$2", "example": "11/14/2026, 9:30:00 AM" }
+      "store": { "content": "$1", "example": "Epic Games" }
     }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ answered in a way the extension doesn't recognise, so the store has probably changed. The extension needs an update: please report it.",
+    "description": "Explanation of the \"Store changed\" warning. $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ wants a captcha solved in its open tab. Solve it there and the claim finishes by itself.",
+    "description": "Explanation of the \"Needs captcha\" warning. $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "A claim on $STORE$ didn't finish. It's tried again on the next run. Please report it if this keeps happening.",
+    "description": "Explanation of the \"Claim unfinished\" warning. $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "reportProblem": {
+    "message": "Report this problem",
+    "description": "Button in a store warning's explanation: opens a GitHub issue prefilled with diagnostics."
+  },
+  "reportProblemFooter": {
+    "message": "Report a problem",
+    "description": "Link at the bottom of the popup: opens a GitHub issue prefilled with diagnostics."
+  },
+  "dialogClose": {
+    "message": "Close",
+    "description": "Button that closes a store warning's explanation."
   },
   "healthEpicGetButtonMissing": {
     "message": "Couldn't find the \"Get\" button on a free game's page",

@@ -536,13 +536,59 @@ select {
   cursor: help;
 }
 
-a.health-status {
+button.health-status {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--danger);
   cursor: pointer;
 }
 
-a.health-status:hover {
-  color: var(--danger);
+button.health-status:hover {
   text-decoration: underline;
+}
+
+/* A store warning's explanation, opened from its button. */
+.health-dialog {
+  width: calc(100% - 32px);
+  max-width: 320px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.health-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.health-dialog__title {
+  margin: 0 0 8px;
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.health-dialog__help {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* The diagnostic: selectable, and long URLs wrap instead of widening the popup. */
+.health-dialog__detail {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.health-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* ---------- Prompt cards ---------- */
@@ -886,6 +932,17 @@ a.health-status:hover {
 }
 
 .app-footer a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.app-footer .link-button {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.app-footer .link-button:hover {
   color: var(--text);
   text-decoration: underline;
 }

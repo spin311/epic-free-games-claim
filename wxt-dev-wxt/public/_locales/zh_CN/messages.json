@@ -135,18 +135,53 @@
       }
     }
   },
-  "healthChangedTooltip": {
-    "message": "$DETAIL$（$TIME$）。扩展需要更新，点击反馈问题。",
+  "healthOpenDetails": {
+    "message": "查看问题"
+  },
+  "healthNetworkHelp": {
+    "message": "扩展无法连接到 $STORE$，重试后仍然失败。这通常会自行恢复。如果一直出现，请检查 $STORE$ 能否在此浏览器中打开，以及 VPN、DNS 过滤或广告拦截器是否拦截了它。",
     "placeholders": {
-      "detail": {
+      "store": {
         "content": "$1",
-        "example": "Steam's search page has no result list"
-      },
-      "time": {
-        "content": "$2",
-        "example": "11/14/2026, 9:30:00 AM"
+        "example": "Epic Games"
       }
     }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ 的响应方式扩展无法识别，商店很可能有变动。扩展需要更新：请报告此问题。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ 需要你在打开的标签页中完成验证码。完成后会自动继续领取。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "$STORE$ 上的一次领取未完成，会在下次检查时重试。如果一直出现，请报告此问题。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "报告此问题"
+  },
+  "reportProblemFooter": {
+    "message": "报告问题"
+  },
+  "dialogClose": {
+    "message": "关闭"
   },
   "healthEpicGetButtonMissing": {
     "message": "在免费游戏页面上找不到“Get”按钮"
