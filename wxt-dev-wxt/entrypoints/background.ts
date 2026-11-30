@@ -71,9 +71,12 @@ import {
   EPIC_CLAIMED_KEY,
   epicProductKey,
   formatEpicFreeGame,
+  mergeEpicGames,
   partitionEpicPromotions,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
+import {fetchEpicFreeSales} from "@/entrypoints/utils/epicStoreSearch.ts";
+import {fetchEpicMobileGiveaways} from "@/entrypoints/utils/epicMobileGiveaways.ts";
 import {
   areDatesDifferent,
   didEnoughTimePass,
@@ -82,7 +85,7 @@ import {
   nextHourStart,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
-import {PLATFORM_ACCESS_TOGGLES, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
+import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
 import {
   AccessGroup,
   hasAccessFor,
@@ -709,7 +712,9 @@ export const background = {
     }
 
     const { current: freeGames, future: futureFreeGames } = partitionEpicPromotions(games);
-    const listed = freeGames.map(g => formatEpicFreeGame(g, false));
+    // Only while Epic is on (shouldClaim), like everything Epic's switch adds.
+    const extras = await this.loadEpicExtras(shouldClaim);
+    const listed = mergeEpicGames(freeGames.map(g => formatEpicFreeGame(g, false)), extras.games);
 
     // Both lists are persisted before any claiming happens, and both are written
     // unconditionally. Claiming used to sit between the two writes, so a failed
@@ -718,7 +723,27 @@ export const background = {
     await setStorageItem("epicGames", listed);
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
 
-    if (shouldClaim) await this.claimEpicGames(listed, force);
+    if (shouldClaim) await this.claimEpicGames(listed, force, extras.failures.length === 0);
+    // Last: a failed extra source costs neither the listing nor the claims
+    // of the rest, yet still shows as Epic's health problem.
+    if (extras.failures.length > 0) throw extras.failures[0];
+  },
+
+  // Free games beyond Epic's curated feed: publishers' -100% sales and Epic's
+  // mobile giveaways, each when effective (see resolveEpicExtras). Never
+  // throws: what failed comes back for getEpicGamesList to report.
+  async loadEpicExtras(isEpicOn: boolean): Promise<{ games: FreeGame[]; failures: unknown[] }> {
+    const flags = await getStorageItems(["epicSalesCheck", "epicMobileCheck"]);
+    const { searchSales, checkMobile } = resolveEpicExtras(flags, isEpicOn, await this.readGrantedAccess());
+    const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => this.fetchStore(input, init);
+    const results = await Promise.allSettled([
+      searchSales ? fetchEpicFreeSales(fetchImpl) : Promise.resolve([]),
+      checkMobile ? fetchEpicMobileGiveaways(fetchImpl, new Date()) : Promise.resolve([]),
+    ]);
+    const failures = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
+    // Only the first is reported; the rest would otherwise go unseen.
+    failures.slice(1).forEach((failure) => console.error("Epic check failed:", failure));
+    return { games: results.flatMap((result) => result.status === "fulfilled" ? result.value : []), failures };
   },
 
   // A game is done only once its claim tab confirmed it, as claimed or already
@@ -727,11 +752,14 @@ export const background = {
   // at most once a day (the same throttle as Prime Gaming's offers) and not
   // while Epic reports the account signed out, since every tab would only land
   // on Epic's login page. `force` (manual claim) skips both.
-  async claimEpicGames(listed: FreeGame[], force: boolean) {
+  // `isComplete` is false when a source failed this run (see
+  // getEpicGamesList): its games aren't listed, yet their records stand, or
+  // a game already claimed would get a claim tab again once it's back.
+  async claimEpicGames(listed: FreeGame[], force: boolean, isComplete: boolean = true) {
     const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
+    const storedClaimed = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
     // Pruned to what's still free, so the record can't grow forever.
-    const claimedKeys = ((await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [])
-        .filter((key) => listedKeys.has(key));
+    const claimedKeys = isComplete ? storedClaimed.filter((key) => listedKeys.has(key)) : storedClaimed;
     await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
 
     if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) return;
@@ -746,9 +774,10 @@ export const background = {
     const now = new Date();
     const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
     const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
+    const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({ link }))];
     // Recorded before claiming, so even a run that dies mid-claim still
     // counts as an attempt and can't turn into a reopen-every-run loop.
-    await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, listed, now));
+    await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 

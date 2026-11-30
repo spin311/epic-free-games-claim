@@ -240,7 +240,7 @@ export function excludeRecentlyAttempted(
 export function updateClaimAttempts(
     attempts: Readonly<ClaimAttempts>,
     attempted: FreeGame[],
-    listed: FreeGame[],
+    listed: readonly Pick<FreeGame, "link">[],
     now: Date
 ): ClaimAttempts {
   const listedLinks = new Set(listed.map((game) => game.link));

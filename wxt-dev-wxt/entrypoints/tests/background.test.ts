@@ -2144,6 +2144,240 @@ describe('getEpicGamesList claiming', () => {
   });
 });
 
+// Epic's store search and mobile store, each answering by URL next to the
+// curated feed (shapes as confirmed live, Nov 30 2026).
+type EpicAnswer = (url: string) => Response | Promise<Response>;
+
+function saleElement(slug: string, title = slug) {
+  return {
+    title,
+    description: 'from the store search',
+    offerType: 'BASE_GAME',
+    catalogNs: { mappings: [{ pageSlug: slug }] },
+    price: { totalPrice: { discountPrice: 0, originalPrice: 449 } },
+    promotions: {
+      promotionalOffers: [{ promotionalOffers: [{ startDate: '2026-11-17T10:00:00Z', endDate: '2026-12-02T10:00:00Z' }] }],
+    },
+  };
+}
+
+const salesAnswer = (...slugs: string[]): EpicAnswer => () =>
+  new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: slugs.map((slug) => saleElement(slug)) } } } }));
+
+// Each platform's copy has its own slug, e.g. a-tiny-sticker-tale-android-7c58b7.
+const mobileAnswer: EpicAnswer = (url) => new Response(JSON.stringify({
+  data: [{
+    type: 'freeGame',
+    offers: [{
+      content: {
+        title: 'A Tiny Sticker Tale',
+        mapping: { slug: `a-tiny-sticker-tale-${new URL(url).searchParams.get('platform')}` },
+        media: {},
+        purchase: [{ purchaseType: 'Claim', purchaseStateEffectiveDate: '2026-11-30T12:03:00Z' }],
+      },
+    }],
+  }],
+}));
+
+function epicSources(answers: { curated: EpicAnswer; sales?: EpicAnswer; mobile?: EpicAnswer }) {
+  return vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('https://store.epicgames.com/graphql')) return (answers.sales ?? salesAnswer())(url);
+    if (url.startsWith('https://egs-platform-service.store.epicgames.com/')) return (answers.mobile ?? mobileAnswer)(url);
+    return answers.curated(url);
+  });
+}
+
+const curatedAnswer = (...slugs: string[]): EpicAnswer => () => epicPromotions(...slugs)();
+const requestedHosts = (fetchMock: ReturnType<typeof epicSources>) =>
+  fetchMock.mock.calls.map(([input]) => new URL(String(input)).host);
+
+describe('Epic sales and mobile giveaways', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function epicRunner() {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    const claimed: string[][] = [];
+    runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
+    runner.openEpicProductKeys = async () => new Set();
+    // Every other store out of the way, for runFreeGamesChecks.
+    runner.getSteamGamesList = async () => {};
+    runner.checkGog = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    return { runner, claimed };
+  }
+
+  const listedLinks = async () => (await getStorageItem<{ link: string }[]>('epicGames'))?.map((g) => g.link);
+  const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
+
+  // Issue #16: a publisher's -100% sale never shows up in the curated feed.
+  it('lists and claims a game on a -100% sale after the curated ones', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales: salesAnswer('contractor-1b1b57') }));
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    const expected = [epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')];
+    expect(await listedLinks()).toEqual(expected);
+    expect(claimed).toEqual([expected]);
+  });
+
+  it('keeps the curated entry of a game both list', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales: salesAnswer('bread-and-fred-1db362') }));
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    const listed = await getStorageItem<{ link: string; description?: string }[]>('epicGames');
+    expect(listed).toHaveLength(1);
+    expect(listed?.[0].description).not.toBe('from the store search');
+  });
+
+  it('still lists and claims the curated games when the sales search fails, and reports it', async () => {
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      sales: () => new Response('{"errors":[{"message":"Cannot query field"}]}', { status: 400 }),
+    }));
+    const { runner, claimed } = epicRunner();
+
+    await runner.runFreeGamesChecks();
+
+    expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362')]);
+    expect(claimed).toEqual([[epicLink('bread-and-fred-1db362')]]);
+    expect((await epicProblem())?.problem).toBe('changed');
+  });
+
+  it('reports a sales search that could not reach the store as unreachable', async () => {
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      sales: () => { throw new TypeError('Failed to fetch'); },
+    }));
+    const { runner } = epicRunner();
+
+    await runner.runFreeGamesChecks();
+
+    expect((await epicProblem())?.problem).toBe('network');
+  });
+
+  // Their games aren't listed this run, but they're no less claimed: a
+  // forgotten record would reopen a claim tab once the source is back.
+  it('keeps the claim records of games a failed source could not list', async () => {
+    const contractor = epicLink('contractor-1b1b57');
+    await setStorageItem('epicClaimed', ['p/contractor-1b1b57']);
+    await setStorageItem('epicClaimAttempts', { [contractor]: new Date().toISOString() });
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      sales: () => new Response('', { status: 400 }),
+    }));
+    const { runner } = epicRunner();
+
+    await expect(runner.getEpicGamesList(true)).rejects.toBeInstanceOf(StoreChangedError);
+
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/contractor-1b1b57']);
+    expect(Object.keys((await getStorageItem<Record<string, string>>('epicClaimAttempts')) ?? {}))
+        .toEqual(expect.arrayContaining([contractor, epicLink('bread-and-fred-1db362')]));
+  });
+
+  it('searches no sales once that switch is off', async () => {
+    await setStorageItem('epicSalesCheck', false);
+    const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales: salesAnswer('contractor-1b1b57') });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(requestedHosts(fetchMock)).not.toContain('store.epicgames.com');
+    expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362')]);
+  });
+
+  // Firefox, until the user grants store.epicgames.com from the popup.
+  it('searches no sales without access to the store', async () => {
+    const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales: salesAnswer('contractor-1b1b57') });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = epicRunner();
+    withAccess(runner, []);
+
+    await runner.getEpicGamesList(true);
+
+    expect(requestedHosts(fetchMock)).not.toContain('store.epicgames.com');
+  });
+
+  it('asks neither extra source while Epic is off', async () => {
+    await setStorageItem('epicMobileCheck', true);
+    const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362') });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(false);
+
+    expect(requestedHosts(fetchMock)).toEqual(['store-site-backend-static-ipv4.ak.epicgames.com']);
+  });
+
+  it('checks no mobile store until the user switches it on', async () => {
+    const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362') });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(requestedHosts(fetchMock)).not.toContain('egs-platform-service.store.epicgames.com');
+  });
+
+  it("lists and claims Epic's mobile giveaways once switched on, one per platform", async () => {
+    await setStorageItem('epicMobileCheck', true);
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362') }));
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    const listed = await getStorageItem<{ title: string; link: string }[]>('epicGames');
+    expect(listed?.map((g) => g.title)).toEqual([
+      'bread-and-fred-1db362', 'A Tiny Sticker Tale (Android)', 'A Tiny Sticker Tale (iOS)',
+    ]);
+    expect(claimed[0]).toEqual(expect.arrayContaining([
+      epicLink('a-tiny-sticker-tale-android'), epicLink('a-tiny-sticker-tale-ios'),
+    ]));
+  });
+
+  it('checks no mobile store without its access, even switched on', async () => {
+    await setStorageItem('epicMobileCheck', true);
+    const fetchMock = epicSources({ curated: curatedAnswer('bread-and-fred-1db362') });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = epicRunner();
+    withAccess(runner, ['epicStore']);
+
+    await runner.getEpicGamesList(true);
+
+    expect(requestedHosts(fetchMock)).not.toContain('egs-platform-service.store.epicgames.com');
+  });
+
+  it('still lists the sales when the mobile store fails, and reports it', async () => {
+    await setStorageItem('epicMobileCheck', true);
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer('bread-and-fred-1db362'),
+      sales: salesAnswer('contractor-1b1b57'),
+      mobile: () => new Response('{"data":{}}'),
+    }));
+    const { runner } = epicRunner();
+
+    await runner.runFreeGamesChecks();
+
+    expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')]);
+    expect((await epicProblem())?.problem).toBe('changed');
+  });
+});
+
 describe('store health', () => {
   beforeEach(() => {
     fakeBrowser.reset();
