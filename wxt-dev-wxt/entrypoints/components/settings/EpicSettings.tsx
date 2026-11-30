@@ -5,6 +5,7 @@ import { useStorage, useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
 import { useOptionalAccess } from "@/entrypoints/hooks/useOptionalAccess.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { accessHosts } from "@/entrypoints/utils/optionalAccess.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
 // Confirmed live: the plain login page sends an already signed-in user to
@@ -17,7 +18,9 @@ function EpicSettings() {
     const [epicCheck, setEpicCheck] = useStorage<boolean>("epicCheck", true);
     // Defaults as in resolveEpicExtras. Chrome grants the sales search's host
     // through epic.content.ts, so there it shows on from the start; Firefox
-    // shows it off until a click on it grants store.epicgames.com.
+    // shows it off until a click on it grants store.epicgames.com. Chrome
+    // can't be asked for that host (it isn't declared optional there), so a
+    // user who withheld the extension's site access gets the message below.
     const [epicSalesCheck, setEpicSalesCheck] = useStorage<boolean>("epicSalesCheck", true);
     const [epicMobileCheck, setEpicMobileCheck] = useStorage<boolean>("epicMobileCheck", false);
     // Live and read-only: a store visit can record it while the popup is open.
@@ -37,6 +40,11 @@ function EpicSettings() {
                               onChange={e => access.setWithAccess("epicSalesCheck", e.target.checked, setEpicSalesCheck)}/>
                     <Checkbox name={t("epicMobile")} id="epic-mobile" checked={isMobileOn}
                               onChange={e => access.setWithAccess("epicMobileCheck", e.target.checked, setEpicMobileCheck)}/>
+                    {access.failedToggle && (
+                        <p className="hint hint-warn" role="alert">
+                            {t("accessRequestFailed", accessHosts(access.failedToggle).join(", "))}
+                        </p>
+                    )}
                 </div>
             )}
         </div>

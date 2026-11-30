@@ -241,6 +241,15 @@
   "epicMobile": {
     "message": "Jeux mobiles offerts (Android, iOS)"
   },
+  "accessRequestFailed": {
+    "message": "Le navigateur n'a pas autorisé cette extension sur $SITE$. Autorisez l'extension sur ce site dans les paramètres des extensions du navigateur, puis réessayez.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
   "indieGalaWheel": {
     "message": "Roue de la Fortune"
   },

@@ -241,6 +241,15 @@
   "epicMobile": {
     "message": "Jogos para celular grátis (Android, iOS)"
   },
+  "accessRequestFailed": {
+    "message": "O navegador não permitiu que esta extensão use $SITE$. Permita a extensão nesse site nas configurações de extensões do navegador e tente de novo.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
   "indieGalaWheel": {
     "message": "Roda da Fortuna"
   },

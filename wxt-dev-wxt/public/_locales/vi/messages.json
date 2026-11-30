@@ -241,6 +241,15 @@
   "epicMobile": {
     "message": "Game di động miễn phí (Android, iOS)"
   },
+  "accessRequestFailed": {
+    "message": "Trình duyệt không cho phép tiện ích này dùng $SITE$. Hãy cho phép tiện ích trên trang đó trong phần cài đặt tiện ích của trình duyệt rồi thử lại.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
   "indieGalaWheel": {
     "message": "Vòng quay may mắn"
   },

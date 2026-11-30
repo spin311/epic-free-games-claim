@@ -5,6 +5,7 @@ import {
     AccessGroup,
     AccessToggle,
     hasAccessFor,
+    AccessRequestOutcome,
     PENDING_ACCESS_REQUEST_KEY,
     readGrantedAccessGroups,
     toggleWithAccess,
@@ -17,6 +18,9 @@ import { setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 // counts as granted, so a feature never shows on before its access is known.
 export function useOptionalAccess() {
     const [granted, setGranted] = useState<ReadonlySet<AccessGroup>>(() => new Set());
+    // The toggle whose last request the browser refused to make at all (see
+    // AccessRequestOutcome), for the panel to say so.
+    const [failedToggle, setFailedToggle] = useState<AccessToggle | null>(null);
 
     useEffect(() => {
         let isSubscribed = true;
@@ -45,9 +49,13 @@ export function useOptionalAccess() {
             browser.permissions.request({ origins: [...ACCESS_GROUP_ORIGINS[group]] })
                 .catch((e) => console.error(`Requesting ${group} access failed:`, e));
         },
+        failedToggle,
         // Call first thing in the change handler — see toggleWithAccess.
-        setWithAccess: (toggle: AccessToggle, checked: boolean, setFlag: (value: boolean) => void) =>
-            toggleWithAccess(toggle, checked, setFlag, browser.permissions,
-                (request) => void setStorageItem(PENDING_ACCESS_REQUEST_KEY, request)),
+        setWithAccess: (toggle: AccessToggle, checked: boolean, setFlag: (value: boolean) => void) => {
+            const outcome: Promise<AccessRequestOutcome> = toggleWithAccess(toggle, checked, setFlag, browser.permissions,
+                (request) => void setStorageItem(PENDING_ACCESS_REQUEST_KEY, request), granted);
+            setFailedToggle(null);
+            void outcome.then((result) => setFailedToggle(result === "failed" ? toggle : null));
+        },
     };
 }

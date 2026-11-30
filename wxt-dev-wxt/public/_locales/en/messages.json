@@ -268,6 +268,13 @@
     "message": "Free mobile games (Android, iOS)",
     "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free games for phones (Android everywhere, iOS in the EU). Keep the names Android and iOS."
   },
+  "accessRequestFailed": {
+    "message": "The browser didn't let this extension use $SITE$. Allow the extension on that site in the browser's extension settings, then try again.",
+    "description": "Settings, under a store: shown when the browser refused to grant this extension a site it needs (e.g. the user limited the extension's site access). $SITE$ is the site's host name.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "store.epicgames.com" }
+    }
+  },
   "indieGalaWheel": {
     "message": "Wheel of Fortune",
     "description": "Settings, under IndieGala: checkbox to spin IndieGala's daily prize wheel. Use the name IndieGala's site gives it in your language, if it has one."

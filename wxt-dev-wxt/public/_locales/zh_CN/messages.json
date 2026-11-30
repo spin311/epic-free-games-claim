@@ -241,6 +241,15 @@
   "epicMobile": {
     "message": "免费手机游戏（Android、iOS）"
   },
+  "accessRequestFailed": {
+    "message": "浏览器不允许此扩展访问 $SITE$。请在浏览器的扩展设置中允许此扩展访问该网站，然后重试。",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
   "indieGalaWheel": {
     "message": "幸运转盘"
   },

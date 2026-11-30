@@ -241,6 +241,15 @@
   "epicMobile": {
     "message": "免費手機遊戲（Android、iOS）"
   },
+  "accessRequestFailed": {
+    "message": "瀏覽器不允許此擴充功能存取 $SITE$。請在瀏覽器的擴充功能設定中允許此擴充功能存取該網站，然後再試一次。",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
   "indieGalaWheel": {
     "message": "幸運轉盤"
   },
