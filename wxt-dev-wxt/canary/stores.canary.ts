@@ -10,11 +10,18 @@ import { Window } from 'happy-dom';
 import { EpicSearchResponse } from '@/entrypoints/types/epicGame';
 import {
   EPIC_API_URL,
+  EPIC_GAMES_URL,
   epicProductKey,
   formatEpicFreeGame,
   partitionEpicPromotions,
   withEpicEnglishLocale,
 } from '@/entrypoints/utils/epicGames';
+import { fetchEpicFreeSales } from '@/entrypoints/utils/epicStoreSearch';
+import {
+  EPIC_MOBILE_PLATFORMS,
+  epicMobileDiscoverUrl,
+  parseEpicMobileGiveaways,
+} from '@/entrypoints/utils/epicMobileGiveaways';
 import { findEpicGetButton, isEpicGameOwned } from '@/entrypoints/utils/helpers';
 import { readEpicLoginState } from '@/entrypoints/utils/loginState';
 import {
@@ -74,6 +81,21 @@ afterAll(async () => {
   await domWindow.happyDOM.close();
 });
 
+// Some stores answer only requests from their own pages (418 or a 403 from
+// bot protection otherwise), so the extension's own code runs with its
+// requests sent from such a page: a real browser, with the same Origin the
+// extension's request carries where that matters.
+function fetchFromPage(page: Page) {
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const { signal: _signal, ...plainInit } = init ?? {};
+    const result = await page.evaluate(async ([url, requestInit]) => {
+      const response = await fetch(url, requestInit as RequestInit);
+      return { status: response.status, body: await response.text() };
+    }, [String(input), plainInit] as const);
+    return new Response(result.body, { status: result.status });
+  };
+}
+
 // A store answering 403/429 to a plain request is refusing the CI machine,
 // not saying it changed (see isBlockedPage).
 function skipIfBlocked(response: Response, store: string, skip: () => void): void {
@@ -129,6 +151,54 @@ describe('Epic', () => {
     } finally {
       await page.close();
     }
+  });
+});
+
+// Epic's GraphQL and mobile store answer anything but a browser with 403
+// (Cloudflare); from the store's own page they answer as they do the
+// extension. Hands the test a page on the store, or skips it if Epic refuses
+// the canary's browser.
+async function onEpicStorePage(skip: () => void, check: (page: Page) => Promise<void>): Promise<void> {
+  const page = await browser.newPage();
+  try {
+    const response = await page.goto(EPIC_GAMES_URL, { waitUntil: 'domcontentloaded' });
+    if (isBlockedPage(response?.status(), await page.title())) {
+      warnSkipped(`Epic blocked the canary's browser (${response?.status()}); its store check was skipped`);
+      skip();
+    }
+    await check(page);
+  } finally {
+    await page.close();
+  }
+}
+
+describe('Epic store search and mobile store', () => {
+  // Passes with or without a -100% sale running; fails once Epic rejects
+  // the query or answers without a game list.
+  it('store search answers the free-sales query', async (ctx) => {
+    await onEpicStorePage(ctx.skip, async (page) => {
+      const games = await fetchEpicFreeSales(fetchFromPage(page));
+
+      for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
+    });
+  });
+
+  // Every week so far has had one, with a free-to-play game in it besides
+  // the giveaway; a missing shelf means the page changed.
+  it("mobile store's discover page has the free-games shelf the parser reads", async (ctx) => {
+    await onEpicStorePage(ctx.skip, async (page) => {
+      for (const platform of EPIC_MOBILE_PLATFORMS) {
+        const response = await fetchFromPage(page)(epicMobileDiscoverUrl(platform));
+        expect(response.status, `${platform} discover page status`).toBe(200);
+        const data = (await response.json()) as { data?: { type?: string }[] };
+        expect(data.data?.some((module) => module?.type === 'freeGame'), `${platform} free-games shelf`).toBe(true);
+
+        const games = parseEpicMobileGiveaways(data, platform, new Date());
+
+        expect(games.length, `${platform} giveaways listed`).toBeGreaterThan(0);
+        for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
+      }
+    });
   });
 });
 
@@ -190,20 +260,8 @@ describe('IndieGala', () => {
 });
 
 describe('Prime Gaming', () => {
-  // Amazon answers a non-browser client with 418, so the extension's own
-  // lookup code runs with its requests sent from a luna.amazon.com page: a
-  // real browser, with the same Origin the extension's request carries.
-  function fetchFromPage(page: Page) {
-    return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const { signal: _signal, ...plainInit } = init ?? {};
-      const result = await page.evaluate(async ([url, requestInit]) => {
-        const response = await fetch(url, requestInit as RequestInit);
-        return { status: response.status, body: await response.text() };
-      }, [String(input), plainInit] as const);
-      return new Response(result.body, { status: result.status });
-    };
-  }
-
+  // Amazon answers a non-browser client with 418: the lookup runs from a
+  // luna.amazon.com page (see fetchFromPage).
   it('claims lookup answers a signed-out request', async (ctx) => {
     const page = await browser.newPage();
     try {
