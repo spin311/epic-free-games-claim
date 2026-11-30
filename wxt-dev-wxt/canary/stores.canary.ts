@@ -23,7 +23,7 @@ import {
   parseSteamLoginState,
   STEAM_GAMES_URL,
 } from '@/entrypoints/utils/steamGames';
-import { GOG_STATUS_URL } from '@/entrypoints/utils/gogGiveaway';
+import { GOG_HOMEPAGE_URL, GOG_STATUS_URL, parseGiveawayFromHomepage } from '@/entrypoints/utils/gogGiveaway';
 import { fetchFreebies, INDIEGALA_FREEBIES_URL } from '@/entrypoints/utils/indieGalaGiveaway';
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from '@/entrypoints/utils/primeGamingApi';
 import { fetchWithRetry } from '@/entrypoints/utils/network';
@@ -163,6 +163,17 @@ describe('GOG', () => {
     skipIfBlocked(response, 'GOG', ctx.skip);
 
     expect(response.status).toBe(401);
+  });
+
+  // The giveaway's game comes from here (the status only says whether it's
+  // claimed). Passes with or without a giveaway running; fails once the page
+  // stops embedding the store state the parser reads.
+  it('homepage embeds the section data the giveaway parser reads', async (ctx) => {
+    const response = await storeFetch(GOG_HOMEPAGE_URL);
+    skipIfBlocked(response, 'GOG', ctx.skip);
+    const html = await response.text();
+
+    expect(() => parseGiveawayFromHomepage(html)).not.toThrow();
   });
 });
 

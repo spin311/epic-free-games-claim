@@ -11,6 +11,9 @@ import {
   STEAM_GAMES_URL,
 } from "@/entrypoints/utils/steamGames.ts";
 import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
+
+// When getGogGamesList last opened a claim tab, and for which giveaway.
+type GogClaimAttempt = { title: string; at: string };
 import {markSteamOwned, parseSteamOwnedApps, STEAM_USERDATA_URL} from "@/entrypoints/utils/steamOwnership.ts";
 import {fetchFreebiesPage, INDIEGALA_FREEBIES_URL} from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import {INDIEGALA_WHEEL_URL} from "@/entrypoints/utils/indieGalaWheel.ts";
@@ -814,12 +817,15 @@ export const background = {
     }
   },
 
-  // GOG runs one giveaway at a time and only exposes it to a signed-in session.
-  // A 401 here is ambiguous — the service worker may simply not have attached
-  // the cookie — so it is thrown rather than recorded as "signed out", letting
-  // getFreeGamesList retry the whole lookup from a real gog.com tab.
-  async getGogGamesList(shouldClaim: boolean = true) {
+  // GOG runs one giveaway at a time. Its game comes from the public homepage,
+  // so it's listed signed in or not; only claiming needs the session. A 401
+  // from the status is ambiguous here — the service worker may simply not
+  // have attached the cookie — so it is thrown rather than recorded as
+  // "signed out", letting checkGog retry from a real gog.com tab.
+  async getGogGamesList(shouldClaim: boolean = true, force: boolean = false) {
     const lookup = await fetchGiveaway((input, init) => this.fetchStore(input, init));
+    // No giveaway running clears the last one from the popup.
+    await setStorageItem("gogGames", lookup.game ? [lookup.game] : []);
     if (lookup.unauthorized) {
       throw new SignedOutError("GOG giveaway status requires a signed-in session");
     }
@@ -827,17 +833,16 @@ export const background = {
     // giveaway is running, so any other answer means the session went along.
     await recordLoginState(Platforms.GOG, true);
     const game = lookup.game;
-    // No giveaway running, so the last one is over and leaves the popup.
-    if (!game) {
-      await setStorageItem("gogGames", []);
-      return;
-    }
+    if (!game || lookup.isClaimed || !shouldClaim) return;
 
-    const currFreeGames: FreeGame[] = await getStorageItem("gogGames") || [];
-    if (currFreeGames.some((g) => g?.title === game.title)) return;
-
-    await setStorageItem("gogGames", [game]);
-    if (shouldClaim) await this.claimGames([game]);
+    // At most one claim tab per giveaway a day: the status only flips once
+    // GOG has the claim, so a failing claim would otherwise reopen it every
+    // run. `force` (manual claim) skips that.
+    const now = new Date().toISOString();
+    const lastAttempt = await getStorageItem<GogClaimAttempt>("gogClaimAttempt");
+    if (!force && lastAttempt?.title === game.title && !areDatesDifferent(lastAttempt.at, now)) return;
+    await setStorageItem("gogClaimAttempt", { title: game.title, at: now });
+    await this.claimGames([game]);
   },
 
   // getGogGamesList's ambiguous 401 is settled by a real gog.com tab, but not
@@ -847,7 +852,7 @@ export const background = {
   // check then gets through. `force` (manual claim, "Log in" click) skips both.
   async checkGog(force: boolean = false) {
     try {
-      await this.getGogGamesList(true);
+      await this.getGogGamesList(true, force);
       await this.recordStoreOk(Platforms.GOG);
       return;
     } catch (e) {
