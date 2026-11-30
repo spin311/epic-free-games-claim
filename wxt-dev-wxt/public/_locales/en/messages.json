@@ -149,6 +149,10 @@
     "message": "Needs captcha",
     "description": "Settings: warning after a ⚠ sign on a store's row: a claim is waiting for the user to solve a captcha. Doesn't wrap: keep it short."
   },
+  "healthAction": {
+    "message": "Needs you",
+    "description": "Settings: warning after a ⚠ sign on a store's row: a claim is waiting for the user to do something on the store's page (confirm their age, pass a security check). Also put before the page's title in its browser tab (as \"⚠ Needs you · <title>\"). Doesn't wrap: keep it short."
+  },
   "healthUnfinished": {
     "message": "Claim unfinished",
     "description": "Settings: warning after a ⚠ sign on a store's row: a claim didn't get to the end (it is retried). Doesn't wrap: keep it short."
@@ -186,6 +190,13 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "healthActionHelp": {
+    "message": "$STORE$ wants you to do something on a game's page first, such as confirm your age or pass a security check. Do it in the open tab and the claim finishes by itself, or press \"Try again\" once you have.",
+    "description": "Explanation of the \"Needs you\" warning. \"Try again\" is the dialog's button (healthRetry). $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "healthUnfinishedHelp": {
     "message": "A claim on $STORE$ didn't finish. It's tried again on the next run. Please report it if this keeps happening.",
     "description": "Explanation of the \"Claim unfinished\" warning. $STORE$ is the store's name.",
@@ -216,6 +227,14 @@
   "healthEpicCaptcha": {
     "message": "Epic wants a captcha solved in its open tab to finish a claim",
     "description": "Tooltip on Epic's \"Needs captcha\" warning: what the user has to do."
+  },
+  "healthEpicGate": {
+    "message": "Epic asks you to confirm something on a game's page, such as your date of birth",
+    "description": "Tooltip on Epic's \"Needs you\" warning: what Epic asked for."
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic showed a security check (\"Verify you are human\") instead of a game's page",
+    "description": "Tooltip on Epic's \"Needs you\" warning: what Epic showed. \"Verify you are human\" is the check's own wording; use the usual wording in your language."
   },
   "steamMinRatingLabel": {
     "message": "Min. rating",
@@ -282,6 +301,10 @@
   "captchaNotice": {
     "message": "Free Game Claimer: solve the captcha and the claim will finish by itself.",
     "description": "Banner shown on Epic's page while a captcha waits for the user. Keep \"Free Game Claimer\" in English."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: do what this page asks and the claim will finish by itself.",
+    "description": "Banner shown on Epic's page while an age check or a security check waits for the user. Keep \"Free Game Claimer\" in English."
   },
   "captchaTabTitle": {
     "message": "Captcha",

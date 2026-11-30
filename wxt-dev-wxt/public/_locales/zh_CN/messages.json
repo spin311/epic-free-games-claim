@@ -119,6 +119,9 @@
   "healthCaptcha": {
     "message": "需要验证码"
   },
+  "healthAction": {
+    "message": "需要你操作"
+  },
   "healthUnfinished": {
     "message": "领取未完成"
   },
@@ -165,6 +168,15 @@
       }
     }
   },
+  "healthActionHelp": {
+    "message": "$STORE$ 需要你先在游戏页面上完成一步操作，例如确认年龄或通过安全验证。在打开的标签页中完成后会自动继续领取，完成后也可以点“重试”。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthUnfinishedHelp": {
     "message": "$STORE$ 上的一次领取未完成，会在下次检查时重试。如果一直出现，请报告此问题。",
     "placeholders": {
@@ -191,6 +203,12 @@
   },
   "healthEpicCaptcha": {
     "message": "Epic 需要你在打开的标签页中完成验证码才能领取"
+  },
+  "healthEpicGate": {
+    "message": "Epic 要求你在游戏页面上确认信息，例如出生日期"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic 显示了安全验证（“确认你是真人”），而不是游戏页面"
   },
   "steamMinRatingLabel": {
     "message": "最低评价"
@@ -255,6 +273,9 @@
   },
   "captchaNotice": {
     "message": "Free Game Claimer：完成验证码后，领取会自动完成。"
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer：按此页面的要求完成后，领取会自动完成。"
   },
   "captchaTabTitle": {
     "message": "验证码"

@@ -7,11 +7,12 @@ import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
-// Whether a warning's dialog offers "Try again": Epic's captcha, whose tab may
-// be gone (closed, or given up on after 10 minutes) by the time the user sees
-// it. It reruns Epic's claim at once (the background's retryEpicClaim).
+// Whether a warning's dialog offers "Try again": Epic's captcha, or a check
+// it left for the user (an age gate, a security check), whose tab may be gone
+// (closed, or given up on after 10 minutes) by the time the user sees it. It
+// reruns Epic's claim at once (the background's retryEpicClaim).
 export function canRetryClaim(platform: Platforms, problem: HealthProblem): boolean {
-    return platform === Platforms.Epic && problem === "captcha";
+    return platform === Platforms.Epic && (problem === "captcha" || problem === "action");
 }
 
 export function claimedCountLabel(count: number): string {
@@ -52,6 +53,7 @@ const HEALTH_LABEL_KEYS: Record<HealthProblem, MessageKey> = {
     network: "healthNetwork",
     changed: "healthChanged",
     captcha: "healthCaptcha",
+    action: "healthAction",
     unfinished: "healthUnfinished",
 };
 
@@ -77,6 +79,7 @@ const HEALTH_HELP_KEYS: Record<HealthProblem, MessageKey> = {
     network: "healthNetworkHelp",
     changed: "healthChangedHelp",
     captcha: "healthCaptchaHelp",
+    action: "healthActionHelp",
     unfinished: "healthUnfinishedHelp",
 };
 

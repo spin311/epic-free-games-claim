@@ -119,6 +119,9 @@
   "healthCaptcha": {
     "message": "Captcha requis"
   },
+  "healthAction": {
+    "message": "Action requise"
+  },
   "healthUnfinished": {
     "message": "Récupération inachevée"
   },
@@ -165,6 +168,15 @@
       }
     }
   },
+  "healthActionHelp": {
+    "message": "$STORE$ vous demande d'abord une action sur la page d'un jeu, comme confirmer votre âge ou passer une vérification de sécurité. Faites-la dans son onglet ouvert et la récupération se termine toute seule, ou appuyez sur « Réessayer » une fois que c'est fait.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthUnfinishedHelp": {
     "message": "Une récupération sur $STORE$ n’a pas abouti. Elle sera retentée à la prochaine vérification. Merci de le signaler si cela se répète.",
     "placeholders": {
@@ -191,6 +203,12 @@
   },
   "healthEpicCaptcha": {
     "message": "Epic demande de résoudre un captcha dans son onglet ouvert pour terminer la récupération"
+  },
+  "healthEpicGate": {
+    "message": "Epic vous demande de confirmer quelque chose sur la page d'un jeu, comme votre date de naissance"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic a affiché une vérification de sécurité (« Vérifiez que vous êtes humain ») au lieu de la page d'un jeu"
   },
   "steamMinRatingLabel": {
     "message": "Note min."
@@ -255,6 +273,9 @@
   },
   "captchaNotice": {
     "message": "Free Game Claimer : résolvez le captcha et la récupération se terminera toute seule."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer : faites ce que demande cette page et la récupération se terminera toute seule."
   },
   "captchaTabTitle": {
     "message": "Captcha"

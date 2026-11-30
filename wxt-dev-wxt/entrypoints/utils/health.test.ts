@@ -8,6 +8,8 @@ import {
   activeProblem,
   classifyFailure,
   parseHealthDetailKey,
+  parseHealthNote,
+  parseHealthProblem,
   HEALTH_KEYS,
   healthKey,
   PlatformHealth,
@@ -107,11 +109,39 @@ describe('a claim tab\'s explanation', () => {
     expect(activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'))))
         .toEqual({ problem: 'captcha', detail: '', detailKey: 'healthEpicCaptcha', at: '2026-10-29T10:00:00.000Z' });
   });
+
+  // What the tab saw, for a problem report; the popup still shows the key's text.
+  it('keeps the tab\'s note on what the page showed beside the key', async () => {
+    const at = new Date('2026-11-30T10:00:00Z');
+    await recordHealthError(Platforms.Epic, 'action', { key: 'healthEpicGate', note: 'Epic gate "Enter your date of birth to continue"' }, at, 'claim');
+
+    expect(activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')))).toEqual({
+      problem: 'action',
+      detail: 'Epic gate "Enter your date of birth to continue"',
+      detailKey: 'healthEpicGate',
+      at: '2026-11-30T10:00:00.000Z',
+    });
+  });
+});
+
+describe('parseHealthNote', () => {
+  it('keeps a note on one line, cut to its limit', () => {
+    expect(parseHealthNote('buy button\n  "Unavailable"')).toBe('buy button "Unavailable"');
+    expect(parseHealthNote('x'.repeat(500))).toHaveLength(200);
+  });
+
+  it('drops anything that is not text, or is empty', () => {
+    expect(parseHealthNote(undefined)).toBeUndefined();
+    expect(parseHealthNote({ note: 'x' })).toBeUndefined();
+    expect(parseHealthNote('   ')).toBeUndefined();
+  });
 });
 
 describe('parseHealthDetailKey', () => {
   it('accepts a key a claim tab may send', () => {
     expect(parseHealthDetailKey('healthEpicGetButtonMissing')).toBe('healthEpicGetButtonMissing');
+    expect(parseHealthDetailKey('healthEpicGate')).toBe('healthEpicGate');
+    expect(parseHealthDetailKey('healthEpicSecurityCheck')).toBe('healthEpicSecurityCheck');
   });
 
   it('drops anything else, other message keys included', () => {
@@ -119,5 +149,17 @@ describe('parseHealthDetailKey', () => {
     expect(parseHealthDetailKey('No "Get" button')).toBeUndefined();
     expect(parseHealthDetailKey(3)).toBeUndefined();
     expect(parseHealthDetailKey(undefined)).toBeUndefined();
+  });
+});
+
+describe('parseHealthProblem', () => {
+  it('accepts the problems a claim tab may report', () => {
+    expect(parseHealthProblem('changed')).toBe('changed');
+    expect(parseHealthProblem('action')).toBe('action');
+  });
+
+  it('drops anything else', () => {
+    expect(parseHealthProblem('bogus')).toBeUndefined();
+    expect(parseHealthProblem(undefined)).toBeUndefined();
   });
 });

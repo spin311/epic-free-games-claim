@@ -24,6 +24,7 @@ const PROBLEM_TITLES: Record<HealthProblem, string> = {
     network: "Can't reach store",
     changed: "Store changed",
     captcha: "Needs captcha",
+    action: "Needs user action",
     unfinished: "Claim unfinished",
 };
 
