@@ -2048,17 +2048,12 @@ describe('getEpicGamesList claiming', () => {
     vi.unstubAllGlobals();
   });
 
-  // openTabs: product key -> id of a tab already showing it.
-  function epicRunner(openTabs: [string, number][] = []) {
+  function epicRunner(openKeys: string[] = []) {
     const runner = Object.create(background);
     const claimed: string[][] = [];
-    const reused: [string, number][][] = [];
-    runner.claimGames = async (games: { link: string }[], reuseTabs: ReadonlyMap<string, number> = new Map()) => {
-      claimed.push(games.map((g) => g.link));
-      reused.push([...reuseTabs]);
-    };
-    runner.openEpicProductTabs = async () => new Map(openTabs);
-    return { runner, claimed, reused };
+    runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
+    runner.openEpicProductKeys = async () => new Set(openKeys);
+    return { runner, claimed };
   }
 
   // Regression (3.0 report: "0 games claimed"): a game counted as done as soon
@@ -2129,27 +2124,13 @@ describe('getEpicGamesList claiming', () => {
 
   // A tab left open on a captcha is still the user's to finish; another one
   // for the same game would only pile up next to it.
-  it('leaves a game whose claim tab is still open alone on a scheduled run', async () => {
+  it('does not open another tab for a game whose claim tab is still open, even when forced', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
-    const { runner, claimed, reused } = epicRunner([['p/home-19212a', 7]]);
-
-    await runner.getEpicGamesList(true);
-
-    expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
-    expect(reused).toEqual([[]]);
-  });
-
-  // "Claim now" / "Try again": the user asked. A tab left on a captcha after
-  // the claim gave up, or their own product page, is claimed in place,
-  // never next to a second tab for the same game.
-  it('claims a game whose tab is still open in that tab when forced', async () => {
-    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
-    const { runner, claimed, reused } = epicRunner([['p/home-19212a', 7]]);
+    const { runner, claimed } = epicRunner(['p/home-19212a']);
 
     await runner.getEpicGamesList(true, true);
 
-    expect(claimed).toEqual([[epicLink('home-19212a'), epicLink('sker-ritual-aac702')]]);
-    expect(reused).toEqual([[[epicLink('home-19212a'), 7]]]);
+    expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
   });
 
   it('forgets confirmed games once Epic stops listing them', async () => {
@@ -2227,7 +2208,7 @@ describe('Epic sales and mobile giveaways', () => {
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
     const claimed: string[][] = [];
     runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
-    runner.openEpicProductTabs = async () => new Map();
+    runner.openEpicProductKeys = async () => new Set();
     // Every other store out of the way, for runFreeGamesChecks.
     runner.getSteamGamesList = async () => {};
     runner.checkGog = async () => {};
@@ -2469,71 +2450,6 @@ describe('Epic sales and mobile giveaways', () => {
   });
 });
 
-// A forced Epic claim's game that already has a tab (see claimEpicGames).
-describe('claiming in an open tab', () => {
-  beforeEach(() => {
-    fakeBrowser.reset();
-    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
-  });
-
-  const link = 'https://store.epicgames.com/en-US/p/a-tiny-sticker-tale-android-7c58b7';
-
-  it('claims a reused game in its own tab and opens new tabs only for the others', async () => {
-    const runner = Object.create(background);
-    const inOpenTab: [number, string][] = [];
-    const opened: string[] = [];
-    runner.claimInOpenTab = async (tabId: number, gameLink: string) => { inOpenTab.push([tabId, gameLink]); };
-    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
-    runner.wait = async () => {};
-    const other = 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362';
-
-    await runner.claimGames([
-      { title: 'Sticker', platform: Platforms.Epic, link, img: '' },
-      { title: 'Bread', platform: Platforms.Epic, link: other, img: '' },
-    ], new Map([[link, 7]]));
-
-    expect(inOpenTab).toEqual([[7, link]]);
-    expect(opened).toEqual([`${other}?lang=en-US`]);
-  });
-
-  // The same English address a new claim tab gets: the claim script matches
-  // English labels, whatever locale the user's own page was in.
-  it("loads the claim's address in the tab, and sends the claim only once that page has loaded", async () => {
-    const runner = Object.create(background);
-    const sent: number[] = [];
-    runner.sendMessageWithRetry = async (tabId: number, message: { action: string }) => { sent.push(tabId); expect(message.action).toBe('claimGames'); };
-    const update = vi.spyOn(fakeBrowser.tabs, 'update').mockResolvedValue({ id: 7 } as never);
-
-    const claiming = runner.claimInOpenTab(7, link);
-    await vi.waitFor(() => expect(update).toHaveBeenCalledWith(7, { url: `${link}?lang=en-US` }));
-    // The old page was already loaded: nothing goes to it.
-    await fakeBrowser.tabs.onUpdated.trigger(8, { status: 'complete' }, { id: 8 } as never);
-    await fakeBrowser.tabs.onUpdated.trigger(7, { status: 'loading' }, { id: 7 } as never);
-    expect(sent).toEqual([]);
-    await fakeBrowser.tabs.onUpdated.trigger(7, { status: 'complete' }, { id: 7 } as never);
-    await claiming;
-
-    expect(sent).toEqual([7]);
-  });
-
-  it('fails, without waiting, when the tab is gone', async () => {
-    const runner = Object.create(background);
-    runner.sendMessageWithRetry = vi.fn();
-    vi.spyOn(fakeBrowser.tabs, 'update').mockRejectedValue(new Error('No tab with id: 7.'));
-
-    await expect(runner.claimInOpenTab(7, link)).rejects.toThrow('No tab with id: 7.');
-    expect(runner.sendMessageWithRetry).not.toHaveBeenCalled();
-  });
-
-  it('gives up on a tab that never finishes loading', async () => {
-    const runner = Object.create(background);
-    runner.sendMessageWithRetry = vi.fn();
-    vi.spyOn(fakeBrowser.tabs, 'update').mockResolvedValue({ id: 7 } as never);
-
-    await expect(runner.reloadTab(7, link, 20)).rejects.toThrow(/didn't load/);
-  });
-});
-
 // The captcha warning's "Try again" (see HealthStatus).
 describe('retryEpicClaim', () => {
   beforeEach(() => {
@@ -2616,7 +2532,7 @@ describe('store health', () => {
     runner.getIndieGalaGamesList = async () => {};
     runner.checkPrimeGaming = async () => {};
     runner.claimGames = async () => {};
-    runner.openEpicProductTabs = async () => new Map();
+    runner.openEpicProductKeys = async () => new Set();
     const opened: string[] = [];
     runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
     return { runner, opened };

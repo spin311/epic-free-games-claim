@@ -446,9 +446,7 @@ export const background = {
     return fetchWithRetry(input, init);
   },
 
-  // `reuseTabs` (link -> tab id): games to claim in a tab already showing
-  // them rather than a new one (see claimEpicGames).
-  async claimGames(games: FreeGame[], reuseTabs: ReadonlyMap<string, number> = new Map()) {
+  async claimGames(games: FreeGame[]) {
     // Filter BEFORE the badge and the tab loop: each game costs a tab plus a
     // spacing wait, and the badge must count what we actually claim.
     const claimable = await this.filterByReviewThreshold(games);
@@ -470,10 +468,7 @@ export const background = {
       // One unreachable tab (404 product page, content script never injected,
       // navigation error) must not cancel the remaining claims.
       try {
-        const openTab = reuseTabs.get(game.link);
-        await (openTab !== undefined
-            ? this.claimInOpenTab(openTab, game.link)
-            : this.openTabAndSendActionToContent(withEpicEnglishLocale(game.link), "claimGames"));
+        await this.openTabAndSendActionToContent(withEpicEnglishLocale(game.link), "claimGames");
       } catch (e) {
         console.error(`claimGames: failed to claim "${game.title}" (${game.link})`, e);
       }
@@ -687,36 +682,6 @@ export const background = {
     return new Promise((r) => setTimeout(r, ms));
   },
 
-  // A game's own tab, reused (see claimEpicGames): loaded afresh on the
-  // claim's English address, the one a new claim tab gets, then claimed
-  // the same way. Throws if the tab is gone or never loads.
-  async claimInOpenTab(tabId: number, link: string) {
-    await this.reloadTab(tabId, withEpicEnglishLocale(link));
-    await this.sendMessageWithRetry(tabId, { target: "content", action: "claimGames" });
-  },
-
-  // Navigates a tab and resolves once that page has loaded. The page it
-  // shows is already "complete", so only an update event that comes after
-  // the navigation counts: listening first means even a fast load is seen.
-  reloadTab(tabId: number, url: string, timeoutMs: number = TAB_LOAD_TIMEOUT_MS): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const finish = (error?: unknown) => {
-        clearTimeout(timer);
-        browser.tabs.onUpdated.removeListener(onUpdated);
-        if (error === undefined) resolve();
-        else reject(error);
-      };
-      const onUpdated = (id: number, change: Browser.tabs.OnUpdatedInfo) => {
-        if (id === tabId && change.status === "complete") finish();
-      };
-      const timer = setTimeout(
-          () => finish(new Error(`tab ${tabId} didn't load its page within ${timeoutMs / 1000}s`)), timeoutMs
-      );
-      browser.tabs.onUpdated.addListener(onUpdated);
-      browser.tabs.update(tabId, { url }).catch((error: unknown) => finish(error ?? new Error("tabs.update failed")));
-    });
-  },
-
   // A new tab starts on about:blank, and Firefox reports that as "complete"
   // before the real page has even started loading (confirmed live), so only
   // a complete page of the tab's own counts as loaded.
@@ -816,33 +781,27 @@ export const background = {
 
     if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) return;
 
-    // A game whose tab is still open (a claim left for the user on a
-    // captcha, or their own product page) is theirs on a scheduled run;
-    // another tab would only pile up next to it. When the user asks
-    // (`force`), it's claimed in that tab instead: one left behind after the
-    // captcha wait gave up would otherwise never be claimed again.
-    const openTabs = await this.openEpicProductTabs();
-    const tabOf = (game: FreeGame) => openTabs.get(epicProductKey(game.link) ?? "");
-    const pending = listed.filter((game) =>
-        !claimedKeys.includes(epicProductKey(game.link) ?? "") && (force || tabOf(game) === undefined));
+    // A game whose claim tab is still open (left for the user on a captcha)
+    // is theirs to finish; another tab would only pile up next to it.
+    const openKeys = await this.openEpicProductKeys();
+    const pending = listed.filter((game) => {
+      const key = epicProductKey(game.link) ?? "";
+      return !claimedKeys.includes(key) && !openKeys.has(key);
+    });
     const now = new Date();
     const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
     const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
-    const reuseTabs = new Map(toClaim.flatMap((game) => {
-      const tabId = tabOf(game);
-      return tabId === undefined ? [] : [[game.link, tabId] as const];
-    }));
     const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({ link }))];
     // Recorded before claiming, so even a run that dies mid-claim still
     // counts as an attempt and can't turn into a reopen-every-run loop.
     await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
-    if (toClaim.length > 0) await this.claimGames(toClaim, reuseTabs);
+    if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
   // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic
   // alone, forced past the once-a-day retry limit, shown in progress and
-  // recorded in Epic's health like any run. A game whose tab is still open
-  // is claimed in that tab (see claimEpicGames).
+  // recorded in Epic's health like any run. A game whose claim tab is still
+  // open (on its captcha) gets no second tab: that one is still the user's.
   async retryEpicClaim() {
     const { epicCheck } = await getStorageItems(["epicCheck"]);
     if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
@@ -850,14 +809,10 @@ export const background = {
         this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(true, true)));
   },
 
-  // Product key -> id of a tab showing it. Separate so tests can stand in
-  // for the tabs API.
-  async openEpicProductTabs(): Promise<Map<string, number>> {
+  // Separate so tests can stand in for the tabs API.
+  async openEpicProductKeys(): Promise<Set<string>> {
     const tabs = await browser.tabs.query({ url: "https://store.epicgames.com/*" });
-    return new Map(tabs.flatMap((tab) => {
-      const key = epicProductKey(tab.url ?? "");
-      return key !== null && tab.id !== undefined ? [[key, tab.id] as const] : [];
-    }));
+    return new Set(tabs.map((tab) => epicProductKey(tab.url ?? "")).filter((key): key is string => key !== null));
   },
 
   async getSteamGamesList(shouldClaim: boolean = true) {
