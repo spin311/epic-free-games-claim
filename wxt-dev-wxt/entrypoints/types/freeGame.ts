@@ -15,4 +15,6 @@ export type FreeGame = {
     claimed?: boolean;
     // Prime Gaming only: the store the game goes to.
     store?: string;
+    // Epic's mobile giveaways only: the platform this copy is for.
+    mobilePlatform?: "android" | "ios";
 }

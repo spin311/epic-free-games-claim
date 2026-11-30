@@ -8,7 +8,7 @@ import {assertStoreOk, StoreChangedError} from "@/entrypoints/utils/network.ts";
 // Each platform's copy is an offer of its own with its own web product page,
 // where signed in it's claimed like any other free game ("Get"; confirmed
 // live Nov 2026 with "A Tiny Sticker Tale").
-export const EPIC_MOBILE_PLATFORMS = ["android", "ios"] as const;
+export const EPIC_MOBILE_PLATFORMS = ["android", "ios"] as const satisfies readonly NonNullable<FreeGame["mobilePlatform"]>[];
 export type EpicMobilePlatform = typeof EPIC_MOBILE_PLATFORMS[number];
 
 const PLATFORM_NAMES: Record<EpicMobilePlatform, string> = { android: "Android", ios: "iOS" };
@@ -82,6 +82,8 @@ function formatMobileGiveaway(offer: MobileOffer, platform: EpicMobilePlatform, 
     // Wide first, like Epic's other games: the popup's cards are landscape.
     img: content?.media?.card16x9?.imageSrc || content?.media?.appIcon?.imageSrc || "/icon/128.png",
     ...(endDate ? { endDate } : {}),
+    // The claim tab reads it (see isEpicIosGiveaway).
+    mobilePlatform: platform,
   };
 }
 

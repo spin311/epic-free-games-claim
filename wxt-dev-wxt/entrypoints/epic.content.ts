@@ -1,10 +1,11 @@
 import { browser } from 'wxt/browser';
-import {mergeIntoStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {getStorageItem, mergeIntoStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {EPIC_CLAIMED_KEY, epicProductKey} from "@/entrypoints/utils/epicGames.ts";
+import {EPIC_CLAIMED_KEY, epicProductKey, isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
 import {
     getRndInteger,
@@ -62,6 +63,11 @@ export default defineContentScript({
             }
             if (!buyButton) {
                 // Not marked claimed, so the background retries it tomorrow.
+                if (await isIosGiveawayPage()) {
+                    console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
+                    await closeCurrentTab();
+                    return;
+                }
                 console.warn('[claimer] No "Get" button on this page; it may have changed');
                 logClaimDiagnostics();
                 await reportHealth('changed', 'healthEpicGetButtonMissing');
@@ -94,6 +100,17 @@ export default defineContentScript({
                 await reportHealth('unfinished', 'healthEpicCheckoutUnfinished');
             }
             await closeCurrentTab();
+        }
+
+        // See isEpicIosGiveaway. Never throws: unreadable storage just means
+        // the usual report.
+        async function isIosGiveawayPage(): Promise<boolean> {
+            try {
+                return isEpicIosGiveaway(location.href, (await getStorageItem<FreeGame[]>('epicGames')) ?? []);
+            } catch (e) {
+                console.warn('[claimer] Could not read the listed Epic games:', e);
+                return false;
+            }
         }
 
         // Waits for a buy button label we can act on: "Get", or "In Library"

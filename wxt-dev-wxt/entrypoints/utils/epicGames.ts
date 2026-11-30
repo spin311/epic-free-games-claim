@@ -142,6 +142,15 @@ export function formatEpicFreeGame(game: EpicElement, future: boolean): FreeGame
   };
 }
 
+// Whether the claim tab's page is an iOS giveaway the background listed (see
+// epicMobileGiveaways.ts). iOS is EU-only; unverified what non-EU accounts
+// see. A page with no "Get" there is expected for them, not a store change,
+// so the claim tab doesn't report it as one.
+export function isEpicIosGiveaway(url: string, listed: readonly FreeGame[]): boolean {
+  const key = epicProductKey(url);
+  return key !== null && listed.some((game) => game.mobilePlatform === "ios" && epicProductKey(game.link) === key);
+}
+
 // The curated list followed by what other sources found (see background's
 // getEpicGamesList), each game once. A game in both keeps its curated entry,
 // which has Epic's own giveaway dates.
