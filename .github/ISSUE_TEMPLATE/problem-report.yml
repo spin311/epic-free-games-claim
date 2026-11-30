@@ -6,6 +6,12 @@ name: Problem report
 description: Something doesn't work, such as a store, a claim or the popup.
 labels: ["problem-report"]
 body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks for reporting. A report sent from the extension itself is the quickest to fix: open its
+        popup and press **Report this problem** on the store's warning, or **Report a problem** at the
+        bottom. That fills in the store and the diagnostics below.
   - type: input
     id: store
     attributes:
@@ -15,16 +21,49 @@ body:
     id: what-happened
     attributes:
       label: What happened?
-      description: What you expected, what happened instead, and whether it keeps happening. A screenshot helps.
+      description: What you expected, and what happened instead.
+      placeholder: This week's free game on Epic wasn't claimed, and the popup shows "⚠ Store changed".
     validations:
       required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: >-
+        What you did, and what you saw at each step. Pressing **Claim now** in the popup usually
+        makes it happen again.
+      placeholder: |
+        1. Opened the popup and pressed "Claim now"
+        2. An Epic tab opened and showed ...
+        3. The tab closed by itself and the warning came back
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once so far
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: >-
+        If a store tab opens, a screenshot of what it shows helps most: click the tab before it closes
+        by itself. Drag the image here, and cover your account name if it's on screen.
+  - type: input
+    id: country
+    attributes:
+      label: Country (optional)
+      description: Some store pages differ by country, such as age checks and which games are free.
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostics
       description: >-
-        Filled in when you report from the extension's popup: version, browser, language, and each
-        store's switch, login status and last error. No account names, game lists or codes.
+        Filled in when you report from the extension's popup: version, browser, schedule, each store's
+        settings, login status and last error, this week's free games and whether each was claimed, and
+        what the extension did lately. No account names, passwords or codes.
         Reporting from GitHub directly? Use the popup's "Report a problem" link at the bottom instead,
         or tell us your browser and the extension's version.
       render: text
