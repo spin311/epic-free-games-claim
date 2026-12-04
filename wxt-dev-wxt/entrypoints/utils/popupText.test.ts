@@ -153,7 +153,12 @@ describe('canRetryClaim', () => {
     expect(canRetryClaim(Platforms.Epic, 'action')).toBe(true);
   });
 
+  it("offers Try again for Epic's unfinished claim", () => {
+    expect(canRetryClaim(Platforms.Epic, 'unfinished')).toBe(true);
+  });
+
   it('offers it nowhere else', () => {
+    expect(canRetryClaim(Platforms.GOG, 'unfinished')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'changed')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'network')).toBe(false);
     expect(canRetryClaim(Platforms.GOG, 'captcha')).toBe(false);

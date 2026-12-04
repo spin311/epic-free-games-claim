@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "$STORE$ 上的一次領取未完成，會在下次檢查時重試。如果一直出現，請回報此問題。",
+    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點按「重試」，或等下次檢查時自動重試。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -279,6 +279,12 @@
   },
   "captchaTabTitle": {
     "message": "驗證碼"
+  },
+  "healthReportIfRepeats": {
+    "message": "一直出現？"
+  },
+  "healthReportIt": {
+    "message": "回報"
   },
   "healthRetry": {
     "message": "重試"

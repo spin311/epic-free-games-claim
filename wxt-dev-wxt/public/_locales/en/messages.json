@@ -198,7 +198,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "A claim on $STORE$ didn't finish. It's tried again on the next run. Please report it if this keeps happening.",
+    "message": "A claim on $STORE$ stopped before the game was added. Press Try again, or it's tried again on the next run.",
     "description": "Explanation of the \"Claim unfinished\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -310,9 +310,17 @@
     "message": "Captcha",
     "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha · <title>\"): the usual word for a captcha. Keep it short."
   },
+  "healthReportIfRepeats": {
+    "message": "Keeps happening?",
+    "description": "Dialog of the \"Claim unfinished\" warning, small line under the buttons, followed by a link-style button (healthReportIt) that opens a problem report. Short question, up to about 25 characters."
+  },
+  "healthReportIt": {
+    "message": "Report it",
+    "description": "Link-style button after \"Keeps happening?\" in the \"Claim unfinished\" dialog: opens a prefilled problem report. One or two words."
+  },
   "healthRetry": {
     "message": "Try again",
-    "description": "Button in the \"Needs captcha\" warning's dialog: claims Epic's free games again right away."
+    "description": "Button in the dialog of the \"Needs captcha\", \"Needs you\" and \"Claim unfinished\" warnings: claims Epic's free games again right away."
   },
   "indieGalaWheel": {
     "message": "Wheel of Fortune",

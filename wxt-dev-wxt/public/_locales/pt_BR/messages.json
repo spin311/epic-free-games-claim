@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "Um resgate na $STORE$ não terminou. Ele é tentado de novo na próxima verificação. Avise se isso continuar acontecendo.",
+    "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em Tentar de novo, ou ele é tentado de novo na próxima verificação.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -279,6 +279,12 @@
   },
   "captchaTabTitle": {
     "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Continua acontecendo?"
+  },
+  "healthReportIt": {
+    "message": "Relatar"
   },
   "healthRetry": {
     "message": "Tentar de novo"

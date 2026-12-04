@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "Một lần nhận trên $STORE$ chưa xong. Sẽ thử lại ở lần kiểm tra tiếp theo. Vui lòng báo lỗi nếu việc này cứ lặp lại.",
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi trò chơi được thêm. Nhấn Thử lại, hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -279,6 +279,12 @@
   },
   "captchaTabTitle": {
     "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Vẫn lặp lại?"
+  },
+  "healthReportIt": {
+    "message": "Báo lỗi"
   },
   "healthRetry": {
     "message": "Thử lại"

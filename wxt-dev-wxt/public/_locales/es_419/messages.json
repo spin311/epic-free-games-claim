@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "No se terminó de reclamar un juego en $STORE$. Se vuelve a intentar en la próxima comprobación. Avísanos si sigue pasando.",
+    "message": "Un reclamo en $STORE$ se detuvo antes de agregar el juego. Presiona Reintentar, o se vuelve a intentar en la próxima comprobación.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -279,6 +279,12 @@
   },
   "captchaTabTitle": {
     "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "¿Sigue pasando?"
+  },
+  "healthReportIt": {
+    "message": "Avísanos"
   },
   "healthRetry": {
     "message": "Reintentar"

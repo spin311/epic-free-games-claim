@@ -8,12 +8,13 @@ import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
-// Whether a warning's dialog offers "Try again": Epic's captcha, or a check
-// it left for the user (an age gate, a security check), whose tab may be gone
-// (closed, or given up on after 10 minutes) by the time the user sees it. It
+// Whether a warning's dialog offers "Try again": Epic's captcha, a check it
+// left for the user (an age gate, a security check), or a claim tab that did
+// not get to the end; the tab may be gone (closed, or given up on after 10
+// minutes) by the time the user sees it. It
 // reruns Epic's claim at once (the background's retryEpicClaim).
 export function canRetryClaim(platform: Platforms, problem: HealthProblem): boolean {
-    return platform === Platforms.Epic && (problem === "captcha" || problem === "action");
+    return platform === Platforms.Epic && (problem === "captcha" || problem === "action" || problem === "unfinished");
 }
 
 export type LoginDisplay = "signedIn" | "accountWarning" | "signedOut" | "unchecked";
