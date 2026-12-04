@@ -106,3 +106,19 @@ export function healthHelp(problem: HealthProblem, store: string): string {
 export function pendingReasonText(entry: PendingRedemption): string | undefined {
     return (entry.reasonKey && t(entry.reasonKey)) || entry.reason || undefined;
 }
+
+/**
+ * The welcome card's status line: when the first claim runs ("at 10:30" today,
+ * "tomorrow at 10:30" otherwise), or "in a moment" once that time has passed.
+ * Null when there is no usable time (already cleared, or never stored).
+ */
+export function firstClaimLabel(firstClaimAt: unknown, now: Date, locale: string = formatLocale()): string | null {
+    if (typeof firstClaimAt !== "string") return null;
+    const at = new Date(firstClaimAt);
+    if (Number.isNaN(at.getTime())) return null;
+    if (at.getTime() <= now.getTime()) return t("welcomeFirstClaimSoon");
+    const time = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    return at.toDateString() === now.toDateString()
+        ? t("welcomeFirstClaimAt", time)
+        : t("welcomeFirstClaimTomorrow", time);
+}

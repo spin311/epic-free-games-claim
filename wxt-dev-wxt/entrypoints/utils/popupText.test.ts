@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -178,4 +178,28 @@ describe('loginDisplay', () => {
     ] as const)('state %s with warning %s shows %s', (state, warning, expected) => {
         expect(loginDisplay(state as boolean | null, warning)).toBe(expected);
     });
+});
+
+describe('firstClaimLabel', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
+  const now = new Date(2026, 11, 8, 10, 0);
+
+  it('names the time when the first claim is later today', () => {
+    expect(firstClaimLabel(at(8, 10, 30), now, 'en-GB')).toBe('First claim at 10:30');
+  });
+
+  it('says tomorrow when the first claim falls on another day', () => {
+    expect(firstClaimLabel(at(9, 0, 5), now, 'en-GB')).toBe('First claim tomorrow at 00:05');
+  });
+
+  it('says it starts in a moment once the time has come', () => {
+    expect(firstClaimLabel(at(8, 9, 0), now, 'en-GB')).toBe('First claim starts in a moment');
+    expect(firstClaimLabel(now.toISOString(), now, 'en-GB')).toBe('First claim starts in a moment');
+  });
+
+  it('is null without a usable time', () => {
+    expect(firstClaimLabel('garbage', now, 'en-GB')).toBeNull();
+    expect(firstClaimLabel(null, now, 'en-GB')).toBeNull();
+    expect(firstClaimLabel(undefined, now, 'en-GB')).toBeNull();
+  });
 });

@@ -23,12 +23,25 @@ const state = (over: Partial<PromptState> = {}): PromptState => ({
   reviewAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS,
   sponsorAnswer: null,
   whatsNewSeen: WHATS_NEW_VERSION,
+  welcomePending: undefined,
   now: NOW,
   env: chromeEnv,
   ...over,
 });
 
 describe('choosePrompt', () => {
+  it('shows the welcome card first while welcomePending', () => {
+    expect(choosePrompt(state({ welcomePending: true }))).toBe('welcome');
+    expect(choosePrompt(state({ welcomePending: true, whatsNewSeen: undefined }))).toBe('welcome');
+    expect(choosePrompt(state({ welcomePending: true, claimedCount: SPONSOR_PROMPT_MIN_CLAIMED }))).toBe('welcome');
+  });
+
+  it('never shows the welcome card without welcomePending', () => {
+    for (const welcomePending of [undefined, false, 'true']) {
+      expect(choosePrompt(state({ welcomePending }))).not.toBe('welcome');
+    }
+  });
+
   it('shows the sponsor card at the threshold once the review gap has passed', () => {
     expect(choosePrompt(state({ claimedCount: SPONSOR_PROMPT_MIN_CLAIMED }))).toBe('sponsor');
   });
