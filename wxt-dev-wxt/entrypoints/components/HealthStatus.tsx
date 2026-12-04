@@ -5,6 +5,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { activeProblem, HealthError, healthKey, PlatformHealth } from "@/entrypoints/utils/health.ts";
 import { canRetryClaim, healthHelp, healthLabel, healthTooltip } from "@/entrypoints/utils/popupText.ts";
 import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
+import Icon from "@/entrypoints/components/Icon.tsx";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
 interface HealthStatusProps {
@@ -50,7 +51,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
         <>
             <button type="button" className="health-status" title={t("healthOpenDetails")}
                     aria-haspopup="dialog" onClick={() => dialogRef.current?.showModal()}>
-                ⚠ {healthLabel(problem.problem)}
+                <Icon name="warning"/> {healthLabel(problem.problem)}
             </button>
             <dialog ref={dialogRef} className="health-dialog" aria-labelledby={`health-title-${platform}`}
                     onPointerDown={notePress} onClick={closeOnBackdrop}>

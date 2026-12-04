@@ -1,0 +1,24 @@
+// Small inline icons in the text colour, instead of emoji or text glyphs whose
+// look differs per OS and font.
+const PATHS = {
+    warning: "M8 2.5 14.5 13.5h-13ZM8 6.5v3.2M8 11.6v.1",
+    heart: "M8 13.5S2.5 10.2 2.5 6.3A2.9 2.9 0 0 1 8 5a2.9 2.9 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2Z",
+    close: "M4 4l8 8M12 4l-8 8",
+} as const;
+
+interface IconProps {
+    name: keyof typeof PATHS;
+    className?: string;
+}
+
+function Icon({name, className}: IconProps) {
+    return (
+        <svg className={className} width={12} height={12} viewBox="0 0 16 16" fill="none"
+             stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"
+             aria-hidden="true" focusable="false">
+            <path d={PATHS[name]}/>
+        </svg>
+    );
+}
+
+export default Icon;

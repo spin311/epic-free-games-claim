@@ -1,5 +1,5 @@
 /* Free Game Claimer popup. Dark in every OS theme: one bold element (the
-   header with the Sponsor pill), then quiet, left-aligned groups. Chrome caps a
+   header with the Sponsor button), then quiet, left-aligned groups. Chrome caps a
    popup at 600 px, so the Settings tab with a prompt card has to fit in that. */
 
 :root {
@@ -19,7 +19,6 @@
   --on-brand: #0d2a10;
   --warn: #f0ad4e;
   --danger: #ef6b65;
-  --upcoming: #f0a868;
   /* Contrast (WCAG AA, 4.5:1): white on --sponsor 5.1, --sponsor-text on the
      sponsor card's tint 4.9, --faint on --surface 4.9. */
   --sponsor: #bf3989;
@@ -27,7 +26,8 @@
   --sponsor-text: #ec8bc0;
   --sponsor-soft: rgba(219, 97, 162, 0.16);
   --sponsor-line: rgba(219, 97, 162, 0.45);
-  --radius: 8px;
+  --radius: 6px;
+  --radius-sm: 4px;
 
   color-scheme: dark;
   background: var(--bg);
@@ -94,7 +94,7 @@ input[type="email"] {
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--field);
 }
 
@@ -145,24 +145,25 @@ select {
   color: var(--warn);
 }
 
-.sponsor-pill {
+.sponsor-button {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border: 1px solid var(--sponsor-line);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--text);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.sponsor-pill span {
+.sponsor-button svg {
+  flex: none;
   color: var(--sponsor-text);
 }
 
-.sponsor-pill:hover {
+.sponsor-button:hover {
   color: var(--text);
   background: var(--sponsor-soft);
 }
@@ -208,7 +209,7 @@ select {
   height: 30px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -470,8 +471,18 @@ select {
   cursor: pointer;
 }
 
+.link-button {
+  font-size: inherit;
+}
+
 .link-button:hover {
   color: var(--brand-hover);
+  text-decoration: underline;
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .legacy-email {
@@ -498,20 +509,8 @@ select {
   white-space: nowrap;
 }
 
-.login-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .login-status.logged-in {
   color: var(--muted);
-}
-
-.login-status.logged-in .login-dot {
-  background: var(--brand);
 }
 
 .login-status.logged-out,
@@ -520,8 +519,17 @@ select {
   font-weight: 600;
 }
 
+.login-status.unchecked {
+  color: var(--muted);
+}
+
 .login-status.logged-out:hover {
   color: var(--warn);
+  text-decoration: underline;
+}
+
+.login-status.unchecked:hover {
+  color: var(--muted);
   text-decoration: underline;
 }
 
@@ -539,6 +547,9 @@ select {
 }
 
 button.health-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 0;
   border: none;
   background: none;
@@ -573,7 +584,7 @@ button.health-status:hover {
 
 .health-dialog__title {
   margin: 0 0 8px;
-  color: var(--danger);
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -590,6 +601,12 @@ button.health-status:hover {
   font-size: 12px;
   overflow-wrap: anywhere;
   user-select: text;
+}
+
+.health-dialog__report {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .health-dialog__actions {
@@ -645,34 +662,7 @@ button.health-status:hover {
 }
 
 .sponsor-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 10px;
-  background: linear-gradient(135deg, var(--sponsor-soft) 0%, var(--surface) 75%);
   border-color: var(--sponsor-line);
-}
-
-.sponsor-card h2,
-.sponsor-card p {
-  grid-column: 2;
-}
-
-.sponsor-card .prompt-actions {
-  grid-column: 1 / -1;
-}
-
-.prompt-badge {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--sponsor);
-  color: #fff;
-  font-size: 17px;
-  line-height: 1;
-  animation: heartbeat 1.4s ease-in-out 0.4s 2;
 }
 
 .prompt-count {
@@ -682,6 +672,10 @@ button.health-status:hover {
 
 .prompt-actions .btn-sponsor {
   flex: 1.5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: var(--sponsor);
   color: #fff;
 }
@@ -690,10 +684,15 @@ button.health-status:hover {
   background: var(--sponsor-dark);
 }
 
-/* The brand green, as a tint: news, not an ask. */
+/* A green border marks news, not an ask. */
 .whats-new-card {
-  background: linear-gradient(135deg, var(--brand-soft) 0%, var(--surface) 75%);
   border-color: var(--brand-line);
+}
+
+/* A status line under a card's text. */
+.welcome-status {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .whats-new-list {
@@ -708,24 +707,6 @@ button.health-status:hover {
 
 .whats-new-list li::marker {
   color: var(--brand);
-}
-
-@keyframes heartbeat {
-  0%, 40%, 100% {
-    transform: scale(1);
-  }
-  12% {
-    transform: scale(1.14);
-  }
-  26% {
-    transform: scale(1.06);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .prompt-badge {
-    animation: none;
-  }
 }
 
 /* ---------- Free games ---------- */
@@ -749,9 +730,9 @@ button.health-status:hover {
   height: 24px;
   padding: 0 6px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: none;
-  color: var(--faint);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
@@ -762,47 +743,37 @@ button.health-status:hover {
 }
 
 .chip.active {
-  color: var(--brand);
-  border-color: rgba(96, 234, 103, 0.5);
-  background: rgba(96, 234, 103, 0.08);
-}
-
-.chip-upcoming {
-  margin-left: auto;
-}
-
-.chip-upcoming.active {
-  color: var(--upcoming);
-  border-color: rgba(240, 168, 104, 0.5);
-  background: rgba(240, 168, 104, 0.08);
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--faint);
 }
 
 .game-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .game-card {
   display: flex;
   gap: 10px;
-  padding: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 8px 4px;
   color: var(--text);
+}
+
+.game-card + .game-card {
+  border-top: 1px solid var(--line);
 }
 
 .game-card:hover {
   color: var(--text);
-  border-color: var(--brand);
+  background: var(--surface);
 }
 
 .game-card img {
   flex: none;
   width: 104px;
   height: 58px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   background: var(--field);
 }
@@ -829,16 +800,29 @@ button.health-status:hover {
   font-size: 12px;
 }
 
-.game-upcoming {
-  color: var(--upcoming);
-  font-size: 12px;
+.game-claimed {
+  color: var(--brand);
   font-weight: 600;
 }
 
-.game-claimed {
-  color: var(--brand);
+/* The Coming next section: the heading and its hide/show toggle share a row,
+   the list below takes the full width. */
+.upcoming-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.upcoming-section .game-list {
+  flex: 0 0 100%;
+}
+
+.section-heading {
+  color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .game-description {
@@ -874,7 +858,7 @@ button.health-status:hover {
 }
 
 .pending-redemptions-title {
-  color: var(--upcoming);
+  color: var(--warn);
   font-size: 12px;
   font-weight: 650;
 }
@@ -887,7 +871,7 @@ button.health-status:hover {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid rgba(240, 168, 104, 0.5);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
@@ -932,7 +916,7 @@ button.health-status:hover {
 .pending-redemption-actions a {
   padding: 3px 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font-size: 12px;
