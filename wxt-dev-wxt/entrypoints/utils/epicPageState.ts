@@ -1,9 +1,14 @@
 import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.ts";
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
+import { readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 
 // What an Epic claim tab is looking at, read from its markup (verified on
 // Epic's live pages and in its store bundle, Nov 30 2026; issue #54):
 // - "get" / "owned": the buy button, ready to claim or saying "In Library"
+// - "signedOut": the store's header says no one is signed in. "Get" then only
+//   leads to Epic's sign-in page, which ends the claim, and the date-of-birth
+//   gate is Epic's signed-out one (its pdp-main bundle, Dec 4 2026: signed
+//   in, it asks the account's age controls instead). Nothing to claim here.
 // - "gate": one of Epic's full-screen content gates (date of birth, age
 //   verification, parental PIN, region, ...) over an inert page. Only the
 //   user can pass it, so the claim waits for them as it does for a captcha.
@@ -15,6 +20,7 @@ import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 export type EpicPageState =
     | { kind: "get"; button: HTMLButtonElement }
     | { kind: "owned" }
+    | { kind: "signedOut" }
     | { kind: "gate"; heading: string }
     | { kind: "securityCheck" }
     | { kind: "loading" }
@@ -35,6 +41,14 @@ const MIN_HEADING_LENGTH = 12;
 
 export function readEpicPage(doc: Document): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
+    if (readEpicLoginState(doc) === false) return { kind: "signedOut" };
+    return readEpicPageContent(doc);
+}
+
+// What the page shows, signed in or not: the canary, signed out, says so
+// when "Get" is missing.
+export function readEpicPageContent(doc: Document): EpicPageState {
+    if (isSecurityCheck(doc)) return { kind: "securityCheck" };
     const gate = doc.querySelector<HTMLElement>(CONTENT_GATE_SELECTOR);
     if (gate) return { kind: "gate", heading: gateHeading(gate) };
     if (doc.querySelector(GATE_LOADING_SELECTOR)) return { kind: "loading" };
@@ -47,10 +61,11 @@ export function readEpicPage(doc: Document): EpicPageState {
 }
 
 // Whether waiting longer could change nothing the claim acts on: "Get" and
-// "In Library" are acted on, a gate or a check goes to the user. Another
+// "In Library" are acted on, a signed-out store ends the claim, a gate or a
+// check goes to the user. Another
 // label or no button may still be the page loading, so it's waited out.
 export function isEpicPageSettled(state: EpicPageState): boolean {
-    return state.kind === "get" || state.kind === "owned" || isEpicUserCheck(state);
+    return state.kind === "get" || state.kind === "owned" || state.kind === "signedOut" || isEpicUserCheck(state);
 }
 
 export function isEpicUserCheck(state: EpicPageState): state is EpicUserCheck {
@@ -67,6 +82,8 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
             return '"Get" button';
         case "owned":
             return '"In Library"';
+        case "signedOut":
+            return "signed out of the store";
         case "gate":
             return `Epic gate "${state.heading}"`;
         case "securityCheck":

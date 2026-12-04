@@ -129,7 +129,11 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `uninstallPage.ts` + `lifecycleUrls.ts` (`setUninstallPage` sets the uninstall address on install, update and browser start, since Firefox forgets it on restart: `svitspindler.com/uninstall?extension=Free+Game+Claimer&v=…&browser=…&lang=…&installed=…`. `installedOn` (UTC date) is saved at install in `storage.local`; an updating user has none, so `installed` is left out. The Firefox build sends only `extension`, `v` and `browser` (Mozilla's technical-data consent rule). A refused address is logged, never thrown),
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
   and marks the tab title; both go when the captcha does or the script gives up),
-  `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", one of Epic's full-screen
+  `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", a signed-out store (the
+  header's `isloggedin="false"`, read before any gate: there "Get" only leads to Epic's sign-in page,
+  which ends the script, and the date-of-birth gate is the signed-out one, so the tab sends
+  `epicClaimSignedOut` and closes; the background records Epic signed out and drops that game's
+  `epicClaimAttempts` entry so the first run after sign-in claims it), one of Epic's full-screen
   content gates — date of birth, age verification, parental PIN, region; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with

@@ -70,6 +70,7 @@ import {
   EPIC_API_URL,
   EPIC_CLAIMED_KEY,
   epicProductKey,
+  forgetEpicClaimAttempt,
   formatEpicFreeGame,
   mergeEpicGames,
   partitionEpicPromotions,
@@ -795,6 +796,15 @@ export const background = {
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
+    } else if (request.action === "epicClaimSignedOut") {
+      // A claim tab found the store signed out (see epicPageState.ts): no claim
+      // tab opens until an Epic page shows the session again, and that game is
+      // tried on the first run after it. Two tabs reporting at once can lose
+      // one removal (read-modify-write); that game then waits a day.
+      await recordLoginState(Platforms.Epic, false);
+      const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
+      await setStorageItem("epicClaimAttempts", forgetEpicClaimAttempt(attempts, sender?.url));
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
       // sees the session again (see checkIndieGalaWheel).

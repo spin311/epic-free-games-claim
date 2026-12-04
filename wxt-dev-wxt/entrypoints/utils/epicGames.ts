@@ -1,6 +1,7 @@
 import {EpicElement, EpicKeyImage} from "@/entrypoints/types/epicGame.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
+import type {ClaimAttempts} from "@/entrypoints/utils/primeGamingApi.ts";
 
 export const EPIC_API_URL = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US";
 export const EPIC_GAMES_URL =
@@ -27,6 +28,15 @@ export function epicProductKey(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+// The claim attempts (epicClaimAttempts) without the one for the game at
+// `url`, a claim tab's page: a game its tab found signed out is tried on the
+// first run after the user signs in, not a day after it.
+export function forgetEpicClaimAttempt(attempts: Readonly<ClaimAttempts>, url: string | undefined): ClaimAttempts {
+  const key = url ? epicProductKey(url) : null;
+  if (!key) return { ...attempts };
+  return Object.fromEntries(Object.entries(attempts).filter(([link]) => epicProductKey(link) !== key));
 }
 
 // The free games a claim tab confirmed (EPIC_CLAIMED_KEY): it records a game
