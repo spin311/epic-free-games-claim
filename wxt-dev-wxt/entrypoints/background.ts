@@ -96,7 +96,7 @@ import {
   readClaimHour,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
-import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
+import {resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
 import {
   AccessGroup,
   hasAccessFor,
@@ -140,6 +140,11 @@ let isChecking = false;
 
 // The first-claim alarm fired while another run was going: ask again shortly.
 const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
+
+// recheckLogins: when it last ran, and the least time between two rechecks
+// (every popup opening asks).
+export const LOGIN_RECHECK_AT_KEY = "loginRecheckAt";
+export const LOGIN_RECHECK_MIN_GAP_MS = 120_000;
 
 // Distinct from the green claimed-count badge (see handleInstall) so "still
 // working" never reads as "N games claimed".
@@ -755,9 +760,8 @@ export const background = {
       // Switching it on checks now if a check is due, not only from the next
       // alarm or browser start on.
       await this.checkIfActiveAndDue();
-    } else if (request.action === "checkPlatformLogin") {
-      const platform = request.data?.platform as Platforms | undefined;
-      if (platform) await this.checkPlatformLogin(platform);
+    } else if (request.action === "recheckLogins") {
+      await this.recheckLogins();
     } else if (request.action === "reportHealth") {
       // A claim tab's outcome (see epic.content.ts); no problem means it worked.
       const platform = request.data?.platform as Platforms | undefined;
@@ -1109,7 +1113,7 @@ export const background = {
   // on every run (hourly at the shortest setting): at most once a day, and not
   // at all once a gog.com page has already said "signed out" — reopening it
   // would only repeat that. Signing in ends it either way: the worker's own
-  // check then gets through. `force` (manual claim, "Log in" click) skips both.
+  // check then gets through. `force` (manual claim) skips both.
   async checkGog(force: boolean = false) {
     try {
       await this.getGogGamesList(true, force);
@@ -1198,9 +1202,7 @@ export const background = {
   // declarativeNetRequest, API change, ...) does this fall back to opening
   // the claims page, which is gated by shouldCheckPrimeGamingToday.
   // `force` skips the automatic throttles (that day gate and the per-offer
-  // retry cooldown) — used only by an explicit user action (clicking "Log in"
-  // for Prime Gaming, see checkPlatformLogin; or the popup's manual "Claim
-  // now", see getFreeGamesList), never by the automatic startup/alarm path.
+  // retry cooldown) — used only by an explicit user action (the popup's manual "Claim now", see getFreeGamesList), never by the automatic startup/alarm path.
   async checkPrimeGaming(shouldCheck: boolean, force: boolean = false) {
     if (!shouldCheck) return;
 
@@ -1374,62 +1376,52 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
-  // Triggered by clicking a platform's "Log in" link in the popup (see
-  // LoginStatus) — a deliberate, explicit user action, so unlike the
-  // startup/alarm path this always runs regardless of claimFrequency or (for
-  // Prime Gaming) the day-of-week gate, and isn't wrapped in the
-  // isClaiming/badge "in progress" indicator that a full multi-platform run
-  // gets, since the popup that triggered this has already closed by the time
-  // the click's target="_blank" tab opens.
-  async checkPlatformLogin(platform: Platforms) {
-    // The popup only offers "Log in" for an effective platform, but access
-    // can be revoked while it's open.
-    const toggle = PLATFORM_ACCESS_TOGGLES[platform];
-    if (toggle && !hasAccessFor(toggle, await this.readGrantedAccess())) return;
-    // Same as runFreeGamesChecks: a "Log in" click right after a grant must
-    // not open its tab before the content script is registered.
-    await contentScriptSync;
+  // Sign-in only, asked for by the popup when it opens: GOG, IndieGala and
+  // Prime Gaming have no content script that sees a session on every store
+  // page (Epic and Steam do), so a user who is already signed in would stay
+  // "unchecked". Records only `true` (the worker's request may simply lack the
+  // cookie, so a negative answer proves nothing), and never writes a game
+  // list, health or `lastOpened`, opens a tab or claims. Throttled, and
+  // skipped during a run, which records the same things itself.
+  async recheckLogins(now: Date = new Date()) {
+    if (this.isRunInProgress) return;
+    const last = await getStorageItem<string>(LOGIN_RECHECK_AT_KEY);
+    if (last && now.getTime() - new Date(last).getTime() < LOGIN_RECHECK_MIN_GAP_MS) return;
+    await setStorageItem(LOGIN_RECHECK_AT_KEY, now.toISOString());
 
-    // Mirrors runFreeGamesChecks's per-platform fallback: Epic/Steam/GOG/
-    // IndieGala's fast background-fetch path can fail for reasons (including
-    // an ambiguous 401) that a real page visit resolves, so a failure here
-    // falls back to opening one, same as the automatic path does.
-    try {
-      switch (platform) {
-        case Platforms.Steam:
-          await this.getSteamGamesList(true);
-          break;
-        case Platforms.Epic:
-          await this.getEpicGamesList(true);
-          break;
-        case Platforms.GOG:
-          await this.checkGog(true);
-          break;
-        case Platforms.IndieGala:
-          await this.getIndieGalaGamesList(true);
-          break;
-        case Platforms.PrimeGaming:
-          await this.checkPrimeGaming(true, true);
-          break;
-      }
-    } catch (e) {
-      console.error(`checkPlatformLogin failed for ${platform}:`, e);
-      await logError(`${platform} login check`, e);
-      const fallbackUrl = {
-        [Platforms.Steam]: STEAM_GAMES_URL,
-        // Its store-page scrape lost its selectors in Epic's 2026 redesign.
-        [Platforms.Epic]: undefined,
-        // checkGog already fell back to its own tab.
-        [Platforms.GOG]: undefined,
-        [Platforms.IndieGala]: INDIEGALA_FREEBIES_URL,
-        [Platforms.PrimeGaming]: undefined,
-      }[platform];
-      if (!fallbackUrl) return;
+    const { gogCheck, indieGalaCheck, primeGamingCheck } = await getStorageItems(["gogCheck", "indieGalaCheck", "primeGamingCheck"]);
+    const toggles = resolvePlatformToggles({ gogCheck, indieGalaCheck, primeGamingCheck });
+    const granted = await this.readGrantedAccess();
+    const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => this.fetchStore(input, init);
+
+    const rechecks: [Platforms, boolean, () => Promise<void>][] = [
+      [Platforms.GOG, toggles.claimGog && hasAccessFor("gogCheck", granted), async () => {
+        // Any answer but a 401 means the session went along (see getGogGamesList).
+        const lookup = await fetchGiveaway(fetchImpl);
+        if (!lookup.unauthorized) await recordLoginState(Platforms.GOG, true);
+      }],
+      [Platforms.IndieGala, toggles.claimIndieGala && hasAccessFor("indieGalaCheck", granted), async () => {
+        const { loginState } = await fetchFreebiesPage(fetchImpl);
+        if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
+      }],
+      // Not checkPrimeGaming: that one records health and can open a tab.
+      [Platforms.PrimeGaming, toggles.claimPrimeGaming && hasAccessFor("primeGamingCheck", granted), async () => {
+        const lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
+        if (lookup.status === "ok") {
+          await recordLoginState(Platforms.PrimeGaming, true);
+        } else if (lookup.status === "no-prime") {
+          await recordLoginState(Platforms.PrimeGaming, true);
+          await recordPrimeMembership(false);
+        }
+      }],
+    ];
+    for (const [platform, isEffective, recheck] of rechecks) {
+      if (!isEffective) continue;
       try {
-        await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
-      } catch (fallbackError) {
-        console.error(`checkPlatformLogin fallback tab failed for ${platform}:`, fallbackError);
-        await logError(`${platform} login check's fallback tab`, fallbackError);
+        if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform])) === true) continue;
+        await recheck();
+      } catch (e) {
+        console.error(`recheckLogins failed for ${platform}:`, e);
       }
     }
   },

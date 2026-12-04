@@ -3,6 +3,7 @@ import { parseGameDate } from "@/entrypoints/utils/gameDates.ts";
 import { formatLocale, MessageKey, t, tPlural } from "@/entrypoints/utils/i18n.ts";
 import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
@@ -13,6 +14,17 @@ import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 // reruns Epic's claim at once (the background's retryEpicClaim).
 export function canRetryClaim(platform: Platforms, problem: HealthProblem): boolean {
     return platform === Platforms.Epic && (problem === "captcha" || problem === "action");
+}
+
+export type LoginDisplay = "signedIn" | "accountWarning" | "signedOut" | "unchecked";
+
+// What a store's sign-in badge shows. Only a stored `false` (a store's own page
+// or a check saw a signed-out session) is "signedOut"; no answer yet is
+// "unchecked", which must not alarm: most installers are already signed in.
+export function loginDisplay(state: LoginState, hasAccountWarning: boolean): LoginDisplay {
+    if (state === true) return hasAccountWarning ? "accountWarning" : "signedIn";
+    if (state === false) return "signedOut";
+    return "unchecked";
 }
 
 export function claimedCountLabel(count: number): string {

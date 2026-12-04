@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -158,4 +158,19 @@ describe('canRetryClaim', () => {
     expect(canRetryClaim(Platforms.Epic, 'network')).toBe(false);
     expect(canRetryClaim(Platforms.GOG, 'captcha')).toBe(false);
   });
+});
+
+describe('loginDisplay', () => {
+    it.each([
+        [true, false, 'signedIn'],
+        [true, true, 'accountWarning'],
+        [false, false, 'signedOut'],
+        [false, true, 'signedOut'],
+        [null, false, 'unchecked'],
+        [null, true, 'unchecked'],
+        [undefined, false, 'unchecked'],
+        [undefined, true, 'unchecked'],
+    ] as const)('state %s with warning %s shows %s', (state, warning, expected) => {
+        expect(loginDisplay(state as boolean | null, warning)).toBe(expected);
+    });
 });

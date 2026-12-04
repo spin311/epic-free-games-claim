@@ -23,6 +23,12 @@ function App() {
         void setBadgeText("");
     }, []);
 
+    // Picks up sign-ins GOG, IndieGala and Prime Gaming can't report from their
+    // own pages. Nothing listens during tests or an extension reload.
+    useEffect(() => {
+        browser.runtime.sendMessage({target: "background", action: "recheckLogins"}).catch(() => {});
+    }, []);
+
     return (
         <div className="App">
             {/* choice is undefined until storage is read. One card at a time: no
