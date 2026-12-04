@@ -127,6 +127,8 @@ import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
+import {INSTALLED_ON_KEY, setUninstallPage} from "@/entrypoints/utils/uninstallPage.ts";
+import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
 
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
@@ -182,10 +184,7 @@ export const background = {
     // First, so nothing below can fail unseen.
     this.watchErrors();
 
-    browser.runtime.onStartup.addListener(() => {
-      void logActivity("browser started");
-      return this.checkIfActiveAndDue();
-    });
+    browser.runtime.onStartup.addListener(() => this.handleStartup());
 
     browser.runtime.onMessage.addListener((request: MessageRequest, sender: Browser.runtime.MessageSender) =>
         this.receiveMessage(request, sender)
@@ -871,11 +870,18 @@ export const background = {
     }
   },
 
+  async handleStartup() {
+    void logActivity("browser started");
+    // Firefox forgets the uninstall address when it restarts. Never rejects.
+    await setUninstallPage();
+    return this.checkIfActiveAndDue();
+  },
+
   // A fresh install claims nothing: the user first logs in to the stores (the
   // website's setup page opens for that), the games are only listed, and the
   // first automatic claim is a one-shot alarm 30 minutes later, kept in
   // storage too so a browser restart can re-create it (initializeAlarms). An
-  // update only badges, and leaves the popup's "What's new" unseen; a fresh
+  // update badges and sets the uninstall address again, and leaves the popup's "What's new" unseen; a fresh
   // install has nothing to compare with, so it starts with this release's
   // notes seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
@@ -883,6 +889,7 @@ export const background = {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
+      await setUninstallPage();
     } else if (r.reason === "install") {
       // Before the listing, which can run for minutes with the popup opened
       // meanwhile. A failed write only shows the card once; it can't stop the setup.
@@ -895,6 +902,14 @@ export const background = {
       await setStorageItem(WELCOME_PENDING_KEY, true);
       await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Date.parse(firstClaimAt) });
       await logActivity(`installed ${extensionVersion()}; first claim ${firstClaimAt}`);
+      // Before the welcome tab. The install date is what the uninstall address reports
+      // as "kept for"; a failed write only leaves `installed` out of the address.
+      try {
+        await setStorageItem(INSTALLED_ON_KEY, todayUtc(new Date()));
+      } catch (e) {
+        await logError("saveInstalledOn", e);
+      }
+      await setUninstallPage();
       try {
         await browser.tabs.create({ url: WELCOME_URL, active: true });
       } catch (e) {

@@ -1,5 +1,5 @@
 /* Free Game Claimer popup. Dark in every OS theme: one bold element (the
-   header with the Sponsor button), then quiet, left-aligned groups. Chrome caps a
+   header with the Donate button), then quiet, left-aligned groups. Chrome caps a
    popup at 600 px, so the Settings tab with a prompt card has to fit in that. */
 
 :root {

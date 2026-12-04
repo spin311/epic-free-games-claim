@@ -113,7 +113,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam and IndieGala
   claim whatever is not already in their stored list, so listing them early would make the first claim
   skip them),
-  `welcome.ts` (`WELCOME_URL`, the website's setup page that install opens in a tab; `welcomePending`,
+  `welcome.ts` (`WELCOME_URL`, the website's setup page with `?welcome=1` that install opens in a tab, and only that tab carries the flag; `SETUP_URL`, the same section without it, for the popup card's "How it works" link; `welcomePending`,
   which the popup's `WelcomeCard` — chosen before every other prompt by `sponsorPrompt.ts`'s
   `choosePrompt` — shows until answered or the first run; `popupText.ts`'s `firstClaimLabel` words when
   the first claim runs),
@@ -126,6 +126,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   per 2 minutes (`loginRecheckAt`) and skipped during a run). A store's "Log in" link only opens its
   sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no
   answer yet, worded without alarm) apart from `signedOut`,
+  `uninstallPage.ts` + `lifecycleUrls.ts` (`setUninstallPage` sets the uninstall address on install, update and browser start, since Firefox forgets it on restart: `svitspindler.com/uninstall?extension=Free+Game+Claimer&v=…&browser=…&lang=…&installed=…`. `installedOn` (UTC date) is saved at install in `storage.local`; an updating user has none, so `installed` is left out. The Firefox build sends only `extension`, `v` and `browser` (Mozilla's technical-data consent rule). A refused address is logged, never thrown),
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
   and marks the tab title; both go when the captcha does or the script gives up),
   `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", one of Epic's full-screen

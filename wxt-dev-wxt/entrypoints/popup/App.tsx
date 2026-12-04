@@ -33,7 +33,7 @@ function App() {
     return (
         <div className="App">
             {/* choice is undefined until storage is read. One card at a time: no
-                Sponsor pill while a card shows or before the choice is known.
+                Donate button while a card shows or before the choice is known.
                 Above the tabs, so a card shows on whichever tab opens. */}
             <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
