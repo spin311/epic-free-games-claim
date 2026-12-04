@@ -33,9 +33,12 @@ vi.mock('../utils/indieGalaGiveaway', async (importOriginal) => {
 // fake-browser implements neither `permissions` nor `scripting`. Every optional
 // host reads as granted by default, so the suites below run with the full
 // access those hosts had while they were still required; the access-specific
-// tests narrow it per runner via readGrantedAccess.
+// tests narrow it per runner via readGrantedAccess. It does not implement the
+// toolbar badge either (any run sets it).
 beforeEach(() => {
   vi.spyOn(fakeBrowser.permissions, 'contains').mockResolvedValue(true as never);
+  vi.spyOn(fakeBrowser.action, 'setBadgeText' as never).mockResolvedValue(undefined as never);
+  vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor' as never).mockResolvedValue(undefined as never);
 });
 
 function withAccess(runner: { readGrantedAccess: () => Promise<ReadonlySet<AccessGroup>> }, groups: AccessGroup[]) {
@@ -264,13 +267,33 @@ describe('first claim wait', () => {
     expect((await fakeBrowser.alarms.get('firstClaim'))?.scheduledTime).toBe(Date.parse(firstClaimAt));
   });
 
-  it('creates no first-claim alarm on start once the wait is over', async () => {
-    await setStorageItem('firstClaimAt', minutesFromNow(-5));
+  it('creates no first-claim alarm on start without a firstClaimAt', async () => {
     const runner = Object.create(background);
 
     await runner.initializeAlarms();
 
     expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+  });
+
+  it('creates no first-claim alarm on start once a run has stamped lastOpened', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-5));
+    await setStorageItem('lastOpened', new Date().toISOString());
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+  });
+
+  it('recreates a lost first-claim alarm whose time has passed, a minute out', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-5));
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    const alarm = await fakeBrowser.alarms.get('firstClaim');
+    expect(alarm).toBeDefined();
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 60 * 1000))).toBeLessThan(5000);
   });
 
   it('claims when Auto-claim is switched on after the wait', async () => {
@@ -290,8 +313,11 @@ describe('first claim wait', () => {
 describe('ending the first claim wait', () => {
   beforeEach(() => {
     fakeBrowser.reset();
-    vi.spyOn(fakeBrowser.action, 'setBadgeText' as never).mockResolvedValue(undefined as never);
-    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor' as never).mockResolvedValue(undefined as never);
+  });
+
+  // The failure test rejects alarms.clear and silences console.error.
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   const firstClaimAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
@@ -329,6 +355,25 @@ describe('ending the first claim wait', () => {
     expect(await getStorageItem('lastOpened')).toBeFalsy();
   });
 
+  it('leaves an existing user alone: no lastOpened stamp, no alarm cleared', async () => {
+    const clear = vi.spyOn(fakeBrowser.alarms, 'clear');
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('lastOpened')).toBeNull();
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it('ends the wait after the alarm already cleared firstClaimAt', async () => {
+    await setStorageItem('welcomePending', true);
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('welcomePending')).toBe(false);
+  });
+
   it('does not move an existing lastOpened', async () => {
     await startWaiting();
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -341,15 +386,16 @@ describe('ending the first claim wait', () => {
   });
 
   it('a failed write does not break the run', async () => {
+    await startWaiting();
     const runner = Object.create(background);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    runner.endFirstClaimWait = background.endFirstClaimWait;
     vi.spyOn(fakeBrowser.alarms, 'clear').mockRejectedValue(new Error('boom'));
 
     await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
 
     expect(runner.isRunInProgress).toBe(false);
     expect(await getStorageItem('isClaiming')).toBe(false);
+    expect((await readActivityLog()).some((entry) => entry.text.includes('error in endFirstClaimWait'))).toBe(true);
   });
 });
 
@@ -1401,7 +1447,7 @@ describe('checkGog', () => {
     expect(opened).toEqual([]);
   });
 
-  it('opens the fallback tab regardless when forced (manual claim or a "Log in" click)', async () => {
+  it('opens the fallback tab regardless when forced (a manual claim)', async () => {
     await setStorageItem('gogLoggedIn', false);
     const { runner, opened } = gogRunner(unauthorized);
 
@@ -1462,6 +1508,8 @@ describe('recheckLogins', () => {
   afterEach(() => {
     vi.mocked(fetchGiveaway).mockReset();
     vi.mocked(fetchFreebiesPage).mockReset();
+    // The tabs.create spy of "opens no tab and claims nothing".
+    vi.restoreAllMocks();
   });
 
   async function enableAll() {
@@ -1489,6 +1537,14 @@ describe('recheckLogins', () => {
     const { runner } = recheckRunner();
     await runner.recheckLogins(NOW);
     expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+  });
+
+  it('clears a stale "no Prime" when the lookup finds Prime', async () => {
+    await enableAll();
+    await setStorageItem('primeGamingHasPrime', false);
+    const { runner } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
   });
 
   it('records a Prime account without membership as signed in, without Prime', async () => {

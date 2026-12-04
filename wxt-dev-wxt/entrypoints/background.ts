@@ -96,7 +96,7 @@ import {
   readClaimHour,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
-import {resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
+import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
 import {
   AccessGroup,
   hasAccessFor,
@@ -140,6 +140,8 @@ let isChecking = false;
 
 // The first-claim alarm fired while another run was going: ask again shortly.
 const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
+// A first-claim alarm re-created after its time passed fires this soon.
+const FIRST_CLAIM_MIN_DELAY_MS = 60_000;
 
 // recheckLogins: when it last ran, and the least time between two rechecks
 // (every popup opening asks).
@@ -266,10 +268,10 @@ export const background = {
     }
   },
 
-  // Browser start, the alarm, a fresh install and switching the power button
-  // on all ask the same thing: if active, check now when claimFrequency says
-  // a check is due (checkAndClaimIfDue). A fresh install waits for the
-  // first-claim alarm instead (see handleInstall).
+  // Browser start, the alarm and switching the power button on all ask the
+  // same thing: if active, check now when claimFrequency says a check is due
+  // (checkAndClaimIfDue). A fresh install waits for the first-claim alarm
+  // instead (see handleInstall).
   async checkIfActiveAndDue() {
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
     if (!isActive(result?.active)) return;
@@ -334,10 +336,14 @@ export const background = {
   },
 
   async initializeAlarms() {
+    // Kept while no run has happened since install (lastOpened unset). A time
+    // that already passed, with the alarm lost (Firefox keeps none), fires a
+    // minute from now instead of waiting for the next daily tick.
     const waiting = await getStorageItems(["lastOpened", FIRST_CLAIM_AT_KEY]);
-    if (isFirstClaimWaiting(waiting?.lastOpened, waiting?.[FIRST_CLAIM_AT_KEY], new Date())
-        && !(await browser.alarms.get(FIRST_CLAIM_ALARM))) {
-      await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Date.parse(waiting[FIRST_CLAIM_AT_KEY]) });
+    const storedTime = waiting?.[FIRST_CLAIM_AT_KEY];
+    const dueAt = typeof storedTime === "string" ? Date.parse(storedTime) : NaN;
+    if (!waiting?.lastOpened && !Number.isNaN(dueAt) && !(await browser.alarms.get(FIRST_CLAIM_ALARM))) {
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Math.max(dueAt, Date.now() + FIRST_CLAIM_MIN_DELAY_MS) });
     }
 
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
@@ -431,9 +437,14 @@ export const background = {
   // Any run that reached a store ("Claim now", "Try again", scheduled) ends
   // the wait after install: the welcome page stops waiting for it and the
   // alarm goes. lastOpened is stamped only if unset so a run never moves it.
+  // Only while a wait is on (firstClaimAt set, or welcomePending still true
+  // after the alarm cleared firstClaimAt): any other run belongs to an
+  // existing user and changes nothing.
   // Never throws: a failed write must not break the run's bookkeeping.
   async endFirstClaimWait() {
     try {
+      const { firstClaimAt, welcomePending } = await getStorageItems([FIRST_CLAIM_AT_KEY, WELCOME_PENDING_KEY]);
+      if (firstClaimAt == null && welcomePending !== true) return;
       await setStorageItem(FIRST_CLAIM_AT_KEY, null);
       await setStorageItem(WELCOME_PENDING_KEY, false);
       await browser.alarms.clear(FIRST_CLAIM_ALARM);
@@ -1202,7 +1213,9 @@ export const background = {
   // declarativeNetRequest, API change, ...) does this fall back to opening
   // the claims page, which is gated by shouldCheckPrimeGamingToday.
   // `force` skips the automatic throttles (that day gate and the per-offer
-  // retry cooldown) — used only by an explicit user action (the popup's manual "Claim now", see getFreeGamesList), never by the automatic startup/alarm path.
+  // retry cooldown). It is used only by an explicit user action (the popup's
+  // manual "Claim now", see getFreeGamesList), never by the automatic
+  // startup/alarm path.
   async checkPrimeGaming(shouldCheck: boolean, force: boolean = false) {
     if (!shouldCheck) return;
 
@@ -1395,20 +1408,21 @@ export const background = {
     const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => this.fetchStore(input, init);
 
     const rechecks: [Platforms, boolean, () => Promise<void>][] = [
-      [Platforms.GOG, toggles.claimGog && hasAccessFor("gogCheck", granted), async () => {
+      [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
         // Any answer but a 401 means the session went along (see getGogGamesList).
         const lookup = await fetchGiveaway(fetchImpl);
         if (!lookup.unauthorized) await recordLoginState(Platforms.GOG, true);
       }],
-      [Platforms.IndieGala, toggles.claimIndieGala && hasAccessFor("indieGalaCheck", granted), async () => {
+      [Platforms.IndieGala, toggles.claimIndieGala && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.IndieGala]!, granted), async () => {
         const { loginState } = await fetchFreebiesPage(fetchImpl);
         if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
       }],
       // Not checkPrimeGaming: that one records health and can open a tab.
-      [Platforms.PrimeGaming, toggles.claimPrimeGaming && hasAccessFor("primeGamingCheck", granted), async () => {
+      [Platforms.PrimeGaming, toggles.claimPrimeGaming && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.PrimeGaming]!, granted), async () => {
         const lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
         if (lookup.status === "ok") {
           await recordLoginState(Platforms.PrimeGaming, true);
+          await recordPrimeMembership(true);
         } else if (lookup.status === "no-prime") {
           await recordLoginState(Platforms.PrimeGaming, true);
           await recordPrimeMembership(false);
