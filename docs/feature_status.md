@@ -35,13 +35,10 @@
 ### MEDIUM
 5. ✅ **Two lockfiles committed** (`package-lock.json` + `pnpm-lock.yaml`) — the stale
    `pnpm-lock.yaml` was deleted; npm and `package-lock.json` are the package manager.
-5. **`console.log` in production** (`steam.content.ts:53`) — violates the no-console rule and
+5. **`console.log` in production** — violates the no-console rule and
    leaks scrape data to the page console.
 6. **Duplicated logic across content scripts.** Epic and Steam scripts share near-identical
    message-handling and free-game-extraction shapes; extract shared helpers.
-7. **Fragile CSS-hash selectors** (`epic.content.ts:37-38`, e.g. `section.css-2u323`,
-   `a.css-g3jcms`). Epic's generated class names change frequently and will silently break
-   scraping. Consider more stable selectors / attribute-based queries.
 8. **Duplicated `steamAddToCart` fallback logic** between `background.ts` and the injected MAIN
    world function; and duplicated `wait`/`getRndInteger` between background and helpers.
 
@@ -49,7 +46,6 @@
 9. **Nested-project layout** (`wxt-dev-wxt/`) is unusual and easy to trip over; consider
    flattening or documenting why (done in `CLAUDE.md`).
 10. **`any` usage** in several signatures (`sendMessage`, content `main(_: any)`) — tighten types.
-11. **Stub root `package.json`** with mismatched deps vs. the real one — remove or clarify.
 
 ## Security & safety notes
 
