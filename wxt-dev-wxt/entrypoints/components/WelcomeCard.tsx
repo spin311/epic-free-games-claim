@@ -3,7 +3,7 @@ import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {firstClaimLabel} from "@/entrypoints/utils/popupText.ts";
 import {FIRST_CLAIM_AT_KEY, isActive} from "@/entrypoints/utils/scheduling.ts";
-import {markWelcomeDone, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
+import {markWelcomeDone, SETUP_URL} from "@/entrypoints/utils/welcome.ts";
 
 interface Props {
     onAnswered: () => void;
@@ -44,7 +44,7 @@ function WelcomeCard({onAnswered}: Props) {
                 {t("claimNowButton")}
             </button>
             <button type="button" className="btn btn-secondary" onClick={finish}>{t("welcomeGotIt")}</button>
-            <a href={WELCOME_URL} className="prompt-link" target="_blank" rel="noopener noreferrer">
+            <a href={SETUP_URL} className="prompt-link" target="_blank" rel="noopener noreferrer">
                 {t("welcomeHowItWorks")}
             </a>
         </div>
