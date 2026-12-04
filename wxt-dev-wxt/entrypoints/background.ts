@@ -85,8 +85,12 @@ import {
   ALARM_NAME,
   areDatesDifferent,
   didEnoughTimePass,
+  firstClaimTime,
+  FIRST_CLAIM_ALARM,
+  FIRST_CLAIM_AT_KEY,
   isActive,
   isDailyClaimDue,
+  isFirstClaimWaiting,
   nextHourStart,
   OFFLINE_RETRY_ALARM,
   readClaimHour,
@@ -122,6 +126,7 @@ import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLo
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
+import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
 
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
@@ -132,6 +137,9 @@ const TAB_LOAD_TIMEOUT_MS = 60_000;
 const TAB_LOAD_POLL_MS = 100;
 const HOURLY_CHECK_MINUTES = 60;
 let isChecking = false;
+
+// The first-claim alarm fired while another run was going: ask again shortly.
+const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
 
 // Distinct from the green claimed-count badge (see handleInstall) so "still
 // working" never reads as "N games claimed".
@@ -181,6 +189,8 @@ export const background = {
     browser.alarms.onAlarm.addListener((alarm: Browser.alarms.Alarm) => {
       if (alarm.name === ALARM_NAME || alarm.name === OFFLINE_RETRY_ALARM) {
         void this.checkIfActiveAndDue();
+      } else if (alarm.name === FIRST_CLAIM_ALARM) {
+        void this.handleFirstClaimAlarm();
       }
     });
 
@@ -253,8 +263,8 @@ export const background = {
 
   // Browser start, the alarm, a fresh install and switching the power button
   // on all ask the same thing: if active, check now when claimFrequency says
-  // a check is due (checkAndClaimIfDue). Nothing has run yet on a fresh
-  // install, so that one always checks.
+  // a check is due (checkAndClaimIfDue). A fresh install waits for the
+  // first-claim alarm instead (see handleInstall).
   async checkIfActiveAndDue() {
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
     if (!isActive(result?.active)) return;
@@ -269,6 +279,8 @@ export const background = {
     try {
       const today = new Date().toISOString();
       const lastOpened = await getStorageItem("lastOpened");
+      const firstClaimAt = await getStorageItem(FIRST_CLAIM_AT_KEY);
+      if (isFirstClaimWaiting(lastOpened, firstClaimAt, new Date())) return;
       if (!lastOpened) {
         await this.getFreeGamesAndSetOpenedFlag(today);
         return;
@@ -304,7 +316,25 @@ export const background = {
     await setStorageItem("lastOpened", opened);
   },
 
+  // The one-shot first claim, 30 minutes after install. Alarms can be lost
+  // across a browser restart, so a start re-creates it while the wait lasts.
+  async handleFirstClaimAlarm() {
+    if (this.isRunInProgress || isChecking) {
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
+      return;
+    }
+    // Ends the wait without comparing times: the alarm firing is the signal.
+    await setStorageItem(FIRST_CLAIM_AT_KEY, null);
+    await this.checkIfActiveAndDue();
+  },
+
   async initializeAlarms() {
+    const waiting = await getStorageItems(["lastOpened", FIRST_CLAIM_AT_KEY]);
+    if (isFirstClaimWaiting(waiting?.lastOpened, waiting?.[FIRST_CLAIM_AT_KEY], new Date())
+        && !(await browser.alarms.get(FIRST_CLAIM_ALARM))) {
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Date.parse(waiting[FIRST_CLAIM_AT_KEY]) });
+    }
+
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
     if (!isActive(result?.active)) {
       try {
@@ -804,25 +834,36 @@ export const background = {
     }
   },
 
-  // A fresh install checks right away: otherwise nothing happened until the
-  // next browser restart, or a day later on the default frequency, and the
-  // popup just sat at "0 games claimed". An update only badges, and leaves
-  // the popup's "What's new" unseen; a fresh install has nothing to compare
-  // with, so it starts with this release's notes seen.
+  // A fresh install claims nothing: the user first logs in to the stores (the
+  // website's setup page opens for that), the games are only listed, and the
+  // first automatic claim is a one-shot alarm 30 minutes later, kept in
+  // storage too so a browser restart can re-create it (initializeAlarms). An
+  // update only badges, and leaves the popup's "What's new" unseen; a fresh
+  // install has nothing to compare with, so it starts with this release's
+  // notes seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
     } else if (r.reason === "install") {
-      // Before the check, which can run for minutes with the popup opened
-      // meanwhile. A failed write only shows the card once; it can't stop the check.
+      // Before the listing, which can run for minutes with the popup opened
+      // meanwhile. A failed write only shows the card once; it can't stop the setup.
       await markWhatsNewSeen().catch((e) => {
         console.error("Could not mark What's new as seen:", e);
         void logError("markWhatsNewSeen", e);
       });
-      await logActivity(`installed ${extensionVersion()}`);
-      await this.checkIfActiveAndDue();
+      const firstClaimAt = firstClaimTime(new Date());
+      await setStorageItem(FIRST_CLAIM_AT_KEY, firstClaimAt);
+      await setStorageItem(WELCOME_PENDING_KEY, true);
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Date.parse(firstClaimAt) });
+      await logActivity(`installed ${extensionVersion()}; first claim ${firstClaimAt}`);
+      try {
+        await browser.tabs.create({ url: WELCOME_URL, active: true });
+      } catch (e) {
+        await logError("openWelcomePage", e);
+      }
+      await this.listGamesAfterInstall();
     }
   },
   // listExtras: whether the extras (sales, mobile giveaways) are listed; a

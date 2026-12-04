@@ -34,19 +34,82 @@ function withAccess(runner: { readGrantedAccess: () => Promise<ReadonlySet<Acces
 describe('handleInstall', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    // The install opens a tab; calls and stubs from one test must not leak into the next.
+    vi.spyOn(fakeBrowser.tabs, 'create').mockReset().mockResolvedValue({} as never);
   });
 
-  // Regression (3.0 report: "says 0 games claimed ... nothing happened"):
-  // a fresh install claimed nothing until the next browser restart, or a day
-  // later on the default frequency.
-  it('checks right away on a fresh install', async () => {
+  // A fresh install claims nothing: the user logs in to the stores first, and
+  // the first claim is a one-shot alarm 30 minutes later.
+  it('claims nothing at install', async () => {
     const runner = Object.create(background);
-    let calls = 0;
-    runner.getFreeGamesAndSetOpenedFlag = async () => { calls++; };
+    let claims = 0;
+    runner.getFreeGamesAndSetOpenedFlag = async () => { claims++; };
+    runner.getFreeGamesList = async () => { claims++; };
+    runner.listGamesAfterInstall = async () => {};
 
     await runner.handleInstall({ reason: 'install' });
 
-    expect(calls).toBe(1);
+    expect(claims).toBe(0);
+    expect(await getStorageItem('lastOpened')).toBeNull();
+  });
+
+  it('waits 30 minutes from install', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-04T10:00:00Z'));
+    const runner = Object.create(background);
+    runner.listGamesAfterInstall = async () => {};
+
+    await runner.handleInstall({ reason: 'install' });
+    vi.useRealTimers();
+
+    expect(await getStorageItem('firstClaimAt')).toBe('2026-12-04T10:30:00.000Z');
+    expect((await fakeBrowser.alarms.get('firstClaim'))?.scheduledTime).toBe(Date.parse('2026-12-04T10:30:00.000Z'));
+    expect(await getStorageItem('welcomePending')).toBe(true);
+  });
+
+  it('opens the setup section of the website', async () => {
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    const runner = Object.create(background);
+    runner.listGamesAfterInstall = async () => {};
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({ url: 'https://svitspindler.com/free-game-claimer#setup', active: true });
+  });
+
+  it('still lists and schedules when the tab cannot open', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'create').mockRejectedValue(new Error('no window') as never);
+    const runner = Object.create(background);
+    let listed = 0;
+    runner.listGamesAfterInstall = async () => { listed++; };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(listed).toBe(1);
+    expect(await getStorageItem('firstClaimAt')).not.toBeNull();
+  });
+
+  it('lists the games after install', async () => {
+    const runner = Object.create(background);
+    let listed = 0;
+    runner.listGamesAfterInstall = async () => { listed++; };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(listed).toBe(1);
+  });
+
+  it('opens nothing on an update', async () => {
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    const runner = Object.create(background);
+
+    await runner.handleInstall({ reason: 'update', previousVersion: '4.0.0' });
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('firstClaimAt')).toBeNull();
   });
 
   it('only sets the update badge on an update, never triggers a check', async () => {
@@ -66,30 +129,31 @@ describe('handleInstall', () => {
   });
 
   // A new user has nothing to compare with: "what's new" is for updates.
-  it("marks this release's notes as seen on a fresh install, before its first check", async () => {
+  it("marks this release's notes as seen on a fresh install, before the games are listed", async () => {
     const runner = Object.create(background);
     let seenAtCheck: unknown = 'not checked';
-    runner.getFreeGamesAndSetOpenedFlag = async () => {
+    runner.listGamesAfterInstall = async () => {
       seenAtCheck = await getStorageItem(WHATS_NEW_SEEN_KEY);
     };
 
     await runner.handleInstall({ reason: 'install' });
 
     expect(await getStorageItem(WHATS_NEW_SEEN_KEY)).toBe(WHATS_NEW_VERSION);
-    // The first check can run for minutes; the popup may open meanwhile.
+    // The listing can run for minutes; the popup may open meanwhile.
     expect(seenAtCheck).toBe(WHATS_NEW_VERSION);
   });
 
-  it('still checks on a fresh install when the notes cannot be marked seen', async () => {
+  it('still schedules the first claim when the notes cannot be marked seen', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const set = vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValueOnce(new Error('quota') as never);
     const runner = Object.create(background);
-    let calls = 0;
-    runner.getFreeGamesAndSetOpenedFlag = async () => { calls++; };
+    let listed = 0;
+    runner.listGamesAfterInstall = async () => { listed++; };
 
     await runner.handleInstall({ reason: 'install' });
 
-    expect(calls).toBe(1);
+    expect(listed).toBe(1);
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeDefined();
     expect(errors).toHaveBeenCalled();
     set.mockRestore();
     errors.mockRestore();
@@ -101,12 +165,13 @@ describe('handleInstall', () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
     fakeBrowser.runtime.getManifest = (() => ({ version: '4.0.1' })) as unknown as typeof fakeBrowser.runtime.getManifest;
     const runner = Object.create(background);
-    runner.getFreeGamesAndSetOpenedFlag = async () => {};
+    runner.listGamesAfterInstall = async () => {};
 
     await runner.handleInstall({ reason: 'install' });
     await runner.handleInstall({ reason: 'update', previousVersion: '4.0.0' });
 
-    expect((await readActivityLog()).map((entry) => entry.text)).toEqual(['installed 4.0.1', 'updated from 4.0.0 to 4.0.1']);
+    const firstClaimAt = await getStorageItem('firstClaimAt');
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual([`installed 4.0.1; first claim ${firstClaimAt}`, 'updated from 4.0.0 to 4.0.1']);
   });
 
   it("leaves the notes unseen on an update, so an existing user is told what's new", async () => {
@@ -118,6 +183,96 @@ describe('handleInstall', () => {
     await runner.handleInstall({ reason: 'update' });
 
     expect(await getStorageItem(WHATS_NEW_SEEN_KEY)).toBeNull();
+  });
+});
+
+describe('first claim wait', () => {
+  const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function countingRunner() {
+    const runner = Object.create(background);
+    const state = { claims: 0 };
+    runner.getFreeGamesAndSetOpenedFlag = async () => { state.claims++; };
+    return { runner, state };
+  }
+
+  it('skips a due check during the wait', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(20));
+    const { runner, state } = countingRunner();
+
+    await runner.checkAndClaimIfDue('daily');
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('claims once the wait is over', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-1));
+    const { runner, state } = countingRunner();
+
+    await runner.checkAndClaimIfDue('daily');
+
+    expect(state.claims).toBe(1);
+  });
+
+  it('the first-claim alarm claims without comparing the time', async () => {
+    await setStorageItem('firstClaimAt', new Date(Date.now() + 1000).toISOString());
+    const { runner, state } = countingRunner();
+
+    await runner.handleFirstClaimAlarm();
+
+    expect(await getStorageItem('firstClaimAt')).toBeNull();
+    expect(state.claims).toBe(1);
+  });
+
+  it('the first-claim alarm waits 5 minutes while a run is going', async () => {
+    const firstClaimAt = minutesFromNow(1);
+    await setStorageItem('firstClaimAt', firstClaimAt);
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleFirstClaimAlarm();
+
+    expect(state.claims).toBe(0);
+    const alarm = await fakeBrowser.alarms.get('firstClaim');
+    expect(alarm).toBeDefined();
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * 60 * 1000))).toBeLessThan(5000);
+    expect(await getStorageItem('firstClaimAt')).toBe(firstClaimAt);
+  });
+
+  it('recreates the first-claim alarm on start while waiting', async () => {
+    const firstClaimAt = minutesFromNow(20);
+    await setStorageItem('firstClaimAt', firstClaimAt);
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('firstClaim'))?.scheduledTime).toBe(Date.parse(firstClaimAt));
+  });
+
+  it('creates no first-claim alarm on start once the wait is over', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-5));
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+  });
+
+  it('claims when Auto-claim is switched on after the wait', async () => {
+    await setStorageItem('active', false);
+    await setStorageItem('firstClaimAt', minutesFromNow(1));
+    const { runner, state } = countingRunner();
+
+    await runner.handleFirstClaimAlarm();
+    expect(state.claims).toBe(0);
+
+    await setStorageItem('active', true);
+    await runner.checkIfActiveAndDue();
+    expect(state.claims).toBe(1);
   });
 });
 
