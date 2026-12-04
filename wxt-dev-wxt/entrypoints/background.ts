@@ -406,6 +406,10 @@ export const background = {
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
     try {
       await checks();
+      // A run that reached a store is the first claim, whoever started it.
+      if (this.storeChecksThisRun > 0 && this.unreachableStoresThisRun < this.storeChecksThisRun) {
+        await this.endFirstClaimWait();
+      }
     } finally {
       this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
@@ -416,6 +420,24 @@ export const background = {
         else await this.setBadgeText("");
       }
       await logActivity(`run (${trigger}): ${this.describeRun()}`);
+    }
+  },
+
+  // Any run that reached a store ("Claim now", "Try again", scheduled) ends
+  // the wait after install: the welcome page stops waiting for it and the
+  // alarm goes. lastOpened is stamped only if unset so a run never moves it.
+  // Never throws: a failed write must not break the run's bookkeeping.
+  async endFirstClaimWait() {
+    try {
+      await setStorageItem(FIRST_CLAIM_AT_KEY, null);
+      await setStorageItem(WELCOME_PENDING_KEY, false);
+      await browser.alarms.clear(FIRST_CLAIM_ALARM);
+      if (!(await getStorageItem("lastOpened"))) {
+        await setStorageItem("lastOpened", new Date().toISOString());
+      }
+    } catch (e) {
+      console.error("endFirstClaimWait failed:", e);
+      await logError("endFirstClaimWait", e);
     }
   },
 

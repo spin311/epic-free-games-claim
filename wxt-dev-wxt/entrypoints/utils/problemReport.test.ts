@@ -121,6 +121,20 @@ describe('collectDiagnostics', () => {
     );
   });
 
+  it('names the first claim while waiting', async () => {
+    await setStorageItem('firstClaimAt', '2026-12-04T10:30:00.000Z');
+    await fakeBrowser.alarms.create('firstClaim', { when: Date.parse('2026-12-04T10:30:00.000Z') });
+
+    const text = await collectDiagnostics(grantedNothing);
+
+    expect(text).toContain('first claim at 2026-12-04T10:30:00.000Z');
+    expect(text).toContain('first claim alarm 2026-12-04T10:30:00.000Z');
+  });
+
+  it('does not mention the first claim without a wait or alarm', async () => {
+    expect(await collectDiagnostics(grantedNothing)).not.toContain('first claim');
+  });
+
   it('says when it is switched off or never ran', async () => {
     await setStorageItem('active', false);
 

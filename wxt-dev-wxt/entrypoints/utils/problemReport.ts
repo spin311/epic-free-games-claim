@@ -5,7 +5,7 @@ import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
 import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth } from "@/entrypoints/utils/health.ts";
-import { ALARM_NAME, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
+import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import {
     AccessGroup,
@@ -176,20 +176,27 @@ function isListedGame(value: unknown): value is FreeGame {
 // "Doesn't run by itself" reports: whether it's on, how often, when it last
 // ran, and when the browser will next wake it.
 async function describeSchedule(): Promise<string> {
-    const { active, claimFrequency, claimHour, lastOpened } =
-        await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened"]);
+    const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt } =
+        await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY]);
     const frequency = typeof claimFrequency === "string" && claimFrequency ? claimFrequency : ClaimFrequency.DAILY;
     const hour = frequency === ClaimFrequency.DAILY ? readClaimHour(claimHour) : null;
     const when = hour === null ? frequency : `${frequency} at ${String(hour).padStart(2, "0")}:00`;
-    const parts = [`${isActive(active) ? "on" : "off"}, ${when}`, `last run ${lastOpened || "never"}`, ...await describeAlarms()];
+    const parts = [`${isActive(active) ? "on" : "off"}, ${when}`, `last run ${lastOpened || "never"}`,
+        ...(firstClaimAt ? [`first claim at ${firstClaimAt}`] : []), ...await describeAlarms()];
     return `Schedule: ${parts.join("; ")}`;
 }
 
 async function describeAlarms(): Promise<string[]> {
     try {
-        const [next, retry] = await Promise.all([browser.alarms.get(ALARM_NAME), browser.alarms.get(OFFLINE_RETRY_ALARM)]);
-        const nextCheck = `next check ${next ? new Date(next.scheduledTime).toISOString() : "none"}`;
-        return retry ? [nextCheck, `offline retry ${new Date(retry.scheduledTime).toISOString()}`] : [nextCheck];
+        const [next, retry, firstClaim] = await Promise.all([
+            browser.alarms.get(ALARM_NAME), browser.alarms.get(OFFLINE_RETRY_ALARM), browser.alarms.get(FIRST_CLAIM_ALARM),
+        ]);
+        const iso = (alarm: { scheduledTime: number }) => new Date(alarm.scheduledTime).toISOString();
+        return [
+            `next check ${next ? iso(next) : "none"}`,
+            ...(retry ? [`offline retry ${iso(retry)}`] : []),
+            ...(firstClaim ? [`first claim alarm ${iso(firstClaim)}`] : []),
+        ];
     } catch (error: unknown) {
         return [`next check unknown (${messageOf(error)})`];
     }

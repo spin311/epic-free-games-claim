@@ -276,6 +276,72 @@ describe('first claim wait', () => {
   });
 });
 
+describe('ending the first claim wait', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText' as never).mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor' as never).mockResolvedValue(undefined as never);
+  });
+
+  const firstClaimAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+
+  async function startWaiting() {
+    await setStorageItem('firstClaimAt', firstClaimAt);
+    await setStorageItem('welcomePending', true);
+    await fakeBrowser.alarms.create('firstClaim', { when: Date.parse(firstClaimAt) });
+  }
+
+  it('a run that reached a store ends the wait', async () => {
+    await startWaiting();
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('firstClaimAt')).toBeNull();
+    expect(await getStorageItem('welcomePending')).toBe(false);
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+    expect(await getStorageItem('lastOpened')).toBeTruthy();
+  });
+
+  it('keeps the wait when the run reached no store', async () => {
+    await startWaiting();
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => {
+      runner.storeChecksThisRun = 2;
+      runner.unreachableStoresThisRun = 2;
+    });
+
+    expect(await getStorageItem('firstClaimAt')).toBe(firstClaimAt);
+    expect(await getStorageItem('welcomePending')).toBe(true);
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeDefined();
+    expect(await getStorageItem('lastOpened')).toBeFalsy();
+  });
+
+  it('does not move an existing lastOpened', async () => {
+    await startWaiting();
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await setStorageItem('lastOpened', yesterday);
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('lastOpened')).toBe(yesterday);
+  });
+
+  it('a failed write does not break the run', async () => {
+    const runner = Object.create(background);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    runner.endFirstClaimWait = background.endFirstClaimWait;
+    vi.spyOn(fakeBrowser.alarms, 'clear').mockRejectedValue(new Error('boom'));
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(runner.isRunInProgress).toBe(false);
+    expect(await getStorageItem('isClaiming')).toBe(false);
+  });
+});
+
 describe('power button', () => {
   beforeEach(() => {
     fakeBrowser.reset();
