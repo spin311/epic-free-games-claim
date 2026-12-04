@@ -25,7 +25,8 @@ const POLL_MS = 500;
 const CLICK_DELAY_MIN_MS = 100;
 const CLICK_DELAY_MAX_MS = 500;
 
-// "get" (click it), "owned", or whatever the page showed when the time ran out.
+// "get" (click it), "owned", "signedOut" (nothing to claim with), or whatever
+// the page showed when the time ran out.
 export async function waitForClaimablePage(deps: ClaimStartDeps, timeouts: ClaimStartTimeouts): Promise<EpicPageState> {
     let page = await waitForSettledPage(deps, timeouts);
     if (isEpicUserCheck(page)) page = await deps.waitForUser(page);
@@ -35,6 +36,7 @@ export async function waitForClaimablePage(deps: ClaimStartDeps, timeouts: Claim
     // does nothing.
     await deps.wait(CLICK_DELAY_MIN_MS + Math.floor(Math.random() * (CLICK_DELAY_MAX_MS - CLICK_DELAY_MIN_MS)));
     const latest = deps.read();
+    if (latest.kind === "signedOut") return latest;
     if (isEpicUserCheck(latest)) return deps.waitForUser(latest);
     return latest.kind === "get" ? latest : page;
 }

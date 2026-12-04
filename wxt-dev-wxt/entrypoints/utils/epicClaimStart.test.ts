@@ -6,6 +6,7 @@ const GET: EpicPageState = { kind: 'get', button: {} as HTMLButtonElement };
 const GATE: EpicPageState = { kind: 'gate', heading: 'Enter your date of birth to continue' };
 const LOADING: EpicPageState = { kind: 'loading' };
 const UNKNOWN: EpicPageState = { kind: 'unknown' };
+const SIGNED_OUT: EpicPageState = { kind: 'signedOut' };
 const TIMEOUTS = { pageMs: 15_000, loadingMs: 45_000 };
 
 // A page that shows `states` one read after another (the last one stays),
@@ -65,6 +66,22 @@ describe('waitForClaimablePage', () => {
     const { deps } = fakePage([GATE], GATE);
 
     expect(await waitForClaimablePage(deps, TIMEOUTS)).toEqual(GATE);
+  });
+
+  // Signed out, "Get" only leads to Epic's sign-in page, and the gate is the
+  // signed-out date-of-birth one: nothing for the user to do on this page.
+  it('stops on a signed-out page, handing nothing to the user', async () => {
+    const { deps, handedToUser, elapsed } = fakePage([LOADING, SIGNED_OUT]);
+
+    expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('signedOut');
+    expect(handedToUser).toEqual([]);
+    expect(elapsed()).toBeLessThan(TIMEOUTS.pageMs);
+  });
+
+  it('does not click "Get" on a page that reads signed out just before the click', async () => {
+    const { deps } = fakePage([GET, SIGNED_OUT]);
+
+    expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('signedOut');
   });
 
   it('takes "In Library" as it is', async () => {

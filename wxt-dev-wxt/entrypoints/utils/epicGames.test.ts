@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   EPIC_FREE_GAMES_URL,
   epicProductKey,
+  forgetEpicClaimAttempt,
   withEpicClaimStatus,
   formatEpicFreeGame,
   isEpicIosGiveaway,
@@ -187,6 +188,27 @@ describe('epicProductKey', () => {
   it('is null for a page that is not one product, e.g. the free-games hub fallback', () => {
     expect(epicProductKey(EPIC_FREE_GAMES_URL)).toBeNull();
     expect(epicProductKey('not a url')).toBeNull();
+  });
+});
+
+describe('forgetEpicClaimAttempt', () => {
+  const attempts = {
+    'https://store.epicgames.com/en-US/p/mafia-hotel-eaea4c': '2026-12-04T15:00:57.747Z',
+    'https://store.epicgames.com/en-US/p/strange-antiquities-e37660': '2026-12-04T15:00:57.747Z',
+  };
+
+  // The tab knows where it landed (locale dropped, ?lang added), the record
+  // the link the background opened.
+  it("drops the game of the claim tab's page, and only that one", () => {
+    expect(forgetEpicClaimAttempt(attempts, 'https://store.epicgames.com/p/mafia-hotel-eaea4c?lang=en-US')).toEqual({
+      'https://store.epicgames.com/en-US/p/strange-antiquities-e37660': '2026-12-04T15:00:57.747Z',
+    });
+    expect(Object.keys(attempts)).toHaveLength(2);
+  });
+
+  it('keeps every record for a page that is no product, or no address', () => {
+    expect(forgetEpicClaimAttempt(attempts, EPIC_FREE_GAMES_URL)).toEqual(attempts);
+    expect(forgetEpicClaimAttempt(attempts, undefined)).toEqual(attempts);
   });
 });
 

@@ -134,6 +134,15 @@ export default defineContentScript({
                 { read: () => readEpicPage(document), wait, now: Date.now, waitForUser },
                 { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
             );
+            if (page.kind === 'signedOut') {
+                // "Get" would only lead to Epic's sign-in page, which ends this
+                // script (see epicPageState.ts). Not marked claimed: the
+                // background claims it once Epic shows the session again.
+                console.warn('[claimer] Signed out of Epic; not claiming');
+                await reportSignedOut();
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
@@ -227,7 +236,9 @@ export default defineContentScript({
                 while (Date.now() < deadline) {
                     await wait(1000);
                     state = readEpicPage(document);
-                    if (state.kind === 'get' || state.kind === 'owned') return state;
+                    // Signed out too: a header read late can still say so, and
+                    // then nothing on this page is the user's to pass.
+                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut') return state;
                 }
                 return state;
             } finally {
@@ -267,6 +278,16 @@ export default defineContentScript({
                 });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the claim outcome:', error);
+            }
+        }
+
+        // See the background's epicClaimSignedOut. Never throws: the tab must
+        // still close after it.
+        async function reportSignedOut() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimSignedOut' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the signed-out store:', error);
             }
         }
 

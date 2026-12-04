@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeEpicPage, isEpicPageSettled, readEpicPage } from './epicPageState';
+import { describeEpicPage, isEpicPageSettled, readEpicPage, readEpicPageContent } from './epicPageState';
 
 // Markup trimmed from Epic's live pages (Nov 30 2026): the buy button keeps
 // its CSS-module class in every state; content gates are a full-screen
@@ -22,6 +22,10 @@ const dateOfBirthGate =
   `<div><span>Enter your date of birth to continue</span><a href="https://www.epicgames.com/site/privacypolicy">View our privacy policy</a>` +
   `<input aria-label="Month" placeholder="MM"><input aria-label="Day" placeholder="DD"><input aria-label="Year" placeholder="YYYY"></div>` +
   `<a href="/">Back to Store</a><button type="button" disabled>Continue</button></section></div>`;
+
+// The header's sign-in marker (see loginState.ts); server-rendered, so there
+// before the buy button.
+const header = (isLoggedIn: boolean) => `<egs-navigation isloggedin="${isLoggedIn}"></egs-navigation>`;
 
 const cloudflareCheck =
   `<div class="cf_challenge_container"><div class="cf_challenge_section"><h1>One more step</h1>` +
@@ -65,6 +69,37 @@ describe('readEpicPage', () => {
   it('reads anything else as unknown', () => {
     expect(readEpicPage(page('<h1>Page not found</h1>')).kind).toBe('unknown');
   });
+
+  // Epic shows the date-of-birth gate only to a signed-out visitor (its
+  // pdp-main bundle, Dec 4 2026: signed in, it asks the account's age
+  // controls instead), and there "Get" only leads to its sign-in page, which
+  // ends the claim (seen live in 4.1.0: "Get 0s > page left 0s").
+  it('reads a signed-out store as signed out, ahead of the date-of-birth gate over it', () => {
+    expect(readEpicPage(page(header(false) + dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'signedOut' });
+    expect(readEpicPage(page(header(false) + buyButton('Get')))).toEqual({ kind: 'signedOut' });
+  });
+
+  it('reads a signed-in page as it shows', () => {
+    expect(readEpicPage(page(header(true) + buyButton('Get'))).kind).toBe('get');
+    expect(readEpicPage(page(header(true) + dateOfBirthGate)).kind).toBe('gate');
+  });
+
+  it('goes by the page alone while the sign-in marker is missing', () => {
+    expect(readEpicPage(page(`<egs-navigation></egs-navigation>${buyButton('Get')}`)).kind).toBe('get');
+  });
+
+  it("still sees Cloudflare's check first, which has no store header", () => {
+    expect(readEpicPage(page(header(false) + cloudflareCheck)).kind).toBe('securityCheck');
+  });
+});
+
+describe('readEpicPageContent', () => {
+  // The canary runs signed out and says what the page showed when "Get" is
+  // missing, so it reads the page without the sign-in.
+  it('reads what the page shows, signed out too', () => {
+    expect(readEpicPageContent(page(header(false) + buyButton('Get'))).kind).toBe('get');
+    expect(readEpicPageContent(page(header(false) + dateOfBirthGate)).kind).toBe('gate');
+  });
 });
 
 describe('isEpicPageSettled', () => {
@@ -72,6 +107,7 @@ describe('isEpicPageSettled', () => {
     expect(isEpicPageSettled({ kind: 'owned' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'gate', heading: '' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'securityCheck' })).toBe(true);
+    expect(isEpicPageSettled({ kind: 'signedOut' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'otherButton', label: 'Unavailable' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'loading' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'unknown' })).toBe(false);
@@ -89,6 +125,11 @@ describe('describeEpicPage', () => {
     const text = describeEpicPage(readEpicPage(doc), doc);
     expect(text).toBe('Cloudflare security check');
     expect(text).not.toContain('192.0.2.10');
+  });
+
+  it('says a signed-out store is signed out', () => {
+    const doc = page(header(false) + dateOfBirthGate);
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('signed out of the store');
   });
 
   it('quotes another button label', () => {
