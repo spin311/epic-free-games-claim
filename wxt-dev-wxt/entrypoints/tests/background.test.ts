@@ -3046,3 +3046,71 @@ describe('background errors', () => {
     expect((await readActivityLog()).map((entry) => entry.text)).toContain('error in checkGog: Error: GOG blew up');
   });
 });
+
+describe('listing after install', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  // Steam and IndieGala claim only games missing from their stored list, so
+  // listing them before the first claim would make that claim skip them.
+  it('lists Epic with its extras and claims nothing', async () => {
+    const calls: unknown[][] = [];
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async (...args: unknown[]) => { calls.push(args); };
+
+    await runner.listGamesAfterInstall();
+
+    expect(calls).toEqual([[false, false, true]]);
+  });
+
+  it("leaves Steam's and IndieGala's lists alone", async () => {
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async () => {};
+    runner.getSteamGamesList = async () => { throw new Error('Steam must not be listed'); };
+    runner.getIndieGalaGamesList = async () => { throw new Error('IndieGala must not be listed'); };
+
+    await runner.listGamesAfterInstall();
+
+    expect(await getStorageItem('steamGames')).toBeNull();
+    expect(await getStorageItem('indieGalaGames')).toBeNull();
+  });
+
+  it('does nothing with Epic switched off', async () => {
+    await setStorageItem('epicCheck', false);
+    const getEpicGamesList = vi.fn();
+    const runner = Object.create(background);
+    runner.getEpicGamesList = getEpicGamesList;
+
+    await runner.listGamesAfterInstall();
+
+    expect(getEpicGamesList).not.toHaveBeenCalled();
+  });
+
+  it("never throws when Epic's list fails", async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async () => { throw new Error('Epic is down'); };
+
+    await expect(runner.listGamesAfterInstall()).resolves.toBeUndefined();
+    errors.mockRestore();
+
+    expect((await readActivityLog()).map((entry) => entry.text).join('\n')).toContain('listGamesAfterInstall');
+  });
+
+  it('getEpicGamesList loads the extras when asked to, though it claims nothing', async () => {
+    const asked: boolean[] = [];
+    const runner = Object.create(background);
+    runner.loadEpicExtras = async (isEpicOn: boolean) => {
+      asked.push(isEpicOn);
+      return { games: [], failures: [] };
+    };
+    runner.fetchStore = async () => new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: [] } } } }));
+    runner.claimEpicGames = async () => { throw new Error('must not claim'); };
+
+    await runner.getEpicGamesList(false, false, true);
+    await runner.getEpicGamesList(false);
+
+    expect(asked).toEqual([true, false]);
+  });
+});

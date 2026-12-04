@@ -825,10 +825,12 @@ export const background = {
       await this.checkIfActiveAndDue();
     }
   },
-  async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false) {
+  // listExtras: whether the extras (sales, mobile giveaways) are listed; a
+  // listing without claiming (see listGamesAfterInstall) still wants them.
+  async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false, listExtras: boolean = shouldClaim) {
     // Asked alongside the curated feed, each within EPIC_EXTRA_TIMEOUT_MS.
     // Never rejects, so it's safe to leave running if the feed fails.
-    const extrasLoading = this.loadEpicExtras(shouldClaim);
+    const extrasLoading = this.loadEpicExtras(listExtras);
     const response = assertStoreOk(await this.fetchStore(EPIC_API_URL), "Epic's free-games API");
     const data = (await response.json()) as EpicSearchResponse;
 
@@ -856,6 +858,21 @@ export const background = {
     // Last: a failed extra source costs neither the listing nor the claims
     // of the rest, yet still shows as Epic's health problem.
     if (extras.failures.length > 0) throw extras.failures[0];
+  },
+
+  // Right after install: fills the popup with Epic's free games, extras
+  // included, and claims nothing. Only Epic: Steam and IndieGala claim just
+  // the games missing from their stored list, so listing them now would make
+  // the first claim skip them. Never throws.
+  async listGamesAfterInstall(): Promise<void> {
+    try {
+      const { epicCheck } = await getStorageItems(["epicCheck"]);
+      if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
+      await this.getEpicGamesList(false, false, true);
+    } catch (e) {
+      console.error("Could not list Epic's games after install:", e);
+      await logError("listGamesAfterInstall", e);
+    }
   },
 
   // Separate so tests can shorten it.
