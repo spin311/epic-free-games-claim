@@ -38,6 +38,8 @@ vi.mock('../utils/indieGalaGiveaway', async (importOriginal) => {
 beforeEach(() => {
   // Not in fake-browser either; the lifecycle suites below read what it was given.
   vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+  // getManifest throws in fake-browser; the uninstall address reads the version from it.
+  vi.spyOn(fakeBrowser.runtime, 'getManifest' as never).mockReturnValue({ version: '4.1.0' } as never);
   vi.spyOn(fakeBrowser.permissions, 'contains').mockResolvedValue(true as never);
   vi.spyOn(fakeBrowser.action, 'setBadgeText' as never).mockResolvedValue(undefined as never);
   vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor' as never).mockResolvedValue(undefined as never);
@@ -67,6 +69,8 @@ describe('handleInstall', () => {
 
     expect(claims).toBe(0);
     expect(await getStorageItem('lastOpened')).toBeNull();
+    // The version stub reaches setUninstallPage's success path, not its catch.
+    expect(fakeBrowser.runtime.setUninstallURL).toHaveBeenCalledWith(expect.stringContaining('&v=4.1.0&'));
   });
 
   it('waits 30 minutes from install', async () => {
@@ -114,7 +118,6 @@ describe('handleInstall', () => {
     beforeEach(() => {
       // One spy per test: calls from the global stub must not count.
       vi.mocked(fakeBrowser.runtime.setUninstallURL).mockClear();
-      fakeBrowser.runtime.getManifest = (() => ({ version: '4.1.0' })) as unknown as typeof fakeBrowser.runtime.getManifest;
     });
 
     it('is set on install with today as the install date, before the welcome tab opens', async () => {
@@ -159,14 +162,14 @@ describe('handleInstall', () => {
     it('is set again when the browser starts', async () => {
       await setStorageItem('installedOn', '2026-11-20');
       const set = vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
-      vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+      const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
       const runner = Object.create(background);
       runner.checkIfActiveAndDue = async () => {};
 
       await runner.handleStartup();
-      await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(set).toHaveBeenCalledWith(uninstallUrl('2026-11-20'));
+      expect(set).toHaveBeenCalledExactlyOnceWith(uninstallUrl('2026-11-20'));
+      expect(create).not.toHaveBeenCalled();
     });
 
     it('still lists, schedules and opens the tab when the browser refuses the address', async () => {
@@ -259,7 +262,7 @@ describe('handleInstall', () => {
   it('logs an install and an update with their versions', async () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
-    fakeBrowser.runtime.getManifest = (() => ({ version: '4.0.1' })) as unknown as typeof fakeBrowser.runtime.getManifest;
+    vi.spyOn(fakeBrowser.runtime, 'getManifest' as never).mockReturnValue({ version: '4.0.1' } as never);
     const runner = Object.create(background);
     runner.listGamesAfterInstall = async () => {};
 

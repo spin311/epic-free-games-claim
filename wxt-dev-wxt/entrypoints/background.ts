@@ -870,19 +870,20 @@ export const background = {
     }
   },
 
+  async handleStartup() {
+    void logActivity("browser started");
+    // Firefox forgets the uninstall address when it restarts. Never rejects.
+    await setUninstallPage();
+    return this.checkIfActiveAndDue();
+  },
+
   // A fresh install claims nothing: the user first logs in to the stores (the
   // website's setup page opens for that), the games are only listed, and the
   // first automatic claim is a one-shot alarm 30 minutes later, kept in
   // storage too so a browser restart can re-create it (initializeAlarms). An
-  // update only badges, and leaves the popup's "What's new" unseen; a fresh
+  // update badges and sets the uninstall address again, and leaves the popup's "What's new" unseen; a fresh
   // install has nothing to compare with, so it starts with this release's
   // notes seen.
-  async handleStartup() {
-    void logActivity("browser started");
-    // Firefox forgets the uninstall address when it restarts.
-    void setUninstallPage();
-    return this.checkIfActiveAndDue();
-  },
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");

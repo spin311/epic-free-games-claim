@@ -566,7 +566,7 @@
   },
   "promptNotNow": {
     "message": "Not now",
-    "description": "Button on the rating card and on the sponsor card that hides the card."
+    "description": "Button on the rating card and on the donate card that hides the card."
   },
   "reviewPromptReport": {
     "message": "Not working? Report it",
