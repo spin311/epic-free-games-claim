@@ -14,13 +14,12 @@
   --faint: #96989e;
   --brand: #60ea67;
   --brand-hover: #7ef084;
-  --brand-soft: rgba(96, 234, 103, 0.1);
   --brand-line: rgba(96, 234, 103, 0.4);
   --on-brand: #0d2a10;
   --warn: #f0ad4e;
   --danger: #ef6b65;
-  /* Contrast (WCAG AA, 4.5:1): white on --sponsor 5.1, --sponsor-text on the
-     sponsor card's tint 4.9, --faint on --surface 4.9. */
+  /* Contrast (WCAG AA, 4.5:1): white on --sponsor 5.1, --sponsor-text on
+     --sponsor-soft 4.9, --faint on --surface 4.9. */
   --sponsor: #bf3989;
   --sponsor-dark: #a62d73;
   --sponsor-text: #ec8bc0;
@@ -467,22 +466,14 @@ select {
   border: none;
   background: none;
   color: var(--brand);
+  font-size: inherit;
   font-weight: 600;
   cursor: pointer;
-}
-
-.link-button {
-  font-size: inherit;
 }
 
 .link-button:hover {
   color: var(--brand-hover);
   text-decoration: underline;
-}
-
-.link-button:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
 }
 
 .legacy-email {
@@ -803,6 +794,7 @@ button.health-status:hover {
 .game-claimed {
   color: var(--brand);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* The Coming next section: the heading and its hide/show toggle share a row,

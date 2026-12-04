@@ -26,7 +26,7 @@ function LoginStatus({ state, loginUrl, accountWarning }: LoginStatusProps) {
             </span>
         );
     }
-    if (display === "signedIn" || display === "accountWarning") {
+    if (display === "signedIn") {
         return (
             <span className="login-status logged-in" title={t("loginLoggedInTooltip")}>
                 {t("loginLoggedIn")}

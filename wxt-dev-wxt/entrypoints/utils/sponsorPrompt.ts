@@ -34,8 +34,8 @@ export function isSponsorPromptAnswer(value: unknown): value is SponsorPromptAns
 /**
  * Which card, if any, the popup shows. One answer, so no two cards can ever
  * show together. The welcome card of a fresh install comes before all: it
- * stays until answered or the first claim ran. A release's "What's new" comes first: it is shown once, and
- * the asks wait for the next popup. The sponsor card waits 7 days after the
+ * stays until answered or the first claim ran. A release's "What's new"
+ * comes next: it is shown once, and the asks wait for the next popup. The sponsor card waits 7 days after the
  * review answer when this build has a review card at all; a review answered
  * before the timestamp was recorded has no date and counts as old enough.
  */
