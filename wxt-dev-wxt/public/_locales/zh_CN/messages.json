@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "$STORE$ 上的一次领取在游戏加入前中断了。点按“重试”，或等下次检查时自动重试。",
+    "message": "$STORE$ 上的一次领取在游戏加入前中断了。点“重试”，或等下次检查时自动重试。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -281,7 +281,7 @@
     "message": "验证码"
   },
   "healthReportIfRepeats": {
-    "message": "总是出现？"
+    "message": "一直出现？"
   },
   "healthReportIt": {
     "message": "报告"

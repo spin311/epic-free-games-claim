@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點按「重試」，或等下次檢查時自動重試。",
+    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點「重試」，或等下次檢查時自動重試。",
     "placeholders": {
       "store": {
         "content": "$1",

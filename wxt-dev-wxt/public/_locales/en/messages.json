@@ -312,11 +312,11 @@
   },
   "healthReportIfRepeats": {
     "message": "Keeps happening?",
-    "description": "Dialog of the \"Claim unfinished\" warning, small line under the buttons, followed by a link-style button (healthReportIt) that opens a problem report. Short question, up to about 25 characters."
+    "description": "Dialog of a warning that offers Try again (such as \"Claim unfinished\"), small line under the buttons, followed by a link-style button (healthReportIt) that opens a problem report. Short question, up to about 25 characters."
   },
   "healthReportIt": {
     "message": "Report it",
-    "description": "Link-style button after \"Keeps happening?\" in the \"Claim unfinished\" dialog: opens a prefilled problem report. One or two words."
+    "description": "Link-style button after \"Keeps happening?\" in a warning's dialog that offers Try again: opens a prefilled problem report. One or two words."
   },
   "healthRetry": {
     "message": "Try again",

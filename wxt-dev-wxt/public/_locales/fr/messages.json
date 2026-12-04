@@ -650,7 +650,7 @@
     "description": "Status line on the welcome card while a claiming run is going."
   },
   "welcomeAutoClaimOff": {
-    "message": "Récupération auto est désactivée : appuyez sur Récupérer pour récupérer.",
+    "message": "La récupération auto est désactivée : appuyez sur Récupérer pour récupérer.",
     "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
   },
   "welcomeGotIt": {

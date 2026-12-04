@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "Một lần nhận trên $STORE$ đã dừng trước khi trò chơi được thêm. Nhấn Thử lại, hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm Thử lại, hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -650,7 +650,7 @@
     "description": "Status line on the welcome card while a claiming run is going."
   },
   "welcomeAutoClaimOff": {
-    "message": "Tự động nhận đang tắt: nhấn Nhận ngay để nhận.",
+    "message": "Tự động nhận đang tắt: bấm Nhận ngay để nhận.",
     "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
   },
   "welcomeGotIt": {
