@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "Một lần nhận trên $STORE$ chưa xong. Sẽ thử lại ở lần kiểm tra tiếp theo. Vui lòng báo lỗi nếu việc này cứ lặp lại.",
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm Thử lại, hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -280,6 +280,12 @@
   "captchaTabTitle": {
     "message": "Captcha"
   },
+  "healthReportIfRepeats": {
+    "message": "Vẫn lặp lại?"
+  },
+  "healthReportIt": {
+    "message": "Báo lỗi"
+  },
   "healthRetry": {
     "message": "Thử lại"
   },
@@ -368,14 +374,20 @@
   "platformFilterLabel": {
     "message": "Lọc theo nền tảng"
   },
-  "upcomingFilter": {
-    "message": "Sắp tới"
+  "comingNextTitle": {
+    "message": "Sắp tới ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "Hiện game sắp miễn phí"
+  "comingNextHide": {
+    "message": "Ẩn"
   },
-  "gameUpcoming": {
-    "message": "Sắp tới"
+  "comingNextShow": {
+    "message": "Hiện"
   },
   "gameClaimedPrime": {
     "message": "Đã nhận"
@@ -600,5 +612,53 @@
   },
   "whatsNewReadMore": {
     "message": "Xem thêm"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer hoạt động thế nào",
+    "description": "Title of the welcome card at the top of the popup, shown to fresh installs."
+  },
+  "welcomeText": {
+    "message": "Tiện ích nhận game miễn phí bằng các tài khoản cửa hàng bạn đã đăng nhập trên trình duyệt này. Nếu bạn đã đăng nhập, bạn không cần làm gì cả.",
+    "description": "Body of the welcome card: explains that claiming uses the store accounts already signed in in this browser."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Lần nhận đầu tiên lúc $TIME$",
+    "description": "Status line on the welcome card: the first claim runs today at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Lần nhận đầu tiên vào ngày mai lúc $TIME$",
+    "description": "Status line on the welcome card: the first claim runs tomorrow at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Lần nhận đầu tiên sẽ bắt đầu ngay",
+    "description": "Status line on the welcome card: the first claim's time has come and it starts any moment."
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Đang nhận lần đầu…",
+    "description": "Status line on the welcome card while a claiming run is going."
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Tự động nhận đang tắt: bấm Nhận ngay để nhận.",
+    "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
+  },
+  "welcomeGotIt": {
+    "message": "Đã hiểu",
+    "description": "Button on the welcome card that dismisses it."
+  },
+  "welcomeHowItWorks": {
+    "message": "Cách hoạt động",
+    "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
   }
 }

@@ -10,7 +10,8 @@ import { Platforms } from '../enums/platforms';
 import { getStorageItem, setStorageItem } from '../hooks/useStorage';
 import { INDIEGALA_WHEEL_URL } from '../utils/indieGalaWheel';
 import { ExternalPlatform, PRIME_GAMING_HOME_URL } from '../utils/primeGamingGiveaway';
-import { GOG_HOME_URL } from '../utils/gogGiveaway';
+import { GOG_HOME_URL, fetchGiveaway } from '../utils/gogGiveaway';
+import { fetchFreebiesPage } from '../utils/indieGalaGiveaway';
 import { AccessGroup } from '../utils/optionalAccess';
 import { fetchWithRetry } from '../utils/network';
 import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError } from '../utils/health';
@@ -19,12 +20,25 @@ import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/pr
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
 
+// Passthrough spies: only the recheckLogins suite swaps in answers.
+vi.mock('../utils/gogGiveaway', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/gogGiveaway')>();
+  return { ...actual, fetchGiveaway: vi.fn(actual.fetchGiveaway) };
+});
+vi.mock('../utils/indieGalaGiveaway', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/indieGalaGiveaway')>();
+  return { ...actual, fetchFreebiesPage: vi.fn(actual.fetchFreebiesPage) };
+});
+
 // fake-browser implements neither `permissions` nor `scripting`. Every optional
 // host reads as granted by default, so the suites below run with the full
 // access those hosts had while they were still required; the access-specific
-// tests narrow it per runner via readGrantedAccess.
+// tests narrow it per runner via readGrantedAccess. It does not implement the
+// toolbar badge either (any run sets it).
 beforeEach(() => {
   vi.spyOn(fakeBrowser.permissions, 'contains').mockResolvedValue(true as never);
+  vi.spyOn(fakeBrowser.action, 'setBadgeText' as never).mockResolvedValue(undefined as never);
+  vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor' as never).mockResolvedValue(undefined as never);
 });
 
 function withAccess(runner: { readGrantedAccess: () => Promise<ReadonlySet<AccessGroup>> }, groups: AccessGroup[]) {
@@ -34,19 +48,82 @@ function withAccess(runner: { readGrantedAccess: () => Promise<ReadonlySet<Acces
 describe('handleInstall', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    // The install opens a tab; calls and stubs from one test must not leak into the next.
+    vi.spyOn(fakeBrowser.tabs, 'create').mockReset().mockResolvedValue({} as never);
   });
 
-  // Regression (3.0 report: "says 0 games claimed ... nothing happened"):
-  // a fresh install claimed nothing until the next browser restart, or a day
-  // later on the default frequency.
-  it('checks right away on a fresh install', async () => {
+  // A fresh install claims nothing: the user logs in to the stores first, and
+  // the first claim is a one-shot alarm 30 minutes later.
+  it('claims nothing at install', async () => {
     const runner = Object.create(background);
-    let calls = 0;
-    runner.getFreeGamesAndSetOpenedFlag = async () => { calls++; };
+    let claims = 0;
+    runner.getFreeGamesAndSetOpenedFlag = async () => { claims++; };
+    runner.getFreeGamesList = async () => { claims++; };
+    runner.listGamesAfterInstall = async () => {};
 
     await runner.handleInstall({ reason: 'install' });
 
-    expect(calls).toBe(1);
+    expect(claims).toBe(0);
+    expect(await getStorageItem('lastOpened')).toBeNull();
+  });
+
+  it('waits 30 minutes from install', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-04T10:00:00Z'));
+    const runner = Object.create(background);
+    runner.listGamesAfterInstall = async () => {};
+
+    await runner.handleInstall({ reason: 'install' });
+    vi.useRealTimers();
+
+    expect(await getStorageItem('firstClaimAt')).toBe('2026-12-04T10:30:00.000Z');
+    expect((await fakeBrowser.alarms.get('firstClaim'))?.scheduledTime).toBe(Date.parse('2026-12-04T10:30:00.000Z'));
+    expect(await getStorageItem('welcomePending')).toBe(true);
+  });
+
+  it('opens the setup section of the website', async () => {
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    const runner = Object.create(background);
+    runner.listGamesAfterInstall = async () => {};
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({ url: 'https://svitspindler.com/free-game-claimer#setup', active: true });
+  });
+
+  it('still lists and schedules when the tab cannot open', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'create').mockRejectedValue(new Error('no window') as never);
+    const runner = Object.create(background);
+    let listed = 0;
+    runner.listGamesAfterInstall = async () => { listed++; };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(listed).toBe(1);
+    expect(await getStorageItem('firstClaimAt')).not.toBeNull();
+  });
+
+  it('lists the games after install', async () => {
+    const runner = Object.create(background);
+    let listed = 0;
+    runner.listGamesAfterInstall = async () => { listed++; };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(listed).toBe(1);
+  });
+
+  it('opens nothing on an update', async () => {
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    const runner = Object.create(background);
+
+    await runner.handleInstall({ reason: 'update', previousVersion: '4.0.0' });
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('firstClaimAt')).toBeNull();
   });
 
   it('only sets the update badge on an update, never triggers a check', async () => {
@@ -66,30 +143,31 @@ describe('handleInstall', () => {
   });
 
   // A new user has nothing to compare with: "what's new" is for updates.
-  it("marks this release's notes as seen on a fresh install, before its first check", async () => {
+  it("marks this release's notes as seen on a fresh install, before the games are listed", async () => {
     const runner = Object.create(background);
     let seenAtCheck: unknown = 'not checked';
-    runner.getFreeGamesAndSetOpenedFlag = async () => {
+    runner.listGamesAfterInstall = async () => {
       seenAtCheck = await getStorageItem(WHATS_NEW_SEEN_KEY);
     };
 
     await runner.handleInstall({ reason: 'install' });
 
     expect(await getStorageItem(WHATS_NEW_SEEN_KEY)).toBe(WHATS_NEW_VERSION);
-    // The first check can run for minutes; the popup may open meanwhile.
+    // The listing can run for minutes; the popup may open meanwhile.
     expect(seenAtCheck).toBe(WHATS_NEW_VERSION);
   });
 
-  it('still checks on a fresh install when the notes cannot be marked seen', async () => {
+  it('still schedules the first claim when the notes cannot be marked seen', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const set = vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValueOnce(new Error('quota') as never);
     const runner = Object.create(background);
-    let calls = 0;
-    runner.getFreeGamesAndSetOpenedFlag = async () => { calls++; };
+    let listed = 0;
+    runner.listGamesAfterInstall = async () => { listed++; };
 
     await runner.handleInstall({ reason: 'install' });
 
-    expect(calls).toBe(1);
+    expect(listed).toBe(1);
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeDefined();
     expect(errors).toHaveBeenCalled();
     set.mockRestore();
     errors.mockRestore();
@@ -101,12 +179,13 @@ describe('handleInstall', () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
     fakeBrowser.runtime.getManifest = (() => ({ version: '4.0.1' })) as unknown as typeof fakeBrowser.runtime.getManifest;
     const runner = Object.create(background);
-    runner.getFreeGamesAndSetOpenedFlag = async () => {};
+    runner.listGamesAfterInstall = async () => {};
 
     await runner.handleInstall({ reason: 'install' });
     await runner.handleInstall({ reason: 'update', previousVersion: '4.0.0' });
 
-    expect((await readActivityLog()).map((entry) => entry.text)).toEqual(['installed 4.0.1', 'updated from 4.0.0 to 4.0.1']);
+    const firstClaimAt = await getStorageItem('firstClaimAt');
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual([`installed 4.0.1; first claim ${firstClaimAt}`, 'updated from 4.0.0 to 4.0.1']);
   });
 
   it("leaves the notes unseen on an update, so an existing user is told what's new", async () => {
@@ -118,6 +197,205 @@ describe('handleInstall', () => {
     await runner.handleInstall({ reason: 'update' });
 
     expect(await getStorageItem(WHATS_NEW_SEEN_KEY)).toBeNull();
+  });
+});
+
+describe('first claim wait', () => {
+  const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function countingRunner() {
+    const runner = Object.create(background);
+    const state = { claims: 0 };
+    runner.getFreeGamesAndSetOpenedFlag = async () => { state.claims++; };
+    return { runner, state };
+  }
+
+  it('skips a due check during the wait', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(20));
+    const { runner, state } = countingRunner();
+
+    await runner.checkAndClaimIfDue('daily');
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('claims once the wait is over', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-1));
+    const { runner, state } = countingRunner();
+
+    await runner.checkAndClaimIfDue('daily');
+
+    expect(state.claims).toBe(1);
+  });
+
+  it('the first-claim alarm claims without comparing the time', async () => {
+    await setStorageItem('firstClaimAt', new Date(Date.now() + 1000).toISOString());
+    const { runner, state } = countingRunner();
+
+    await runner.handleFirstClaimAlarm();
+
+    expect(await getStorageItem('firstClaimAt')).toBeNull();
+    expect(state.claims).toBe(1);
+  });
+
+  it('the first-claim alarm waits 5 minutes while a run is going', async () => {
+    const firstClaimAt = minutesFromNow(1);
+    await setStorageItem('firstClaimAt', firstClaimAt);
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleFirstClaimAlarm();
+
+    expect(state.claims).toBe(0);
+    const alarm = await fakeBrowser.alarms.get('firstClaim');
+    expect(alarm).toBeDefined();
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * 60 * 1000))).toBeLessThan(5000);
+    expect(await getStorageItem('firstClaimAt')).toBe(firstClaimAt);
+  });
+
+  it('recreates the first-claim alarm on start while waiting', async () => {
+    const firstClaimAt = minutesFromNow(20);
+    await setStorageItem('firstClaimAt', firstClaimAt);
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('firstClaim'))?.scheduledTime).toBe(Date.parse(firstClaimAt));
+  });
+
+  it('creates no first-claim alarm on start without a firstClaimAt', async () => {
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+  });
+
+  it('creates no first-claim alarm on start once a run has stamped lastOpened', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-5));
+    await setStorageItem('lastOpened', new Date().toISOString());
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+  });
+
+  it('recreates a lost first-claim alarm whose time has passed, a minute out', async () => {
+    await setStorageItem('firstClaimAt', minutesFromNow(-5));
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    const alarm = await fakeBrowser.alarms.get('firstClaim');
+    expect(alarm).toBeDefined();
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 60 * 1000))).toBeLessThan(5000);
+  });
+
+  it('claims when Auto-claim is switched on after the wait', async () => {
+    await setStorageItem('active', false);
+    await setStorageItem('firstClaimAt', minutesFromNow(1));
+    const { runner, state } = countingRunner();
+
+    await runner.handleFirstClaimAlarm();
+    expect(state.claims).toBe(0);
+
+    await setStorageItem('active', true);
+    await runner.checkIfActiveAndDue();
+    expect(state.claims).toBe(1);
+  });
+});
+
+describe('ending the first claim wait', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  // The failure test rejects alarms.clear and silences console.error.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const firstClaimAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+
+  async function startWaiting() {
+    await setStorageItem('firstClaimAt', firstClaimAt);
+    await setStorageItem('welcomePending', true);
+    await fakeBrowser.alarms.create('firstClaim', { when: Date.parse(firstClaimAt) });
+  }
+
+  it('a run that reached a store ends the wait', async () => {
+    await startWaiting();
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('firstClaimAt')).toBeNull();
+    expect(await getStorageItem('welcomePending')).toBe(false);
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
+    expect(await getStorageItem('lastOpened')).toBeTruthy();
+  });
+
+  it('keeps the wait when the run reached no store', async () => {
+    await startWaiting();
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => {
+      runner.storeChecksThisRun = 2;
+      runner.unreachableStoresThisRun = 2;
+    });
+
+    expect(await getStorageItem('firstClaimAt')).toBe(firstClaimAt);
+    expect(await getStorageItem('welcomePending')).toBe(true);
+    expect(await fakeBrowser.alarms.get('firstClaim')).toBeDefined();
+    expect(await getStorageItem('lastOpened')).toBeFalsy();
+  });
+
+  it('leaves an existing user alone: no lastOpened stamp, no alarm cleared', async () => {
+    const clear = vi.spyOn(fakeBrowser.alarms, 'clear');
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('lastOpened')).toBeNull();
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it('ends the wait after the alarm already cleared firstClaimAt', async () => {
+    await setStorageItem('welcomePending', true);
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('welcomePending')).toBe(false);
+  });
+
+  it('does not move an existing lastOpened', async () => {
+    await startWaiting();
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await setStorageItem('lastOpened', yesterday);
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(await getStorageItem('lastOpened')).toBe(yesterday);
+  });
+
+  it('a failed write does not break the run', async () => {
+    await startWaiting();
+    const runner = Object.create(background);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(fakeBrowser.alarms, 'clear').mockRejectedValue(new Error('boom'));
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect(runner.isRunInProgress).toBe(false);
+    expect(await getStorageItem('isClaiming')).toBe(false);
+    expect((await readActivityLog()).some((entry) => entry.text.includes('error in endFirstClaimWait'))).toBe(true);
   });
 });
 
@@ -251,14 +529,6 @@ describe('found-issue fixes', () => {
     expect(remove).toHaveBeenCalledWith(5);
     create.mockRestore();
     remove.mockRestore();
-  });
-
-  it('settles a "Log in" click even when its fallback tab fails', async () => {
-    const runner = Object.create(background);
-    runner.getSteamGamesList = async () => { throw new Error('Steam is down'); };
-    runner.openTabAndSendActionToContent = async () => { throw new Error('tab never loaded'); };
-
-    await expect(runner.checkPlatformLogin(Platforms.Steam)).resolves.toBeUndefined();
   });
 
   // Regression: a signed-out visit found no Spin button, and the day still
@@ -1177,7 +1447,7 @@ describe('checkGog', () => {
     expect(opened).toEqual([]);
   });
 
-  it('opens the fallback tab regardless when forced (manual claim or a "Log in" click)', async () => {
+  it('opens the fallback tab regardless when forced (a manual claim)', async () => {
     await setStorageItem('gogLoggedIn', false);
     const { runner, opened } = gogRunner(unauthorized);
 
@@ -1198,60 +1468,201 @@ describe('checkGog', () => {
   });
 });
 
-describe('checkPlatformLogin', () => {
+describe('recheckLogins', () => {
+  const NOW = new Date('2026-12-04T10:00:00Z');
+  const LOGIN_KEYS = ['gogLoggedIn', 'indieGalaLoggedIn', 'primeGamingLoggedIn', 'epicLoggedIn', 'steamLoggedIn'];
+  const GAME_KEYS = ['gogGames', 'indieGalaGames', 'primeGamingGames'];
+  const aGame = (platform: Platforms) => ({ title: 'T', platform, link: 'https://example.com/', img: '' });
+
+  // Every store's answer is stubbed; each test overrides what it needs.
+  function recheckRunner(answers: {
+    gog?: { unauthorized: boolean };
+    indieGala?: boolean | null;
+    prime?: { status: 'ok' | 'no-prime' | 'signed-out' };
+  } = {}) {
+    const runner = Object.create(background);
+    withAccess(runner, ['gog', 'indieGala', 'primeGaming']);
+    runner.isRunInProgress = false;
+    runner.lunaSiteOrigin = async () => 'https://luna.amazon.com';
+    const calls = { gog: 0, indieGala: 0, prime: 0 };
+    vi.mocked(fetchGiveaway).mockImplementation((async () => {
+      calls.gog++;
+      return { game: aGame(Platforms.GOG), isClaimed: false, unauthorized: answers.gog?.unauthorized ?? false };
+    }) as never);
+    vi.mocked(fetchFreebiesPage).mockImplementation((async () => {
+      calls.indieGala++;
+      return { freebies: [{ game: aGame(Platforms.IndieGala) }], loginState: answers.indieGala === undefined ? true : answers.indieGala };
+    }) as never);
+    runner.loadPrimeLookup = async () => {
+      calls.prime++;
+      const status = answers.prime?.status ?? 'ok';
+      return status === 'ok' ? { status, offers: [] } : { status };
+    };
+    return { runner, calls };
+  }
+
   beforeEach(() => {
     fakeBrowser.reset();
   });
 
-  it('checks Steam via getSteamGamesList', async () => {
-    const runner = Object.create(background);
-    let calls = 0;
-    runner.getSteamGamesList = async (shouldClaim: boolean) => { calls++; expect(shouldClaim).toBe(true); };
-
-    await runner.checkPlatformLogin(Platforms.Steam);
-
-    expect(calls).toBe(1);
+  afterEach(() => {
+    vi.mocked(fetchGiveaway).mockReset();
+    vi.mocked(fetchFreebiesPage).mockReset();
+    // The tabs.create spy of "opens no tab and claims nothing".
+    vi.restoreAllMocks();
   });
 
-  it('checks Prime Gaming via checkPrimeGaming, forced regardless of day', async () => {
-    const runner = Object.create(background);
-    let forcedArg: boolean | undefined;
-    runner.checkPrimeGaming = async (_shouldCheck: boolean, force: boolean) => { forcedArg = force; };
+  async function enableAll() {
+    await setStorageItem('gogCheck', true);
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('primeGamingCheck', true);
+  }
 
-    await runner.checkPlatformLogin(Platforms.PrimeGaming);
-
-    expect(forcedArg).toBe(true);
+  it('records GOG as signed in from the status', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(await getStorageItem('gogLoggedIn')).toBe(true);
   });
 
-  // Regression: getGogGamesList throws on an ambiguous 401 rather than
-  // recording a definitive logged-out state (see its own comment) — without
-  // falling back to a real tab here the same way runFreeGamesChecks does,
-  // clicking "Log in" for GOG while unauthorized would silently do nothing.
-  it('falls back to opening a real tab when the fast path throws', async () => {
-    const runner = Object.create(background);
-    runner.getGogGamesList = async () => { throw new Error('GOG giveaway status requires a signed-in session'); };
-    const opened: { url: string; action: string }[] = [];
-    runner.openTabAndSendActionToContent = async (url: string, action: string) => {
-      opened.push({ url, action });
-    };
-
-    await runner.checkPlatformLogin(Platforms.GOG);
-
-    expect(opened).toEqual([{ url: GOG_HOME_URL, action: 'getFreeGames' }]);
+  it('records IndieGala as signed in from its page', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(await getStorageItem('indieGalaLoggedIn')).toBe(true);
   });
 
-  it('opens a single gog.com tab even when that tab itself fails', async () => {
+  it('records Prime as signed in from the lookup', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+  });
+
+  it('clears a stale "no Prime" when the lookup finds Prime', async () => {
+    await enableAll();
+    await setStorageItem('primeGamingHasPrime', false);
+    const { runner } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+  });
+
+  it('records a Prime account without membership as signed in, without Prime', async () => {
+    await enableAll();
+    const { runner } = recheckRunner({ prime: { status: 'no-prime' } });
+    await runner.recheckLogins(NOW);
+    expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(false);
+  });
+
+  it('records nothing on a signed-out answer', async () => {
+    await enableAll();
+    const { runner } = recheckRunner({ gog: { unauthorized: true }, indieGala: null, prime: { status: 'signed-out' } });
+    await runner.recheckLogins(NOW);
+    for (const key of LOGIN_KEYS) expect(await getStorageItem(key)).toBeNull();
+  });
+
+  it('writes no game list', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    for (const key of GAME_KEYS) expect(await getStorageItem(key)).toBeNull();
+  });
+
+  it('opens no tab and claims nothing', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockClear().mockResolvedValue({} as never);
+    runner.claimGames = vi.fn();
+    runner.openTabAndSendActionToContent = vi.fn();
+    await runner.recheckLogins(NOW);
+    expect(create).not.toHaveBeenCalled();
+    expect(runner.claimGames).not.toHaveBeenCalled();
+    expect(runner.openTabAndSendActionToContent).not.toHaveBeenCalled();
+  });
+
+  it('skips signed-in stores', async () => {
+    await enableAll();
+    for (const key of ['gogLoggedIn', 'indieGalaLoggedIn', 'primeGamingLoggedIn']) await setStorageItem(key, true);
+    const { runner, calls } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(calls).toEqual({ gog: 0, indieGala: 0, prime: 0 });
+  });
+
+  it('skips stores switched off or without access', async () => {
+    await setStorageItem('gogCheck', true);
+    await setStorageItem('indieGalaCheck', false);
+    await setStorageItem('primeGamingCheck', true);
+    const { runner, calls } = recheckRunner();
+    withAccess(runner, []);
+    await runner.recheckLogins(NOW);
+    expect(calls).toEqual({ gog: 0, indieGala: 0, prime: 0 });
+
+    withAccess(runner, ['gog', 'indieGala', 'primeGaming']);
+    await setStorageItem('loginRecheckAt', null);
+    await runner.recheckLogins(NOW);
+    expect(calls).toEqual({ gog: 1, indieGala: 0, prime: 1 });
+  });
+
+  it('never rechecks Epic or Steam', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    runner.getEpicGamesList = vi.fn();
+    runner.getSteamGamesList = vi.fn();
+    await runner.recheckLogins(NOW);
+    expect(runner.getEpicGamesList).not.toHaveBeenCalled();
+    expect(runner.getSteamGamesList).not.toHaveBeenCalled();
+    expect(await getStorageItem('epicLoggedIn')).toBeNull();
+    expect(await getStorageItem('steamLoggedIn')).toBeNull();
+  });
+
+  it('throttles rechecks', async () => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ gog: { unauthorized: true } });
+    await runner.recheckLogins(NOW);
+    await runner.recheckLogins(new Date(NOW.getTime() + 60_000));
+    expect(calls.gog).toBe(1);
+    await runner.recheckLogins(new Date(NOW.getTime() + 121_000));
+    expect(calls.gog).toBe(2);
+  });
+
+  it('skips while a run is going', async () => {
+    await enableAll();
+    const { runner, calls } = recheckRunner();
+    runner.isRunInProgress = true;
+    await runner.recheckLogins(NOW);
+    expect(calls).toEqual({ gog: 0, indieGala: 0, prime: 0 });
+    expect(await getStorageItem('loginRecheckAt')).toBeNull();
+  });
+
+  it('keeps going when one store throws', async () => {
+    await enableAll();
+    const { runner } = recheckRunner();
+    vi.mocked(fetchGiveaway).mockRejectedValue(new Error('offline'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await runner.recheckLogins(NOW);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+    expect(await getStorageItem('gogLoggedIn')).toBeNull();
+    expect(await getStorageItem('indieGalaLoggedIn')).toBe(true);
+  });
+
+  it('the "recheckLogins" message runs it', async () => {
     const runner = Object.create(background);
-    runner.getGogGamesList = async () => { throw new Error('GOG giveaway status requires a signed-in session'); };
-    const opened: string[] = [];
-    runner.openTabAndSendActionToContent = async (url: string) => {
-      opened.push(url);
-      throw new Error('tab never loaded');
-    };
+    runner.recheckLogins = vi.fn();
+    await runner.handleMessage({ target: 'background', action: 'recheckLogins' });
+    expect(runner.recheckLogins).toHaveBeenCalledTimes(1);
+  });
 
-    await runner.checkPlatformLogin(Platforms.GOG);
-
-    expect(opened).toEqual([GOG_HOME_URL]);
+  it('the old "checkPlatformLogin" message does nothing', async () => {
+    const runner = Object.create(background);
+    runner.recheckLogins = vi.fn();
+    runner.getSteamGamesList = vi.fn();
+    runner.openTabAndSendActionToContent = vi.fn();
+    await runner.handleMessage({ target: 'background', action: 'checkPlatformLogin', data: { platform: Platforms.Steam } });
+    expect(runner.recheckLogins).not.toHaveBeenCalled();
+    expect(runner.getSteamGamesList).not.toHaveBeenCalled();
+    expect(runner.openTabAndSendActionToContent).not.toHaveBeenCalled();
   });
 });
 
@@ -1947,31 +2358,6 @@ describe('optional host access', () => {
     });
 
     expect(claimed.flat()).toEqual([]);
-  });
-
-  it('checkPlatformLogin does nothing for a platform without access', async () => {
-    const runner = Object.create(background);
-    withAccess(runner, []);
-    runner.getGogGamesList = async () => { throw new Error('must not check'); };
-    runner.checkPrimeGaming = async () => { throw new Error('must not check'); };
-    const opened: string[] = [];
-    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
-
-    await runner.checkPlatformLogin(Platforms.GOG);
-    await runner.checkPlatformLogin(Platforms.PrimeGaming);
-
-    expect(opened).toEqual([]);
-  });
-
-  it('checkPlatformLogin still checks Steam and Epic, which need no optional access', async () => {
-    const runner = Object.create(background);
-    withAccess(runner, []);
-    let calls = 0;
-    runner.getSteamGamesList = async () => { calls++; };
-
-    await runner.checkPlatformLogin(Platforms.Steam);
-
-    expect(calls).toBe(1);
   });
 });
 
@@ -3044,5 +3430,73 @@ describe('background errors', () => {
     errors.mockRestore();
 
     expect((await readActivityLog()).map((entry) => entry.text)).toContain('error in checkGog: Error: GOG blew up');
+  });
+});
+
+describe('listing after install', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  // Steam and IndieGala claim only games missing from their stored list, so
+  // listing them before the first claim would make that claim skip them.
+  it('lists Epic with its extras and claims nothing', async () => {
+    const calls: unknown[][] = [];
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async (...args: unknown[]) => { calls.push(args); };
+
+    await runner.listGamesAfterInstall();
+
+    expect(calls).toEqual([[false, false, true]]);
+  });
+
+  it("leaves Steam's and IndieGala's lists alone", async () => {
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async () => {};
+    runner.getSteamGamesList = async () => { throw new Error('Steam must not be listed'); };
+    runner.getIndieGalaGamesList = async () => { throw new Error('IndieGala must not be listed'); };
+
+    await runner.listGamesAfterInstall();
+
+    expect(await getStorageItem('steamGames')).toBeNull();
+    expect(await getStorageItem('indieGalaGames')).toBeNull();
+  });
+
+  it('does nothing with Epic switched off', async () => {
+    await setStorageItem('epicCheck', false);
+    const getEpicGamesList = vi.fn();
+    const runner = Object.create(background);
+    runner.getEpicGamesList = getEpicGamesList;
+
+    await runner.listGamesAfterInstall();
+
+    expect(getEpicGamesList).not.toHaveBeenCalled();
+  });
+
+  it("never throws when Epic's list fails", async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async () => { throw new Error('Epic is down'); };
+
+    await expect(runner.listGamesAfterInstall()).resolves.toBeUndefined();
+    errors.mockRestore();
+
+    expect((await readActivityLog()).map((entry) => entry.text).join('\n')).toContain('listGamesAfterInstall');
+  });
+
+  it('getEpicGamesList loads the extras when asked to, though it claims nothing', async () => {
+    const asked: boolean[] = [];
+    const runner = Object.create(background);
+    runner.loadEpicExtras = async (isEpicOn: boolean) => {
+      asked.push(isEpicOn);
+      return { games: [], failures: [] };
+    };
+    runner.fetchStore = async () => new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: [] } } } }));
+    runner.claimEpicGames = async () => { throw new Error('must not claim'); };
+
+    await runner.getEpicGamesList(false, false, true);
+    await runner.getEpicGamesList(false);
+
+    expect(asked).toEqual([true, false]);
   });
 });

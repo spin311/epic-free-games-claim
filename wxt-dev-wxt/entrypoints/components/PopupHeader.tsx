@@ -1,5 +1,6 @@
 import {useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {claimedCountLabel} from "@/entrypoints/utils/popupText.ts";
+import Icon from "@/entrypoints/components/Icon.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
 // metadata_source shows up in GitHub Sponsors exports, so sponsorships that start
@@ -32,9 +33,9 @@ function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
                 </p>
             </div>
             {showSponsor && (
-                <a href={SPONSOR_URL} className="sponsor-pill" target="_blank" rel="noopener noreferrer"
+                <a href={SPONSOR_URL} className="sponsor-button" target="_blank" rel="noopener noreferrer"
                    title={t("sponsorPillTooltip")}>
-                    <span aria-hidden="true">♥</span> {t("sponsorPill")}
+                    <Icon name="heart"/> {t("sponsorPill")}
                 </a>
             )}
         </header>

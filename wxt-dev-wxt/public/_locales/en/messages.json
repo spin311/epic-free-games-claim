@@ -198,7 +198,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "A claim on $STORE$ didn't finish. It's tried again on the next run. Please report it if this keeps happening.",
+    "message": "A claim on $STORE$ stopped before the game was added. Press Try again, or it's tried again on the next run.",
     "description": "Explanation of the \"Claim unfinished\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -310,9 +310,17 @@
     "message": "Captcha",
     "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha · <title>\"): the usual word for a captcha. Keep it short."
   },
+  "healthReportIfRepeats": {
+    "message": "Keeps happening?",
+    "description": "Dialog of a warning that offers Try again (such as \"Claim unfinished\"), small line under the buttons, followed by a link-style button (healthReportIt) that opens a problem report. Short question, up to about 25 characters."
+  },
+  "healthReportIt": {
+    "message": "Report it",
+    "description": "Link-style button after \"Keeps happening?\" in a warning's dialog that offers Try again: opens a prefilled problem report. One or two words."
+  },
   "healthRetry": {
     "message": "Try again",
-    "description": "Button in the \"Needs captcha\" warning's dialog: claims Epic's free games again right away."
+    "description": "Button in the dialog of the \"Needs captcha\", \"Needs you\" and \"Claim unfinished\" warnings: claims Epic's free games again right away."
   },
   "indieGalaWheel": {
     "message": "Wheel of Fortune",
@@ -390,25 +398,28 @@
     "message": "Filter by platform",
     "description": "Screen-reader name for the row of store buttons that filter the Free Games tab."
   },
-  "upcomingFilter": {
-    "message": "Upcoming",
-    "description": "Free Games tab: small toggle at the end of the store filter row that also lists games that become free soon. About 10 characters fit on the row."
+  "comingNextTitle": {
+    "message": "Coming next ($COUNT$)",
+    "description": "Free Games tab: heading of the section under the current games that lists games becoming free soon. $COUNT$ is how many, shown in brackets.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "Show games that become free soon",
-    "description": "Tooltip on the Upcoming toggle."
+  "comingNextHide": {
+    "message": "Hide",
+    "description": "Free Games tab: button next to the Coming next heading that collapses the list. One short word."
   },
-  "gameUpcoming": {
-    "message": "Upcoming",
-    "description": "On a game in the Free Games tab: it becomes free later. Followed by its dates, as \"Upcoming · Nov 13 – Nov 20\"."
+  "comingNextShow": {
+    "message": "Show",
+    "description": "Free Games tab: button next to the Coming next heading that expands the list again. One short word."
   },
   "gameClaimedPrime": {
     "message": "Claimed",
-    "description": "On a Prime Gaming game in the Free Games tab, after a ✓: Amazon counts it as claimed (a code may still need redeeming)."
+    "description": "On a Prime Gaming game in the Free Games tab, in its meta line: Amazon counts it as claimed (a code may still need redeeming)."
   },
   "gameInLibrary": {
     "message": "In library",
-    "description": "On a game in the Free Games tab, after a ✓: the game is already on the user's account."
+    "description": "On a game in the Free Games tab, in its meta line: the game is already on the user's account."
   },
   "gameFreeUntil": {
     "message": "Free until $DATE$",
@@ -636,5 +647,53 @@
   "whatsNewReadMore": {
     "message": "Read more",
     "description": "Link on the What's new card to the release notes on the website. Shares a row with the button: keep it short."
+  },
+  "welcomeTitle": {
+    "message": "How Free Game Claimer works",
+    "description": "Title of the welcome card at the top of the popup, shown to fresh installs."
+  },
+  "welcomeText": {
+    "message": "It claims free games with the store accounts you're signed in to in this browser. If you're signed in already, there's nothing to do.",
+    "description": "Body of the welcome card: explains that claiming uses the store accounts already signed in in this browser."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "First claim at $TIME$",
+    "description": "Status line on the welcome card: the first claim runs today at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "First claim tomorrow at $TIME$",
+    "description": "Status line on the welcome card: the first claim runs tomorrow at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "First claim starts in a moment",
+    "description": "Status line on the welcome card: the first claim's time has come and it starts any moment."
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "First claim running…",
+    "description": "Status line on the welcome card while a claiming run is going."
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Auto-claim is off: press Claim now to claim.",
+    "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
+  },
+  "welcomeGotIt": {
+    "message": "Got it",
+    "description": "Button on the welcome card that dismisses it."
+  },
+  "welcomeHowItWorks": {
+    "message": "How it works",
+    "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
   }
 }

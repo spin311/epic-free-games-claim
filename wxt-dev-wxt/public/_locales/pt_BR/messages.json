@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "Um resgate na $STORE$ não terminou. Ele é tentado de novo na próxima verificação. Avise se isso continuar acontecendo.",
+    "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em Tentar de novo, ou ele é tentado de novo na próxima verificação.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -280,6 +280,12 @@
   "captchaTabTitle": {
     "message": "Captcha"
   },
+  "healthReportIfRepeats": {
+    "message": "Continua acontecendo?"
+  },
+  "healthReportIt": {
+    "message": "Relatar"
+  },
   "healthRetry": {
     "message": "Tentar de novo"
   },
@@ -368,14 +374,20 @@
   "platformFilterLabel": {
     "message": "Filtrar por plataforma"
   },
-  "upcomingFilter": {
-    "message": "Em breve"
+  "comingNextTitle": {
+    "message": "Em breve ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "Mostrar jogos que ficarão grátis em breve"
+  "comingNextHide": {
+    "message": "Ocultar"
   },
-  "gameUpcoming": {
-    "message": "Em breve"
+  "comingNextShow": {
+    "message": "Mostrar"
   },
   "gameClaimedPrime": {
     "message": "Resgatado"
@@ -600,5 +612,53 @@
   },
   "whatsNewReadMore": {
     "message": "Saiba mais"
+  },
+  "welcomeTitle": {
+    "message": "Como o Free Game Claimer funciona",
+    "description": "Title of the welcome card at the top of the popup, shown to fresh installs."
+  },
+  "welcomeText": {
+    "message": "Ele resgata jogos grátis com as contas das lojas em que você está conectado neste navegador. Se você já está conectado, não há nada a fazer.",
+    "description": "Body of the welcome card: explains that claiming uses the store accounts already signed in in this browser."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Primeiro resgate às $TIME$",
+    "description": "Status line on the welcome card: the first claim runs today at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Primeiro resgate amanhã às $TIME$",
+    "description": "Status line on the welcome card: the first claim runs tomorrow at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "O primeiro resgate começa em instantes",
+    "description": "Status line on the welcome card: the first claim's time has come and it starts any moment."
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Primeiro resgate em andamento…",
+    "description": "Status line on the welcome card while a claiming run is going."
+  },
+  "welcomeAutoClaimOff": {
+    "message": "O resgate automático está desativado: toque em Resgatar agora para resgatar.",
+    "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
+  },
+  "welcomeGotIt": {
+    "message": "Entendi",
+    "description": "Button on the welcome card that dismisses it."
+  },
+  "welcomeHowItWorks": {
+    "message": "Como funciona",
+    "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
   }
 }

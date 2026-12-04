@@ -8,7 +8,7 @@ import {
 import {shouldShowWhatsNew} from "@/entrypoints/utils/whatsNew.ts";
 
 export type SponsorPromptAnswer = 'clicked' | 'dismissed';
-export type PromptChoice = 'whatsNew' | 'review' | 'sponsor' | null;
+export type PromptChoice = 'welcome' | 'whatsNew' | 'review' | 'sponsor' | null;
 
 export const SPONSOR_PROMPT_KEY = 'sponsorPrompt';
 export const SPONSOR_PROMPT_MIN_CLAIMED = 20;
@@ -22,6 +22,7 @@ export interface PromptState {
     reviewAnsweredAt: unknown;
     sponsorAnswer: unknown;
     whatsNewSeen: unknown;
+    welcomePending: unknown;
     now: number;
     env: ReviewEnv;
 }
@@ -32,13 +33,15 @@ export function isSponsorPromptAnswer(value: unknown): value is SponsorPromptAns
 
 /**
  * Which card, if any, the popup shows. One answer, so no two cards can ever
- * show together. A release's "What's new" comes first: it is shown once, and
- * the asks wait for the next popup. The sponsor card waits 7 days after the
+ * show together. The welcome card of a fresh install comes before all: it
+ * stays until answered or the first claim ran. A release's "What's new"
+ * comes next: it is shown once, and the asks wait for the next popup. The sponsor card waits 7 days after the
  * review answer when this build has a review card at all; a review answered
  * before the timestamp was recorded has no date and counts as old enough.
  */
 export function choosePrompt(state: PromptState): PromptChoice {
-    const {claimedCount, reviewAnswer, reviewAnsweredAt, sponsorAnswer, whatsNewSeen, now, env} = state;
+    const {claimedCount, reviewAnswer, reviewAnsweredAt, sponsorAnswer, whatsNewSeen, welcomePending, now, env} = state;
+    if (welcomePending === true) return 'welcome';
     if (shouldShowWhatsNew(whatsNewSeen)) return 'whatsNew';
     if (shouldShowReviewPrompt(claimedCount, reviewAnswer, env)) return 'review';
     if (isSponsorPromptAnswer(sponsorAnswer)) return null;

@@ -1,6 +1,7 @@
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
+import { loginDisplay } from "@/entrypoints/utils/popupText.ts";
 
 interface LoginStatusProps {
     state: LoginState;
@@ -11,52 +12,37 @@ interface LoginStatusProps {
     accountWarning?: { label: string; title: string } | null;
 }
 
-// Asks the background to recheck this one platform's login state — a
-// deliberate response to the user clicking "Log in", so unlike the automatic
-// startup/alarm path it isn't throttled (see checkPlatformLogin). Opening the
-// login page itself is left to the <a>'s own href/target — this only adds a
-// side effect alongside that default navigation, not instead of it.
-function requestLoginRecheck(platform: Platforms) {
-    browser.runtime.sendMessage({ action: "checkPlatformLogin", target: "background", data: { platform } });
-}
-
 // Only a confirmed `true` (a check or a visit to the store saw a signed-in
-// session) shows "Logged in" — everything else, including the unknown state
-// before anything has checked, shows the "Log in" prompt. Clicking it also
-// asks the background to recheck, so a user who is already signed in sees
-// "Logged in" from then on.
-function LoginStatus({ state, loginUrl, platform, accountWarning }: LoginStatusProps) {
-    if (state === true && accountWarning) {
+// session) shows "Logged in"; a confirmed `false` and "not checked yet" both
+// offer "Log in", worded differently (see loginDisplay). The link only opens
+// the sign-in page: the store's own page (or the popup's sign-in recheck)
+// records the state, and nothing is claimed while the user is still signing in.
+function LoginStatus({ state, loginUrl, accountWarning }: LoginStatusProps) {
+    const display = loginDisplay(state, !!accountWarning);
+    if (display === "accountWarning" && accountWarning) {
         return (
             <span className="login-status account-warning" title={accountWarning.title}>
-                <span className="login-dot" aria-hidden="true"/>
                 {accountWarning.label}
             </span>
         );
     }
-    if (state === true) {
+    if (display === "signedIn") {
         return (
             <span className="login-status logged-in" title={t("loginLoggedInTooltip")}>
-                <span className="login-dot" aria-hidden="true"/>
                 {t("loginLoggedIn")}
             </span>
         );
     }
 
+    const isSignedOut = display === "signedOut";
     return (
         <a
-            className="login-status logged-out"
+            className={`login-status ${isSignedOut ? "logged-out" : "unchecked"}`}
             href={loginUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => requestLoginRecheck(platform)}
-            title={
-                state === false
-                    ? t("loginSignedOutTooltip")
-                    : t("loginUncheckedTooltip")
-            }
+            title={isSignedOut ? t("loginSignedOutTooltip") : t("loginUncheckedTooltip")}
         >
-            <span className="login-dot" aria-hidden="true"/>
             {t("loginLogIn")}
         </a>
     );

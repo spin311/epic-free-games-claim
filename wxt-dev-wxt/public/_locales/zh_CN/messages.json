@@ -178,7 +178,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "$STORE$ 上的一次领取未完成，会在下次检查时重试。如果一直出现，请报告此问题。",
+    "message": "$STORE$ 上的一次领取在游戏加入前中断了。点“重试”，或等下次检查时自动重试。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -280,6 +280,12 @@
   "captchaTabTitle": {
     "message": "验证码"
   },
+  "healthReportIfRepeats": {
+    "message": "一直出现？"
+  },
+  "healthReportIt": {
+    "message": "报告"
+  },
   "healthRetry": {
     "message": "重试"
   },
@@ -368,14 +374,20 @@
   "platformFilterLabel": {
     "message": "按平台筛选"
   },
-  "upcomingFilter": {
-    "message": "即将免费"
+  "comingNextTitle": {
+    "message": "即将免费 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "显示即将免费的游戏"
+  "comingNextHide": {
+    "message": "隐藏"
   },
-  "gameUpcoming": {
-    "message": "即将免费"
+  "comingNextShow": {
+    "message": "显示"
   },
   "gameClaimedPrime": {
     "message": "已领取"
@@ -600,5 +612,53 @@
   },
   "whatsNewReadMore": {
     "message": "了解详情"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer 如何运作",
+    "description": "Title of the welcome card at the top of the popup, shown to fresh installs."
+  },
+  "welcomeText": {
+    "message": "它会使用你在此浏览器中已登录的商店账号领取免费游戏。如果你已经登录，就无需任何操作。",
+    "description": "Body of the welcome card: explains that claiming uses the store accounts already signed in in this browser."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "首次领取时间：$TIME$",
+    "description": "Status line on the welcome card: the first claim runs today at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "首次领取时间：明天 $TIME$",
+    "description": "Status line on the welcome card: the first claim runs tomorrow at this time. $TIME$ is a clock time.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "首次领取即将开始",
+    "description": "Status line on the welcome card: the first claim's time has come and it starts any moment."
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "正在进行首次领取…",
+    "description": "Status line on the welcome card while a claiming run is going."
+  },
+  "welcomeAutoClaimOff": {
+    "message": "自动领取已关闭：请点击“立即领取”来领取。",
+    "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
+  },
+  "welcomeGotIt": {
+    "message": "知道了",
+    "description": "Button on the welcome card that dismisses it."
+  },
+  "welcomeHowItWorks": {
+    "message": "运作方式",
+    "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
   }
 }

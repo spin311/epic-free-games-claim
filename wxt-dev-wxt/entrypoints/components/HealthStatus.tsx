@@ -5,6 +5,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { activeProblem, HealthError, healthKey, PlatformHealth } from "@/entrypoints/utils/health.ts";
 import { canRetryClaim, healthHelp, healthLabel, healthTooltip } from "@/entrypoints/utils/popupText.ts";
 import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
+import Icon from "@/entrypoints/components/Icon.tsx";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
 interface HealthStatusProps {
@@ -44,11 +45,13 @@ function HealthStatus({ platform }: HealthStatusProps) {
         close();
     };
 
+    const report = () => void openProblemReport({ platform, problem: problem.problem });
+
     return (
         <>
             <button type="button" className="health-status" title={t("healthOpenDetails")}
                     aria-haspopup="dialog" onClick={() => dialogRef.current?.showModal()}>
-                ⚠ {healthLabel(problem.problem)}
+                <Icon name="warning"/> {healthLabel(problem.problem)}
             </button>
             <dialog ref={dialogRef} className="health-dialog" aria-labelledby={`health-title-${platform}`}
                     onPointerDown={notePress} onClick={closeOnBackdrop}>
@@ -59,17 +62,28 @@ function HealthStatus({ platform }: HealthStatusProps) {
                     <p className="health-dialog__help">{healthHelp(problem.problem, platform)}</p>
                     <p className="health-dialog__detail">{healthTooltip(problem)}</p>
                     <div className="health-dialog__actions">
-                        {isRetryable && (
-                            <button type="button" className="btn btn-primary" onClick={retry} disabled={isClaiming}>
-                                {t("healthRetry")}
-                            </button>
+                        {isRetryable ? (
+                            <>
+                                <button type="button" className="btn btn-primary" onClick={retry} disabled={isClaiming}>
+                                    {t("healthRetry")}
+                                </button>
+                                <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
+                            </>
+                        ) : (
+                            <>
+                                <button type="button" className="btn btn-primary" onClick={report}>
+                                    {t("reportProblem")}
+                                </button>
+                                <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
+                            </>
                         )}
-                        <button type="button" className={isRetryable ? "btn btn-secondary" : "btn btn-primary"}
-                                onClick={() => void openProblemReport({ platform, problem: problem.problem })}>
-                            {t("reportProblem")}
-                        </button>
-                        <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
                     </div>
+                    {isRetryable && (
+                        <p className="health-dialog__report">
+                            {t("healthReportIfRepeats")}{" "}
+                            <button type="button" className="link-button" onClick={report}>{t("healthReportIt")}</button>
+                        </p>
+                    )}
                 </div>
             </dialog>
         </>

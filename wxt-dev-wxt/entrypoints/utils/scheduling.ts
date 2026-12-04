@@ -67,3 +67,23 @@ export const OFFLINE_RETRY_ALARM = "retryAfterOffline";
 export function readClaimHour(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23 ? value : null;
 }
+
+// A fresh install waits before its first automatic claim, so the user can log in
+// to the stores first. The wait lasts until firstClaimAt, or until any run
+// stamps lastOpened (e.g. "Claim now").
+export const FIRST_CLAIM_ALARM = "firstClaim";
+export const FIRST_CLAIM_DELAY_MINUTES = 30;
+export const FIRST_CLAIM_AT_KEY = "firstClaimAt";
+
+export function firstClaimTime(installedAt: Date): string {
+  return new Date(installedAt.getTime() + FIRST_CLAIM_DELAY_MINUTES * 60 * 1000).toISOString();
+}
+
+// Storage values are untyped: anything that is not a parseable date string
+// means no wait, so a corrupt value can never block claiming.
+export function isFirstClaimWaiting(lastOpened: unknown, firstClaimAt: unknown, now: Date): boolean {
+  if (lastOpened) return false;
+  if (typeof firstClaimAt !== "string") return false;
+  const at = new Date(firstClaimAt).getTime();
+  return !Number.isNaN(at) && now.getTime() < at;
+}

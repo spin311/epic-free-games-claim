@@ -85,8 +85,12 @@ import {
   ALARM_NAME,
   areDatesDifferent,
   didEnoughTimePass,
+  firstClaimTime,
+  FIRST_CLAIM_ALARM,
+  FIRST_CLAIM_AT_KEY,
   isActive,
   isDailyClaimDue,
+  isFirstClaimWaiting,
   nextHourStart,
   OFFLINE_RETRY_ALARM,
   readClaimHour,
@@ -122,6 +126,7 @@ import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLo
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
+import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
 
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
@@ -132,6 +137,16 @@ const TAB_LOAD_TIMEOUT_MS = 60_000;
 const TAB_LOAD_POLL_MS = 100;
 const HOURLY_CHECK_MINUTES = 60;
 let isChecking = false;
+
+// The first-claim alarm fired while another run was going: ask again shortly.
+const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
+// A first-claim alarm re-created after its time passed fires this soon.
+const FIRST_CLAIM_MIN_DELAY_MS = 60_000;
+
+// recheckLogins: when it last ran, and the least time between two rechecks
+// (every popup opening asks).
+export const LOGIN_RECHECK_AT_KEY = "loginRecheckAt";
+export const LOGIN_RECHECK_MIN_GAP_MS = 120_000;
 
 // Distinct from the green claimed-count badge (see handleInstall) so "still
 // working" never reads as "N games claimed".
@@ -181,6 +196,8 @@ export const background = {
     browser.alarms.onAlarm.addListener((alarm: Browser.alarms.Alarm) => {
       if (alarm.name === ALARM_NAME || alarm.name === OFFLINE_RETRY_ALARM) {
         void this.checkIfActiveAndDue();
+      } else if (alarm.name === FIRST_CLAIM_ALARM) {
+        void this.handleFirstClaimAlarm();
       }
     });
 
@@ -251,10 +268,10 @@ export const background = {
     }
   },
 
-  // Browser start, the alarm, a fresh install and switching the power button
-  // on all ask the same thing: if active, check now when claimFrequency says
-  // a check is due (checkAndClaimIfDue). Nothing has run yet on a fresh
-  // install, so that one always checks.
+  // Browser start, the alarm and switching the power button on all ask the
+  // same thing: if active, check now when claimFrequency says a check is due
+  // (checkAndClaimIfDue). A fresh install waits for the first-claim alarm
+  // instead (see handleInstall).
   async checkIfActiveAndDue() {
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
     if (!isActive(result?.active)) return;
@@ -269,6 +286,8 @@ export const background = {
     try {
       const today = new Date().toISOString();
       const lastOpened = await getStorageItem("lastOpened");
+      const firstClaimAt = await getStorageItem(FIRST_CLAIM_AT_KEY);
+      if (isFirstClaimWaiting(lastOpened, firstClaimAt, new Date())) return;
       if (!lastOpened) {
         await this.getFreeGamesAndSetOpenedFlag(today);
         return;
@@ -304,7 +323,29 @@ export const background = {
     await setStorageItem("lastOpened", opened);
   },
 
+  // The one-shot first claim, 30 minutes after install. Alarms can be lost
+  // across a browser restart, so a start re-creates it while the wait lasts.
+  async handleFirstClaimAlarm() {
+    if (this.isRunInProgress || isChecking) {
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
+      return;
+    }
+    // Ends the wait without comparing times: the alarm firing is the signal.
+    await setStorageItem(FIRST_CLAIM_AT_KEY, null);
+    await this.checkIfActiveAndDue();
+  },
+
   async initializeAlarms() {
+    // Kept while no run has happened since install (lastOpened unset). A time
+    // that already passed, with the alarm lost (Firefox keeps none), fires a
+    // minute from now instead of waiting for the next daily tick.
+    const waiting = await getStorageItems(["lastOpened", FIRST_CLAIM_AT_KEY]);
+    const storedTime = waiting?.[FIRST_CLAIM_AT_KEY];
+    const dueAt = typeof storedTime === "string" ? Date.parse(storedTime) : NaN;
+    if (!waiting?.lastOpened && !Number.isNaN(dueAt) && !(await browser.alarms.get(FIRST_CLAIM_ALARM))) {
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Math.max(dueAt, Date.now() + FIRST_CLAIM_MIN_DELAY_MS) });
+    }
+
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
     if (!isActive(result?.active)) {
       try {
@@ -376,6 +417,10 @@ export const background = {
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
     try {
       await checks();
+      // A run that reached a store is the first claim, whoever started it.
+      if (this.storeChecksThisRun > 0 && this.unreachableStoresThisRun < this.storeChecksThisRun) {
+        await this.endFirstClaimWait();
+      }
     } finally {
       this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
@@ -386,6 +431,29 @@ export const background = {
         else await this.setBadgeText("");
       }
       await logActivity(`run (${trigger}): ${this.describeRun()}`);
+    }
+  },
+
+  // Any run that reached a store ("Claim now", "Try again", scheduled) ends
+  // the wait after install: the welcome page stops waiting for it and the
+  // alarm goes. lastOpened is stamped only if unset so a run never moves it.
+  // Only while a wait is on (firstClaimAt set, or welcomePending still true
+  // after the alarm cleared firstClaimAt): any other run belongs to an
+  // existing user and changes nothing.
+  // Never throws: a failed write must not break the run's bookkeeping.
+  async endFirstClaimWait() {
+    try {
+      const { firstClaimAt, welcomePending } = await getStorageItems([FIRST_CLAIM_AT_KEY, WELCOME_PENDING_KEY]);
+      if (firstClaimAt == null && welcomePending !== true) return;
+      await setStorageItem(FIRST_CLAIM_AT_KEY, null);
+      await setStorageItem(WELCOME_PENDING_KEY, false);
+      await browser.alarms.clear(FIRST_CLAIM_ALARM);
+      if (!(await getStorageItem("lastOpened"))) {
+        await setStorageItem("lastOpened", new Date().toISOString());
+      }
+    } catch (e) {
+      console.error("endFirstClaimWait failed:", e);
+      await logError("endFirstClaimWait", e);
     }
   },
 
@@ -703,9 +771,8 @@ export const background = {
       // Switching it on checks now if a check is due, not only from the next
       // alarm or browser start on.
       await this.checkIfActiveAndDue();
-    } else if (request.action === "checkPlatformLogin") {
-      const platform = request.data?.platform as Platforms | undefined;
-      if (platform) await this.checkPlatformLogin(platform);
+    } else if (request.action === "recheckLogins") {
+      await this.recheckLogins();
     } else if (request.action === "reportHealth") {
       // A claim tab's outcome (see epic.content.ts); no problem means it worked.
       const platform = request.data?.platform as Platforms | undefined;
@@ -804,31 +871,44 @@ export const background = {
     }
   },
 
-  // A fresh install checks right away: otherwise nothing happened until the
-  // next browser restart, or a day later on the default frequency, and the
-  // popup just sat at "0 games claimed". An update only badges, and leaves
-  // the popup's "What's new" unseen; a fresh install has nothing to compare
-  // with, so it starts with this release's notes seen.
+  // A fresh install claims nothing: the user first logs in to the stores (the
+  // website's setup page opens for that), the games are only listed, and the
+  // first automatic claim is a one-shot alarm 30 minutes later, kept in
+  // storage too so a browser restart can re-create it (initializeAlarms). An
+  // update only badges, and leaves the popup's "What's new" unseen; a fresh
+  // install has nothing to compare with, so it starts with this release's
+  // notes seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
     } else if (r.reason === "install") {
-      // Before the check, which can run for minutes with the popup opened
-      // meanwhile. A failed write only shows the card once; it can't stop the check.
+      // Before the listing, which can run for minutes with the popup opened
+      // meanwhile. A failed write only shows the card once; it can't stop the setup.
       await markWhatsNewSeen().catch((e) => {
         console.error("Could not mark What's new as seen:", e);
         void logError("markWhatsNewSeen", e);
       });
-      await logActivity(`installed ${extensionVersion()}`);
-      await this.checkIfActiveAndDue();
+      const firstClaimAt = firstClaimTime(new Date());
+      await setStorageItem(FIRST_CLAIM_AT_KEY, firstClaimAt);
+      await setStorageItem(WELCOME_PENDING_KEY, true);
+      await browser.alarms.create(FIRST_CLAIM_ALARM, { when: Date.parse(firstClaimAt) });
+      await logActivity(`installed ${extensionVersion()}; first claim ${firstClaimAt}`);
+      try {
+        await browser.tabs.create({ url: WELCOME_URL, active: true });
+      } catch (e) {
+        await logError("openWelcomePage", e);
+      }
+      await this.listGamesAfterInstall();
     }
   },
-  async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false) {
+  // listExtras: whether the extras (sales, mobile giveaways) are listed; a
+  // listing without claiming (see listGamesAfterInstall) still wants them.
+  async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false, listExtras: boolean = shouldClaim) {
     // Asked alongside the curated feed, each within EPIC_EXTRA_TIMEOUT_MS.
     // Never rejects, so it's safe to leave running if the feed fails.
-    const extrasLoading = this.loadEpicExtras(shouldClaim);
+    const extrasLoading = this.loadEpicExtras(listExtras);
     const response = assertStoreOk(await this.fetchStore(EPIC_API_URL), "Epic's free-games API");
     const data = (await response.json()) as EpicSearchResponse;
 
@@ -856,6 +936,21 @@ export const background = {
     // Last: a failed extra source costs neither the listing nor the claims
     // of the rest, yet still shows as Epic's health problem.
     if (extras.failures.length > 0) throw extras.failures[0];
+  },
+
+  // Right after install: fills the popup with Epic's free games, extras
+  // included, and claims nothing. Only Epic: Steam and IndieGala claim just
+  // the games missing from their stored list, so listing them now would make
+  // the first claim skip them. Never throws.
+  async listGamesAfterInstall(): Promise<void> {
+    try {
+      const { epicCheck } = await getStorageItems(["epicCheck"]);
+      if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
+      await this.getEpicGamesList(false, false, true);
+    } catch (e) {
+      console.error("Could not list Epic's games after install:", e);
+      await logError("listGamesAfterInstall", e);
+    }
   },
 
   // Separate so tests can shorten it.
@@ -1029,7 +1124,7 @@ export const background = {
   // on every run (hourly at the shortest setting): at most once a day, and not
   // at all once a gog.com page has already said "signed out" — reopening it
   // would only repeat that. Signing in ends it either way: the worker's own
-  // check then gets through. `force` (manual claim, "Log in" click) skips both.
+  // check then gets through. `force` (manual claim) skips both.
   async checkGog(force: boolean = false) {
     try {
       await this.getGogGamesList(true, force);
@@ -1118,9 +1213,9 @@ export const background = {
   // declarativeNetRequest, API change, ...) does this fall back to opening
   // the claims page, which is gated by shouldCheckPrimeGamingToday.
   // `force` skips the automatic throttles (that day gate and the per-offer
-  // retry cooldown) — used only by an explicit user action (clicking "Log in"
-  // for Prime Gaming, see checkPlatformLogin; or the popup's manual "Claim
-  // now", see getFreeGamesList), never by the automatic startup/alarm path.
+  // retry cooldown). It is used only by an explicit user action (the popup's
+  // manual "Claim now", see getFreeGamesList), never by the automatic
+  // startup/alarm path.
   async checkPrimeGaming(shouldCheck: boolean, force: boolean = false) {
     if (!shouldCheck) return;
 
@@ -1294,62 +1389,53 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
-  // Triggered by clicking a platform's "Log in" link in the popup (see
-  // LoginStatus) — a deliberate, explicit user action, so unlike the
-  // startup/alarm path this always runs regardless of claimFrequency or (for
-  // Prime Gaming) the day-of-week gate, and isn't wrapped in the
-  // isClaiming/badge "in progress" indicator that a full multi-platform run
-  // gets, since the popup that triggered this has already closed by the time
-  // the click's target="_blank" tab opens.
-  async checkPlatformLogin(platform: Platforms) {
-    // The popup only offers "Log in" for an effective platform, but access
-    // can be revoked while it's open.
-    const toggle = PLATFORM_ACCESS_TOGGLES[platform];
-    if (toggle && !hasAccessFor(toggle, await this.readGrantedAccess())) return;
-    // Same as runFreeGamesChecks: a "Log in" click right after a grant must
-    // not open its tab before the content script is registered.
-    await contentScriptSync;
+  // Sign-in only, asked for by the popup when it opens: GOG, IndieGala and
+  // Prime Gaming have no content script that sees a session on every store
+  // page (Epic and Steam do), so a user who is already signed in would stay
+  // "unchecked". Records only `true` (the worker's request may simply lack the
+  // cookie, so a negative answer proves nothing), and never writes a game
+  // list, health or `lastOpened`, opens a tab or claims. Throttled, and
+  // skipped during a run, which records the same things itself.
+  async recheckLogins(now: Date = new Date()) {
+    if (this.isRunInProgress) return;
+    const last = await getStorageItem<string>(LOGIN_RECHECK_AT_KEY);
+    if (last && now.getTime() - new Date(last).getTime() < LOGIN_RECHECK_MIN_GAP_MS) return;
+    await setStorageItem(LOGIN_RECHECK_AT_KEY, now.toISOString());
 
-    // Mirrors runFreeGamesChecks's per-platform fallback: Epic/Steam/GOG/
-    // IndieGala's fast background-fetch path can fail for reasons (including
-    // an ambiguous 401) that a real page visit resolves, so a failure here
-    // falls back to opening one, same as the automatic path does.
-    try {
-      switch (platform) {
-        case Platforms.Steam:
-          await this.getSteamGamesList(true);
-          break;
-        case Platforms.Epic:
-          await this.getEpicGamesList(true);
-          break;
-        case Platforms.GOG:
-          await this.checkGog(true);
-          break;
-        case Platforms.IndieGala:
-          await this.getIndieGalaGamesList(true);
-          break;
-        case Platforms.PrimeGaming:
-          await this.checkPrimeGaming(true, true);
-          break;
-      }
-    } catch (e) {
-      console.error(`checkPlatformLogin failed for ${platform}:`, e);
-      await logError(`${platform} login check`, e);
-      const fallbackUrl = {
-        [Platforms.Steam]: STEAM_GAMES_URL,
-        // Its store-page scrape lost its selectors in Epic's 2026 redesign.
-        [Platforms.Epic]: undefined,
-        // checkGog already fell back to its own tab.
-        [Platforms.GOG]: undefined,
-        [Platforms.IndieGala]: INDIEGALA_FREEBIES_URL,
-        [Platforms.PrimeGaming]: undefined,
-      }[platform];
-      if (!fallbackUrl) return;
+    const { gogCheck, indieGalaCheck, primeGamingCheck } = await getStorageItems(["gogCheck", "indieGalaCheck", "primeGamingCheck"]);
+    const toggles = resolvePlatformToggles({ gogCheck, indieGalaCheck, primeGamingCheck });
+    const granted = await this.readGrantedAccess();
+    const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => this.fetchStore(input, init);
+
+    const rechecks: [Platforms, boolean, () => Promise<void>][] = [
+      [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
+        // Any answer but a 401 means the session went along (see getGogGamesList).
+        const lookup = await fetchGiveaway(fetchImpl);
+        if (!lookup.unauthorized) await recordLoginState(Platforms.GOG, true);
+      }],
+      [Platforms.IndieGala, toggles.claimIndieGala && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.IndieGala]!, granted), async () => {
+        const { loginState } = await fetchFreebiesPage(fetchImpl);
+        if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
+      }],
+      // Not checkPrimeGaming: that one records health and can open a tab.
+      [Platforms.PrimeGaming, toggles.claimPrimeGaming && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.PrimeGaming]!, granted), async () => {
+        const lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
+        if (lookup.status === "ok") {
+          await recordLoginState(Platforms.PrimeGaming, true);
+          await recordPrimeMembership(true);
+        } else if (lookup.status === "no-prime") {
+          await recordLoginState(Platforms.PrimeGaming, true);
+          await recordPrimeMembership(false);
+        }
+      }],
+    ];
+    for (const [platform, isEffective, recheck] of rechecks) {
+      if (!isEffective) continue;
       try {
-        await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
-      } catch (fallbackError) {
-        console.error(`checkPlatformLogin fallback tab failed for ${platform}:`, fallbackError);
-        await logError(`${platform} login check's fallback tab`, fallbackError);
+        if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform])) === true) continue;
+        await recheck();
+      } catch (e) {
+        console.error(`recheckLogins failed for ${platform}:`, e);
       }
     }
   },

@@ -9,6 +9,7 @@ import Footer from "@/entrypoints/components/Footer.tsx";
 import PopupHeader from "@/entrypoints/components/PopupHeader.tsx";
 import ReviewPrompt from "@/entrypoints/components/ReviewPrompt.tsx";
 import SponsorMilestonePrompt from "@/entrypoints/components/SponsorMilestonePrompt.tsx";
+import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
 import {usePromptChoice} from "@/entrypoints/hooks/usePromptChoice.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
@@ -23,12 +24,19 @@ function App() {
         void setBadgeText("");
     }, []);
 
+    // Picks up sign-ins GOG, IndieGala and Prime Gaming can't report from their
+    // own pages. Nothing listens during tests or an extension reload.
+    useEffect(() => {
+        browser.runtime.sendMessage({target: "background", action: "recheckLogins"}).catch(() => {});
+    }, []);
+
     return (
         <div className="App">
             {/* choice is undefined until storage is read. One card at a time: no
                 Sponsor pill while a card shows or before the choice is known.
                 Above the tabs, so a card shows on whichever tab opens. */}
             <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}/>
+            {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
             {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'sponsor' && <SponsorMilestonePrompt claimedCount={claimedCount} onAnswered={answered}/>}

@@ -63,8 +63,14 @@ a warning annotation. When a store's markup or API changes, update the canary al
   store's own page (GOG's lives in `gog.content.ts`); anything that doesn't confirm lands in
   the popup's pending-redemptions list
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
-- `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, …)
-- `hooks/useStorage.ts` — typed wrapper over `browser.storage`; `hooks/useOptionalAccess.ts` — granted
+- `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
+  `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
+  icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
+  current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
+  card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13")
+- `hooks/useStorage.ts` — typed wrapper over `browser.storage` (`useStorage` writes back what it read;
+  `useStorageValue` is read-only and live, which `GamesList` uses for every game list so it updates
+  while the install listing finishes); `hooks/useOptionalAccess.ts` — granted
   optional-host groups, live, plus the request-on-enable toggle helper
 - `types/` — shared TypeScript types
 - `enums/` — `claimFrequency`, `platforms`, `activeTabs`, `storageValues`
@@ -88,7 +94,38 @@ a warning annotation. When a store's markup or API changes, update the canary al
   "network", "changed" — a store no longer matches the extension — "captcha", or "action" (Epic's
   content gate or Cloudflare's check waits for the user, see `epicPageState.ts`); throw
   `StoreChangedError` where a response has an unexpected shape, never fail silently; Epic's
-  "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`),
+  "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
+  "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
+  captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
+  the buttons; other warnings lead with "Report a problem"),
+  `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
+  `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
+  `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
+  returns while `isFirstClaimWaiting` (no `lastOpened`, `firstClaimAt` in the future; a corrupt value
+  never blocks). `handleFirstClaimAlarm` retries in 5 minutes while a run is going. Otherwise it clears
+  `firstClaimAt` and runs `checkIfActiveAndDue`, so with Auto-claim off it ends the wait and claims
+  nothing until the switch goes on. `initializeAlarms` re-creates a lost alarm while `lastOpened` is
+  unset and `firstClaimAt` is a valid date: at that time, or a minute from now when it has passed
+  (Firefox keeps no alarms). Any run that reached a store, "Claim now" included, ends the wait through
+  `endFirstClaimWait`: it clears `firstClaimAt`, `welcomePending` and the alarm, and stamps `lastOpened`
+  only if unset. It does nothing unless a wait is on (`firstClaimAt` set, or `welcomePending` still
+  true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install only
+  lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam and IndieGala
+  claim whatever is not already in their stored list, so listing them early would make the first claim
+  skip them),
+  `welcome.ts` (`WELCOME_URL`, the website's setup page that install opens in a tab; `welcomePending`,
+  which the popup's `WelcomeCard` — chosen before every other prompt by `sponsorPrompt.ts`'s
+  `choosePrompt` — shows until answered or the first run; `popupText.ts`'s `firstClaimLabel` words when
+  the first claim runs),
+  `recheckLogins` (a background message the popup sends on opening, in `background.ts`: sign-in only,
+  for GOG, IndieGala and Prime Gaming that are effective and not yet known signed in, since their store
+  pages have no content script that sees a session on every page. It records only `true`, because a
+  worker's request may lack the cookie and a negative proves nothing; Prime Gaming also records its
+  membership, `true` when the lookup finds Prime and `false` for a signed-in account without it. It
+  writes no game list, health or `lastOpened`, opens no tab and claims nothing; it is throttled to once
+  per 2 minutes (`loginRecheckAt`) and skipped during a run). A store's "Log in" link only opens its
+  sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no
+  answer yet, worded without alarm) apart from `signedOut`,
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
   and marks the tab title; both go when the captcha does or the script gives up),
   `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", one of Epic's full-screen
@@ -111,8 +148,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   prefilled with diagnostics — version, browser, schedule (last run, next alarm), granted site access,
   each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
-  not tried), then `activityLog.ts`'s recent entries as far as GitHub's URL limit allows; no account
-  names or codes; keep its field ids in sync), `activityLog.ts` (last 30 entries, background-only:
+  not tried), the schedule line also saying `first claim at` and `first claim alarm` while the wait
+  lasts (`describeSchedule`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit
+  allows; no account names or codes; keep its field ids in sync), `activityLog.ts` (last 30 entries, background-only:
   each run's per-store outcome, claim tabs that got no answer and where they were, each claim tab's
   outcome, Epic claims skipped, installs/updates and browser starts; page addresses without their
   query; `logError` adds background errors nothing else records — uncaught ones, unhandled

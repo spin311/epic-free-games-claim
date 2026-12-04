@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -40,6 +40,26 @@ describe('platformLabel', () => {
 
   it('names the store a Prime Gaming offer goes to', () => {
     expect(platformLabel(game({ platform: Platforms.PrimeGaming, store: 'GOG' }))).toBe('Prime Gaming → GOG');
+  });
+});
+
+describe('gameMetaLine', () => {
+  it('follows the platform with when a current giveaway ends', () => {
+    expect(gameMetaLine(game({ endDate: localNoon(2026, 11, 13) }), NOW, 'en-US')).toBe('Epic Games · Free until Nov 13');
+  });
+
+  it('follows the platform with the date range of an upcoming giveaway', () => {
+    const upcoming = game({ future: true, startDate: localNoon(2026, 11, 13), endDate: localNoon(2026, 11, 20) });
+    expect(gameMetaLine(upcoming, NOW, 'en-US')).toBe('Epic Games · Nov 13 – Nov 20');
+  });
+
+  it('names the store a Prime Gaming offer goes to before the date', () => {
+    const prime = game({ platform: Platforms.PrimeGaming, store: 'GOG', endDate: localNoon(2026, 11, 13) });
+    expect(gameMetaLine(prime, NOW, 'en-US')).toBe('Prime Gaming → GOG · Free until Nov 13');
+  });
+
+  it('is the platform alone when the store gave no dates', () => {
+    expect(gameMetaLine(game({ platform: Platforms.Steam }), NOW, 'en-US')).toBe('Steam');
   });
 });
 
@@ -153,9 +173,53 @@ describe('canRetryClaim', () => {
     expect(canRetryClaim(Platforms.Epic, 'action')).toBe(true);
   });
 
+  it("offers Try again for Epic's unfinished claim", () => {
+    expect(canRetryClaim(Platforms.Epic, 'unfinished')).toBe(true);
+  });
+
   it('offers it nowhere else', () => {
+    expect(canRetryClaim(Platforms.GOG, 'unfinished')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'changed')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'network')).toBe(false);
     expect(canRetryClaim(Platforms.GOG, 'captcha')).toBe(false);
+  });
+});
+
+describe('loginDisplay', () => {
+    it.each([
+        [true, false, 'signedIn'],
+        [true, true, 'accountWarning'],
+        [false, false, 'signedOut'],
+        [false, true, 'signedOut'],
+        [null, false, 'unchecked'],
+        [null, true, 'unchecked'],
+        [undefined, false, 'unchecked'],
+        [undefined, true, 'unchecked'],
+    ] as const)('state %s with warning %s shows %s', (state, warning, expected) => {
+        expect(loginDisplay(state as boolean | null, warning)).toBe(expected);
+    });
+});
+
+describe('firstClaimLabel', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
+  const now = new Date(2026, 11, 8, 10, 0);
+
+  it('names the time when the first claim is later today', () => {
+    expect(firstClaimLabel(at(8, 10, 30), now, 'en-GB')).toBe('First claim at 10:30');
+  });
+
+  it('says tomorrow when the first claim falls on another day', () => {
+    expect(firstClaimLabel(at(9, 0, 5), now, 'en-GB')).toBe('First claim tomorrow at 00:05');
+  });
+
+  it('says it starts in a moment once the time has come', () => {
+    expect(firstClaimLabel(at(8, 9, 0), now, 'en-GB')).toBe('First claim starts in a moment');
+    expect(firstClaimLabel(now.toISOString(), now, 'en-GB')).toBe('First claim starts in a moment');
+  });
+
+  it('is null without a usable time', () => {
+    expect(firstClaimLabel('garbage', now, 'en-GB')).toBeNull();
+    expect(firstClaimLabel(null, now, 'en-GB')).toBeNull();
+    expect(firstClaimLabel(undefined, now, 'en-GB')).toBeNull();
   });
 });

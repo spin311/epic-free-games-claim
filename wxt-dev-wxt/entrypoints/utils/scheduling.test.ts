@@ -3,8 +3,10 @@ import { describe, it, expect } from 'vitest';
 import {
   areDatesDifferent,
   didEnoughTimePass,
+  firstClaimTime,
   isActive,
   isDailyClaimDue,
+  isFirstClaimWaiting,
   nextHourStart,
   shouldCheckPrimeGamingToday,
 } from './scheduling';
@@ -117,5 +119,35 @@ describe('nextHourStart', () => {
   it('is the start of the next full hour', () => {
     const next = nextHourStart(new Date(2026, 10, 6, 9, 41, 12));
     expect(next).toEqual(new Date(2026, 10, 6, 10, 0, 0, 0));
+  });
+});
+
+describe('first claim wait', () => {
+  const now = new Date('2026-12-04T10:10:00Z');
+
+  it('puts the first claim 30 minutes after install', () => {
+    expect(firstClaimTime(new Date('2026-12-04T10:00:00Z'))).toBe('2026-12-04T10:30:00.000Z');
+  });
+
+  it('is waiting before firstClaimAt', () => {
+    expect(isFirstClaimWaiting(null, '2026-12-04T10:30:00Z', new Date('2026-12-04T10:29:59Z'))).toBe(true);
+  });
+
+  it('is not waiting once the time has come', () => {
+    expect(isFirstClaimWaiting(null, '2026-12-04T10:30:00Z', new Date('2026-12-04T10:30:00Z'))).toBe(false);
+  });
+
+  it('is not waiting once a run stamped lastOpened', () => {
+    expect(isFirstClaimWaiting('2026-12-04T10:05:00Z', '2026-12-04T10:30:00Z', now)).toBe(false);
+  });
+
+  it('is not waiting without firstClaimAt', () => {
+    expect(isFirstClaimWaiting(null, undefined, now)).toBe(false);
+    expect(isFirstClaimWaiting(null, null, now)).toBe(false);
+  });
+
+  it('ignores a firstClaimAt that is not a date', () => {
+    expect(isFirstClaimWaiting(null, 'garbage', now)).toBe(false);
+    expect(isFirstClaimWaiting(null, 42, now)).toBe(false);
   });
 });

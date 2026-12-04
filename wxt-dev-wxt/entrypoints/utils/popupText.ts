@@ -3,16 +3,29 @@ import { parseGameDate } from "@/entrypoints/utils/gameDates.ts";
 import { formatLocale, MessageKey, t, tPlural } from "@/entrypoints/utils/i18n.ts";
 import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
-// Whether a warning's dialog offers "Try again": Epic's captcha, or a check
-// it left for the user (an age gate, a security check), whose tab may be gone
-// (closed, or given up on after 10 minutes) by the time the user sees it. It
-// reruns Epic's claim at once (the background's retryEpicClaim).
+// Whether a warning's dialog offers "Try again": Epic's captcha, a check it
+// left for the user (an age gate, a security check), or a claim tab that did
+// not get to the end. The tab may be gone (closed, or given up on after 10
+// minutes) by the time the user sees it. "Try again" reruns Epic's claim at
+// once (the background's retryEpicClaim).
 export function canRetryClaim(platform: Platforms, problem: HealthProblem): boolean {
-    return platform === Platforms.Epic && (problem === "captcha" || problem === "action");
+    return platform === Platforms.Epic && (problem === "captcha" || problem === "action" || problem === "unfinished");
+}
+
+export type LoginDisplay = "signedIn" | "accountWarning" | "signedOut" | "unchecked";
+
+// What a store's sign-in badge shows. Only a stored `false` (a store's own page
+// or a check saw a signed-out session) is "signedOut"; no answer yet is
+// "unchecked", which must not alarm: most installers are already signed in.
+export function loginDisplay(state: LoginState, hasAccountWarning: boolean): LoginDisplay {
+    if (state === true) return hasAccountWarning ? "accountWarning" : "signedIn";
+    if (state === false) return "signedOut";
+    return "unchecked";
 }
 
 export function claimedCountLabel(count: number): string {
@@ -47,6 +60,13 @@ export function gameDateLabel(game: FreeGame, now: Date = new Date(), locale: st
             : t("gameFreeFrom", shortDate(start, now, locale));
     }
     return end ? t("gameFreeUntil", shortDate(end, now, locale)) : null;
+}
+
+// A game card's one meta line: "Epic Games · Free until Nov 13", or
+// "Steam" when the store gave no date.
+export function gameMetaLine(game: FreeGame, now: Date = new Date(), locale: string = formatLocale()): string {
+    const dateLabel = gameDateLabel(game, now, locale);
+    return dateLabel ? `${platformLabel(game)} · ${dateLabel}` : platformLabel(game);
 }
 
 const HEALTH_LABEL_KEYS: Record<HealthProblem, MessageKey> = {
@@ -92,4 +112,20 @@ export function healthHelp(problem: HealthProblem, store: string): string {
 // text earlier versions stored. Undefined when neither gives any text.
 export function pendingReasonText(entry: PendingRedemption): string | undefined {
     return (entry.reasonKey && t(entry.reasonKey)) || entry.reason || undefined;
+}
+
+/**
+ * The welcome card's status line: when the first claim runs ("at 10:30" today,
+ * "tomorrow at 10:30" otherwise), or "in a moment" once that time has passed.
+ * Null when there is no usable time (already cleared, or never stored).
+ */
+export function firstClaimLabel(firstClaimAt: unknown, now: Date, locale: string = formatLocale()): string | null {
+    if (typeof firstClaimAt !== "string") return null;
+    const at = new Date(firstClaimAt);
+    if (Number.isNaN(at.getTime())) return null;
+    if (at.getTime() <= now.getTime()) return t("welcomeFirstClaimSoon");
+    const time = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    return at.toDateString() === now.toDateString()
+        ? t("welcomeFirstClaimAt", time)
+        : t("welcomeFirstClaimTomorrow", time);
 }

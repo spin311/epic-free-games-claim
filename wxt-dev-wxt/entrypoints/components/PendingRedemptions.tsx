@@ -5,6 +5,7 @@ import {
     PendingRedemption,
     pendingRedemptionKey,
 } from "@/entrypoints/utils/pendingRedemptions.ts";
+import Icon from "@/entrypoints/components/Icon.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {pendingReasonText} from "@/entrypoints/utils/popupText.ts";
 
@@ -68,7 +69,7 @@ function PendingRedemptions() {
                                 {entry.code ? t(entry.platform === "Steam" ? "pendingActivate" : "pendingTryAgain") : codeless.link}
                             </a>
                             <button type="button" onClick={() => handleDismiss(key)} aria-label={t("pendingDismiss")}>
-                                &times;
+                                <Icon name="close"/>
                             </button>
                         </div>
                     </div>
