@@ -9,7 +9,7 @@ function Footer() {
                 {t("reportProblemFooter")}
             </button>
             <a href="https://svitspindler.com/contact" target="_blank" rel="noopener noreferrer">{t("footerContact")}</a>
-            <a href="https://svitspindler.com/donate" target="_blank" rel="noopener noreferrer">{t("footerDonate")}</a>
+            <a href="https://svitspindler.com/donate?src=epic-free-games-claim-footer" target="_blank" rel="noopener noreferrer">{t("footerDonate")}</a>
         </footer>
     );
 }

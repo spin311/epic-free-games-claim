@@ -33,10 +33,10 @@
     "message": "领取中…"
   },
   "sponsorPill": {
-    "message": "赞助"
+    "message": "捐赠"
   },
   "sponsorPillTooltip": {
-    "message": "每月 $$5 起赞助，你的名字会出现在 README 中"
+    "message": "可一次性或按月捐赠。每月 $$5 起，你的名字会出现在 README 中。"
   },
   "tabsLabel": {
     "message": "分区"
@@ -553,13 +553,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "免费，由我在业余时间开发。你的赞助能让它在商店变动后继续可用。"
+    "message": "免费，由我在业余时间开发。你的捐赠能让它在商店变动后继续可用。"
   },
   "sponsorCardButton": {
-    "message": "$$2 起赞助"
-  },
-  "sponsorCardButtonTooltip": {
-    "message": "在 GitHub 上，按月或一次性"
+    "message": "$$2 起捐赠"
   },
   "footerContact": {
     "message": "联系"

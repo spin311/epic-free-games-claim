@@ -34,12 +34,12 @@
     "description": "Popup header, after the claimed count (\"47 games claimed · Claiming…\") while a claim run is going on."
   },
   "sponsorPill": {
-    "message": "Sponsor",
-    "description": "Small pill-shaped link after a heart in the popup header's right corner; opens GitHub Sponsors. About 10 characters fit."
+    "message": "Donate",
+    "description": "Small button-like link after a heart in the popup header's right corner; opens the website's donate page. About 10 characters fit."
   },
   "sponsorPillTooltip": {
-    "message": "Sponsor from $$5/month and get your name in the README",
-    "description": "Tooltip on the header's Sponsor link. Write $$ for a dollar sign: $$5 shows as $5."
+    "message": "Donate once or monthly. From $$5 a month, your name goes in the README.",
+    "description": "Tooltip on the header's Donate link. Write $$ for a dollar sign: $$5 shows as $5."
   },
   "tabsLabel": {
     "message": "Sections",
@@ -574,29 +574,25 @@
   },
   "sponsorCardTitle_one": {
     "message": "It has claimed $COUNT$ game for you",
-    "description": "Heading of a thank-you card that asks for sponsorship, shown after 20 or more claims. \"It\" is the extension; the number is in bold. Form for counts your language treats as singular.",
+    "description": "Heading of a thank-you card that asks for a donation, shown after 20 or more claims. \"It\" is the extension; the number is in bold. Form for counts your language treats as singular.",
     "placeholders": {
       "count": { "content": "$1", "example": "1" }
     }
   },
   "sponsorCardTitle_other": {
     "message": "It has claimed $COUNT$ games for you",
-    "description": "Heading of a thank-you card that asks for sponsorship, shown after 20 or more claims. \"It\" is the extension; the number is in bold. Form for all other counts.",
+    "description": "Heading of a thank-you card that asks for a donation, shown after 20 or more claims. \"It\" is the extension; the number is in bold. Form for all other counts.",
     "placeholders": {
       "count": { "content": "$1", "example": "20" }
     }
   },
   "sponsorCardBody": {
-    "message": "Free and built in my spare time. Sponsoring keeps it working when stores change.",
-    "description": "Text of the sponsor card. \"my\" is the developer; \"it\" is the extension."
+    "message": "Free and built in my spare time. Donations keep it working when stores change.",
+    "description": "Text of the donation card. \"my\" is the developer; \"it\" is the extension."
   },
   "sponsorCardButton": {
-    "message": "Sponsor from $$2",
-    "description": "Main button of the sponsor card, after a heart; opens GitHub Sponsors. Doesn't wrap. Write $$ for a dollar sign: $$2 shows as $2."
-  },
-  "sponsorCardButtonTooltip": {
-    "message": "On GitHub, monthly or one-time",
-    "description": "Tooltip on the sponsor card's main button."
+    "message": "Donate from $$2",
+    "description": "Main button of the donation card, after a heart; opens the website's donate page. Doesn't wrap. Write $$ for a dollar sign: $$2 shows as $2."
   },
   "footerContact": {
     "message": "Contact",

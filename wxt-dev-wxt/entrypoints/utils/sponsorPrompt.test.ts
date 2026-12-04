@@ -118,6 +118,10 @@ describe('sponsor persistence', () => {
     expect(openedUrl).toBe(SPONSOR_MILESTONE_URL);
   });
 
+  it('sends the milestone card to the donate page, tagged with its place', () => {
+    expect(SPONSOR_MILESTONE_URL).toBe('https://svitspindler.com/donate?src=epic-free-games-claim-milestone');
+  });
+
   it('records when the review prompt was answered', async () => {
     await saveReviewAnswer('rated', NOW);
 

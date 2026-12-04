@@ -3,15 +3,14 @@ import {claimedCountLabel} from "@/entrypoints/utils/popupText.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
-// metadata_source shows up in GitHub Sponsors exports, so sponsorships that start
-// in this popup can be told apart from the README and website ones.
-const SPONSOR_URL = "https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-popup";
+// ?src tells the donate page which place the visitor came from.
+const DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-popup";
 
 interface PopupHeaderProps {
     // False until the popup's first storage read is back: the count stays
     // blank until then, rather than opening on "0 games claimed".
     isReady: boolean;
-    // Off while a review or sponsor card shows: one ask at a time.
+    // Off while a review or donation card shows: one ask at a time.
     showSponsor: boolean;
 }
 
@@ -33,7 +32,7 @@ function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
                 </p>
             </div>
             {showSponsor && (
-                <a href={SPONSOR_URL} className="sponsor-button" target="_blank" rel="noopener noreferrer"
+                <a href={DONATE_URL} className="sponsor-button" target="_blank" rel="noopener noreferrer"
                    title={t("sponsorPillTooltip")}>
                     <Icon name="heart"/> {t("sponsorPill")}
                 </a>

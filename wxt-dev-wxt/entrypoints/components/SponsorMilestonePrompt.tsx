@@ -9,7 +9,7 @@ interface Props {
 }
 
 // Rendered only when usePromptChoice picked 'sponsor'. A plain card with
-// the Sponsor pink on its count and button, so the milestone reads as a
+// the donate pink on its count and button, so the milestone reads as a
 // thank-you rather than another settings box.
 function SponsorMilestonePrompt({claimedCount, onAnswered}: Props) {
     const sponsor = () => {
@@ -31,7 +31,7 @@ function SponsorMilestonePrompt({claimedCount, onAnswered}: Props) {
         </h2>
         <p>{t("sponsorCardBody")}</p>
         <div className="prompt-actions">
-            <button type="button" className="btn btn-sponsor" onClick={sponsor} title={t("sponsorCardButtonTooltip")}>
+            <button type="button" className="btn btn-sponsor" onClick={sponsor}>
                 <Icon name="heart"/> {t("sponsorCardButton")}
             </button>
             <button type="button" className="btn btn-quiet" onClick={dismiss}>{t("promptNotNow")}</button>

@@ -33,10 +33,10 @@
     "message": "Récupération…"
   },
   "sponsorPill": {
-    "message": "Soutenir"
+    "message": "Faire un don"
   },
   "sponsorPillTooltip": {
-    "message": "Soutenez dès 5 $$ US/mois et votre nom figurera dans le README"
+    "message": "Faites un don ponctuel ou mensuel. Dès 5 $$ US par mois, votre nom figure dans le README."
   },
   "tabsLabel": {
     "message": "Sections"
@@ -553,13 +553,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Gratuit et développé sur mon temps libre. Votre soutien permet de le maintenir à jour quand les boutiques changent."
+    "message": "Gratuit et développé sur mon temps libre. Vos dons permettent de le maintenir à jour quand les boutiques changent."
   },
   "sponsorCardButton": {
-    "message": "Soutenir dès 2 $$ US"
-  },
-  "sponsorCardButtonTooltip": {
-    "message": "Sur GitHub, mensuel ou ponctuel"
+    "message": "Faire un don dès 2 $$ US"
   },
   "footerContact": {
     "message": "Contact"

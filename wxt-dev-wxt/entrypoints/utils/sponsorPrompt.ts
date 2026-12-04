@@ -14,7 +14,7 @@ export const SPONSOR_PROMPT_KEY = 'sponsorPrompt';
 export const SPONSOR_PROMPT_MIN_CLAIMED = 20;
 export const SPONSOR_PROMPT_REVIEW_GAP_MS = 7 * 24 * 60 * 60 * 1000;
 export const SPONSOR_MILESTONE_URL =
-    "https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-milestone";
+    "https://svitspindler.com/donate?src=epic-free-games-claim-milestone";
 
 export interface PromptState {
     claimedCount: number;
