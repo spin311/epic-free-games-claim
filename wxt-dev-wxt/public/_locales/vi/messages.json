@@ -374,14 +374,20 @@
   "platformFilterLabel": {
     "message": "Lọc theo nền tảng"
   },
-  "upcomingFilter": {
-    "message": "Sắp tới"
+  "comingNextTitle": {
+    "message": "Sắp tới ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "Hiện game sắp miễn phí"
+  "comingNextHide": {
+    "message": "Ẩn"
   },
-  "gameUpcoming": {
-    "message": "Sắp tới"
+  "comingNextShow": {
+    "message": "Hiện"
   },
   "gameClaimedPrime": {
     "message": "Đã nhận"

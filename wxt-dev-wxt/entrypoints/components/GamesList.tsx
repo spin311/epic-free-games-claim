@@ -28,14 +28,15 @@ function GamesList() {
     // Defaults to every platform so existing users see no change until they
     // actually touch the filter.
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("visiblePlatforms", ALL_PLATFORMS);
-    const allGames = showFutureGames ? [...freeGames, ...futureGames] : freeGames;
-    const filteredGames = allGames.filter(game => visiblePlatforms.includes(game.platform));
+    const isVisible = (game: FreeGame) => visiblePlatforms.includes(game.platform);
+    const filteredGames = freeGames.filter(isVisible);
+    const filteredFutureGames = futureGames.filter(isVisible);
 
     return (
         <div className="tab-content">
             <PendingRedemptions/>
 
-            {allGames.length === 0 ? (
+            {freeGames.length === 0 && futureGames.length === 0 ? (
                 <div className="empty-state">
                     <p>{t("gamesEmpty")}</p>
                     <ManualClaimBtn/>
@@ -44,23 +45,33 @@ function GamesList() {
                 <>
                     <div className="filter-bar">
                         <PlatformFilter visiblePlatforms={visiblePlatforms} onChange={setVisiblePlatforms}/>
-                        <button type="button" className={`chip chip-upcoming${showFutureGames ? ' active' : ''}`}
-                                aria-pressed={showFutureGames} onClick={() => setShowFutureGames(!showFutureGames)}
-                                title={t("upcomingFilterTooltip")}>
-                            {t("upcomingFilter")}
-                        </button>
                     </div>
-                    {filteredGames.length === 0 ? (
+                    {filteredGames.length === 0 && filteredFutureGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
-                    ) : (
-                        <div className="game-list">
-                            {filteredGames.map((game) => (
-                                <GameCard game={game} key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
-                            ))}
-                        </div>
+                    )}
+                    {filteredGames.length > 0 && <GameList games={filteredGames}/>}
+                    {filteredFutureGames.length > 0 && (
+                        <section className="upcoming-section">
+                            <h2 className="section-heading">{t("comingNextTitle", String(filteredFutureGames.length))}</h2>
+                            <button type="button" className="link-button" aria-expanded={showFutureGames}
+                                    onClick={() => setShowFutureGames(!showFutureGames)}>
+                                {t(showFutureGames ? "comingNextHide" : "comingNextShow")}
+                            </button>
+                            {showFutureGames && <GameList games={filteredFutureGames}/>}
+                        </section>
                     )}
                 </>
             )}
+        </div>
+    );
+}
+
+function GameList({games}: { games: FreeGame[] }) {
+    return (
+        <div className="game-list">
+            {games.map((game) => (
+                <GameCard game={game} key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
+            ))}
         </div>
     );
 }

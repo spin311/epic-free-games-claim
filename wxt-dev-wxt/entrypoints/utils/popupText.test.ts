@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -40,6 +40,26 @@ describe('platformLabel', () => {
 
   it('names the store a Prime Gaming offer goes to', () => {
     expect(platformLabel(game({ platform: Platforms.PrimeGaming, store: 'GOG' }))).toBe('Prime Gaming → GOG');
+  });
+});
+
+describe('gameMetaLine', () => {
+  it('follows the platform with when a current giveaway ends', () => {
+    expect(gameMetaLine(game({ endDate: localNoon(2026, 11, 13) }), NOW, 'en-US')).toBe('Epic Games · Free until Nov 13');
+  });
+
+  it('follows the platform with the date range of an upcoming giveaway', () => {
+    const upcoming = game({ future: true, startDate: localNoon(2026, 11, 13), endDate: localNoon(2026, 11, 20) });
+    expect(gameMetaLine(upcoming, NOW, 'en-US')).toBe('Epic Games · Nov 13 – Nov 20');
+  });
+
+  it('names the store a Prime Gaming offer goes to before the date', () => {
+    const prime = game({ platform: Platforms.PrimeGaming, store: 'GOG', endDate: localNoon(2026, 11, 13) });
+    expect(gameMetaLine(prime, NOW, 'en-US')).toBe('Prime Gaming → GOG · Free until Nov 13');
+  });
+
+  it('is the platform alone when the store gave no dates', () => {
+    expect(gameMetaLine(game({ platform: Platforms.Steam }), NOW, 'en-US')).toBe('Steam');
   });
 });
 

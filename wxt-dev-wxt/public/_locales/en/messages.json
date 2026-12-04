@@ -398,25 +398,28 @@
     "message": "Filter by platform",
     "description": "Screen-reader name for the row of store buttons that filter the Free Games tab."
   },
-  "upcomingFilter": {
-    "message": "Upcoming",
-    "description": "Free Games tab: small toggle at the end of the store filter row that also lists games that become free soon. About 10 characters fit on the row."
+  "comingNextTitle": {
+    "message": "Coming next ($COUNT$)",
+    "description": "Free Games tab: heading of the section under the current games that lists games becoming free soon. $COUNT$ is how many, shown in brackets.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "Show games that become free soon",
-    "description": "Tooltip on the Upcoming toggle."
+  "comingNextHide": {
+    "message": "Hide",
+    "description": "Free Games tab: button next to the Coming next heading that collapses the list. One short word."
   },
-  "gameUpcoming": {
-    "message": "Upcoming",
-    "description": "On a game in the Free Games tab: it becomes free later. Followed by its dates, as \"Upcoming · Nov 13 – Nov 20\"."
+  "comingNextShow": {
+    "message": "Show",
+    "description": "Free Games tab: button next to the Coming next heading that expands the list again. One short word."
   },
   "gameClaimedPrime": {
     "message": "Claimed",
-    "description": "On a Prime Gaming game in the Free Games tab, after a ✓: Amazon counts it as claimed (a code may still need redeeming)."
+    "description": "On a Prime Gaming game in the Free Games tab, in its meta line: Amazon counts it as claimed (a code may still need redeeming)."
   },
   "gameInLibrary": {
     "message": "In library",
-    "description": "On a game in the Free Games tab, after a ✓: the game is already on the user's account."
+    "description": "On a game in the Free Games tab, in its meta line: the game is already on the user's account."
   },
   "gameFreeUntil": {
     "message": "Free until $DATE$",

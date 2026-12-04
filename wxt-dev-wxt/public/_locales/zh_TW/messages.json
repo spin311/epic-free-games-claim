@@ -374,14 +374,20 @@
   "platformFilterLabel": {
     "message": "依平台篩選"
   },
-  "upcomingFilter": {
-    "message": "即將免費"
+  "comingNextTitle": {
+    "message": "即將免費 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "顯示即將免費的遊戲"
+  "comingNextHide": {
+    "message": "隱藏"
   },
-  "gameUpcoming": {
-    "message": "即將免費"
+  "comingNextShow": {
+    "message": "顯示"
   },
   "gameClaimedPrime": {
     "message": "已領取"

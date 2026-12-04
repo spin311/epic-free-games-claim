@@ -374,14 +374,20 @@
   "platformFilterLabel": {
     "message": "Filtrar por plataforma"
   },
-  "upcomingFilter": {
-    "message": "Em breve"
+  "comingNextTitle": {
+    "message": "Em breve ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "Mostrar jogos que ficarão grátis em breve"
+  "comingNextHide": {
+    "message": "Ocultar"
   },
-  "gameUpcoming": {
-    "message": "Em breve"
+  "comingNextShow": {
+    "message": "Mostrar"
   },
   "gameClaimedPrime": {
     "message": "Resgatado"

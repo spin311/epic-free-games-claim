@@ -374,14 +374,20 @@
   "platformFilterLabel": {
     "message": "按平台筛选"
   },
-  "upcomingFilter": {
-    "message": "即将免费"
+  "comingNextTitle": {
+    "message": "即将免费 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   },
-  "upcomingFilterTooltip": {
-    "message": "显示即将免费的游戏"
+  "comingNextHide": {
+    "message": "隐藏"
   },
-  "gameUpcoming": {
-    "message": "即将免费"
+  "comingNextShow": {
+    "message": "显示"
   },
   "gameClaimedPrime": {
     "message": "已领取"

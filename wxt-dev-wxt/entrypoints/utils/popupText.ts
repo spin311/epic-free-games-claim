@@ -62,6 +62,13 @@ export function gameDateLabel(game: FreeGame, now: Date = new Date(), locale: st
     return end ? t("gameFreeUntil", shortDate(end, now, locale)) : null;
 }
 
+// A game card's one meta line: "Epic Games · Free until Nov 13", or
+// "Steam" when the store gave no date.
+export function gameMetaLine(game: FreeGame, now: Date = new Date(), locale: string = formatLocale()): string {
+    const dateLabel = gameDateLabel(game, now, locale);
+    return dateLabel ? `${platformLabel(game)} · ${dateLabel}` : platformLabel(game);
+}
+
 const HEALTH_LABEL_KEYS: Record<HealthProblem, MessageKey> = {
     network: "healthNetwork",
     changed: "healthChanged",
