@@ -1,80 +1,51 @@
-# Free Game Claimer for Steam, Epic, GOG, IndieGala & Prime Gaming
+# Free Game Claimer
 
-![claimer-promo-img](/imgs/claimer-promo-img.png)
+![Free Game Claimer claims free games from Epic Games, Steam, GOG, Prime Gaming and IndieGala](docs/readme/banner.png)
 
-Automatically claim free games from Steam, the Epic Games Store, GOG, IndieGala, and Prime Gaming giveaways with a browser extension.  
-This project helps users discover and claim free games with minimal effort.
+A browser extension that claims free games from the Epic Games Store, Steam, GOG, IndieGala and Prime Gaming. It checks the stores on a schedule and adds new free games to the accounts you are signed in to.
 
-## Download
-
-- [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme)
-- [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme)
+[Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme)
 
 ## Features
 
-- **Automatic Claiming:** Configurable frequency options - claim games every hour, 6 hours, 12 hours, daily, or only on browser start.
-- **Claim now:** Instantly claim available free games with a button.
-- **Platform Selection:** Enable/disable Steam, Epic Games, GOG, IndieGala, or Prime Gaming checks.
-- **More free Epic games:** Besides Epic's weekly free games, also claim games a publisher has put on sale at 100% off (on by default) and Epic's weekly free mobile games, opt-in per platform: Android, and iPhone/iPad (EU only).
-- **Games List:** View all currently available free games.
-- **Counter:** Track the number of games claimed.
-- **React UI:** Modern, responsive popup interface.
+- Checks on browser start, every 1, 6 or 12 hours, or once a day at a set hour. Claim now runs a check immediately.
+- Epic Games Store: weekly free games, 100%-off sales, and free mobile games for Android and iOS (iOS in the EU only).
+- Steam: free-to-keep games, with an optional minimum review score.
+- GOG: giveaways.
+- IndieGala: freebies and the daily Wheel of Fortune. Steam keys won on the wheel are activated automatically.
+- Prime Gaming: claims offers and redeems the codes on Amazon Games, Epic Games, GOG, Microsoft Store or Legacy Games. Requires Amazon Prime.
+- Lists current and upcoming free games, filterable by store.
+- Keeps codes that could not be redeemed automatically in the popup, ready to copy.
+- Shows sign-in status for each store and explains store errors. Problems can be reported to GitHub from the popup.
+- Available in 8 languages.
 
-## Technologies
+<p>
+  <img src="docs/readme/screenshot-2-settings.png" width="49%" alt="Settings: stores and schedule">
+  <img src="docs/readme/screenshot-3-prime.png" width="49%" alt="Prime Gaming: where each code is redeemed">
+</p>
+<p>
+  <img src="docs/readme/screenshot-4-library.png" width="49%" alt="Current and upcoming free games">
+  <img src="docs/readme/screenshot-5-pending.png" width="49%" alt="Codes waiting for a manual redeem">
+</p>
 
-- TypeScript & JavaScript
-- React 19
-- WXT (Web Extension Toolkit)
-- Browser APIs (storage, tabs, scripting, alarms)
+## Setup
 
-## Getting Started
+1. Sign in to the stores you use, in the same browser.
+2. Open the popup and choose your stores and schedule. Steam and Epic Games are on by default. GOG, IndieGala and Prime Gaming ask for access to their site when you turn them on.
 
-### Prerequisites
+The first claim runs 30 minutes after installation.
 
-- Node.js (v18+ recommended)
-- npm
-- wxt CLI
+## Privacy
 
-### Installation
+The extension uses your existing browser sessions and never handles passwords. It has no analytics or tracking, and settings stay in your browser. A Legacy Games email, if you enter one, is sent only to Legacy Games. On uninstall, a feedback page on svitspindler.com opens with the extension version and browser in its address (on Chrome also the browser language and install date).
 
-1. Clone the repository:
+## Compared to free-games-claimer
 
-git clone https://github.com/spin311/epic-free-games-claim.git cd epic-free-games-claim/wxt-dev-wxt
-
-2. Install dependencies:
-   
-`npm install`
-
-3. Start development mode:
-
-`npm run dev -- --browser=chrome` or `npm run dev -- --browser=firefox`
-
-4. Build for production:
-
-`npx wxt build --browser=chrome` or `npx wxt build -b firefox --mv3 ` 
-
-### Load Extension
-
-- Load the `dist` or zipped build into your browser's extensions page (e.g., Chrome or Firefox).
-
-## Usage
-
-- Open the extension popup.
-- Configure your preferred platforms and claim frequency:
-  - **On browser start:** Only checks when the browser is fully restarted
-  - **Every hour:** Checks for new games every hour
-  - **Every 6 hours:** Checks every 6 hours
-  - **Every 12 hours:** Checks every 12 hours
-  - **Once a day:** Checks once per day, at the hour you pick or any time (default)
-- Turn **Auto-claim** off to pause the scheduled checks.
-- Click "Claim now" to fetch and claim free games instantly.
-- Switch to the "Free Games" tab to view all available free games.
+[vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) is a command-line tool that runs with Node or Docker. Free Game Claimer runs in your browser, needs no server, and also supports Steam and IndieGala.
 
 ## Support
 
-Donations help me make tools like this for free in my spare time. Any amount helps! ❤️
-
-Sponsor me on GitHub, or donate with PayPal or any credit card:
+I maintain Free Game Claimer in my spare time. Sponsorships and donations help keep it free, and so do ratings on the [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) and [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme).
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme)
 
@@ -82,10 +53,17 @@ Sponsor me on GitHub, or donate with PayPal or any credit card:
 
 ### Sponsors
 
-<!-- Cards follow the GitHub Sponsors tiers.
-     Top row, $15 a month: picture 120px (s=240), name in <b>, cell width 200, optional message and link.
-       The open-spot card stays last in this row.
-     Second row, $5 a month: picture 64px (s=128), name in <sub>, cell width 96. Name and picture only.
+<!-- Cards follow the GitHub Sponsors tiers. Never list a private sponsorship.
+     $15 a month: a row of its own above the $5 row, added only while someone sponsors at that tier:
+       <table>
+         <tr>
+           <td align="center" valign="top" width="200">
+             <a href="https://github.com/LOGIN"><img src="https://avatars.githubusercontent.com/u/ID?v=4&s=240" width="120" height="120" alt="LOGIN"><br><b>LOGIN</b></a>
+           </td>
+         </tr>
+       </table>
+       Picture 120px (s=240), name in <b>, cell width 200, optional message and link.
+     $5 a month: picture 64px (s=128), name in <sub>, cell width 96. Name and picture only.
      Past sponsors, $50 or more once (GitHub Sponsors or PayPal): picture 96px (s=192), name in <b>, cell width 180,
        optional message and link. A PayPal donor without a GitHub name gets a card without a picture.
      Messages and links come through svitspindler.com/contact or a PayPal note. One short line in the sponsor's words,
@@ -93,15 +71,7 @@ Sponsor me on GitHub, or donate with PayPal or any credit card:
        <br><sub>Their message</sub><br><sub><a href="https://example.com">example.com</a></sub>
      Every <td> gets valign="top" so the cards in a row line up. -->
 
-These people keep my extensions free and maintained. Thank you! [Become a sponsor](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme) to join them.
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="200">
-      <a href="https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme-spot"><img src=".github/assets/sponsor-spot.svg" width="120" height="120" alt="Open sponsor spot"><br><b>Your name here</b></a><br><sub>your message and link</sub>
-    </td>
-  </tr>
-</table>
+Thank you to everyone who sponsors these extensions. [Become a sponsor](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme).
 
 <table>
   <tr>
@@ -123,22 +93,36 @@ These people keep my extensions free and maintained. Thank you! [Become a sponso
 
 #### What sponsors get
 
-Hundreds of people open these repos every week, so your card gets seen.
+- $5 a month: your name and avatar in this list, in all three extension READMEs.
+- $15 a month: a large card at the top of the list, with a short message and a link.
+- $50 once, through [GitHub Sponsors](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme) or [PayPal](https://www.paypal.com/donate/?hosted_button_id=4WXEWMN3QGLGY): a card under Past sponsors, with a short message and a link.
 
-- **$5 a month:** your name and picture here and in the READMEs of my other two extensions.
-- **$15 a month:** the top spot in all three READMEs. The biggest card, your name in bold, and your own message and link under it: your project, your channel, or just a hello.
-- **$50 once**, with [GitHub Sponsors](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme) or [PayPal](https://www.paypal.com/donate/?hosted_button_id=4WXEWMN3QGLGY): a big card under Past sponsors, with your own message and link. It stays there.
+Send your message and link through the [contact form](https://svitspindler.com/contact) or in the PayPal note. I review each one before adding it.
 
-Send your message and link through the [contact form on my site](https://svitspindler.com/contact), or write them in the PayPal note. I read each one and add it by hand.
+## Development
+
+Built with [WXT](https://wxt.dev/), React and TypeScript. One codebase produces the Chrome (MV3) and Firefox (MV2) builds. Requires Node.js 20 or newer.
+
+```bash
+git clone https://github.com/spin311/epic-free-games-claim.git
+cd epic-free-games-claim/wxt-dev-wxt
+npm install
+
+npm run dev              # Chrome, hot reload
+npm run dev:firefox      # Firefox, hot reload
+npm run compile          # type check
+npm test                 # unit tests (Vitest)
+npm run build            # dist/chrome-mv3
+npm run build:firefox    # dist/firefox-mv2
+npm run zip              # store zip (zip:firefox for Firefox)
+```
+
+To load a build, open `chrome://extensions`, enable Developer mode and choose Load unpacked with `dist/chrome-mv3`. In Firefox, open `about:debugging`, select This Firefox and load `dist/firefox-mv2/manifest.json` as a temporary add-on.
 
 ## Contributing
 
-Pull requests and issues are welcome!  
-Please follow conventional code styles and test new version before submitting pull request.
+Issues and pull requests are welcome. For a broken store, use Report a problem in the popup; it includes the details needed to fix it. Run `npm run compile` and `npm test` before opening a pull request.
 
 ## License
 
-GPL-3.0
-
-
-
+[GPL-3.0](LICENSE)
