@@ -77,9 +77,13 @@ export function findButtonByText(root: Document | HTMLElement, text: string): HT
 // page (free add-ons) are not the game's own.
 const EPIC_BUY_BUTTON_SELECTOR = '[data-testid="purchase-cta-button"], button[class*="_sidebarBuyButton_"]';
 
-function findEpicBuyButtonByLabel(root: Document | HTMLElement, label: string): HTMLButtonElement | null {
+function findEpicBuyButtonsByLabel(root: Document | HTMLElement, label: string): HTMLButtonElement[] {
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>(EPIC_BUY_BUTTON_SELECTOR));
-    return buttons.find((btn) => (btn.textContent ?? '').trim().toLowerCase() === label) ?? null;
+    return buttons.filter((btn) => (btn.textContent ?? '').trim().toLowerCase() === label);
+}
+
+function findEpicBuyButtonByLabel(root: Document | HTMLElement, label: string): HTMLButtonElement | null {
+    return findEpicBuyButtonsByLabel(root, label)[0] ?? null;
 }
 
 export function findEpicGetButton(root: Document | HTMLElement): HTMLButtonElement | null {
@@ -90,6 +94,11 @@ export function findEpicGetButton(root: Document | HTMLElement): HTMLButtonEleme
 // page changed (or never rendered), which is a failure to retry.
 export function isEpicGameOwned(root: Document | HTMLElement): boolean {
     return findEpicBuyButtonByLabel(root, 'in library') !== null;
+}
+
+// How many buy buttons on the page say "In Library" (an owned add-on's too).
+export function countEpicOwnedButtons(root: Document | HTMLElement): number {
+    return findEpicBuyButtonsByLabel(root, 'in library').length;
 }
 
 // Confirmed live (Oct 2026): Epic can put up an interactive hCaptcha after
