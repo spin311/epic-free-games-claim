@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { getStorageItem } from '@/entrypoints/hooks/useStorage';
 import { saveReviewAnswer } from './reviewPrompt';
@@ -116,6 +116,23 @@ describe('sponsor persistence', () => {
 
     expect(storedWhenOpened).toBe('clicked');
     expect(openedUrl).toBe(SPONSOR_MILESTONE_URL);
+  });
+
+  it("opens the donate page in the popup's language when it has a translation", async () => {
+    const englishGetMessage = fakeBrowser.i18n.getMessage;
+    const getMessage = vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation(((name: string, substitutions?: string | string[]) =>
+      name === 'catalogLocale' ? 'es_419' : englishGetMessage(name, substitutions)) as typeof englishGetMessage);
+    let openedUrl = '';
+
+    try {
+      await sponsorAndOpen(async (url) => {
+        openedUrl = url;
+      });
+    } finally {
+      getMessage.mockRestore();
+    }
+
+    expect(openedUrl).toBe('https://svitspindler.com/donate?src=epic-free-games-claim-milestone&lang=es-419');
   });
 
   it('sends the milestone card to the donate page, tagged with its place', () => {

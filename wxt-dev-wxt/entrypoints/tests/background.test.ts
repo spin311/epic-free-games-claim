@@ -98,6 +98,23 @@ describe('handleInstall', () => {
     expect(create).toHaveBeenCalledWith({ url: 'https://svitspindler.com/free-game-claimer?welcome=1#setup', active: true });
   });
 
+  it("opens the setup section in the popup's language when it has a translation", async () => {
+    const englishGetMessage = fakeBrowser.i18n.getMessage;
+    const getMessage = vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation(((name: string, substitutions?: string | string[]) =>
+      name === 'catalogLocale' ? 'zh_CN' : englishGetMessage(name, substitutions)) as typeof englishGetMessage);
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    const runner = Object.create(background);
+    runner.listGamesAfterInstall = async () => {};
+
+    try {
+      await runner.handleInstall({ reason: 'install' });
+    } finally {
+      getMessage.mockRestore();
+    }
+
+    expect(create).toHaveBeenCalledWith({ url: 'https://svitspindler.com/free-game-claimer?welcome=1&lang=zh-CN#setup', active: true });
+  });
+
   it('still lists and schedules when the tab cannot open', async () => {
     vi.spyOn(fakeBrowser.tabs, 'create').mockRejectedValue(new Error('no window') as never);
     const runner = Object.create(background);

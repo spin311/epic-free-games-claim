@@ -5,6 +5,7 @@ import {
     whatsNewTitle,
 } from "@/entrypoints/utils/whatsNew.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 
 interface Props {
     onAnswered: () => void;
@@ -26,7 +27,7 @@ function WhatsNewCard({onAnswered}: Props) {
         </ul>
         <div className="prompt-actions">
             <button type="button" className="btn btn-primary" onClick={dismiss}>{t("whatsNewGotIt")}</button>
-            <a href={WHATS_NEW_URL} className="prompt-link" target="_blank" rel="noopener noreferrer">
+            <a href={withSiteLanguage(WHATS_NEW_URL)} className="prompt-link" target="_blank" rel="noopener noreferrer">
                 {t("whatsNewReadMore")}
             </a>
         </div>
