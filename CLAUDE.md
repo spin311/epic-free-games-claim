@@ -142,7 +142,12 @@ a warning annotation. When a store's markup or API changes, update the canary al
   what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
   of Epic's alerts (never their text: it could name the account); sent as the
   claim's note, OK or "unfinished", also when the page navigates away mid-checkout or the script
-  throws), `diagnosticText.ts` (`scrubText`: one line, no links or e-mail addresses; `describeError`:
+  throws), `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
+  checkout frame's confirmation text, Epic's post-purchase launcher dialog — "Get" is a quick
+  purchase, and when Epic completes it at once it goes straight to "Is Epic Games Launcher
+  installed?", with no checkout frame and no "It's all yours" — or the buy button saying "In
+  Library"; the checkout gets 60 s from "Get" and at least 30 s after each click on its buttons),
+  `diagnosticText.ts` (`scrubText`: one line, no links or e-mail addresses; `describeError`:
   message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
   sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first
   shown, so a check that keeps reloading itself is announced once and given up after the same 10

@@ -26,6 +26,7 @@ import {
 } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import {describeError} from "@/entrypoints/utils/diagnosticText.ts";
 import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
+import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -34,6 +35,7 @@ import {
     incrementCounter,
     realClick,
     findButtonByText,
+    countEpicOwnedButtons,
     findDeviceNotSupportedContinue,
     isCaptchaShown,
     sameOriginFrameDocuments
@@ -46,6 +48,10 @@ const BUY_BUTTON_TIMEOUT_MS = 15_000;
 // A page still saying so ("Loading", a gate's spinner) gets longer: a
 // signed-in page loads what the account owns before it shows "Get".
 const LOADING_TIMEOUT_MS = 45_000;
+// How long the checkout gets after "Get" before the claim counts as
+// unfinished; each click on its buttons adds time (see epicPurchaseDone.ts).
+// Its frame has taken up to 40 s to show "Add to library".
+const CHECKOUT_TIMEOUT_MS = 60_000;
 // How long a captcha, age gate or security check left for the user is
 // watched before the script gives up on finishing the order itself.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
@@ -90,6 +96,9 @@ export default defineContentScript({
         // tab closing doesn't read as the page being left mid-checkout.
         let checkoutTrace: CheckoutTrace | null = null;
         let isClaimOver = false;
+        // How many buy buttons said "In Library" before "Get" (an owned
+        // add-on's): only one more than that means this game was claimed.
+        let ownedAtGet = 0;
 
         function traceStep(step: string) {
             if (checkoutTrace) checkoutTrace = addCheckoutStep(checkoutTrace, step, Date.now());
@@ -156,6 +165,7 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            ownedAtGet = countEpicOwnedButtons(document);
             realClick(page.button);
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
@@ -164,7 +174,7 @@ export default defineContentScript({
             // once the script stops, nothing would finish the claim "by itself".
             let claimed: boolean;
             try {
-                claimed = await completePurchase(40_000);
+                claimed = await completePurchase(CHECKOUT_TIMEOUT_MS);
                 if (!claimed && isCaptchaUp()) {
                     // Only the user can pass this (see announceCaptcha), so the tab
                     // waits for them, as GOG's redeem page does, and the order is
@@ -369,10 +379,10 @@ export default defineContentScript({
         }
 
         // Drive the free-game claim to completion after "Get" is clicked by
-        // resolving whatever modal is in front of us each pass, until the
-        // order-confirmation screen renders. Epic shows a variable chain of
-        // blocking dialogs; the flow is NOT done just because we clicked the
-        // confirmation button:
+        // resolving whatever modal is in front of us each pass, until Epic
+        // shows the order is done (see epicPurchaseDone.ts). Epic shows a
+        // variable chain of blocking dialogs; the flow is NOT done just
+        // because we clicked the confirmation button:
         //  - "Device not supported": platform-restriction modal → "Continue"
         //  - "Add to library" / "Place Order": the free-purchase confirmation
         //  - "I accept": the EU "Right of Withdrawal" consent shown AFTER the
@@ -384,9 +394,7 @@ export default defineContentScript({
             // Checked in priority order so a newly-shown blocking consent
             // ("I accept") wins over re-clicking an already-handled button.
             const CONFIRM_LABELS = ['i accept', 'add to library', 'place order'];
-            // Order-confirmation screen strings — the only reliable "done" signal.
-            const SUCCESS_RE = /thanks for your order|it['’]s all yours|has been added to your library/i;
-            const deadline = Date.now() + timeoutMs;
+            let deadline = Date.now() + timeoutMs;
             // Each confirmation/consent label is clicked at most once: Epic keeps
             // the button in the DOM through the modal transition, so re-clicking
             // it mid-transition cancels the purchase and wedges the flow. One
@@ -396,9 +404,10 @@ export default defineContentScript({
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
 
-                // Done once the confirmation screen renders in any reachable frame.
-                if (roots.some((root) => SUCCESS_RE.test(getRenderedText(root)))) {
-                    traceStep('confirmed');
+                // Done once Epic shows so, in any reachable frame.
+                const done = readEpicPurchaseDone(document, roots, ownedAtGet);
+                if (done) {
+                    traceStep(done);
                     return true;
                 }
 
@@ -446,6 +455,7 @@ export default defineContentScript({
                     traceStep(confirm.textContent?.trim() || label);
                     await wait(getRndInteger(200, 400)); // let the modal settle before clicking
                     realClick(confirm);
+                    deadline = checkoutDeadlineAfterClick(deadline, Date.now());
                     await wait(getRndInteger(800, 1200)); // let the modal transition finish before re-scanning
                     continue;
                 }
@@ -453,15 +463,6 @@ export default defineContentScript({
                 await wait(250);
             }
             return false;
-        }
-
-        // Use innerText, NOT textContent: the store page embeds a large
-        // localization JSON dictionary inside a <script> tag that contains the
-        // confirmation strings ("Thanks for your order", etc.) verbatim, so
-        // textContent would match SUCCESS_RE before anything is claimed.
-        // innerText excludes <script>/<style> and returns only rendered text.
-        function getRenderedText(doc: Document): string {
-            return doc.body?.innerText ?? '';
         }
 
         function findDeviceNotSupported(roots: Document[]): HTMLButtonElement | null {

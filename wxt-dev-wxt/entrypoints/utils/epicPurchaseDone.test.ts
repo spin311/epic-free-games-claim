@@ -1,0 +1,104 @@
+import { describe, it, expect } from 'vitest';
+import { checkoutDeadlineAfterClick, readEpicPurchaseDone } from './epicPurchaseDone';
+import { countEpicOwnedButtons } from './helpers';
+
+function page(body: string): Document {
+  const doc = document.implementation.createHTMLDocument();
+  doc.body.innerHTML = body;
+  return doc;
+}
+
+const buyButton = (label: string) =>
+  `<section class="_sidebar_96vuv_7"><button type="button" class="eds_370_3ezmi30 _sidebarBuyButton_96vuv_33"><span>${label}</span></button></section>`;
+
+// Epic's post-purchase dialog for a free claim (its purchase bundle, Dec 5
+// 2026): straight to the launcher question, no "It's all yours". Both choices
+// are links, so only the close button is a <button>.
+const launcherPrompt =
+  `<div role="dialog" aria-labelledby="launcher-onboard-install-prompt-title"><button aria-label="Close"></button>` +
+  `<span>Final Step</span><h2 id="launcher-onboard-install-prompt-title">Is Epic Games Launcher installed?</h2>` +
+  `<p id="launcher-onboard-install-prompt-body">To install and launch this game, you'll need Epic Games Launcher. Is it installed on this device?</p>` +
+  `<a href="https://store.epicgames.com/download">No, get launcher</a><a href="https://store.epicgames.com/library">Yes, it's installed</a></div>`;
+
+// Epic's error after a failed checkout: its text and a "Close" button.
+const checkoutError =
+  `<div role="alertdialog"><p>An error occurred during checkout. Please try again later.</p><button>Close</button></div>`;
+
+const checkoutFrame = `<div role="dialog" aria-label="Checkout"><button aria-label="Close"></button></div>`;
+
+describe('readEpicPurchaseDone', () => {
+  it('counts the checkout confirmation text in any frame', () => {
+    const frame = page('<h1>Thanks for your order!</h1>');
+    expect(readEpicPurchaseDone(page(buyButton('Get') + checkoutFrame), [frame], 0)).toBe('confirmed');
+  });
+
+  it("counts Epic's other confirmation wordings", () => {
+    expect(readEpicPurchaseDone(page(buyButton('Get')), [page("<h2>It's all yours</h2>")], 0)).toBe('confirmed');
+    expect(readEpicPurchaseDone(page(buyButton('Get')), [page('<p>It’s all yours</p>')], 0)).toBe('confirmed');
+    expect(readEpicPurchaseDone(page(buyButton('Get')), [page('<p>The game has been added to your library</p>')], 0)).toBe('confirmed');
+  });
+
+  it('ignores confirmation strings inside scripts (the page embeds its translations)', () => {
+    const doc = page(`${buyButton('Get')}<script type="application/json">{"title":"Thanks for your order"}</script>`);
+    expect(readEpicPurchaseDone(doc, [doc], 0)).toBeNull();
+  });
+
+  it("counts Epic's launcher prompt, which a free quick purchase ends on", () => {
+    const doc = page(buyButton('Get') + launcherPrompt);
+    expect(readEpicPurchaseDone(doc, [doc], 0)).toBe('launcher prompt');
+  });
+
+  it('counts the launcher dialog in its other phases too', () => {
+    const intro = page(`<div role="dialog"><h2 id="launcher-onboard-rewards-intro-title">It is yours</h2></div>`);
+    const retry = page(`<div role="dialog"><h2 id="launcher-onboard-install-retry-title">Didn't work?</h2></div>`);
+    expect(readEpicPurchaseDone(intro, [intro], 0)).toBe('launcher prompt');
+    expect(readEpicPurchaseDone(retry, [retry], 0)).toBe('launcher prompt');
+  });
+
+  it("counts Epic's launcher prompt shown inside a frame", () => {
+    const frame = page(launcherPrompt);
+    expect(readEpicPurchaseDone(page(buyButton('Get') + checkoutFrame), [frame], 0)).toBe('launcher prompt');
+  });
+
+  it('counts the buy button turning into "In Library"', () => {
+    const doc = page(buyButton('In Library') + checkoutError);
+    expect(readEpicPurchaseDone(doc, [doc], 0)).toBe('In Library');
+  });
+
+  it('does not count an "In Library" button that was there before "Get" (an owned add-on)', () => {
+    const doc = page(buyButton('Get') + buyButton('In Library'));
+    expect(readEpicPurchaseDone(doc, [doc], 1)).toBeNull();
+  });
+
+  it('counts the game\'s own button turning into "In Library" next to an owned add-on', () => {
+    const doc = page(buyButton('In Library') + buyButton('In Library'));
+    expect(readEpicPurchaseDone(doc, [doc], 1)).toBe('In Library');
+  });
+
+  it("does not count Epic's checkout error", () => {
+    const doc = page(buyButton('Get') + checkoutError);
+    expect(readEpicPurchaseDone(doc, [doc], 0)).toBeNull();
+  });
+
+  it('does not count a checkout still waiting for "Add to library"', () => {
+    const frame = page('<button>Add to library</button><button>TRY AGAIN</button>');
+    expect(readEpicPurchaseDone(page(buyButton('Get') + checkoutFrame), [frame], 0)).toBeNull();
+  });
+});
+
+describe('countEpicOwnedButtons', () => {
+  it('counts the buy buttons saying "In Library"', () => {
+    expect(countEpicOwnedButtons(page(buyButton('Get')))).toBe(0);
+    expect(countEpicOwnedButtons(page(buyButton('Get') + buyButton('In Library')))).toBe(1);
+  });
+});
+
+describe('checkoutDeadlineAfterClick', () => {
+  it('gives the checkout 30 s more after a click near the deadline', () => {
+    expect(checkoutDeadlineAfterClick(40_000, 39_000)).toBe(69_000);
+  });
+
+  it('never shortens a later deadline (a captcha wait)', () => {
+    expect(checkoutDeadlineAfterClick(600_000, 39_000)).toBe(600_000);
+  });
+});
