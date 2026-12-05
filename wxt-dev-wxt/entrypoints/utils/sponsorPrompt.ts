@@ -6,6 +6,7 @@ import {
     type ReviewEnv,
 } from "@/entrypoints/utils/reviewPrompt.ts";
 import {shouldShowWhatsNew} from "@/entrypoints/utils/whatsNew.ts";
+import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 
 export type SponsorPromptAnswer = 'clicked' | 'dismissed';
 export type PromptChoice = 'welcome' | 'whatsNew' | 'review' | 'sponsor' | null;
@@ -63,5 +64,5 @@ export async function sponsorAndOpen(openTab: (url: string) => Promise<unknown>)
     } catch (error) {
         console.error('Could not store the sponsor answer', error);
     }
-    await openTab(SPONSOR_MILESTONE_URL);
+    await openTab(withSiteLanguage(SPONSOR_MILESTONE_URL));
 }

@@ -128,6 +128,7 @@ import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
+import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 import {INSTALLED_ON_KEY, setUninstallPage} from "@/entrypoints/utils/uninstallPage.ts";
 import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
 
@@ -921,7 +922,7 @@ export const background = {
       }
       await setUninstallPage();
       try {
-        await browser.tabs.create({ url: WELCOME_URL, active: true });
+        await browser.tabs.create({ url: withSiteLanguage(WELCOME_URL), active: true });
       } catch (e) {
         await logError("openWelcomePage", e);
       }

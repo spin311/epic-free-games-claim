@@ -16,7 +16,7 @@ export function t(key: MessageKey, substitutions?: string | string[]): string {
 // The catalog the browser actually serves, as a BCP 47 tag (pt_BR -> pt-BR,
 // es_419 -> es-419). Not the UI language: with no translation for it, the
 // text is English.
-function catalogLocale(): string {
+export function catalogLocale(): string {
     return t("catalogLocale").replace(/_/g, "-");
 }
 
