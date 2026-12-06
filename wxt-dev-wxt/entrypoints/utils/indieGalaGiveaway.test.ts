@@ -80,7 +80,7 @@ describe('parseFreebiesList', () => {
   });
 });
 
-import { claimFreebie, fetchFreebies, fetchFreebiesPage } from './indieGalaGiveaway';
+import { claimFreebie, fetchFreebies, fetchFreebiesPage, indieGalaFreebieSlug, parseClaimReport } from './indieGalaGiveaway';
 
 // Builds a minimal Response-like stub; the helpers only touch these members.
 function response(status: number, body: unknown, ok = status >= 200 && status < 300) {
@@ -91,6 +91,37 @@ function response(status: number, body: unknown, ok = status >= 200 && status < 
     json: () => Promise.resolve(typeof body === 'string' ? JSON.parse(body) : body),
   } as Response;
 }
+
+describe('indieGalaFreebieSlug', () => {
+  it.each([
+    ['https://freebies.indiegala.com/leaper', 'leaper'],
+    ['https://freebies.indiegala.com/leaper/', 'leaper'],
+    ['https://freebies.indiegala.com/leaper?ref=x#top', 'leaper'],
+  ])('reads %s as "%s"', (url, slug) => {
+    expect(indieGalaFreebieSlug(url)).toBe(slug);
+  });
+
+  it.each([
+    'https://freebies.indiegala.com/',
+    'https://freebies.indiegala.com/developers/ajax/add-to-library/x/leaper/freebies',
+    'https://www.indiegala.com/leaper',
+    'http://freebies.indiegala.com/leaper',
+    'not a url',
+    undefined,
+  ])('is null for %s', (url) => {
+    expect(indieGalaFreebieSlug(url)).toBeNull();
+  });
+});
+
+describe('parseClaimReport', () => {
+  it.each(['claimed', 'already-claimed', 'signed-out', 'unauthorized', 'failed', 'unreadable'])('accepts "%s"', (report) => {
+    expect(parseClaimReport(report)).toBe(report);
+  });
+
+  it.each([undefined, null, '', 'ok', 'CLAIMED', 42, {}])('rejects %s', (value) => {
+    expect(parseClaimReport(value)).toBeNull();
+  });
+});
 
 describe('claimFreebie', () => {
   const CLAIM_URL = 'https://freebies.indiegala.com/developers/ajax/add-to-library/a1db8f5b-f9c3-4004-84fc-ce90d0bb5872/leaper/freebies';
@@ -110,6 +141,13 @@ describe('claimFreebie', () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(200, { status: 'added', code: 'e300' }));
     const outcome = await claimFreebie('a1db8f5b-f9c3-4004-84fc-ce90d0bb5872', 'leaper', 'tok123', fetchImpl);
     expect(outcome).toBe('already-claimed');
+  });
+
+  // Confirmed live (Dec 2026): a request without a session gets HTTP 200 with
+  // this body, which the site's own button answers with "Login needed".
+  it('reports IndieGala\'s "login" answer as "signed-out"', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(200, { status: 'login', code: 'e100' }));
+    expect(await claimFreebie('id', 'slug', 'tok', fetchImpl)).toBe('signed-out');
   });
 
   it('reports 401/403 as "unauthorized"', async () => {
