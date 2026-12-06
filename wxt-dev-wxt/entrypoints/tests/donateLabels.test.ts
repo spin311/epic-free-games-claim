@@ -25,7 +25,7 @@ describe('Donate labels', () => {
     }
   });
 
-  it.each(Object.keys(catalogs))('%s header button uses the footer\'s word for donating', (locale) => {
-    expect(catalogs[locale].sponsorPill.message).toBe(catalogs[locale].footerDonate.message);
+  it.each(Object.keys(catalogs))('%s has no footer Donate link (the header button is the one Donate)', (locale) => {
+    expect(catalogs[locale].footerDonate).toBeUndefined();
   });
 });

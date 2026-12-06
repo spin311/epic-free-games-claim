@@ -596,11 +596,7 @@
   },
   "footerContact": {
     "message": "Contact",
-    "description": "Link at the bottom of the popup, between GitHub and Donate."
-  },
-  "footerDonate": {
-    "message": "Donate",
-    "description": "Link at the bottom of the popup, after GitHub and Contact."
+    "description": "Link at the bottom of the popup, after GitHub and Report a problem."
   },
   "badgeUpdated": {
     "message": "New",
