@@ -15,7 +15,15 @@ import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 // When getGogGamesList last opened a claim tab, and for which giveaway.
 type GogClaimAttempt = { title: string; at: string };
 import {markSteamOwned, parseSteamOwnedApps, STEAM_USERDATA_URL} from "@/entrypoints/utils/steamOwnership.ts";
-import {fetchFreebiesPage, INDIEGALA_FREEBIES_URL} from "@/entrypoints/utils/indieGalaGiveaway.ts";
+import {
+  ClaimReport,
+  fetchFreebiesPage,
+  INDIEGALA_CLAIM_ATTEMPTS_KEY,
+  INDIEGALA_CLAIMED_KEY,
+  INDIEGALA_FREEBIES_URL,
+  indieGalaFreebieSlug,
+  parseClaimReport,
+} from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import {INDIEGALA_WHEEL_URL} from "@/entrypoints/utils/indieGalaWheel.ts";
 import {registerKeyInMainWorld, STEAM_ACTIVATION_PAGE} from "@/entrypoints/utils/steamKeyActivation.ts";
 import {
@@ -511,7 +519,7 @@ export const background = {
     // blocks the cross-origin fetch, which would just fail every run.
     if (canReachIndieGala) {
       await this.runStoreCheck(
-          Platforms.IndieGala, claimIndieGala, () => this.getIndieGalaGamesList(claimIndieGala), INDIEGALA_FREEBIES_URL
+          Platforms.IndieGala, claimIndieGala, () => this.getIndieGalaGamesList(claimIndieGala, force), INDIEGALA_FREEBIES_URL
       );
     }
     try {
@@ -590,7 +598,10 @@ export const background = {
     return fetchWithRetry(input, init);
   },
 
-  async claimGames(games: FreeGame[]) {
+  // `shouldContinue` is asked before each tab after the first: a store whose
+  // first tab found the account signed out stops there (see
+  // claimIndieGalaFreebies).
+  async claimGames(games: FreeGame[], shouldContinue: () => Promise<boolean> = async () => true) {
     // Filter BEFORE the badge and the tab loop: each game costs a tab plus a
     // spacing wait, and the badge must count what we actually claim.
     const claimable = await this.filterByReviewThreshold(games);
@@ -606,10 +617,14 @@ export const background = {
     const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
 
     this.claimedSomethingThisRun = true;
-    this.claimTabsThisRun += uniqueByLink.length;
     void this.setBadgeText(claimable.length.toString());
     for (let i = 0; i < uniqueByLink.length; i++) {
       const game = uniqueByLink[i];
+      if (i > 0 && !(await shouldContinue())) {
+        await logActivity(`${game.platform}: stopped after a claim tab found the account signed out; ${uniqueByLink.length - i} not opened`);
+        break;
+      }
+      this.claimTabsThisRun++;
       // One unreachable tab (404 product page, content script never injected,
       // navigation error) must not cancel the remaining claims.
       try {
@@ -755,8 +770,16 @@ export const background = {
       await this.unlessRunning(() => this.retryEpicClaim());
     } else if (request.action === "claimFreeGames") {
       if (request.data?.loggedIn === false) return;
-      const games: FreeGame[] = request.data.freeGames;
-      await this.claimGames(await this.filterAccessibleGames(games));
+      const games: FreeGame[] = await this.filterAccessibleGames(request.data.freeGames);
+      // IndieGala's fallback listing tab sends every listed freebie: the same
+      // records decide which still need a claim.
+      const freebies = games.filter((game) => game.platform === Platforms.IndieGala);
+      const others = games.filter((game) => game.platform !== Platforms.IndieGala);
+      if (freebies.length > 0) await this.claimIndieGalaFreebies(freebies);
+      if (others.length > 0) await this.claimGames(others);
+    } else if (request.action === "indieGalaClaimResult") {
+      const report = parseClaimReport(request.data?.outcome);
+      if (report) await this.recordIndieGalaClaimReport(report, sender?.url);
     } else if (request.action === "steamAddToCart") {
       const appId = Number(request.data?.appId ?? request.data?.appid);
       const tabId = sender?.tab?.id;
@@ -965,9 +988,9 @@ export const background = {
   },
 
   // Right after install: fills the popup with Epic's free games, extras
-  // included, and claims nothing. Only Epic: Steam and IndieGala claim just
-  // the games missing from their stored list, so listing them now would make
-  // the first claim skip them. Never throws.
+  // included, and claims nothing. Only Epic: Steam claims just the games
+  // missing from its stored list, so listing them now would make the first
+  // claim skip them. Never throws.
   async listGamesAfterInstall(): Promise<void> {
     try {
       const { epicCheck } = await getStorageItems(["epicCheck"]);
@@ -1176,32 +1199,91 @@ export const background = {
   // Freebies listing is public, so unlike GOG this practically never throws for
   // an auth reason — only network/HTTP failures reach the catch block in
   // getFreeGamesList, which falls back to a real tab.
-  async getIndieGalaGamesList(shouldClaim: boolean = true) {
+  // `force` is "Claim now" (see claimIndieGalaFreebies).
+  async getIndieGalaGamesList(shouldClaim: boolean = true, force: boolean = false) {
     const { freebies, loginState } = await fetchFreebiesPage((input, init) => this.fetchStore(input, init));
-    // Read before the freebies and the claim gate below: no claim tab (the
-    // only other place a session showed up) opens once "signed out" is stored,
-    // so signing in never cleared it. Only a signed-in header counts, for the
-    // same reason as Steam's: the worker's request may be the one lacking the
-    // cookie. A real IndieGala page records "signed out".
+    // Read before the claim gate below: no claim tab (the only other place a
+    // session showed up) opens once "signed out" is stored, so signing in
+    // never cleared it. Only a signed-in header counts, for the same reason
+    // as Steam's: the worker's request may be the one lacking the cookie. A
+    // real IndieGala page records "signed out".
     if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
     if (freebies.length === 0) return;
 
-    const gamesArr: FreeGame[] = freebies.map((f) => f.game);
-    const currFreeGames: FreeGame[] = await getStorageItem("indieGalaGames") || [];
-    const newGames = gamesArr.filter((game) =>
-        !currFreeGames.some((g) => g?.title === game.title)
-    );
+    // The popup's list only: what's claimed is the claim tabs' record.
+    const listed: FreeGame[] = freebies.map((f) => f.game);
+    await setStorageItem("indieGalaGames", listed);
+    if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
+  },
 
-    // Persisted regardless of login state so the popup can still show what's
-    // available. Only the claim itself is gated: IndieGala's index page lists
-    // ~7 simultaneous freebies (unlike GOG's 1), so a logged-out run would
-    // otherwise burn the whole list into "already seen" storage in one go with
-    // 7 wasted tabs and 7 failed claims that never retry automatically.
-    await setStorageItem("indieGalaGames", gamesArr);
-    const loggedIn = await getStorageItem<LoginState>("indieGalaLoggedIn");
-    if (shouldClaim && loggedIn !== false && newGames.length > 0) {
-      await this.claimGames(newGames);
+  // A freebie is done only once its claim tab confirmed it, claimed or
+  // already on the account (INDIEGALA_CLAIMED_KEY), as with Epic. Any other
+  // listed freebie is claimed again at most once a day, and not while
+  // IndieGala is recorded signed out: every tab would get "login". The first
+  // tab to get "login" stops the rest and clears the attempts, so the first
+  // run after signing in claims them all. `force` ("Claim now") skips the
+  // day and the signed-out gate, not the stop.
+  async claimIndieGalaFreebies(listed: FreeGame[], force: boolean = false) {
+    const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala])) === false;
+    const listedSlugs = new Set(listed.map((game) => indieGalaFreebieSlug(game.link)));
+    const stored = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+    // Pruned to what's still free, so the record can't grow forever. Written
+    // only when that drops something, so a run never overwrites a claim tab's
+    // report with the same list it read.
+    const claimedSlugs = stored.filter((slug) => listedSlugs.has(slug));
+    if (claimedSlugs.length !== stored.length) await setStorageItem(INDIEGALA_CLAIMED_KEY, claimedSlugs);
+
+    if (!force && await isSignedOut()) {
+      await logActivity(`${Platforms.IndieGala}: signed out, so no claim tab opened`);
+      return;
     }
+
+    const unreadable = listed.filter((game) => indieGalaFreebieSlug(game.link) === null);
+    if (unreadable.length > 0) {
+      await logActivity(`${Platforms.IndieGala}: ${unreadable.length} listed ${unreadable.length === 1 ? "freebie links" : "freebies link"} outside freebies.indiegala.com, not claimed`);
+    }
+    const pending = listed.filter((game) => {
+      const slug = indieGalaFreebieSlug(game.link);
+      return slug !== null && !claimedSlugs.includes(slug);
+    });
+    const now = new Date();
+    const attempts = (await getStorageItem<ClaimAttempts>(INDIEGALA_CLAIM_ATTEMPTS_KEY)) ?? {};
+    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
+    // Recorded before claiming, so even a run that dies mid-claim still
+    // counts as an attempt and can't turn into a reopen-every-run loop.
+    await setStorageItem(INDIEGALA_CLAIM_ATTEMPTS_KEY, updateClaimAttempts(attempts, toClaim, listed, now));
+    const waiting = pending.length - toClaim.length;
+    if (waiting > 0) {
+      await logActivity(`${Platforms.IndieGala}: ${waiting} ${waiting === 1 ? "freebie" : "freebies"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
+    }
+    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
+  },
+
+  // A claim tab's outcome (see indiegala.content.ts). The freebie comes from
+  // the tab's address, which the browser supplies, not from the message.
+  async recordIndieGalaClaimReport(report: ClaimReport, url: string | undefined) {
+    const slug = indieGalaFreebieSlug(url);
+    if (!slug) return;
+    const page = pageAddress(url);
+    if (report === "claimed" || report === "already-claimed") {
+      // Tabs open 3 s apart, so two reports rarely overlap; if they do, one
+      // record can get lost (read-modify-write), which costs only a later tab
+      // that answers "added".
+      const claimed = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+      if (!claimed.includes(slug)) await setStorageItem(INDIEGALA_CLAIMED_KEY, [...claimed, slug]);
+      await logActivity(`${Platforms.IndieGala} claim ${page}: ${report === "claimed" ? "claimed" : "already in library"}`);
+      return;
+    }
+    if (report === "signed-out") {
+      // Every attempt goes, the tabs the run then skips included: nothing
+      // could be claimed signed out, so all are tried once the user signs in.
+      await recordLoginState(Platforms.IndieGala, false);
+      await setStorageItem(INDIEGALA_CLAIM_ATTEMPTS_KEY, {});
+      await logActivity(`${Platforms.IndieGala} claim ${page}: signed out, so not claimed`);
+      return;
+    }
+    const reason = report === "unreadable" ? "failed, the page lacked what the claim needs" : report;
+    await logActivity(`${Platforms.IndieGala} claim ${page}: ${reason}, tried again in a day`);
   },
 
   // The daily wheel resets once per calendar day server-side regardless of how

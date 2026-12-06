@@ -5,7 +5,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
 import { detectAndRecordLoginState } from "@/entrypoints/utils/loginState.ts";
-import { claimFreebie, extractProductId, fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
+import { claimFreebie, ClaimReport, extractProductId, fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import { findAdultCheckConfirm, getRndInteger, incrementCounter, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
@@ -64,7 +64,16 @@ export default defineContentScript({
         // Runs on the individual product page background.ts opened (game.link),
         // so the product id and CSRF token are read straight from the live DOM —
         // no extra fetch needed.
+        // The tab closes whatever happens: nothing else would close it.
         async function claimCurrentFreebie() {
+            try {
+                await claimAndReport();
+            } finally {
+                await closeCurrentTab();
+            }
+        }
+
+        async function claimAndReport() {
             await waitForPageLoad();
             await dismissAdultCheck();
 
@@ -74,13 +83,25 @@ export default defineContentScript({
 
             if (!csrfToken || !productId || !slug) {
                 console.error("[indiegala] could not determine product identity from the current page");
-                await closeCurrentTab();
+                await reportClaim("unreadable");
                 return;
             }
 
             const outcome = await claimFreebie(productId, slug, csrfToken);
+            // Reported before the counter, which can fail on its own.
+            await reportClaim(outcome);
             if (outcome === "claimed") await incrementCounter();
-            await closeCurrentTab();
+        }
+
+        // Tells the background whether this freebie is done (see
+        // INDIEGALA_CLAIMED_KEY); without it the freebie is claimed again.
+        // Never throws: the tab must still close after it.
+        async function reportClaim(report: ClaimReport) {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'indieGalaClaimResult', data: { outcome: report } });
+            } catch (error: unknown) {
+                console.error("[indiegala] could not report the claim:", error);
+            }
         }
 
         // Mature-content freebies cover the page with a click-blocking overlay

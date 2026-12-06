@@ -61,11 +61,46 @@ export function parseFreebiesList(html: string): IndieGalaFreebie[] {
   return results;
 }
 
-export type ClaimOutcome = "claimed" | "already-claimed" | "unauthorized" | "failed";
+export type ClaimOutcome = "claimed" | "already-claimed" | "signed-out" | "unauthorized" | "failed";
+
+// What a claim tab reports to the background (indieGalaClaimResult): the
+// claim's outcome, or "unreadable" when the product page lacked what the
+// claim needs (csrf token, product id), which means the page changed.
+export type ClaimReport = ClaimOutcome | "unreadable";
+
+const CLAIM_REPORTS: readonly ClaimReport[] = ["claimed", "already-claimed", "signed-out", "unauthorized", "failed", "unreadable"];
+
+export function parseClaimReport(value: unknown): ClaimReport | null {
+  return CLAIM_REPORTS.find((report) => report === value) ?? null;
+}
+
+// The freebies a claim tab confirmed on the account, claimed or already
+// there, by slug. Only these are done: anything else listed is claimed
+// again (at most once a day, see INDIEGALA_CLAIM_ATTEMPTS_KEY). The list of
+// freebies shown in the popup (indieGalaGames) used to decide this too, and
+// it was written before the claim, so a freebie listed while signed out, or
+// whose claim failed, was never claimed.
+export const INDIEGALA_CLAIMED_KEY = "indieGalaClaimed";
+export const INDIEGALA_CLAIM_ATTEMPTS_KEY = "indieGalaClaimAttempts";
+
+// The slug of a freebie's product page (freebies.indiegala.com/<slug>), the
+// key of both records; null for any other page.
+export function indieGalaFreebieSlug(url: string | undefined): string | null {
+  try {
+    const parsed = new URL(url ?? "");
+    if (parsed.origin !== new URL(INDIEGALA_FREEBIES_URL).origin) return null;
+    const slug = parsed.pathname.replace(/^\/+|\/+$/g, "");
+    return slug && !slug.includes("/") ? slug : null;
+  } catch {
+    return null;
+  }
+}
 
 // Confirmed live against the real endpoint: a fresh claim returns
 // {"status":"ok","code":""}; an already-owned freebie returns
-// {"status":"added","code":"e300"}. The endpoint is a Django AJAX view protected by
+// {"status":"added","code":"e300"}; a request without a session returns
+// {"status":"login","code":"e100"}, also with HTTP 200 (Dec 2026, the same
+// three answers the site's own button handles). The endpoint is a Django AJAX view protected by
 // the standard double-submit CSRF cookie — the caller reads the csrftoken from the
 // page's own csrfmiddlewaretoken hidden input and echoes it back in both header
 // spellings the site's own frontend JS sends.
@@ -95,6 +130,7 @@ export async function claimFreebie(
     const body = (await response.json().catch(() => null)) as { status?: string } | null;
     if (body?.status === "ok") return "claimed";
     if (body?.status === "added") return "already-claimed";
+    if (body?.status === "login") return "signed-out";
 
     console.warn(`[indiegala] unexpected claim response: ${JSON.stringify(body)}`);
     return "failed";

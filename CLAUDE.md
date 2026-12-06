@@ -84,7 +84,15 @@ a warning annotation. When a store's markup or API changes, update the canary al
   effective (`resolveEpicExtras`) by `epicExtras.ts`: each source (the search, each mobile platform)
   on its own, within 15 s, alongside the curated feed, which is stored first; a failed one never costs
   the curated list or the other sources, and is thrown afterwards, named, so Epic's health shows it,
-  `gogGiveaway.ts`, `indieGalaGiveaway.ts`,
+  `gogGiveaway.ts`, `indieGalaGiveaway.ts` (IndieGala claims like Epic's: `indieGalaGames` is only the
+  popup's list. A freebie is done once its claim tab reports `ok` or `added` (`indieGalaClaimResult` →
+  `indieGalaClaimed`, by slug, pruned to what's listed). Any other listed freebie is claimed again at most
+  once a day (`indieGalaClaimAttempts`), and none while IndieGala is recorded signed out. IndieGala's
+  `login` answer (HTTP 200 `{"status":"login"}`) records signed out, stops the run's remaining tabs
+  (`claimGames`' `shouldContinue`) and clears all attempts, so the first run after signing in claims them
+  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Before
+  4.1.4 the popup's list also decided claims and was written before claiming, so a freebie listed while
+  signed out, or whose claim failed, was never claimed),
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
   checked without opening a tab, signed-out / no-Prime accounts included; the claims-page tab
   is only a fallback), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
@@ -110,9 +118,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `endFirstClaimWait`: it clears `firstClaimAt`, `welcomePending` and the alarm, and stamps `lastOpened`
   only if unset. It does nothing unless a wait is on (`firstClaimAt` set, or `welcomePending` still
   true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install only
-  lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam and IndieGala
-  claim whatever is not already in their stored list, so listing them early would make the first claim
-  skip them),
+  lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam claims whatever
+  is not already in its stored list, so listing it early would make the first claim skip it),
   `welcome.ts` (`WELCOME_URL`, the website's setup page with `?welcome=1` that install opens in a tab, and only that tab carries the flag; `SETUP_URL`, the same section without it, for the popup card's "How it works" link; `welcomePending`,
   which the popup's `WelcomeCard` — chosen before every other prompt by `sponsorPrompt.ts`'s
   `choosePrompt` — shows until answered or the first run; `popupText.ts`'s `firstClaimLabel` words when

@@ -1366,6 +1366,17 @@ function respondWith(status: number, body: string) {
   return vi.fn(async () => new Response(body, { status }));
 }
 
+// IndieGala's freebies page listing the given freebies (Leaper by default),
+// with the header signed in or out (markup confirmed live, Dec 2026).
+function indieGalaFreebiesPage(signedIn: boolean, freebies: [slug: string, title: string][] = [['leaper', 'Leaper']]): string {
+  const header = signedIn ? '' : '<div class="header-top-notlogged">Login</div>';
+  const cards = freebies.map(([slug, title]) => `
+    <div class="products-col-inner"><a class="fit-click" href="https://freebies.indiegala.com/${slug}"></a>
+    <img data-img-src="https://www.indiegalacdn.com/imgs/devs/freebies/products/a1db8f5b-f9c3-4004-84fc-ce90d0bb5872/prodmain/1.png"/>
+    <div class="product-title">${title}</div></div>`).join('');
+  return `<div class="right header-top-user">${header}</div>${cards}`;
+}
+
 // GOG's homepage with Dead Age 2 as the running giveaway (or none), cut down
 // to the store state the extension reads (shape confirmed live, Nov 2026).
 function gogHomepage(withGiveaway = true): string {
@@ -1462,6 +1473,47 @@ describe('login state from the background checks', () => {
     expect(claimed).toEqual(['Leaper']);
   });
 
+  // Regression (Dec 2026 store reviews: "not able to add games of IndieGala"):
+  // a run while signed out stored every listed freebie as seen without
+  // claiming it, and later runs claim only titles missing from that list, so
+  // the freebies listed before signing in were never claimed.
+  it('claims a freebie listed while signed out on the first run after signing in', async () => {
+    await setStorageItem('indieGalaLoggedIn', false);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(false)));
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+    await runner.getIndieGalaGamesList(true);
+    expect(claimed).toEqual([]);
+
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    await runner.getIndieGalaGamesList(true);
+
+    expect(claimed).toEqual(['Leaper']);
+  });
+
+  // Same reports, other path: with no login state stored yet, the claim tab
+  // opens and IndieGala answers "login". That freebie must be tried again on
+  // the first run that finds the session, not a day later.
+  it('tries a freebie again after its claim tab found the user signed out', async () => {
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string; link: string }[]) => {
+      claimed.push(...games.map((g) => g.title));
+      for (const game of games) {
+        await runner.handleMessage({ target: 'background', action: 'indieGalaClaimResult', data: { outcome: 'signed-out' } }, { url: game.link });
+      }
+    };
+
+    await runner.getIndieGalaGamesList(true);
+    expect(await getStorageItem('indieGalaLoggedIn')).toBe(false);
+    await runner.getIndieGalaGamesList(true);
+
+    expect(claimed).toEqual(['Leaper', 'Leaper']);
+  });
+
   // A challenge or error page has no header at all: that says nothing, so a
   // stored "signed out" stays and keeps the claim tabs shut.
   it('leaves a stored IndieGala login state alone when the fetched page has no header', async () => {
@@ -1493,6 +1545,192 @@ describe('login state from the background checks', () => {
     await runner.getSteamGamesList(true);
 
     expect(await getStorageItem('steamLoggedIn')).toBeNull();
+  });
+});
+
+describe('IndieGala claim records', () => {
+  const LEAPER = 'https://freebies.indiegala.com/leaper';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  function trackingRunner() {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    return { runner, claimed };
+  }
+
+  function reportOutcome(runner: typeof background, outcome: string, url = LEAPER) {
+    return runner.handleMessage({ target: 'background', action: 'indieGalaClaimResult', data: { outcome } }, { url } as never);
+  }
+
+  it.each(['claimed', 'already-claimed'])('does not claim a freebie again once its tab reported "%s"', async (outcome) => {
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    const { runner, claimed } = trackingRunner();
+
+    await runner.getIndieGalaGamesList(true);
+    await reportOutcome(runner, outcome);
+    await runner.getIndieGalaGamesList(true, true);
+
+    expect(claimed).toEqual(['Leaper']);
+    expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
+  });
+
+  // A claim that fails for another reason (IndieGala's error, a changed page,
+  // a tab that never answered) must not reopen on every run: hourly, at the
+  // shortest setting. It waits a day, like Epic's and Prime Gaming's.
+  it('retries a failed freebie a day later, not on the next run', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    const { runner, claimed } = trackingRunner();
+
+    await runner.getIndieGalaGamesList(true);
+    await reportOutcome(runner, 'failed');
+    await runner.getIndieGalaGamesList(true);
+    expect(claimed).toEqual(['Leaper']);
+
+    vi.setSystemTime(new Date('2026-12-07T10:00:01Z'));
+    await runner.getIndieGalaGamesList(true);
+    expect(claimed).toEqual(['Leaper', 'Leaper']);
+  });
+
+  it('lets Claim now retry a failed freebie at once', async () => {
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    const { runner, claimed } = trackingRunner();
+
+    await runner.getIndieGalaGamesList(true);
+    await reportOutcome(runner, 'failed');
+    await runner.getIndieGalaGamesList(true, true);
+
+    expect(claimed).toEqual(['Leaper', 'Leaper']);
+  });
+
+  it('opens no claim tab while IndieGala is recorded signed out, but still lists the freebies', async () => {
+    await setStorageItem('indieGalaLoggedIn', false);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(false)));
+    const { runner, claimed } = trackingRunner();
+
+    await runner.getIndieGalaGamesList(true);
+
+    expect(claimed).toEqual([]);
+    expect(((await getStorageItem<{ title: string }[]>('indieGalaGames')) ?? []).map((g) => g.title)).toEqual(['Leaper']);
+  });
+
+  // With no login state stored yet, the run can't know it's signed out: the
+  // first tab finds out, and the others would only get the same answer.
+  it('stops opening claim tabs once one got IndieGala\'s "login" answer, and claims them all after signing in', async () => {
+    const LAST_ROOM = 'https://freebies.indiegala.com/last-room';
+    const two: [string, string][] = [['leaper', 'Leaper'], ['last-room', 'Last Room']];
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(false, two)));
+    const runner = Object.create(background);
+    runner.wait = async () => {};
+    runner.setBadgeText = async () => {};
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      opened.push(url);
+      await reportOutcome(runner, 'signed-out', url);
+    };
+
+    await runner.getIndieGalaGamesList(true);
+    expect(opened).toEqual([LEAPER]);
+
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, two)));
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+    await runner.getIndieGalaGamesList(true);
+
+    expect(opened).toEqual([LEAPER, LEAPER, LAST_ROOM]);
+  });
+
+  it('lets Claim now open claim tabs while IndieGala is recorded signed out', async () => {
+    await setStorageItem('indieGalaLoggedIn', false);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(false)));
+    const { runner, claimed } = trackingRunner();
+
+    await runner.getIndieGalaGamesList(true, true);
+
+    expect(claimed).toEqual(['Leaper']);
+  });
+
+  it('records the account signed out when a claim tab got IndieGala\'s "login" answer', async () => {
+    await setStorageItem('indieGalaLoggedIn', true);
+    const runner = Object.create(background);
+
+    await reportOutcome(runner, 'signed-out');
+
+    expect(await getStorageItem('indieGalaLoggedIn')).toBe(false);
+  });
+
+  it('logs each claim tab\'s outcome for problem reports', async () => {
+    const runner = Object.create(background);
+
+    await reportOutcome(runner, 'claimed');
+    await reportOutcome(runner, 'failed');
+    await reportOutcome(runner, 'unreadable');
+
+    const texts = (await readActivityLog()).map((entry) => entry.text);
+    expect(texts).toEqual(expect.arrayContaining([
+      expect.stringMatching(/IndieGala claim .*leaper: claimed/),
+      expect.stringMatching(/IndieGala claim .*leaper: failed, tried again in a day/),
+      expect.stringMatching(/IndieGala claim .*leaper: failed, the page lacked what the claim needs/),
+    ]));
+  });
+
+  it('ignores a claim result from a page that is not an IndieGala freebie', async () => {
+    const runner = Object.create(background);
+
+    await reportOutcome(runner, 'claimed', 'https://www.indiegala.com/library');
+    await reportOutcome(runner, 'claimed', 'https://example.com/leaper');
+    await reportOutcome(runner, 'signed-out', 'https://example.com/leaper');
+    await reportOutcome(runner, 'not-an-outcome');
+
+    expect(await getStorageItem('indieGalaClaimed')).toBeNull();
+    expect(await getStorageItem('indieGalaLoggedIn')).toBeNull();
+  });
+
+  // Pruned to what's still listed, so the record can't grow forever.
+  it('forgets confirmed freebies that are no longer listed', async () => {
+    await setStorageItem('indieGalaClaimed', ['leaper', 'gone-last-month']);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    const { runner, claimed } = trackingRunner();
+
+    await runner.getIndieGalaGamesList(true);
+
+    expect(claimed).toEqual([]);
+    expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
+  });
+
+  // The fallback listing tab (indiegala.content.ts) used to have every listed
+  // freebie claimed again on each run it served.
+  it('applies the same records to freebies the fallback listing tab reports', async () => {
+    await setStorageItem('indieGalaClaimed', ['leaper']);
+    const { runner, claimed } = trackingRunner();
+    runner.filterAccessibleGames = async (games: unknown[]) => games;
+    const freebie = { title: 'Leaper', platform: Platforms.IndieGala, link: LEAPER, img: '' };
+    const other = { title: 'Last Room', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/last-room', img: '' };
+
+    await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames: [freebie, other], loggedIn: true } });
+
+    expect(claimed).toEqual(['Last Room']);
+  });
+
+  it('still claims other stores\' games from the same message as before', async () => {
+    await setStorageItem('indieGalaClaimed', ['leaper']);
+    const { runner, claimed } = trackingRunner();
+    runner.filterAccessibleGames = async (games: unknown[]) => games;
+    const freebie = { title: 'Leaper', platform: Platforms.IndieGala, link: LEAPER, img: '' };
+    const gogGame = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+
+    await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames: [gogGame, freebie], loggedIn: true } });
+
+    expect(claimed).toEqual(['Dead Age 2']);
   });
 });
 
