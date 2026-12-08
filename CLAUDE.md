@@ -164,7 +164,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run). "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
-  prefilled with diagnostics — version, browser, schedule (last run, next alarm), granted site access,
+  with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with only a
+  paste note in the address, because the Firefox manifest declares `data_collection_permissions: none` —
+  version, browser, schedule (last run, next alarm), granted site access,
   each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
   not tried), the schedule line also saying `first claim at` and `first claim alarm` while the wait
   lasts (`describeSchedule`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit

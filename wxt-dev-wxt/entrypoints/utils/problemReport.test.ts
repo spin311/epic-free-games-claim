@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
@@ -16,7 +16,11 @@ import {
   MAX_DETAIL_LENGTH,
   MAX_DIAGNOSTICS_LENGTH,
   MAX_REPORT_URL_LENGTH,
+  openProblemReport,
+  PASTE_NOTE,
+  pasteReportUrl,
   REPORT_TEMPLATE,
+  reportClipboardText,
 } from './problemReport';
 
 const NETWORK_FAILURE: PlatformHealth = {
@@ -81,6 +85,92 @@ describe('buildReportUrl', () => {
 
     expect(url.searchParams.get('title')).toBe('[Epic Games] Can\'t reach store');
     expect(url.searchParams.get('store')).toBe('Epic Games');
+  });
+});
+
+// Firefox: FGC declares to Mozilla that it collects no data, so nothing from
+// the browser goes into the form's address. The details go to the clipboard.
+describe('pasteReportUrl', () => {
+  it('opens the form with only the paste note when the details were copied', () => {
+    const url = new URL(pasteReportUrl(true));
+
+    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/spin311/epic-free-games-claim/issues/new');
+    expect(url.searchParams.get('template')).toBe(REPORT_TEMPLATE);
+    expect(url.searchParams.get('diagnostics')).toBe(PASTE_NOTE);
+    expect([...url.searchParams.keys()].sort()).toEqual(['diagnostics', 'template']);
+  });
+
+  it('opens the bare form when the clipboard refused', () => {
+    expect([...new URL(pasteReportUrl(false)).searchParams.keys()]).toEqual(['template']);
+  });
+});
+
+describe('reportClipboardText', () => {
+  it("starts with the store warning's title, which Firefox can't put in the address", () => {
+    expect(reportClipboardText('Extension: 4.1.5', { platform: Platforms.Epic, problem: 'network' }))
+      .toBe("[Epic Games] Can't reach store\nExtension: 4.1.5");
+  });
+
+  it('is the diagnostics alone for the footer report', () => {
+    expect(reportClipboardText('Extension: 4.1.5')).toBe('Extension: 4.1.5');
+  });
+});
+
+describe('openProblemReport', () => {
+  const writeText = vi.fn<(text: string) => Promise<void>>();
+  const openedUrls: string[] = [];
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    fakeBrowser.runtime.getManifest = (() => ({ version: '4.1.5' })) as unknown as typeof fakeBrowser.runtime.getManifest;
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockResolvedValue(false);
+    openedUrls.length = 0;
+    vi.spyOn(fakeBrowser.tabs, 'create').mockImplementation((async ({ url }: { url?: string }) => {
+      openedUrls.push(url ?? '');
+      return {};
+    }) as unknown as typeof fakeBrowser.tabs.create);
+    writeText.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: 'Test browser', clipboard: { writeText } });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('in Firefox copies the details and keeps them out of the address', async () => {
+    await openProblemReport({ platform: Platforms.Epic, problem: 'network' }, true);
+
+    expect(writeText).toHaveBeenCalledOnce();
+    const copied = writeText.mock.calls[0][0];
+    expect(copied).toMatch(/^\[Epic Games\] Can't reach store\nExtension: 4\.1\.5\n/);
+    expect(openedUrls).toEqual([pasteReportUrl(true)]);
+  });
+
+  it('in Firefox opens the bare form when the clipboard refuses', async () => {
+    writeText.mockRejectedValue(new Error('Clipboard write was blocked'));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await openProblemReport(undefined, true);
+
+    expect(openedUrls).toEqual([pasteReportUrl(false)]);
+  });
+
+  it('in Chrome fills the details into the address, as before', async () => {
+    await openProblemReport({ platform: Platforms.Epic, problem: 'network' }, false);
+
+    expect(writeText).not.toHaveBeenCalled();
+    const url = new URL(openedUrls[0]);
+    expect(url.searchParams.get('title')).toBe("[Epic Games] Can't reach store");
+    expect(url.searchParams.get('store')).toBe('Epic Games');
+    expect(url.searchParams.get('diagnostics')).toMatch(/^Extension: 4\.1\.5\n/);
+  });
+
+  it('opens one form for a double click', async () => {
+    await Promise.all([openProblemReport(undefined, true), openProblemReport(undefined, true)]);
+
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(openedUrls).toHaveLength(1);
   });
 });
 
