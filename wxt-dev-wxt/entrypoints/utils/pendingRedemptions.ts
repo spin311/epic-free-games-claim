@@ -47,7 +47,8 @@ export function pendingRedemptionKey(entry: PendingRedemption): string {
     return entry.code || entry.redeemUrl;
 }
 
-// Best-effort: clipboard access from a backgrounded/unfocused claim tab can
+// Best-effort, and shared with problemReport.ts's Firefox report: clipboard
+// access from a backgrounded/unfocused claim tab can
 // be denied by the browser regardless of permissions, so a failure here must
 // never be treated as the fallback itself failing — the storage record (and
 // the tab staying open) is what actually preserves the code either way.
@@ -64,7 +65,7 @@ export async function copyToClipboardBestEffort(text: string, timeoutMs = CLIPBO
         await Promise.race([navigator.clipboard.writeText(text), timedOut]);
         return true;
     } catch (error: unknown) {
-        console.warn("[pendingRedemptions] clipboard copy failed:", error);
+        console.warn("[clipboard] copy failed:", error);
         return false;
     } finally {
         clearTimeout(timer);

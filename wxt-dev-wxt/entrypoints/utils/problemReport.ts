@@ -7,6 +7,7 @@ import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog
 import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth } from "@/entrypoints/utils/health.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
+import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import {
     AccessGroup,
     AccessToggle,
@@ -16,10 +17,11 @@ import {
     TOGGLE_ACCESS_GROUPS,
 } from "@/entrypoints/utils/optionalAccess.ts";
 
-// A problem report is a GitHub issue the user opens and submits themselves:
-// nothing leaves the browser until they do. The form
-// (.github/ISSUE_TEMPLATE/problem-report.yml) takes the diagnostics below in
-// its "diagnostics" field and the store in its "store" field.
+// A problem report is a GitHub issue the user opens and submits themselves.
+// The form (.github/ISSUE_TEMPLATE/problem-report.yml) takes the diagnostics
+// below in its "diagnostics" field and the store in its "store" field. Chrome
+// fills them in through the form's address, so GitHub receives them when the
+// tab opens; Firefox copies them to the clipboard instead (see pasteReportUrl).
 const NEW_ISSUE_URL = "https://github.com/spin311/epic-free-games-claim/issues/new";
 export const REPORT_TEMPLATE = "problem-report.yml";
 
@@ -72,7 +74,7 @@ export function buildReportUrl(diagnostics: string, context?: ReportContext): st
     const url = new URL(NEW_ISSUE_URL);
     url.searchParams.set("template", REPORT_TEMPLATE);
     if (context) {
-        url.searchParams.set("title", `[${context.platform}] ${PROBLEM_TITLES[context.problem]}`);
+        url.searchParams.set("title", reportTitle(context));
         url.searchParams.set("store", context.platform);
     }
     // Encoded, a character can take 9 of the URL's (a dash, CJK): cut from
@@ -84,6 +86,29 @@ export function buildReportUrl(diagnostics: string, context?: ReportContext): st
         url.searchParams.set("diagnostics", text);
     }
     return url.href;
+}
+
+function reportTitle(context: ReportContext): string {
+    return `[${context.platform}] ${PROBLEM_TITLES[context.problem]}`;
+}
+
+// Firefox: FGC declares to Mozilla that it collects no data
+// (data_collection_permissions in wxt.config.ts), so nothing from the browser
+// goes into the form's address. The details go to the clipboard and the form
+// asks the user to paste them; if the clipboard refuses, the form opens empty.
+export const PASTE_NOTE = "The popup copied the details to your clipboard: replace this line with them (Ctrl+V, or Cmd+V on a Mac).";
+
+export function pasteReportUrl(isCopied: boolean): string {
+    const url = new URL(NEW_ISSUE_URL);
+    url.searchParams.set("template", REPORT_TEMPLATE);
+    if (isCopied) url.searchParams.set("diagnostics", PASTE_NOTE);
+    return url.href;
+}
+
+// A store warning's title leads the copied text, since Firefox can't set it
+// in the address.
+export function reportClipboardText(diagnostics: string, context?: ReportContext): string {
+    return context ? `${reportTitle(context)}\n${diagnostics}` : diagnostics;
 }
 
 // One stage's record (list check or claim), for the maintainer: the active
@@ -224,30 +249,44 @@ export async function collectDiagnostics(
     return activity.length > 0 ? [base, ACTIVITY_HEADER, ...activity].join("\n") : base;
 }
 
-// Opens the prefilled form in a new tab, once per click: a double click
-// would otherwise open two forms. Never rejects: a report that can't gather
+// Opens the form in a new tab, once per click: a double click would
+// otherwise open two forms. Never rejects: a report that can't gather
 // everything still opens with what it has, and if the browser won't open a
-// tab from the extension, the page tries window.open.
+// tab from the extension, the page tries window.open. The copy comes before
+// the tab, while the click still allows writing to the clipboard, and gives up
+// after 2 s so a write that never settles can't leave the button dead.
 let isOpening = false;
-export async function openProblemReport(context?: ReportContext): Promise<void> {
+export async function openProblemReport(
+    context?: ReportContext,
+    isFirefox: boolean = import.meta.env.FIREFOX === true,
+): Promise<void> {
     if (isOpening) return;
     isOpening = true;
     try {
-        let diagnostics: string;
-        try {
-            diagnostics = await collectDiagnostics();
-        } catch (error: unknown) {
-            diagnostics = `Diagnostics unavailable: ${messageOf(error)}`;
-        }
-        const url = buildReportUrl(diagnostics, context);
-        try {
-            await browser.tabs.create({ url });
-        } catch (error: unknown) {
-            console.error("[report] Could not open the report tab:", error);
-            window.open(url, "_blank", "noopener");
-        }
+        const diagnostics = await collectDiagnosticsOrNote();
+        const url = isFirefox
+            ? pasteReportUrl(await copyToClipboardBestEffort(reportClipboardText(diagnostics, context)))
+            : buildReportUrl(diagnostics, context);
+        await openReportTab(url);
     } finally {
         isOpening = false;
+    }
+}
+
+async function collectDiagnosticsOrNote(): Promise<string> {
+    try {
+        return await collectDiagnostics();
+    } catch (error: unknown) {
+        return `Diagnostics unavailable: ${messageOf(error)}`;
+    }
+}
+
+async function openReportTab(url: string): Promise<void> {
+    try {
+        await browser.tabs.create({ url });
+    } catch (error: unknown) {
+        console.error("[report] Could not open the report tab:", error);
+        window.open(url, "_blank", "noopener");
     }
 }
 

@@ -6,6 +6,32 @@ import { join } from 'node:path';
 import { withOptionalHostAccess } from './entrypoints/utils/optionalAccess.ts';
 import { RUNTIME_CONTENT_SCRIPT_MATCHES } from './entrypoints/utils/runtimeContentScripts.ts';
 
+// WXT's manifest type predates Mozilla's data_collection_permissions, so the
+// gecko settings are typed here rather than checked against it.
+interface GeckoSettings {
+  id: string;
+  strict_min_version: string;
+  // Only 'none' for now: a data category added here must also be true of the code.
+  data_collection_permissions: { required: Array<'none'> };
+}
+
+const GECKO_SETTINGS: GeckoSettings = {
+  id: '{116f2aed-395e-42cd-8bf1-1b221519911d}',
+  // declarativeNetRequestWithHostAccess (the Luna lookup's Origin rewrite)
+  // needs Firefox 113.
+  strict_min_version: '113.0',
+  // Firefox 140+ shows this at install. "none": FGC needs no data collected
+  // for its operation. Two things do leave the browser, and the AMO reviewer
+  // notes name them: a Legacy Games email the user typed, which goes only into
+  // Legacy Games' own redeem form, and the version and browser in the uninstall
+  // page's address. On Firefox the problem report copies its diagnostics to
+  // the clipboard instead of putting them in the form's address
+  // (utils/problemReport.ts).
+  data_collection_permissions: {
+    required: ['none'],
+  },
+};
+
 export default defineConfig({
   outDir: "dist",
   modules: ['@wxt-dev/module-react'],
@@ -40,12 +66,7 @@ export default defineConfig({
       "https://store-site-backend-static-ipv4.ak.epicgames.com/*"
     ],
     browser_specific_settings: {
-      gecko: {
-        id: '{116f2aed-395e-42cd-8bf1-1b221519911d}',
-        // declarativeNetRequestWithHostAccess (the Luna lookup's Origin
-        // rewrite) needs Firefox 113.
-        strict_min_version: '113.0',
-      },
+      gecko: GECKO_SETTINGS,
     },
   },
   hooks: {
