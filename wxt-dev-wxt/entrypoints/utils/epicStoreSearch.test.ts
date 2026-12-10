@@ -104,6 +104,35 @@ describe('parseEpicFreeSales', () => {
     expect(parseEpicFreeSales(searchAnswer([noSlug]))).toEqual([]);
   });
 
+  // Issue #99: a claim tab opened for an Android game while the Android
+  // switch was off. Mobile games come only from the mobile store, and only
+  // for the platforms switched on (see epicMobileGiveaways.ts).
+  it('skips Android and iOS products: those come only through their own switches', () => {
+    const android = saleElement({
+      title: 'Hidden Around the World',
+      catalogNs: { mappings: [{ pageSlug: 'hidden-around-the-world-android-11f5f3', pageType: 'productHome' }] },
+      offerMappings: [],
+    });
+    const ios = saleElement({
+      title: 'A Tiny Sticker Tale',
+      catalogNs: { mappings: [] },
+      offerMappings: [{ pageSlug: 'a-tiny-sticker-tale-ios-3aad92', pageType: 'productHome' }],
+    });
+
+    expect(parseEpicFreeSales(searchAnswer([android, ios, saleElement()])).map((game) => game.title))
+        .toEqual(['Contractor: The Clean Up Part II']);
+  });
+
+  it('keeps a PC game whose name only mentions a phone platform', () => {
+    const pcGame = saleElement({
+      title: 'Android Hunter A',
+      catalogNs: { mappings: [{ pageSlug: 'android-hunter-a-5c1e2f', pageType: 'productHome' }] },
+      offerMappings: [],
+    });
+
+    expect(parseEpicFreeSales(searchAnswer([pcGame])).map((game) => game.title)).toEqual(['Android Hunter A']);
+  });
+
   it("takes the sale's end from the price rule when the promotion gives none", () => {
     const noPromotion = saleElement({ promotions: { promotionalOffers: [] } });
 

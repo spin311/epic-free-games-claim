@@ -1,6 +1,7 @@
 import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {formatEpicFreeGame, resolveEpicSlug} from "@/entrypoints/utils/epicGames.ts";
+import {isEpicMobileSlug} from "@/entrypoints/utils/epicMobileGiveaways.ts";
 import {assertStoreOk, StoreChangedError} from "@/entrypoints/utils/network.ts";
 
 // Epic's curated free-games feed (EPIC_API_URL) lists only Epic's own weekly
@@ -43,11 +44,16 @@ export const EPIC_FREE_SALES_QUERY = `query searchStoreQuery($count: Int, $start
 // search also finds add-ons, "digital extras" and free-to-play games at 0.
 function isFreeSaleOfFullGame(element: EpicElement): boolean {
   const total = element.price?.totalPrice;
+  const slug = resolveEpicSlug(element);
   return FULL_GAME_OFFER_TYPES.has(element.offerType ?? "")
       && total?.discountPrice === 0
       && (total.originalPrice ?? 0) > 0
       // A claim tab on the free-games hub would find no "Get" to click.
-      && resolveEpicSlug(element) !== "";
+      && slug !== ""
+      // Android and iOS games come only from the mobile store, while that
+      // platform's switch is on (issue #99). The search answer marks them by
+      // their page's slug alone (see isEpicMobileSlug).
+      && !isEpicMobileSlug(slug);
 }
 
 function priceRuleEnd(element: EpicElement): string | undefined {

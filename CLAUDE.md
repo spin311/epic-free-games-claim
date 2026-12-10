@@ -77,7 +77,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - `utils/` — `helpers.ts`, `oncePerPageRun.ts`, `contentMessaging.ts`, `badge.ts`,
   `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
-  -100% sales, issue #16: full games and bundles that normally cost something) and
+  -100% sales, issue #16: full games and bundles that normally cost something; never an Android or
+  iOS product, told apart only by its page slug's `-android-`/`-ios-` + 6-hex ending
+  (`isEpicMobileSlug`, which the canary checks on each week's giveaways), since mobile games come
+  only from the mobile source while their switch is on, #99) and
   `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one
   offer per platform, titled "(Android)" / "(iOS)"; iOS is EU-only, so a claim tab finding no "Get"
   on an iOS giveaway logs it instead of reporting "changed") — both merged into Epic's list while
