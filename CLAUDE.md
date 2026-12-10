@@ -63,11 +63,14 @@ a warning annotation. When a store's markup or API changes, update the canary al
   logged, not claimed; the run's log line says `list only`. The popup's card "Claim" sends
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
-  every offer at once), from a store that's on with its access (`pickablePlatforms`), and not while
-  a run is going. Picks queue (`pickQueue`), one tab after another, each holding `isRunInProgress`
-  while it opens its tab; `recordListedClaim` holds each store's rules (already claimed, Epic's open tab)
-  and stamps its attempt record, then `claimGames([game], …, { pickedByUser: true })` opens the
-  run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate or badge). Never via
+  every offer at once), from a store that's on with its access (`pickablePlatforms`), and only while
+  list-only mode is on: runs then open no claim tab, so a pick takes no run lock and "Check now" can
+  list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Picks queue
+  (`pickQueue`), one tab after another, and are answered at once (`answerMessage`);
+  `recordListedClaim` holds each store's rules (already claimed, Epic's open tab) and stamps its
+  attempt record (Epic, Steam, IndieGala, GOG), then `claimGames([game], …, { pickedByUser: true })`
+  opens the run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate, badge or run
+  tab count). Never via
   `claimEpicGames` / `claimIndieGalaFreebies`: they prune the claimed records to the games given.
 - `epic.content.ts` / `steam.content.ts` / `gog.content.ts` / `indiegala.content.ts` /
   `primegaming.content.ts` — content scripts injected on store pages
@@ -81,8 +84,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   game's link and, in list-only mode, its "Claim" button (`hooks/useCardClaims.ts` →
   `canClaimFromCard`: current, not claimed, a pickable store); a click shows "Started" and never
   waits. In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
-  points to the card. `GamesList` marks IndieGala freebies in `indieGalaClaimed` as in library
-  (`withIndieGalaClaimStatus`), as it does Epic's.
+  points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
@@ -209,8 +211,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   **Keep-alive rule:** Chrome ends an MV3 worker after ~30 s without an event or extension API call,
   and a pending timer doesn't count, so every long background wait makes a cheap API call every 3 s:
   `tabs.get` while waiting for a tab, `runtime.getPlatformInfo` during the pause. The popup's
-  "Claim now" and "Try again" messages are answered at once (`answerMessage`), and their run goes on,
-  so no message is held open for a run that can take many minutes).
+  "Claim now", "Try again" and a card's "Claim" are answered at once (`answerMessage`), and their
+  claims go on, so no message is held open for claims that can take many minutes).
   "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with only a

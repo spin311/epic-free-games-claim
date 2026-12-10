@@ -196,8 +196,9 @@ const PROBLEM_BADGE_COLOR = "#d9534f";
 // syncs would both try to register the same script id.
 let contentScriptSync: Promise<void> = Promise.resolve();
 
-// The popup's messages that start a whole run (see answerMessage).
-const RUN_REQUEST_ACTIONS: ReadonlySet<string> = new Set(["claim", "retryEpicClaim"]);
+// The popup's messages that start claim tabs, a run or a card's pick: answered
+// at once (see answerMessage).
+const RUN_REQUEST_ACTIONS: ReadonlySet<string> = new Set(["claim", "retryEpicClaim", "claimListedGame"]);
 
 export function isRunRequest(request: MessageRequest): boolean {
   return request?.target === "background" && RUN_REQUEST_ACTIONS.has(String(request.action));
@@ -684,7 +685,7 @@ export const background = {
         await logActivity(`${game.platform}: stopped after a claim tab found the account signed out; ${uniqueByLink.length - i} not opened`);
         break;
       }
-      this.claimTabsThisRun++;
+      if (!pickedByUser) this.claimTabsThisRun++;
       const tabId = await this.openClaimTab(game);
       // A tab that never got its message was closed already: nothing to wait for.
       if (game.platform === Platforms.Epic && tabId !== undefined) await this.waitForClaimTabToClose(tabId, game.link);
@@ -867,9 +868,9 @@ export const background = {
     }
   },
 
-  // "Claim now" and "Try again" are answered at once and their run goes on:
-  // with Epic's claims paced (see claimGames) a run can take many minutes, and
-  // nothing in the popup reads the answer. Holding the popup's message open
+  // "Claim now", "Try again" and a card's "Claim" are answered at once and
+  // their claims go on: with Epic's claims paced (see claimGames) they can take
+  // many minutes, and nothing in the popup reads the answer. Holding the popup's message open
   // that long would depend on how Chrome treats an event that takes over five
   // minutes. receiveMessage has logged a failed run.
   answerMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender): Promise<unknown> {
@@ -1249,27 +1250,28 @@ export const background = {
   // picked, with the claim tab a run opens for it, at once (no once-a-day
   // limit, no signed-out pause: the user asked, as with "Claim now"). Only a
   // game in that store's stored list, at that list's address: the message's
-  // link only finds it. Ignored while a run is going, like "Claim now". Not
-  // through claimEpicGames or claimIndieGalaFreebies: they prune their claimed
-  // records to the games they're given, which would wipe every other game's.
-  // Picks wait for each other, so two quick clicks both claim, one tab after
-  // the other, and each holds the run flag while it opens its tab, so no
-  // "Claim now" or "Try again" starts alongside it.
+  // link only finds it. Not through claimEpicGames or claimIndieGalaFreebies:
+  // they prune their claimed records to the games they're given, which would
+  // wipe every other game's.
+  // Only in list-only mode, where no run opens a claim tab: so a pick needs no
+  // run lock, and a run ("Check now" included) can list alongside it. An Epic
+  // pick holds its place until its tab closes (see claimGames), which can be
+  // minutes. Picks wait for each other, so two quick clicks both claim, one
+  // tab after the other.
   claimListedGame(data: unknown): Promise<void> {
-    const claim = this.pickQueue.then(() => this.claimPickIfIdle(data));
+    const claim = this.pickQueue.then(() => this.claimPickInListOnlyMode(data));
     this.pickQueue = claim.catch(() => undefined);
     return claim;
   },
 
-  async claimPickIfIdle(data: unknown) {
+  async claimPickInListOnlyMode(data: unknown) {
     const pick = parseGamePick(data);
     if (!pick) return;
-    if (this.isRunInProgress) {
-      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, a run was going`);
+    if (!(await this.readListOnly())) {
+      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, list-only mode is off`);
       return;
     }
-    // No await since the check above: the flag is taken at once.
-    await this.unlessRunning(() => this.claimPick(pick));
+    await this.claimPick(pick);
   },
 
   async claimPick(pick: GamePick) {
@@ -1317,9 +1319,11 @@ export const background = {
         await setStorageItem("gogClaimAttempt", attempt);
         return true;
       }
-      case Platforms.Steam:
-        // Steam's runs keep no attempts: they claim what's new in its list.
-        return game.claimed !== true;
+      case Platforms.Steam: {
+        if (game.claimed === true) return false;
+        await this.stampClaimAttempt(STEAM_CLAIM_ATTEMPTS_KEY, game.link, now);
+        return true;
+      }
     }
   },
 

@@ -4798,6 +4798,17 @@ describe('claiming one listed game', () => {
     expect(fakeBrowser.action.setBadgeText).not.toHaveBeenCalled();
   });
 
+  // So a run after list-only mode doesn't open it again that day.
+  it('records the attempt of a picked Steam game', async () => {
+    await setStorageItem('steamGames', [listed(Platforms.Steam, STEAM_GAME)]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Steam, STEAM_GAME);
+
+    expect(claimed).toEqual([[STEAM_GAME]]);
+    expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([STEAM_GAME]);
+  });
+
   it('refuses a link that is not in the store\'s list', async () => {
     await setStorageItem('epicGames', [epicGame('home-19212a')]);
     const { runner, claimed } = pickRunner();
@@ -4863,15 +4874,28 @@ describe('claiming one listed game', () => {
     expect(claimed).toEqual([]);
   });
 
-  it('is ignored while a run is going, like "Claim now"', async () => {
+  // A popup left open from before list-only mode went off: runs claim again
+  // then, and a pick alongside one could open the same claim tab.
+  it('is refused once list-only mode is off', async () => {
+    await setStorageItem('listOnly', false);
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+
+    expect(claimed).toEqual([]);
+    expect(await getStorageItem('epicClaimAttempts')).toBeNull();
+  });
+
+  // A list-only run opens no claim tab, so the two can't meet.
+  it('claims while a list-only run is going', async () => {
     await setStorageItem('epicGames', [epicGame('home-19212a')]);
     const { runner, claimed } = pickRunner();
     runner.isRunInProgress = true;
 
     await pick(runner, Platforms.Epic, epicLink('home-19212a'));
 
-    expect(claimed).toEqual([]);
-    expect(await getStorageItem('epicClaimAttempts')).toBeNull();
+    expect(claimed).toEqual([[epicLink('home-19212a')]]);
   });
 
   // Two quick clicks on two cards: both claim, one tab after the other, and
@@ -4899,7 +4923,9 @@ describe('claiming one listed game', () => {
     ]);
   });
 
-  it('holds the run flag while it opens its tab, so "Claim now" does not start alongside', async () => {
+  // An Epic pick waits for its tab to close, which can take minutes: "Check
+  // now" must still run meanwhile.
+  it('leaves the run flag alone, so "Check now" runs alongside', async () => {
     await setStorageItem('epicGames', [epicGame('home-19212a')]);
     const { runner } = pickRunner();
     let flagWhileClaiming: boolean | undefined;
@@ -4907,8 +4933,21 @@ describe('claiming one listed game', () => {
 
     await pick(runner, Platforms.Epic, epicLink('home-19212a'));
 
-    expect(flagWhileClaiming).toBe(true);
-    expect(runner.isRunInProgress).toBe(false);
+    expect(flagWhileClaiming).toBe(false);
+  });
+
+  it("answers a card's Claim at once while its tab is still open", async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    const { runner } = pickRunner();
+    let finish = () => {};
+    let started = false;
+    runner.claimGames = async () => { started = true; await new Promise<void>((resolve) => { finish = resolve; }); };
+
+    await expect(runner.answerMessage({
+      target: 'background', action: 'claimListedGame', data: { platform: Platforms.Epic, link: epicLink('home-19212a') },
+    })).resolves.toBeUndefined();
+    await vi.waitFor(() => expect(started).toBe(true));
+    finish();
   });
 
   it('frees the queue and the flag when a pick fails', async () => {
