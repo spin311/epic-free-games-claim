@@ -81,6 +81,8 @@ describe('parseFreebiesList', () => {
 });
 
 import { claimFreebie, fetchFreebies, fetchFreebiesPage, indieGalaFreebieSlug, parseClaimReport } from './indieGalaGiveaway';
+import { NetworkError, StoreChangedError } from './network';
+import { classifyFailure } from './health';
 
 // Builds a minimal Response-like stub; the helpers only touch these members.
 function response(status: number, body: unknown, ok = status >= 200 && status < 300) {
@@ -207,5 +209,26 @@ describe('fetchFreebiesPage', () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(200, html));
 
     expect((await fetchFreebiesPage(fetchImpl)).loginState).toBe(false);
+  });
+
+  // Dec 9 2026: the page answered 404 for about 8 hours while IndieGala was
+  // down, then came back unchanged. 8 users reported "Store changed" (#89-#96).
+  it('reads a 404 as IndieGala being unreachable, not changed', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(404, 'Not Found'));
+
+    const failure = await fetchFreebiesPage(fetchImpl).catch((e: unknown) => e);
+
+    expect(failure).toBeInstanceOf(NetworkError);
+    expect(classifyFailure(failure)).toBe('network');
+    expect((failure as Error).message).toBe("IndieGala's freebies page answered 404");
+  });
+
+  it('still reads any other failure status as changed', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(410, 'Gone'));
+
+    const failure = await fetchFreebiesPage(fetchImpl).catch((e: unknown) => e);
+
+    expect(failure).toBeInstanceOf(StoreChangedError);
+    expect(classifyFailure(failure)).toBe('changed');
   });
 });

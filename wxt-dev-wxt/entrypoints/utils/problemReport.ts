@@ -4,7 +4,7 @@ import { getStorageItem, getStorageItems } from "@/entrypoints/hooks/useStorage.
 import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
-import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth } from "@/entrypoints/utils/health.ts";
+import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -114,14 +114,22 @@ export function reportClipboardText(diagnostics: string, context?: ReportContext
 
 // One stage's record (list check or claim), for the maintainer: the active
 // problem with its diagnostic (or a claim tab's explanation key), and when
-// the store last worked.
+// the store last worked. A "can't reach" the popup doesn't show yet (see
+// activeProblem) is still listed, so a report filed for anything else has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
     const problem = activeProblem(health);
-    if (!problem) return `OK (last ${health.lastOkAt})`;
-    const detail = truncate(describeDetail(problem), MAX_DETAIL_LENGTH);
-    return `${problem.problem} at ${problem.at}${detail ? `: ${detail}` : ""} (${lastOk})`;
+    if (problem) return `${describeProblem(problem)} (${lastOk})`;
+    const notShown = unresolvedProblem(health);
+    const ok = `OK (last ${health.lastOkAt})`;
+    return notShown ? `${ok}; not shown yet: ${describeProblem(notShown)}` : ok;
+}
+
+function describeProblem(error: HealthError): string {
+    const detail = truncate(describeDetail(error), MAX_DETAIL_LENGTH);
+    const streak = error.since && error.since !== error.at ? `, failing since ${error.since}` : "";
+    return `${error.problem} at ${error.at}${streak}${detail ? `: ${detail}` : ""}`;
 }
 
 // A claim tab's explanation key, with its note on what the page showed.

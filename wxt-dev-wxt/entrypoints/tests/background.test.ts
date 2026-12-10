@@ -11,10 +11,10 @@ import { getStorageItem, setStorageItem } from '../hooks/useStorage';
 import { INDIEGALA_WHEEL_URL } from '../utils/indieGalaWheel';
 import { ExternalPlatform, PRIME_GAMING_HOME_URL } from '../utils/primeGamingGiveaway';
 import { GOG_HOME_URL, fetchGiveaway } from '../utils/gogGiveaway';
-import { fetchFreebiesPage } from '../utils/indieGalaGiveaway';
+import { fetchFreebiesPage, INDIEGALA_FREEBIES_URL } from '../utils/indieGalaGiveaway';
 import { AccessGroup } from '../utils/optionalAccess';
 import { fetchWithRetry } from '../utils/network';
-import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError } from '../utils/health';
+import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk } from '../utils/health';
 import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
@@ -3593,6 +3593,85 @@ describe('store health', () => {
     await runner.getFreeGamesList();
 
     expect(badges.at(-1)).toBe('!');
+  });
+
+  // The toolbar's "!" follows the popup's warning (see activeProblem): a store
+  // that worked within the day before is having a moment (#87, #89-#101).
+  describe('the "!" after a run where a store could not be reached', () => {
+    const HOUR_MS = 60 * 60 * 1000;
+
+    async function badgeAfterRun(failure: unknown) {
+      const runner = Object.create(background);
+      runner.runFreeGamesChecks = async function (this: typeof background) {
+        await this.recordStoreOk(Platforms.Steam);
+        await this.recordStoreFailure(Platforms.Epic, failure);
+      };
+      const badges: string[] = [];
+      runner.setBadgeText = async (text: string) => { badges.push(text); };
+      await runner.getFreeGamesList();
+      return badges.at(-1);
+    }
+
+    it('is not shown for one failure after an OK', async () => {
+      await recordHealthOk(Platforms.Epic, new Date(Date.now() - 24 * HOUR_MS));
+
+      expect(await badgeAfterRun(new NetworkError("Epic's store search: no answer within 15 s"))).toBe('');
+    });
+
+    it('is shown once the store has been failing for 20 hours', async () => {
+      await recordHealthOk(Platforms.Epic, new Date(Date.now() - 48 * HOUR_MS));
+      await recordHealthError(Platforms.Epic, 'network', 'Failed to fetch', new Date(Date.now() - 24 * HOUR_MS));
+
+      expect(await badgeAfterRun(new NetworkError('Failed to fetch'))).toBe('!');
+    });
+
+    it('is shown for a store that never worked', async () => {
+      expect(await badgeAfterRun(new NetworkError('Failed to fetch'))).toBe('!');
+    });
+
+    it('is shown at once for a store that changed, however recently it worked', async () => {
+      await recordHealthOk(Platforms.Epic, new Date(Date.now() - 2 * HOUR_MS));
+
+      expect(await badgeAfterRun(new StoreChangedError('no game list'))).toBe('!');
+    });
+  });
+
+  // The same rule for a claim tab's report.
+  it('flags a claim tab that could not reach its store only once that has lasted 20 hours', async () => {
+    const runner = Object.create(background);
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+    const report = { target: 'background', action: 'reportHealth', data: { platform: Platforms.Steam, problem: 'network' } };
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+
+    await recordHealthOk(Platforms.Steam, hoursAgo(48), 'claim');
+    await runner.handleMessage(report);
+    expect(badges).toEqual([]);
+
+    // Failing since 21 hours ago.
+    const since = hoursAgo(21).toISOString();
+    await setStorageItem(healthKey(Platforms.Steam, 'claim'), {
+      lastOkAt: hoursAgo(48).toISOString(),
+      lastError: { problem: 'network', detail: "Steam didn't answer", at: since, since },
+    });
+    await runner.handleMessage(report);
+    expect(badges).toEqual(['!']);
+  });
+
+  // Dec 9 2026: IndieGala's site was down for 8 hours, its freebies page
+  // answering 404 (#89-#96). Its own page would not load either.
+  it('records IndieGala\'s freebies page answering 404 as unreachable, and opens no fallback tab', async () => {
+    vi.stubGlobal('fetch', respondWith(404, 'Not Found'));
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+
+    await runner.runStoreCheck(Platforms.IndieGala, true, () => runner.getIndieGalaGamesList(true), INDIEGALA_FREEBIES_URL);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
+    expect(health?.lastError).toMatchObject({ problem: 'network', detail: "IndieGala's freebies page answered 404" });
+    expect(opened).toEqual([]);
   });
 
   it('records what a claim tab reports and flags a problem on the toolbar', async () => {

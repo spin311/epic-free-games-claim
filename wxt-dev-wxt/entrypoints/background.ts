@@ -129,6 +129,7 @@ import {
   StoreChangedError,
 } from "@/entrypoints/utils/network.ts";
 import {
+  activeProblem,
   classifyFailure,
   parseHealthDetailKey,
   parseHealthNote,
@@ -168,7 +169,8 @@ export const LOGIN_RECHECK_MIN_GAP_MS = 120_000;
 // Distinct from the green claimed-count badge (see handleInstall) so "still
 // working" never reads as "N games claimed".
 const CLAIMING_BADGE_COLOR = "#f0ad4e";
-// "!" on the toolbar: a store check failed (see health.ts); the popup says which.
+// "!" on the toolbar: a store check failed with a problem the popup shows
+// (see health.ts's activeProblem); the popup says which.
 const PROBLEM_BADGE_COLOR = "#d9534f";
 // Chains every syncContentScripts call: main() and a permissions event can
 // start one at the same moment (a grant wakes the worker), and two overlapping
@@ -179,7 +181,9 @@ export const background = {
   // Set by claimGames() during a run so getFreeGamesList's finally block
   // knows whether to leave the badge's claimed-count alone or clear it.
   claimedSomethingThisRun: false,
-  // Set by recordStoreFailure during a run, for the same finally block.
+  // Set by recordStoreFailure during a run, for the same finally block: only
+  // for a problem the popup shows (a "can't reach" waits a day, see
+  // activeProblem).
   storeFailedThisRun: false,
   // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
   // wait for it to end rather than start a second run, which would open a
@@ -587,8 +591,8 @@ export const background = {
     this.storeChecksThisRun++;
     this.runOutcomes = [...this.runOutcomes, `${platform} ${problem}`];
     if (problem === "network") this.unreachableStoresThisRun++;
-    await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
-    this.storeFailedThisRun = true;
+    const health = await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
+    if (activeProblem(health)) this.storeFailedThisRun = true;
   },
 
   async showProblemBadge() {
@@ -818,11 +822,12 @@ export const background = {
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
       const detailKey = parseHealthDetailKey(request.data?.detailKey);
-      await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
+      const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
       await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
       // Over a claimed count, if one is showing: a claim that needs the user
-      // matters more than how many tabs opened.
-      await this.showProblemBadge();
+      // matters more than how many tabs opened. Only what the popup shows:
+      // a "can't reach" waits a day (see activeProblem).
+      if (activeProblem(health)) await this.showProblemBadge();
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);

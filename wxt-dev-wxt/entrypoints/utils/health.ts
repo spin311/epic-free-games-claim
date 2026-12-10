@@ -4,7 +4,8 @@ import { NetworkError, SignedOutError } from "@/entrypoints/utils/network.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
 // What went wrong on a store's last check, as the popup shows it:
-// - "network": the store couldn't be reached, even after retries
+// - "network": the store couldn't be reached, even after retries (shown only
+//   once it has lasted, see activeProblem)
 // - "changed": it answered, but not in the shape the extension expects
 //   (a page or API change, like Epic's 2026 redesign) and needs an update
 // - "captcha": a claim is waiting for the user to solve one
@@ -63,6 +64,10 @@ export interface HealthError {
     detail: string;
     detailKey?: HealthDetailKey;
     at: string;
+    // "network" only: when this run of network failures began (its first
+    // error since the last OK or another problem). Missing in records saved
+    // before it existed: the streak then starts at `at`.
+    since?: string;
 }
 
 // A diagnostic, or an explanation the popup translates (with an optional
@@ -105,12 +110,45 @@ function isDroppedResponse(error: unknown): boolean {
     return error instanceof TypeError && /network|fetch/i.test(error.message);
 }
 
-export function activeProblem(health: PlatformHealth | null | undefined): HealthError | null {
+// A "can't reach" is shown only once the store has been failing with network
+// errors for this long: a shorter run of them is a moment, and the next run
+// usually works (one run's timeout, #87 #97 #98 #101; IndieGala down for 8
+// hours on Dec 9 2026, #89-#96). Under a day, so a daily run that fails twice
+// in a row shows it on the second day even when the alarm fires a little
+// early. A store that never worked shows it at once.
+export const NETWORK_PROBLEM_GRACE_MS = 20 * 60 * 60 * 1000;
+
+// The last error while nothing has worked since, whether it's shown yet or
+// not: a problem report lists one that isn't (see describeHealth).
+export function unresolvedProblem(health: PlatformHealth | null | undefined): HealthError | null {
     const error = health?.lastError;
     if (!error) return null;
     const lastOkAt = health?.lastOkAt;
     // A success recorded at the same moment counts as newer.
     return lastOkAt && lastOkAt >= error.at ? null : error;
+}
+
+// The problem the extension shows, everywhere it shows one: the popup's
+// warning, the toolbar's "!" and a problem report's active problem. Every
+// problem but "network" is shown at once.
+export function activeProblem(health: PlatformHealth | null | undefined): HealthError | null {
+    const error = unresolvedProblem(health);
+    if (!error) return null;
+    return isNetworkProblemTooRecent(error, health?.lastOkAt ?? null) ? null : error;
+}
+
+function isNetworkProblemTooRecent(error: HealthError, lastOkAt: string | null): boolean {
+    if (error.problem !== "network" || !lastOkAt) return false;
+    // An unreadable date is NaN, never within the grace: shown.
+    return Date.parse(error.at) - Date.parse(error.since ?? error.at) < NETWORK_PROBLEM_GRACE_MS;
+}
+
+// When a new network error's streak began: the stored one's, while that is a
+// network error nothing has worked since; otherwise now.
+function networkStreakStart(previous: PlatformHealth, now: string): string {
+    const unresolved = unresolvedProblem(previous);
+    if (unresolved?.problem !== "network") return now;
+    return unresolved.since ?? unresolved.at;
 }
 
 async function readHealth(key: string): Promise<PlatformHealth> {
@@ -126,15 +164,21 @@ export async function recordHealthOk(
     await setStorageItem(key, { ...(await readHealth(key)), lastOkAt: now.toISOString() });
 }
 
+// Gives back the record it stored, for the toolbar's "!" (see activeProblem).
 export async function recordHealthError(
     platform: Platforms,
     problem: HealthProblem,
     detail: HealthDetail,
     now: Date = new Date(),
     stage: HealthStage = "check"
-): Promise<void> {
+): Promise<PlatformHealth> {
     const key = healthKey(platform, stage);
     const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
-    const lastError: HealthError = { problem, ...described, at: now.toISOString() };
-    await setStorageItem(key, { ...(await readHealth(key)), lastError });
+    const previous = await readHealth(key);
+    const at = now.toISOString();
+    const streak = problem === "network" ? { since: networkStreakStart(previous, at) } : {};
+    const lastError: HealthError = { problem, ...described, at, ...streak };
+    const health: PlatformHealth = { ...previous, lastError };
+    await setStorageItem(key, health);
+    return health;
 }
