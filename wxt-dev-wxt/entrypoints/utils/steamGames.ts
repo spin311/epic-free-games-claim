@@ -21,6 +21,14 @@ export function hasSteamResultList(html: string): boolean {
   return parse(html).querySelector('div#search_result_container') !== null;
 }
 
+// A search result's link carries a navigation token (?snr=…) that encodes
+// its position on the page; the link keys a game's claim attempts, so it's
+// kept without the query.
+function withoutQuery(link: string): string {
+  const url = new URL(link);
+  return `${url.origin}${url.pathname}`;
+}
+
 // Parses the free-games search page; null when the result container has no rows
 // (the page layout changed or the search returned nothing).
 export function parseSteamFreeGames(html: string): FreeGame[] | null {
@@ -50,7 +58,7 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
 
     if (href && title) {
       gamesArr.push({
-        link: resolveUrl(href),
+        link: withoutQuery(resolveUrl(href)),
         img: imgRaw ? resolveUrl(imgRaw) : '',
         title,
         platform: Platforms.Steam,
