@@ -3410,6 +3410,140 @@ describe('Epic sales and mobile giveaways', () => {
   });
 });
 
+// Issue #99: a claim tab's warning ("unfinished", "captcha", ...) clears only
+// when a later claim tab reports OK. With every listed game claimed no tab
+// ever opens, so "Try again" and "Claim now" ran on and the warning stayed.
+describe('a claim warning nothing is left to act on', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // The week of #99: three games, each claimed OK.
+  const WEEK = ['julai-03ca17', 'strange-antiquities-e37660', 'next-game-c139be'];
+  const CLEARED_LOG = 'Epic Games: every listed game is claimed and no claim tab is open, so the claim warning (unfinished) is cleared';
+
+  function settledRunner(openKeys: string[] = []) {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    const claimed: string[][] = [];
+    runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
+    runner.openEpicProductKeys = async () => new Set(openKeys);
+    runner.getSteamGamesList = async () => {};
+    runner.checkGog = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    return { runner, claimed };
+  }
+
+  const claimProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')));
+  const logTexts = async () => (await readActivityLog()).map((entry) => entry.text);
+
+  // An Android game's tab ended "unfinished" after its captcha, a minute ago.
+  async function leaveUnfinishedClaim() {
+    await recordHealthError(Platforms.Epic, 'unfinished',
+        { key: 'healthEpicCheckoutUnfinished', note: 'Get 0s > captcha 12s > captcha passed 22s; 60s in all' },
+        new Date(Date.now() - 60_000), 'claim');
+  }
+
+  async function claimWholeWeek() {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
+    await setStorageItem('epicClaimed', WEEK.map((slug) => `p/${slug}`));
+  }
+
+  it('clears it on "Try again" once every listed game is claimed and no claim tab is open', async () => {
+    await claimWholeWeek();
+    await leaveUnfinishedClaim();
+    const { runner, claimed } = settledRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(claimed).toEqual([]);
+    expect(await claimProblem()).toBeNull();
+    expect(await logTexts()).toContain(CLEARED_LOG);
+  });
+
+  it('clears it on a scheduled run too', async () => {
+    await claimWholeWeek();
+    await leaveUnfinishedClaim();
+    const { runner } = settledRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(await claimProblem()).toBeNull();
+  });
+
+  // Nothing is left to claim, signed in or not.
+  it('clears it while Epic is recorded signed out', async () => {
+    await claimWholeWeek();
+    await leaveUnfinishedClaim();
+    await setStorageItem('epicLoggedIn', false);
+    const { runner } = settledRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(await claimProblem()).toBeNull();
+  });
+
+  // A captcha may be waiting there, even for a game no longer listed.
+  it('keeps it while an Epic claim tab is open', async () => {
+    await claimWholeWeek();
+    await leaveUnfinishedClaim();
+    const { runner } = settledRunner(['p/hidden-around-the-world-android-11f5f3']);
+
+    await runner.getEpicGamesList(true, true);
+
+    expect((await claimProblem())?.problem).toBe('unfinished');
+    expect(await logTexts()).not.toContain(CLEARED_LOG);
+  });
+
+  // Its "Try again" still has a game to claim, even one waiting for its daily retry.
+  it('keeps it while a listed game is unclaimed', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
+    await setStorageItem('epicClaimed', ['p/julai-03ca17', 'p/strange-antiquities-e37660']);
+    await setStorageItem('epicClaimAttempts', { [epicLink('next-game-c139be')]: new Date().toISOString() });
+    await leaveUnfinishedClaim();
+    const { runner, claimed } = settledRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(claimed).toEqual([]);
+    expect((await claimProblem())?.problem).toBe('unfinished');
+  });
+
+  // Its games aren't listed this run, and may well be unclaimed.
+  it('keeps it when a source failed this run', async () => {
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer(...WEEK),
+      sales: () => new Response('', { status: 400 }),
+    }));
+    await setStorageItem('epicClaimed', WEEK.map((slug) => `p/${slug}`));
+    await leaveUnfinishedClaim();
+    const { runner } = settledRunner();
+
+    await expect(runner.getEpicGamesList(true)).rejects.toBeInstanceOf(StoreChangedError);
+
+    expect((await claimProblem())?.problem).toBe('unfinished');
+  });
+
+  // Every run would otherwise add a line to the 30-entry activity log.
+  it('records and logs nothing when there is no warning', async () => {
+    await claimWholeWeek();
+    const { runner } = settledRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(await getStorageItem(healthKey(Platforms.Epic, 'claim'))).toBeNull();
+    expect(await logTexts()).toEqual([]);
+  });
+});
+
 // The captcha warning's "Try again" (see HealthStatus).
 describe('retryEpicClaim', () => {
   beforeEach(() => {
