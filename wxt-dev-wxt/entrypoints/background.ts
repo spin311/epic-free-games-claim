@@ -1,4 +1,5 @@
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
+import {updateClaimRecords} from "@/entrypoints/utils/claimRecords.ts";
 import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
@@ -820,14 +821,30 @@ export const background = {
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
+    } else if (request.action === "epicClaimResult") {
+      // The browser supplies the page's identity, not the message payload.
+      let page: URL;
+      try {
+        page = new URL(sender?.url ?? "");
+      } catch {
+        return;
+      }
+      if (page.origin !== "https://store.epicgames.com" &&
+          !(page.origin === "https://www.epicgames.com" && page.pathname.startsWith("/store/"))) return;
+      const key = epicProductKey(page.href);
+      if (!key) return;
+      await updateClaimRecords(Platforms.Epic, async () => {
+        const claimed = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
+        if (!claimed.includes(key)) await setStorageItem(EPIC_CLAIMED_KEY, [...claimed, key]);
+      });
     } else if (request.action === "epicClaimSignedOut") {
-      // A claim tab found the store signed out (see epicPageState.ts): no claim
-      // tab opens until an Epic page shows the session again, and that game is
-      // tried on the first run after it. Two tabs reporting at once can lose
-      // one removal (read-modify-write); that game then waits a day.
+      // Forgetting attempts shares the store's queue with stamping, so two
+      // tabs cannot lose a removal or let an older write undo this reset.
       await recordLoginState(Platforms.Epic, false);
-      const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
-      await setStorageItem("epicClaimAttempts", forgetEpicClaimAttempt(attempts, sender?.url));
+      await updateClaimRecords(Platforms.Epic, async () => {
+        const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
+        await setStorageItem("epicClaimAttempts", forgetEpicClaimAttempt(attempts, sender?.url));
+      });
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
@@ -1034,10 +1051,15 @@ export const background = {
   // a game already claimed would get a claim tab again once it's back.
   async claimEpicGames(listed: FreeGame[], force: boolean, isComplete: boolean = true) {
     const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
-    const storedClaimed = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
-    // Pruned to what's still free, so the record can't grow forever.
-    const claimedKeys = isComplete ? storedClaimed.filter((key) => listedKeys.has(key)) : storedClaimed;
-    await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
+    await updateClaimRecords(Platforms.Epic, async () => {
+      const storedClaimed = await getStorageItem<string[]>(EPIC_CLAIMED_KEY);
+      const claimedKeys = isComplete ? (storedClaimed ?? []).filter((key) => listedKeys.has(key)) : (storedClaimed ?? []);
+      // A source failure is not evidence a giveaway ended. Unchanged snapshots
+      // need no write either; confirmations use this same queue when pruning.
+      if (isComplete && (storedClaimed === null || claimedKeys.length !== storedClaimed.length)) {
+        await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
+      }
+    });
 
     if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) {
       await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
@@ -1047,22 +1069,32 @@ export const background = {
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
-    const pending = listed.filter((game) => {
-      const key = epicProductKey(game.link) ?? "";
-      return !claimedKeys.includes(key) && !openKeys.has(key);
+    const {toClaim, waiting} = await updateClaimRecords(Platforms.Epic, async () => {
+      // A report can arrive while tabs are queried. Read fresh confirmation
+      // and login state before deciding and stamping this run's attempts.
+      if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) {
+        return {toClaim: [] as FreeGame[], waiting: 0};
+      }
+      const claimedKeys = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
+      const pending = listed.filter((game) => {
+        const key = epicProductKey(game.link) ?? "";
+        return !claimedKeys.includes(key) && !openKeys.has(key);
+      });
+      const now = new Date();
+      const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
+      const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
+      const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({link}))];
+      // Stamped before claiming, but within the same short queue as a signed-out
+      // reset. Never hold the queue while a claim tab or network request waits.
+      await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
+      return {toClaim, waiting: pending.length - toClaim.length};
     });
-    const now = new Date();
-    const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
-    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
-    const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({ link }))];
-    // Recorded before claiming, so even a run that dies mid-claim still
-    // counts as an attempt and can't turn into a reopen-every-run loop.
-    await setStorageItem("epicClaimAttempts", updateClaimAttempts(attempts, toClaim, stillListed, now));
-    const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    if (toClaim.length > 0) await this.claimGames(toClaim);
+    if (toClaim.length > 0 && (force || (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) !== false)) {
+      await this.claimGames(toClaim);
+    }
   },
 
   // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic
@@ -1226,12 +1258,11 @@ export const background = {
   async claimIndieGalaFreebies(listed: FreeGame[], force: boolean = false) {
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala])) === false;
     const listedSlugs = new Set(listed.map((game) => indieGalaFreebieSlug(game.link)));
-    const stored = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
-    // Pruned to what's still free, so the record can't grow forever. Written
-    // only when that drops something, so a run never overwrites a claim tab's
-    // report with the same list it read.
-    const claimedSlugs = stored.filter((slug) => listedSlugs.has(slug));
-    if (claimedSlugs.length !== stored.length) await setStorageItem(INDIEGALA_CLAIMED_KEY, claimedSlugs);
+    await updateClaimRecords(Platforms.IndieGala, async () => {
+      const stored = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+      const claimedSlugs = stored.filter((slug) => listedSlugs.has(slug));
+      if (claimedSlugs.length !== stored.length) await setStorageItem(INDIEGALA_CLAIMED_KEY, claimedSlugs);
+    });
 
     if (!force && await isSignedOut()) {
       await logActivity(`${Platforms.IndieGala}: signed out, so no claim tab opened`);
@@ -1242,21 +1273,25 @@ export const background = {
     if (unreadable.length > 0) {
       await logActivity(`${Platforms.IndieGala}: ${unreadable.length} listed ${unreadable.length === 1 ? "freebie links" : "freebies link"} outside freebies.indiegala.com, not claimed`);
     }
-    const pending = listed.filter((game) => {
-      const slug = indieGalaFreebieSlug(game.link);
-      return slug !== null && !claimedSlugs.includes(slug);
+    const {toClaim, waiting} = await updateClaimRecords(Platforms.IndieGala, async () => {
+      if (!force && await isSignedOut()) return {toClaim: [] as FreeGame[], waiting: 0};
+      const claimedSlugs = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+      const pending = listed.filter((game) => {
+        const slug = indieGalaFreebieSlug(game.link);
+        return slug !== null && !claimedSlugs.includes(slug);
+      });
+      const now = new Date();
+      const attempts = (await getStorageItem<ClaimAttempts>(INDIEGALA_CLAIM_ATTEMPTS_KEY)) ?? {};
+      const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
+      await setStorageItem(INDIEGALA_CLAIM_ATTEMPTS_KEY, updateClaimAttempts(attempts, toClaim, listed, now));
+      return {toClaim, waiting: pending.length - toClaim.length};
     });
-    const now = new Date();
-    const attempts = (await getStorageItem<ClaimAttempts>(INDIEGALA_CLAIM_ATTEMPTS_KEY)) ?? {};
-    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
-    // Recorded before claiming, so even a run that dies mid-claim still
-    // counts as an attempt and can't turn into a reopen-every-run loop.
-    await setStorageItem(INDIEGALA_CLAIM_ATTEMPTS_KEY, updateClaimAttempts(attempts, toClaim, listed, now));
-    const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
       await logActivity(`${Platforms.IndieGala}: ${waiting} ${waiting === 1 ? "freebie" : "freebies"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
+    if (toClaim.length > 0 && (force || !(await isSignedOut()))) {
+      await this.claimGames(toClaim, async () => !(await isSignedOut()));
+    }
   },
 
   // A claim tab's outcome (see indiegala.content.ts). The freebie comes from
@@ -1266,11 +1301,10 @@ export const background = {
     if (!slug) return;
     const page = pageAddress(url);
     if (report === "claimed" || report === "already-claimed") {
-      // Tabs open 3 s apart, so two reports rarely overlap; if they do, one
-      // record can get lost (read-modify-write), which costs only a later tab
-      // that answers "added".
-      const claimed = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
-      if (!claimed.includes(slug)) await setStorageItem(INDIEGALA_CLAIMED_KEY, [...claimed, slug]);
+      await updateClaimRecords(Platforms.IndieGala, async () => {
+        const claimed = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+        if (!claimed.includes(slug)) await setStorageItem(INDIEGALA_CLAIMED_KEY, [...claimed, slug]);
+      });
       await logActivity(`${Platforms.IndieGala} claim ${page}: ${report === "claimed" ? "claimed" : "already in library"}`);
       return;
     }
@@ -1278,7 +1312,7 @@ export const background = {
       // Every attempt goes, the tabs the run then skips included: nothing
       // could be claimed signed out, so all are tried once the user signs in.
       await recordLoginState(Platforms.IndieGala, false);
-      await setStorageItem(INDIEGALA_CLAIM_ATTEMPTS_KEY, {});
+      await updateClaimRecords(Platforms.IndieGala, () => setStorageItem(INDIEGALA_CLAIM_ATTEMPTS_KEY, {}));
       await logActivity(`${Platforms.IndieGala} claim ${page}: signed out, so not claimed`);
       return;
     }

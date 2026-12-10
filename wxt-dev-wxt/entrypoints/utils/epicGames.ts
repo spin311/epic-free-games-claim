@@ -14,8 +14,8 @@ export const EPIC_PRODUCT_BASE = "https://store.epicgames.com/en-US";
 export const EPIC_FREE_GAMES_URL = "https://store.epicgames.com/en-US/free-games";
 
 // Product keys ("p/<slug>") of the free games a claim tab confirmed as claimed
-// or already owned. Written by epic.content.ts; read (and pruned to what's
-// still free) by the background, which retries every other listed game.
+// or already owned. Written and pruned by the background after a claim tab's
+// confirmation message, so simultaneous confirmations share one write queue.
 export const EPIC_CLAIMED_KEY = "epicClaimed";
 
 // "p/<slug>" or "bundle/<slug>": what the link the background builds and the
