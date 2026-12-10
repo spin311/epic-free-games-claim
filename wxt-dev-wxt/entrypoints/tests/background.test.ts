@@ -4873,4 +4873,55 @@ describe('claiming one listed game', () => {
     expect(claimed).toEqual([]);
     expect(await getStorageItem('epicClaimAttempts')).toBeNull();
   });
+
+  // Two quick clicks on two cards: both claim, one tab after the other, and
+  // the second sees the first's tab (Epic opens no second tab for a game).
+  it('takes picks one at a time, so a second click waits for the first', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a'), epicGame('sker-ritual-aac702')]);
+    const { runner } = pickRunner();
+    const events: string[] = [];
+    let finishFirst = () => {};
+    runner.claimGames = async (games: { link: string }[]) => {
+      events.push(`start ${games[0].link}`);
+      if (events.length === 1) await new Promise<void>((resolve) => { finishFirst = resolve; });
+      events.push(`end ${games[0].link}`);
+    };
+
+    const first = pick(runner, Platforms.Epic, epicLink('home-19212a'));
+    const second = pick(runner, Platforms.Epic, epicLink('sker-ritual-aac702'));
+    await vi.waitFor(() => expect(events).toEqual([`start ${epicLink('home-19212a')}`]));
+    finishFirst();
+    await Promise.all([first, second]);
+
+    expect(events).toEqual([
+      `start ${epicLink('home-19212a')}`, `end ${epicLink('home-19212a')}`,
+      `start ${epicLink('sker-ritual-aac702')}`, `end ${epicLink('sker-ritual-aac702')}`,
+    ]);
+  });
+
+  it('holds the run flag while it opens its tab, so "Claim now" does not start alongside', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    const { runner } = pickRunner();
+    let flagWhileClaiming: boolean | undefined;
+    runner.claimGames = async () => { flagWhileClaiming = runner.isRunInProgress; };
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+
+    expect(flagWhileClaiming).toBe(true);
+    expect(runner.isRunInProgress).toBe(false);
+  });
+
+  it('frees the queue and the flag when a pick fails', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a'), epicGame('sker-ritual-aac702')]);
+    const { runner, claimed } = pickRunner();
+    const claimOne = runner.claimGames;
+    runner.claimGames = async () => { throw new Error('tab failed'); };
+
+    await expect(runner.claimListedGame({ platform: Platforms.Epic, link: epicLink('home-19212a') })).rejects.toThrow('tab failed');
+    runner.claimGames = claimOne;
+    await pick(runner, Platforms.Epic, epicLink('sker-ritual-aac702'));
+
+    expect(runner.isRunInProgress).toBe(false);
+    expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
+  });
 });

@@ -252,6 +252,13 @@ describe('collectDiagnostics', () => {
     expect(await collectDiagnostics(grantedNothing)).not.toContain('first claim');
   });
 
+  // "Nothing gets claimed" reports: list-only mode claims nothing by design.
+  it('says when list-only mode is on, after the switch and frequency', async () => {
+    await setStorageItem('listOnly', true);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('Schedule: on, daily, list only; last run never');
+  });
+
   it('says when it is switched off or never ran', async () => {
     await setStorageItem('active', false);
 
