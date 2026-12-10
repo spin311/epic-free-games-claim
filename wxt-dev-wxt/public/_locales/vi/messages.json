@@ -59,6 +59,18 @@
   "claimNowButtonBusy": {
     "message": "Đang nhận…"
   },
+  "checkNowButton": {
+    "message": "Kiểm tra ngay"
+  },
+  "checkNowButtonBusy": {
+    "message": "Đang kiểm tra…"
+  },
+  "listOnlySwitch": {
+    "message": "Chỉ liệt kê game"
+  },
+  "listOnlyHint": {
+    "message": "Kiểm tra các cửa hàng và liệt kê game miễn phí; bấm Nhận ở từng game để nhận."
+  },
   "scheduleCheckLabel": {
     "message": "Kiểm tra"
   },
@@ -179,6 +191,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm Thử lại, hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ cần bạn làm một bước trên trang game trước, ví dụ xác nhận tuổi hoặc vượt qua bước kiểm tra bảo mật. Hãy làm trong thẻ đang mở và việc nhận sẽ tự hoàn tất, hoặc bấm \"Nhận\" ở game đó trong mục Game miễn phí sau khi xong.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm \"Nhận\" ở game đó trong mục Game miễn phí để thử lại.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -394,6 +424,12 @@
   },
   "gameInLibrary": {
     "message": "Đã có trong thư viện"
+  },
+  "gameClaimButton": {
+    "message": "Nhận"
+  },
+  "gameClaimStarted": {
+    "message": "Đã bắt đầu"
   },
   "gameFreeUntil": {
     "message": "Miễn phí đến $DATE$",

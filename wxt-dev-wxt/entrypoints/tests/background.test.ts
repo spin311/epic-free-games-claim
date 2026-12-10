@@ -4476,3 +4476,401 @@ describe('listing after install', () => {
     expect(asked).toEqual([true, false]);
   });
 });
+
+// "Only list games": every run lists the stores that are switched on and
+// claims nothing; the user claims what they want from its card.
+describe('list-only mode', () => {
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+    await setStorageItem('listOnly', true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const switchEveryStoreOn = async () => {
+    for (const key of ['gogCheck', 'indieGalaCheck', 'indieGalaWheelCheck', 'primeGamingCheck']) await setStorageItem(key, true);
+  };
+
+  // Every store's check stubbed, recording whether it was asked to claim.
+  function listingRunner() {
+    const runner = Object.create(background);
+    const calls: string[] = [];
+    runner.getEpicGamesList = async (shouldClaim: boolean, _force: boolean, listExtras: boolean) => { calls.push(`epic:${shouldClaim}:${listExtras}`); };
+    runner.getSteamGamesList = async (shouldClaim: boolean) => { calls.push(`steam:${shouldClaim}`); };
+    runner.checkGog = async (_force: boolean, shouldClaim: boolean) => { calls.push(`gog:${shouldClaim}`); };
+    runner.checkIndieGalaWheel = async (shouldSpin: boolean) => { calls.push(`wheel:${shouldSpin}`); };
+    runner.getIndieGalaGamesList = async (shouldClaim: boolean) => { calls.push(`indiegala:${shouldClaim}`); };
+    runner.checkPrimeGaming = async (shouldCheck: boolean, _force: boolean, shouldClaim: boolean) => { calls.push(`prime:${shouldCheck}:${shouldClaim}`); };
+    runner.clearGamesList = async () => {};
+    return { runner, calls };
+  }
+
+  // Every store's check stubbed but the one under test, which runs for real;
+  // claim tabs and any other tab are recorded.
+  function storeRunner(keep: 'epic' | 'steam' | 'gog' | 'indiegala' | 'prime') {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    const checks: Record<typeof keep, string[]> = {
+      epic: ['getEpicGamesList'],
+      steam: ['getSteamGamesList'],
+      gog: ['checkGog'],
+      indiegala: ['getIndieGalaGamesList', 'checkIndieGalaWheel'],
+      prime: ['checkPrimeGaming'],
+    };
+    for (const [store, methods] of Object.entries(checks)) {
+      if (store !== keep) methods.forEach((method) => { runner[method] = async () => {}; });
+    }
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+    runner.openEpicProductKeys = async () => new Set();
+    return { runner, claimed, opened };
+  }
+
+  const titles = async (key: string) => (await getStorageItem<{ title: string }[]>(key))?.map((g) => g.title);
+
+  it('lists every store that is switched on and claims at none of them', async () => {
+    await switchEveryStoreOn();
+    const { runner, calls } = listingRunner();
+
+    await runner.runFreeGamesChecks();
+
+    expect(calls).toEqual(['epic:false:true', 'steam:false', 'gog:false', 'wheel:false', 'indiegala:false', 'prime:true:false']);
+  });
+
+  it('claims as before once it is switched off', async () => {
+    await switchEveryStoreOn();
+    await setStorageItem('listOnly', false);
+    const { runner, calls } = listingRunner();
+
+    await runner.runFreeGamesChecks();
+
+    expect(calls).toEqual(['epic:true:true', 'steam:true', 'gog:true', 'wheel:true', 'indiegala:true', 'prime:true:true']);
+  });
+
+  it("lists Epic's games, a sale included, with no claim tab", async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a'), sales: salesAnswer('contractor-1b1b57') }));
+    const { runner, claimed, opened } = storeRunner('epic');
+
+    await runner.runFreeGamesChecks();
+
+    expect(await titles('epicGames')).toEqual(['home-19212a', 'contractor-1b1b57']);
+    expect([claimed, opened]).toEqual([[], []]);
+    expect(await getStorageItem('epicClaimAttempts')).toBeNull();
+  });
+
+  it("lists Steam's games with no claim tab", async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).includes('/dynamicstore/userdata/')
+      ? new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 })
+      : new Response(`<div id="search_result_container">
+          <a class="search_result_row" href="https://store.steampowered.com/app/30/New_Game/"><span class="title">New Game</span></a>
+        </div>`, { status: 200 })));
+    const { runner, claimed, opened } = storeRunner('steam');
+
+    await runner.runFreeGamesChecks();
+
+    expect(await titles('steamGames')).toEqual(['New Game']);
+    expect([claimed, opened]).toEqual([[], []]);
+  });
+
+  it("lists GOG's giveaway with no claim tab", async () => {
+    await setStorageItem('gogCheck', true);
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const { runner, claimed, opened } = storeRunner('gog');
+
+    await runner.runFreeGamesChecks();
+
+    expect(await titles('gogGames')).toEqual(['Dead Age 2']);
+    expect([claimed, opened]).toEqual([[], []]);
+    expect(await getStorageItem('gogClaimAttempt')).toBeNull();
+  });
+
+  it("lists IndieGala's freebies, and neither claims them nor spins the wheel", async () => {
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('indieGalaWheelCheck', true);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    const { runner, claimed, opened } = storeRunner('indiegala');
+
+    await runner.runFreeGamesChecks();
+
+    expect(await titles('indieGalaGames')).toEqual(['Leaper']);
+    expect([claimed, opened]).toEqual([[], []]);
+    expect(await getStorageItem('indieGalaClaimAttempts')).toBeNull();
+    expect(await getStorageItem('indieGalaWheelLastCheck')).toBeNull();
+  });
+
+  it("lists Prime Gaming's offers and claims none, so no code is revealed", async () => {
+    await setStorageItem('primeGamingCheck', true);
+    const { runner, claimed, opened } = storeRunner('prime');
+    runner.loadPrimeLookup = async () => ({ status: 'ok', offers: [primeOffer('Zoria', false, null), primeOffer('DOOM', true, null)] });
+
+    await runner.runFreeGamesChecks();
+
+    expect(await titles('primeGamingGames')).toEqual(['Zoria', 'DOOM']);
+    expect([claimed, opened]).toEqual([[], []]);
+    expect(await getStorageItem('primeGamingClaimAttempts')).toBeNull();
+    expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+  });
+
+  // GOG's, Steam's, IndieGala's and Prime Gaming's own pages list too, when
+  // the worker's check could not: what they report is listed already.
+  it('claims nothing a store page reports from its listing', async () => {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    runner.claimIndieGalaFreebies = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    const game = (title: string, platform: Platforms, link: string) => ({ title, platform, link, img: '' });
+
+    await runner.handleMessage({
+      target: 'background',
+      action: 'claimFreeGames',
+      data: {
+        loggedIn: true,
+        freeGames: [
+          game('Dead Age 2', Platforms.GOG, 'https://www.gog.com/en/game/dead_age_2'),
+          game('Leaper', Platforms.IndieGala, 'https://freebies.indiegala.com/leaper'),
+        ],
+      },
+    });
+
+    expect(claimed).toEqual([]);
+    expect((await readActivityLog()).at(-1)?.text).toBe('list only: 2 games a store page listed were not claimed');
+  });
+
+  it('"Check now" lists and claims nothing, and its run says it was list-only', async () => {
+    const { runner, calls } = listingRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'claim' });
+
+    expect(calls).toEqual(['epic:false:true', 'steam:false', 'wheel:false', 'indiegala:false', 'prime:false:false']);
+    expect((await readActivityLog()).at(-1)?.text).toBe('run (Claim now, list only): Epic Games OK, Steam OK');
+  });
+
+  it('a scheduled run says it was list-only too', async () => {
+    const { runner } = listingRunner();
+
+    await runner.getFreeGamesList();
+
+    expect((await readActivityLog()).at(-1)?.text).toBe('run (scheduled, list only): Epic Games OK, Steam OK');
+  });
+
+  // "Try again" would otherwise claim every game Epic lists.
+  it('"Try again" only lists Epic again', async () => {
+    const { runner, calls } = listingRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(calls).toEqual(['epic:false:true']);
+  });
+});
+
+// A card's "Claim" in list-only mode: one game, from that store's own list.
+describe('claiming one listed game', () => {
+  const LEAPER = 'https://freebies.indiegala.com/leaper';
+  const DEAD_AGE = 'https://www.gog.com/en/game/dead_age_2';
+  const STEAM_GAME = 'https://store.steampowered.com/app/30/New_Game/';
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockClear().mockResolvedValue(undefined as never);
+    await setStorageItem('listOnly', true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const listed = (platform: Platforms, link: string, extra: object = {}) => ({ title: link.split('/').filter(Boolean).at(-1), platform, link, img: '', ...extra });
+  const epicGame = (slug: string) => listed(Platforms.Epic, epicLink(slug));
+
+  function pickRunner(openEpicKeys: string[] = []) {
+    const runner = Object.create(background);
+    const claimed: string[][] = [];
+    runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
+    runner.openEpicProductKeys = async () => new Set(openEpicKeys);
+    return { runner, claimed };
+  }
+
+  const pick = (runner: typeof background, platform: string, link: string) =>
+    runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform, link } });
+
+  it('opens one claim tab for a listed Epic game and records the attempt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    await setStorageItem('epicGames', [epicGame('home-19212a'), epicGame('sker-ritual-aac702')]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('sker-ritual-aac702'));
+
+    expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [epicLink('sker-ritual-aac702')]: '2026-12-10T10:00:00.000Z' });
+    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: claiming store.epicgames.com/en-US/p/sker-ritual-aac702, picked in the popup');
+  });
+
+  it('claims a game tried less than a day ago, keeping the other attempts', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    await setStorageItem('epicClaimAttempts', {
+      [epicLink('home-19212a')]: '2026-12-10T09:00:00.000Z',
+      [epicLink('sker-ritual-aac702')]: '2026-12-10T08:00:00.000Z',
+    });
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+
+    expect(claimed).toEqual([[epicLink('home-19212a')]]);
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({
+      [epicLink('home-19212a')]: '2026-12-10T10:00:00.000Z',
+      [epicLink('sker-ritual-aac702')]: '2026-12-10T08:00:00.000Z',
+    });
+  });
+
+  // claimEpicGames and claimIndieGalaFreebies prune these records to the
+  // games they're given: with one game, every other game's would go.
+  it('leaves the claimed records of every other game alone', async () => {
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('epicGames', [epicGame('home-19212a'), epicGame('sker-ritual-aac702')]);
+    await setStorageItem('epicClaimed', ['p/sker-ritual-aac702', 'p/last-weeks-game']);
+    await setStorageItem('indieGalaGames', [listed(Platforms.IndieGala, LEAPER), listed(Platforms.IndieGala, 'https://freebies.indiegala.com/hoa')]);
+    await setStorageItem('indieGalaClaimed', ['hoa', 'last-weeks-freebie']);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+    await pick(runner, Platforms.IndieGala, LEAPER);
+
+    expect(claimed).toEqual([[epicLink('home-19212a')], [LEAPER]]);
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/sker-ritual-aac702', 'p/last-weeks-game']);
+    expect(await getStorageItem('indieGalaClaimed')).toEqual(['hoa', 'last-weeks-freebie']);
+  });
+
+  it('claims an IndieGala freebie and records the attempt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('indieGalaGames', [listed(Platforms.IndieGala, LEAPER)]);
+    // Claim tabs are skipped while signed out on a run; a pick is the
+    // user's own request, like "Claim now".
+    await setStorageItem('indieGalaLoggedIn', false);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.IndieGala, LEAPER);
+
+    expect(claimed).toEqual([[LEAPER]]);
+    expect(await getStorageItem('indieGalaClaimAttempts')).toEqual({ [LEAPER]: '2026-12-10T10:00:00.000Z' });
+  });
+
+  it("claims GOG's giveaway and records the attempt", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+    await setStorageItem('gogCheck', true);
+    await setStorageItem('gogGames', [{ ...listed(Platforms.GOG, DEAD_AGE), title: 'Dead Age 2', claimed: false }]);
+    await setStorageItem('gogClaimAttempt', { title: 'Dead Age 2', at: '2026-12-10T09:00:00.000Z' });
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.GOG, DEAD_AGE);
+
+    expect(claimed).toEqual([[DEAD_AGE]]);
+    expect(await getStorageItem('gogClaimAttempt')).toEqual({ title: 'Dead Age 2', at: '2026-12-10T10:00:00.000Z' });
+  });
+
+  // The minimum rating picks for the user on a run; here the user picked.
+  it("opens a Steam game's claim tab whatever its rating, and leaves the toolbar badge alone", async () => {
+    await setStorageItem('steamMinPositivePercent', 95);
+    await setStorageItem('steamGames', [listed(Platforms.Steam, STEAM_GAME)]);
+    const reviewLookup = vi.fn(async () => new Response('', { status: 500 }));
+    vi.stubGlobal('fetch', reviewLookup);
+    const runner = Object.create(background);
+    runner.wait = async () => {};
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string, action: string) => { opened.push(`${action} ${url}`); };
+
+    await pick(runner, Platforms.Steam, STEAM_GAME);
+
+    expect(opened).toEqual([`claimGames ${STEAM_GAME}`]);
+    expect(reviewLookup).not.toHaveBeenCalled();
+    expect(fakeBrowser.action.setBadgeText).not.toHaveBeenCalled();
+  });
+
+  it('refuses a link that is not in the store\'s list', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, 'https://store.epicgames.com/en-US/p/something-else');
+    await pick(runner, Platforms.Steam, epicLink('home-19212a'));
+
+    expect(claimed).toEqual([]);
+    expect((await readActivityLog()).at(-1)?.text).toBe('Steam: a game picked in the popup is not in its list, so not claimed');
+  });
+
+  it('refuses an upcoming game', async () => {
+    await setStorageItem('epicGames', [{ ...epicGame('home-19212a'), future: true }]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+
+    expect(claimed).toEqual([]);
+  });
+
+  it('refuses Prime Gaming: its claims page claims every offer at once', async () => {
+    await setStorageItem('primeGamingCheck', true);
+    await setStorageItem('primeGamingGames', [listed(Platforms.PrimeGaming, PRIME_GAMING_HOME_URL)]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.PrimeGaming, PRIME_GAMING_HOME_URL);
+
+    expect(claimed).toEqual([]);
+  });
+
+  it('refuses a game already on the account', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    await setStorageItem('epicClaimed', ['p/home-19212a']);
+    await setStorageItem('steamGames', [listed(Platforms.Steam, STEAM_GAME, { claimed: true })]);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+    await pick(runner, Platforms.Steam, STEAM_GAME);
+
+    expect(claimed).toEqual([]);
+  });
+
+  it('opens no second tab for an Epic game whose claim tab is still open', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    const { runner, claimed } = pickRunner(['p/home-19212a']);
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+
+    expect(claimed).toEqual([]);
+  });
+
+  it('refuses a store that is switched off or lacks its site access', async () => {
+    await setStorageItem('epicCheck', false);
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    await setStorageItem('indieGalaGames', [listed(Platforms.IndieGala, LEAPER)]);
+    const { runner, claimed } = pickRunner();
+    withAccess(runner, []);
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+    await pick(runner, Platforms.IndieGala, LEAPER);
+
+    expect(claimed).toEqual([]);
+  });
+
+  it('is ignored while a run is going, like "Claim now"', async () => {
+    await setStorageItem('epicGames', [epicGame('home-19212a')]);
+    const { runner, claimed } = pickRunner();
+    runner.isRunInProgress = true;
+
+    await pick(runner, Platforms.Epic, epicLink('home-19212a'));
+
+    expect(claimed).toEqual([]);
+    expect(await getStorageItem('epicClaimAttempts')).toBeNull();
+  });
+});

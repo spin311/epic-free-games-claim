@@ -69,6 +69,22 @@
     "message": "Claiming…",
     "description": "The Claim now button's label while a claim run is going on (the button is disabled). Keep it short."
   },
+  "checkNowButton": {
+    "message": "Check now",
+    "description": "The Claim now button's label while \"Only list games\" is on: it checks every store and lists what's free, claiming nothing. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
+  },
+  "checkNowButtonBusy": {
+    "message": "Checking…",
+    "description": "The Check now button's label while a check is going on (the button is disabled), and the popup header's status then (\"47 games claimed · Checking…\"). Keep it short."
+  },
+  "listOnlySwitch": {
+    "message": "Only list games",
+    "description": "Settings: label of the on/off switch under Auto-claim. While it is on, checks list the stores' free games and claim nothing; the user claims each game from its card in the Free Games tab."
+  },
+  "listOnlyHint": {
+    "message": "Checks the stores and lists their free games; claim each one from its card.",
+    "description": "Settings: hint under the \"Only list games\" switch. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
+  },
   "scheduleCheckLabel": {
     "message": "Check",
     "description": "Settings: label before the dropdown for how often the stores are checked. The row reads \"Check [Once a day] at [Any time]\"; each label names the dropdown after it."
@@ -200,6 +216,20 @@
   "healthUnfinishedHelp": {
     "message": "A claim on $STORE$ stopped before the game was added. Press Try again, or it's tried again on the next run.",
     "description": "Explanation of the \"Claim unfinished\" warning. $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ wants you to do something on a game's page first, such as confirm your age or pass a security check. Do it in the open tab and the claim finishes by itself, or press Claim on the game's card once you have.",
+    "description": "Explanation of the \"Needs you\" warning while \"Only list games\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "A claim on $STORE$ stopped before the game was added. Press Claim on the game's card to try again.",
+    "description": "Explanation of the \"Claim unfinished\" warning while \"Only list games\" is on; the dialog has no Try again then, and no check claims the game later. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
@@ -420,6 +450,14 @@
   "gameInLibrary": {
     "message": "In library",
     "description": "On a game in the Free Games tab, in its meta line: the game is already on the user's account."
+  },
+  "gameClaimButton": {
+    "message": "Claim",
+    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on: claims that one game. Keep it short."
+  },
+  "gameClaimStarted": {
+    "message": "Started",
+    "description": "The card's Claim button once clicked (it is disabled then): the claim runs in a background tab, and the card says \"In library\" once the store confirms it. Keep it short."
   },
   "gameFreeUntil": {
     "message": "Free until $DATE$",

@@ -6,6 +6,8 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import PlatformFilter, {ALL_PLATFORMS} from "@/entrypoints/components/PlatformFilter.tsx";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {EPIC_CLAIMED_KEY, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
+import {INDIEGALA_CLAIMED_KEY, withIndieGalaClaimStatus} from "@/entrypoints/utils/indieGalaGiveaway.ts";
+import {useCardClaims} from "@/entrypoints/hooks/useCardClaims.ts";
 import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
@@ -18,7 +20,9 @@ function GamesList() {
     const epicClaimed = useStorageValue<string[]>(EPIC_CLAIMED_KEY);
     const epicGames = withEpicClaimStatus(listedEpicGames, epicClaimed ?? []);
     const gogGames = useStorageValue<FreeGame[]>("gogGames") ?? [];
-    const indieGalaGames = useStorageValue<FreeGame[]>("indieGalaGames") ?? [];
+    const listedIndieGalaGames = useStorageValue<FreeGame[]>("indieGalaGames") ?? [];
+    const indieGalaClaimed = useStorageValue<string[]>(INDIEGALA_CLAIMED_KEY);
+    const indieGalaGames = withIndieGalaClaimStatus(listedIndieGalaGames, indieGalaClaimed ?? []);
     const primeGamingGames = useStorageValue<FreeGame[]>("primeGamingGames") ?? [];
     // Only what is free now or soon: a stored list can still hold giveaways
     // that have ended (see withoutEnded).
@@ -31,6 +35,9 @@ function GamesList() {
     const isVisible = (game: FreeGame) => visiblePlatforms.includes(game.platform);
     const filteredGames = freeGames.filter(isVisible);
     const filteredFutureGames = futureGames.filter(isVisible);
+    const canClaim = useCardClaims();
+    // A card's Claim waits while a run is going: the background ignores it then.
+    const isClaiming = useStorageValue<boolean>("isClaiming") === true;
 
     return (
         <div className="tab-content">
@@ -49,7 +56,7 @@ function GamesList() {
                     {filteredGames.length === 0 && filteredFutureGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
                     )}
-                    {filteredGames.length > 0 && <GameList games={filteredGames}/>}
+                    {filteredGames.length > 0 && <GameList games={filteredGames} canClaim={canClaim} isRunning={isClaiming}/>}
                     {filteredFutureGames.length > 0 && (
                         <section className="upcoming-section">
                             <h2 className="section-heading">{t("comingNextTitle", String(filteredFutureGames.length))}</h2>
@@ -57,7 +64,7 @@ function GamesList() {
                                     onClick={() => setShowFutureGames(!showFutureGames)}>
                                 {t(showFutureGames ? "comingNextHide" : "comingNextShow")}
                             </button>
-                            {showFutureGames && <GameList games={filteredFutureGames}/>}
+                            {showFutureGames && <GameList games={filteredFutureGames} canClaim={canClaim} isRunning={isClaiming}/>}
                         </section>
                     )}
                 </>
@@ -66,11 +73,18 @@ function GamesList() {
     );
 }
 
-function GameList({games}: { games: FreeGame[] }) {
+interface GameListProps {
+    games: FreeGame[];
+    canClaim: (game: FreeGame) => boolean;
+    isRunning: boolean;
+}
+
+function GameList({games, canClaim, isRunning}: GameListProps) {
     return (
         <div className="game-list">
             {games.map((game) => (
-                <GameCard game={game} key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
+                <GameCard game={game} canClaim={canClaim(game)} isRunning={isRunning}
+                          key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
             ))}
         </div>
     );

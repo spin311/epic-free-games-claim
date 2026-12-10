@@ -59,6 +59,18 @@
   "claimNowButtonBusy": {
     "message": "領取中…"
   },
+  "checkNowButton": {
+    "message": "立即檢查"
+  },
+  "checkNowButtonBusy": {
+    "message": "檢查中…"
+  },
+  "listOnlySwitch": {
+    "message": "僅列出遊戲"
+  },
+  "listOnlyHint": {
+    "message": "檢查各商店並列出免費遊戲，在遊戲卡片上逐一領取。"
+  },
   "scheduleCheckLabel": {
     "message": "檢查"
   },
@@ -179,6 +191,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點「重試」，或等下次檢查時自動重試。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ 需要你先在遊戲頁面上完成一個步驟，例如確認年齡或通過安全驗證。在開啟的分頁中完成後會自動繼續領取，完成後也可以點遊戲卡片上的「領取」。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點遊戲卡片上的「領取」重試。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -394,6 +424,12 @@
   },
   "gameInLibrary": {
     "message": "已在收藏庫"
+  },
+  "gameClaimButton": {
+    "message": "領取"
+  },
+  "gameClaimStarted": {
+    "message": "已開始"
   },
   "gameFreeUntil": {
     "message": "免費至 $DATE$",

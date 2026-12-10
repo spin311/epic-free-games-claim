@@ -59,6 +59,18 @@
   "claimNowButtonBusy": {
     "message": "Reclamando…"
   },
+  "checkNowButton": {
+    "message": "Revisar ahora"
+  },
+  "checkNowButtonBusy": {
+    "message": "Revisando…"
+  },
+  "listOnlySwitch": {
+    "message": "Solo listar juegos"
+  },
+  "listOnlyHint": {
+    "message": "Revisa las tiendas y lista sus juegos gratis; reclama cada uno desde su tarjeta."
+  },
   "scheduleCheckLabel": {
     "message": "Revisar"
   },
@@ -179,6 +191,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Un reclamo en $STORE$ se detuvo antes de agregar el juego. Presiona Reintentar, o se vuelve a intentar en la próxima comprobación.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ quiere que antes hagas algo en la página de un juego, como confirmar tu edad o pasar una verificación de seguridad. Hazlo en su pestaña abierta y el juego se terminará de reclamar solo, o presiona «Reclamar» en la tarjeta del juego cuando lo hayas hecho.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Un reclamo en $STORE$ se detuvo antes de agregar el juego. Presiona «Reclamar» en la tarjeta del juego para volver a intentarlo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -394,6 +424,12 @@
   },
   "gameInLibrary": {
     "message": "En la biblioteca"
+  },
+  "gameClaimButton": {
+    "message": "Reclamar"
+  },
+  "gameClaimStarted": {
+    "message": "Iniciado"
   },
   "gameFreeUntil": {
     "message": "Gratis hasta el $DATE$",

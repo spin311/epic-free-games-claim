@@ -155,6 +155,14 @@ import {
   randomEpicPauseMs,
   waitForTabToClose,
 } from "@/entrypoints/utils/claimPacing.ts";
+import {
+  isListOnly,
+  LIST_ONLY_KEY,
+  parseGamePick,
+  PICKABLE_GAME_LISTS,
+  PickablePlatform,
+  pickablePlatforms,
+} from "@/entrypoints/utils/listOnly.ts";
 
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
@@ -215,6 +223,9 @@ export const background = {
   runOutcomes: [] as string[],
   claimTabsThisRun: 0,
   unreachableStoresThisRun: 0,
+  // Whether this run only listed (list-only mode, see runFreeGamesChecks),
+  // for its line in the activity log.
+  listOnlyThisRun: false,
 
   async main() {
     // First, so nothing below can fail unseen.
@@ -447,6 +458,7 @@ export const background = {
     this.unreachableStoresThisRun = 0;
     this.runOutcomes = [];
     this.claimTabsThisRun = 0;
+    this.listOnlyThisRun = false;
     await setStorageItem("isClaiming", true);
     await this.setBadgeText("…");
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
@@ -465,7 +477,7 @@ export const background = {
         if (this.storeFailedThisRun) await this.showProblemBadge();
         else await this.setBadgeText("");
       }
-      await logActivity(`run (${trigger}): ${this.describeRun()}`);
+      await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
     }
   },
 
@@ -499,11 +511,17 @@ export const background = {
     return tabs > 0 ? `${stores}; ${tabs} claim ${tabs === 1 ? "tab" : "tabs"}` : stores;
   },
 
+  // Each store that's switched on is checked and listed. In list-only mode
+  // (see listOnly.ts) none claims: no claim tab, no wheel spin, no Prime
+  // Gaming claim or code; login state, health and the log are as on any run.
   async runFreeGamesChecks(force: boolean = false) {
-    const { steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck, indieGalaWheelCheck } = await getStorageItems([
-      "steamCheck", "epicCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "indieGalaWheelCheck",
-    ]);
+    const { steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck, indieGalaWheelCheck, [LIST_ONLY_KEY]: listOnly } =
+        await getStorageItems([
+          "steamCheck", "epicCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "indieGalaWheelCheck", LIST_ONLY_KEY,
+        ]);
     const toggles = resolvePlatformToggles({ steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck });
+    this.listOnlyThisRun = isListOnly(listOnly);
+    const shouldClaim = !this.listOnlyThisRun;
     // Flag AND granted hosts (see hasAccessFor): a flag left on while its
     // hosts aren't granted (e.g. revoked, or set before an update) is off.
     const granted = await this.readGrantedAccess();
@@ -518,15 +536,16 @@ export const background = {
     await contentScriptSync;
     // No fallback tab for Epic: the store page it used to scrape lost those
     // selectors in Epic's 2026 redesign, and the API rarely fails for long.
-    await this.runStoreCheck(Platforms.Epic, claimEpic, () => this.getEpicGamesList(claimEpic, force));
-    await this.runStoreCheck(Platforms.Steam, claimSteam, () => this.getSteamGamesList(claimSteam, force), STEAM_GAMES_URL);
+    // Its extras are listed whenever Epic is on, claiming or not.
+    await this.runStoreCheck(Platforms.Epic, claimEpic, () => this.getEpicGamesList(claimEpic && shouldClaim, force, claimEpic));
+    await this.runStoreCheck(Platforms.Steam, claimSteam, () => this.getSteamGamesList(claimSteam && shouldClaim, force), STEAM_GAMES_URL);
     // Skipped entirely (not just un-claimed) when disabled — unlike the other
     // platforms' public/no-auth APIs, GOG's status endpoint needs the user's
     // session and has genuine failure modes (signed out, transport errors)
     // worth avoiding altogether when the user doesn't want GOG at all.
     if (claimGog) {
       try {
-        await this.checkGog(force);
+        await this.checkGog(force, shouldClaim);
       } catch (e) {
         console.error("checkGog failed:", e);
         await logError("checkGog", e);
@@ -536,7 +555,7 @@ export const background = {
     // independent (different storage keys, different tab targets), so the
     // order is purely a preference, not a correctness requirement.
     try {
-      await this.checkIndieGalaWheel(spinWheel);
+      await this.checkIndieGalaWheel(spinWheel && shouldClaim);
     } catch (e) {
       console.error("checkIndieGalaWheel failed:", e);
       await logError("checkIndieGalaWheel", e);
@@ -545,11 +564,11 @@ export const background = {
     // blocks the cross-origin fetch, which would just fail every run.
     if (canReachIndieGala) {
       await this.runStoreCheck(
-          Platforms.IndieGala, claimIndieGala, () => this.getIndieGalaGamesList(claimIndieGala, force), INDIEGALA_FREEBIES_URL
+          Platforms.IndieGala, claimIndieGala, () => this.getIndieGalaGamesList(claimIndieGala && shouldClaim, force), INDIEGALA_FREEBIES_URL
       );
     }
     try {
-      await this.checkPrimeGaming(claimPrimeGaming, force);
+      await this.checkPrimeGaming(claimPrimeGaming, force, shouldClaim);
     } catch (e) {
       if (claimPrimeGaming) await this.recordStoreFailure(Platforms.PrimeGaming, e);
       else console.error("checkPrimeGaming failed:", e);
@@ -630,11 +649,17 @@ export const background = {
   // progress meanwhile.
   // `shouldContinue` is asked before each tab after the first: a store whose
   // first tab found the account signed out stops there (see claimEpicGames,
-  // claimIndieGalaFreebies).
-  async claimGames(games: FreeGame[], shouldContinue: () => Promise<boolean> = async () => true) {
+  // claimIndieGalaFreebies). `pickedByUser` is a game the user picked from
+  // its card (see claimListedGame): Steam's minimum rating only chooses for
+  // runs, and the badge counts a run's claim tabs.
+  async claimGames(
+      games: FreeGame[],
+      shouldContinue: () => Promise<boolean> = async () => true,
+      { pickedByUser = false }: { pickedByUser?: boolean } = {}
+  ) {
     // Filter BEFORE the badge and the tab loop: each game costs a tab plus a
     // spacing wait, and the badge must count what we actually claim.
-    const claimable = await this.filterByReviewThreshold(games);
+    const claimable = pickedByUser ? games : await this.filterByReviewThreshold(games);
     if (claimable.length === 0) return;
 
     // Prime Gaming's internal offers all share one claim page — the content
@@ -646,8 +671,10 @@ export const background = {
     // epic.content.ts's purchase-button lookup, which needs a real product page).
     const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
 
-    this.claimedSomethingThisRun = true;
-    void this.setBadgeText(claimable.length.toString());
+    if (!pickedByUser) {
+      this.claimedSomethingThisRun = true;
+      void this.setBadgeText(claimable.length.toString());
+    }
     for (let i = 0; i < uniqueByLink.length; i++) {
       const game = uniqueByLink[i];
       if (i > 0 && !(await this.readyForNextClaim(uniqueByLink[i - 1], game, shouldContinue))) {
@@ -869,8 +896,17 @@ export const background = {
       });
     } else if (request.action === "retryEpicClaim") {
       await this.unlessRunning(() => this.retryEpicClaim());
+    } else if (request.action === "claimListedGame") {
+      await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
       if (request.data?.loggedIn === false) return;
+      // A store page's listing (see runStoreCheck's fallback tab): its list is
+      // stored already, and list-only mode claims nothing from it.
+      if (await this.readListOnly()) {
+        const count = Array.isArray(request.data?.freeGames) ? request.data.freeGames.length : 0;
+        await logActivity(`list only: ${count} ${count === 1 ? "game a store page listed was" : "games a store page listed were"} not claimed`);
+        return;
+      }
       const games: FreeGame[] = await this.filterAccessibleGames(request.data.freeGames);
       // IndieGala's fallback listing tab sends every listed freebie: the same
       // records decide which still need a claim.
@@ -1191,11 +1227,89 @@ export const background = {
   // alone, forced past the once-a-day retry limit, shown in progress and
   // recorded in Epic's health like any run. A game whose claim tab is still
   // open (on its captcha) gets no second tab: that one is still the user's.
+  // In list-only mode it only lists, like every run: it would claim every
+  // game Epic lists. The popup offers it there no more (canRetryClaim).
   async retryEpicClaim() {
-    const { epicCheck } = await getStorageItems(["epicCheck"]);
+    const { epicCheck, [LIST_ONLY_KEY]: listOnly } = await getStorageItems(["epicCheck", LIST_ONLY_KEY]);
     if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
-    await this.getFreeGamesList(true, () =>
-        this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(true, true)), "Try again");
+    await this.getFreeGamesList(true, async () => {
+      this.listOnlyThisRun = isListOnly(listOnly);
+      await this.runStoreCheck(Platforms.Epic, true, () => this.getEpicGamesList(!this.listOnlyThisRun, true, true));
+    }, "Try again");
+  },
+
+  async readListOnly(): Promise<boolean> {
+    return isListOnly(await getStorageItem(LIST_ONLY_KEY));
+  },
+
+  // A card's "Claim" in list-only mode (see GameCard): the one game the user
+  // picked, with the claim tab a run opens for it, at once (no once-a-day
+  // limit, no signed-out pause: the user asked, as with "Claim now"). Only a
+  // game in that store's stored list, at that list's address: the message's
+  // link only finds it. Ignored while a run is going, like "Claim now". Not
+  // through claimEpicGames or claimIndieGalaFreebies: they prune their claimed
+  // records to the games they're given, which would wipe every other game's.
+  async claimListedGame(data: unknown) {
+    const pick = parseGamePick(data);
+    if (!pick) return;
+    if (this.isRunInProgress) {
+      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, a run was going`);
+      return;
+    }
+    const listed = await getStorageItem<FreeGame[]>(PICKABLE_GAME_LISTS[pick.platform]);
+    const game = Array.isArray(listed) ? listed.find((entry) => entry?.link === pick.link && !entry.future) : undefined;
+    if (!game) {
+      await logActivity(`${pick.platform}: a game picked in the popup is not in its list, so not claimed`);
+      return;
+    }
+    const flags = await getStorageItems(["steamCheck", "epicCheck", "gogCheck", "indieGalaCheck"]);
+    if (!pickablePlatforms(flags, await this.readGrantedAccess()).has(pick.platform)) {
+      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, the store is off or lacks site access`);
+      return;
+    }
+    if (!(await this.recordListedClaim(pick.platform, game))) return;
+    await logActivity(`${pick.platform}: claiming ${pageAddress(game.link)}, picked in the popup`);
+    await this.claimGames([game], undefined, { pickedByUser: true });
+  },
+
+  // Each store's own rules for one picked game (see claimListedGame), kept
+  // together so another store's can be added. False when no claim tab is
+  // needed: the game is on the account already, or (Epic) its claim tab is
+  // still open. Otherwise the attempt is stamped where that store's runs
+  // record theirs, so a run after list-only mode doesn't reopen it that day.
+  async recordListedClaim(platform: PickablePlatform, game: FreeGame): Promise<boolean> {
+    const now = new Date().toISOString();
+    switch (platform) {
+      case Platforms.Epic: {
+        const key = epicProductKey(game.link);
+        const claimed = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
+        if (key !== null && (claimed.includes(key) || (await this.openEpicProductKeys()).has(key))) return false;
+        await this.stampClaimAttempt("epicClaimAttempts", game.link, now);
+        return true;
+      }
+      case Platforms.IndieGala: {
+        const slug = indieGalaFreebieSlug(game.link);
+        const claimed = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+        if (slug === null || claimed.includes(slug)) return false;
+        await this.stampClaimAttempt(INDIEGALA_CLAIM_ATTEMPTS_KEY, game.link, now);
+        return true;
+      }
+      case Platforms.GOG: {
+        if (game.claimed === true) return false;
+        const attempt: GogClaimAttempt = { title: game.title, at: now };
+        await setStorageItem("gogClaimAttempt", attempt);
+        return true;
+      }
+      case Platforms.Steam:
+        // Steam's runs keep no attempts: they claim what's new in its list.
+        return game.claimed !== true;
+    }
+  },
+
+  // One game's attempt, stamped; every other game's stays as it was.
+  async stampClaimAttempt(key: string, link: string, at: string) {
+    const attempts = (await getStorageItem<ClaimAttempts>(key)) ?? {};
+    await setStorageItem(key, { ...attempts, [link]: at });
   },
 
   // Separate so tests can stand in for the tabs API.
@@ -1317,9 +1431,10 @@ export const background = {
   // at all once a gog.com page has already said "signed out" — reopening it
   // would only repeat that. Signing in ends it either way: the worker's own
   // check then gets through. `force` (manual claim) skips both.
-  async checkGog(force: boolean = false) {
+  // `shouldClaim` is false in list-only mode: the giveaway is only listed.
+  async checkGog(force: boolean = false, shouldClaim: boolean = true) {
     try {
-      await this.getGogGamesList(true, force);
+      await this.getGogGamesList(shouldClaim, force);
       await this.recordStoreOk(Platforms.GOG);
       return;
     } catch (e) {
@@ -1472,8 +1587,10 @@ export const background = {
   // `force` skips the automatic throttles (that day gate and the per-offer
   // retry cooldown). It is used only by an explicit user action (the popup's
   // manual "Claim now", see getFreeGamesList), never by the automatic
-  // startup/alarm path.
-  async checkPrimeGaming(shouldCheck: boolean, force: boolean = false) {
+  // startup/alarm path. `shouldClaim` is false in list-only mode: the offers
+  // are only listed, and the claims-page fallback's listing claims nothing
+  // either (see the "claimFreeGames" message).
+  async checkPrimeGaming(shouldCheck: boolean, force: boolean = false, shouldClaim: boolean = true) {
     if (!shouldCheck) return;
 
     const lunaOrigin = await this.lunaSiteOrigin();
@@ -1528,7 +1645,7 @@ export const background = {
     // Outside the try on purpose: a failure here may come after claim tabs
     // already opened, and must not also open the claims page.
     if (lookup?.status === "ok") {
-      await this.claimPrimeOffers(lookup.offers, force, lunaOrigin);
+      await this.claimPrimeOffers(lookup.offers, force, lunaOrigin, shouldClaim);
       return;
     }
 
@@ -1618,7 +1735,12 @@ export const background = {
     return fetchPrimeLookup((input, init) => this.fetchStore(input, init), lunaOrigin);
   },
 
-  async claimPrimeOffers(offerList: PrimeOffer[], force: boolean = false, lunaOrigin: string = LUNA_ORIGIN) {
+  async claimPrimeOffers(
+      offerList: PrimeOffer[],
+      force: boolean = false,
+      lunaOrigin: string = LUNA_ORIGIN,
+      shouldClaim: boolean = true
+  ) {
     // Claim pages (and the popup's links) on the user's own site, where their
     // session is.
     const offers = offerList.map((offer) => ({ ...offer, game: { ...offer.game, link: onLunaSite(offer.game.link, lunaOrigin) } }));
@@ -1629,6 +1751,7 @@ export const background = {
     // signed-in session gets; and an "ok" lookup is never a no-Prime one.
     await recordLoginState(Platforms.PrimeGaming, true);
     await recordPrimeMembership(true);
+    if (!shouldClaim) return;
 
     const stored = await getStorageItems(Object.values(EXTERNAL_PLATFORM_STORAGE_KEYS));
     // Flag AND access: claiming a GOG-linked offer without gog access would

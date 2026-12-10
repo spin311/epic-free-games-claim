@@ -3,6 +3,7 @@ import {claimedCountLabel} from "@/entrypoints/utils/popupText.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
+import {isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 
 // ?src tells the donate page which place the visitor came from.
 const DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-popup";
@@ -21,6 +22,8 @@ function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
     const counter = useStorageValue<number>("counter") ?? 0;
     // Shared with background.ts: also true during an alarm-triggered run.
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;
+    // A list-only run claims nothing: "Checking…", as its button says.
+    const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
 
     return (
         <header className="app-header">
@@ -29,7 +32,7 @@ function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
                 <h1>Free Game Claimer</h1>
                 <p>
                     {isReady && claimedCountLabel(counter)}
-                    {isClaiming && <span className="app-claiming"> · {t("headerClaimingStatus")}</span>}
+                    {isClaiming && <span className="app-claiming"> · {t(listOnly ? "checkNowButtonBusy" : "headerClaimingStatus")}</span>}
                 </p>
             </div>
             {showSponsor && (
