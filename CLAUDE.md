@@ -75,7 +75,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - `types/` — shared TypeScript types
 - `enums/` — `claimFrequency`, `platforms`, `activeTabs`, `storageValues`
 - `utils/` — `helpers.ts`, `oncePerPageRun.ts`, `contentMessaging.ts`, `badge.ts`,
-  `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
   -100% sales, issue #16: full games and bundles that normally cost something) and
   `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one
@@ -118,8 +118,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `endFirstClaimWait`: it clears `firstClaimAt`, `welcomePending` and the alarm, and stamps `lastOpened`
   only if unset. It does nothing unless a wait is on (`firstClaimAt` set, or `welcomePending` still
   true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install only
-  lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam claims whatever
-  is not already in its stored list, so listing it early would make the first claim skip it),
+  lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam is left to the first run),
   `welcome.ts` (`WELCOME_URL`, the website's setup page with `?welcome=1` that install opens in a tab, and only that tab carries the flag; `SETUP_URL`, the same section without it, for the popup card's "How it works" link; `welcomePending`,
   which the popup's `WelcomeCard` — chosen before every other prompt by `sponsorPrompt.ts`'s
   `choosePrompt` — shows until answered or the first run; `popupText.ts`'s `firstClaimLabel` words when

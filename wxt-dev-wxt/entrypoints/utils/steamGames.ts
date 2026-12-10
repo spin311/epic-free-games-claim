@@ -3,6 +3,9 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
 
+// When a claim tab last tried each listed game, by link (see claimSteamGames).
+export const STEAM_CLAIM_ATTEMPTS_KEY = "steamClaimAttempts";
+
 export const STEAM_GAMES_URL =
     "https://store.steampowered.com/search/?sort_by=Price_ASC&maxprice=free&category1=998&specials=1&ndl=1";
 
