@@ -23,8 +23,9 @@ import {
   reportClipboardText,
 } from './problemReport';
 
+// Shown: never OK, or failing for more than 20 hours (see activeProblem).
 const NETWORK_FAILURE: PlatformHealth = {
-  lastOkAt: '2026-11-13T08:00:00.000Z',
+  lastOkAt: null,
   lastError: {
     problem: 'network',
     detail: 'store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503',
@@ -43,7 +44,33 @@ describe('describeHealth', () => {
 
   it('gives the active problem, its detail, when it happened, and the last success', () => {
     expect(describeHealth(NETWORK_FAILURE)).toBe(
-      'network at 2026-11-14T05:30:00.000Z: store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503 (last OK 2026-11-13T08:00:00.000Z)',
+      'network at 2026-11-14T05:30:00.000Z: store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503 (never OK)',
+    );
+  });
+
+  it('says since when a "can\'t reach" has been failing', () => {
+    const health: PlatformHealth = {
+      lastOkAt: '2026-11-12T08:00:00.000Z',
+      lastError: { ...NETWORK_FAILURE.lastError!, since: '2026-11-13T05:00:00.000Z' },
+    };
+
+    expect(describeHealth(health)).toBe(
+      'network at 2026-11-14T05:30:00.000Z, failing since 2026-11-13T05:00:00.000Z: ' +
+      'store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503 (last OK 2026-11-12T08:00:00.000Z)',
+    );
+  });
+
+  // The popup shows nothing yet, but a report filed for anything else still
+  // says the store could not be reached, and when.
+  it('still gives a "can\'t reach" the popup does not show yet, as not shown', () => {
+    const health: PlatformHealth = {
+      lastOkAt: '2026-11-14T01:00:00.000Z',
+      lastError: { ...NETWORK_FAILURE.lastError!, since: '2026-11-14T02:30:00.000Z' },
+    };
+
+    expect(describeHealth(health)).toBe(
+      'OK (last 2026-11-14T01:00:00.000Z); not shown yet: network at 2026-11-14T05:30:00.000Z, ' +
+      'failing since 2026-11-14T02:30:00.000Z: store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503',
     );
   });
 

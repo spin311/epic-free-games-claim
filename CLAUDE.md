@@ -90,7 +90,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   once a day (`indieGalaClaimAttempts`), and none while IndieGala is recorded signed out. IndieGala's
   `login` answer (HTTP 200 `{"status":"login"}`) records signed out, stops the run's remaining tabs
   (`claimGames`' `shouldContinue`) and clears all attempts, so the first run after signing in claims them
-  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Before
+  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Its
+  freebies page answering 404 is "network" (the site down, as on Dec 9 2026), not "changed", so no
+  fallback tab opens; a 404 anywhere else stays "changed". Before
   4.1.4 the popup's list also decided claims and was written before claiming, so a freebie listed while
   signed out, or whose claim failed, was never claimed),
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
@@ -101,7 +103,16 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `health.ts` (per-store last-check health shown in the popup's `HealthStatus` and as a red "!" badge:
   "network", "changed" — a store no longer matches the extension — "captcha", or "action" (Epic's
   content gate or Cloudflare's check waits for the user, see `epicPageState.ts`); throw
-  `StoreChangedError` where a response has an unexpected shape, never fail silently; Epic's
+  `StoreChangedError` where a response has an unexpected shape, never fail silently. `activeProblem`
+  is the one rule for what is shown, in the popup's warning, the "!" (after a run, or on a claim
+  tab's report) and a problem report's active problem: every problem at once, except "network",
+  shown only once the store has been failing with network errors for `NETWORK_PROBLEM_GRACE_MS`
+  (20 h, so a daily run failing two days in a row shows it on the second), or never had an OK (one
+  run's timeout and IndieGala down for 8 h on Dec 9 2026 were reported as problems). A network
+  error's `since` is when its streak began: `recordHealthError` keeps the stored one while the last
+  error is an unresolved "network" (its `at` for records saved without `since`), and starts over
+  after an OK or another problem. A problem report still lists one not shown yet ("not shown yet:
+  network at …, failing since …"). Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under

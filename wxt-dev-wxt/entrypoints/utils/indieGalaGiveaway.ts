@@ -1,5 +1,5 @@
 import { parse } from 'node-html-parser';
-import { assertStoreOk } from "@/entrypoints/utils/network.ts";
+import { assertStoreOk, NetworkError } from "@/entrypoints/utils/network.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState, readIndieGalaLoginState } from "@/entrypoints/utils/loginState.ts";
@@ -150,12 +150,14 @@ export type FreebiesPage = {
 // GOG's status check. Credentialed anyway: the page's header also shows the
 // user's session, and an anonymous request could never show one. Throws on a
 // non-ok HTTP response so getFreeGamesList's existing per-platform catch block
-// falls back to a real tab.
+// falls back to a real tab, unless the site is unreachable (NetworkError).
+// A 404 here is IndieGala being down, not a change: on Dec 9 2026 the page
+// answered 404 for about 8 hours and came back with the same markup (#89-#96).
 export async function fetchFreebiesPage(fetchImpl: typeof fetch = fetch): Promise<FreebiesPage> {
-  const response = assertStoreOk(
-      await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" }),
-      "IndieGala's freebies page"
-  );
+  const what = "IndieGala's freebies page";
+  const answer = await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" });
+  if (answer.status === 404) throw new NetworkError(`${what} answered 404`);
+  const response = assertStoreOk(answer, what);
   const html = await response.text();
   return { freebies: parseFreebiesList(html), loginState: readIndieGalaLoginState(parse(html)) };
 }
