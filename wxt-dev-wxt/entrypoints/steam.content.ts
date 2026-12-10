@@ -8,8 +8,9 @@ import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessag
 import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {readSteamKeyResult, SteamKeyResult} from "@/entrypoints/utils/steamKeyActivation.ts";
+import {parseSteamFreeLicenseOutcome} from "@/entrypoints/utils/steamFreeLicense.ts";
+import type {HealthProblem} from "@/entrypoints/utils/health.ts";
 import {
-    clickWhenVisible,
     incrementCounter,
     waitForAllElements,
     waitForElement,
@@ -143,26 +144,57 @@ export default defineContentScript({
                     const anchor = await waitForElement(buyOption, "div.btn_addtocart a");
                     if (!anchor) continue;
 
-                    const href = (anchor as HTMLAnchorElement).getAttribute("href") || "";
-
-                    // Special-case Steam's javascript: URL to avoid CSP violation
-                    const m = href.match(/^javascript:\s*addToCart\(\s*(\d+)\s*\)\s*;?\s*$/i);
-                    if (m) {
-                        const appid = parseInt(m[1], 10);
-                        await browser.runtime.sendMessage({
-                            target: "background",
-                            action: "steamAddToCart",
-                            data: { appid }
-                        });
-                    } else {
-                        await clickWhenVisible("div.btn_addtocart a", buyOption);
-                    }
-
-                    await incrementCounter();
+                    await addFreeGame((anchor as HTMLAnchorElement).getAttribute("href") || "");
                     break;
                 }
             }
             await closeCurrentTab();
+        }
+
+        // "Add to Account" is javascript:addToCart(<subid>), which submits a
+        // form and navigates; this tab would close before Steam answered and
+        // cancel it. The background sends that form instead and answers once
+        // Steam has (see steamFreeLicense.ts), so the tab closes after that.
+        async function addFreeGame(href: string) {
+            const match = href.match(/^javascript:\s*addToCart\(\s*(\d+)\s*\)\s*;?\s*$/i);
+            if (!match) {
+                await reportHealth("changed", "Add to Account is no addToCart link");
+                return;
+            }
+            let answer: unknown;
+            try {
+                answer = await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "steamAddFreeLicense",
+                    data: { subId: Number(match[1]) },
+                });
+            } catch (error: unknown) {
+                console.error("[steam] couldn't add the free game:", error);
+            }
+            const outcome = parseSteamFreeLicenseOutcome(answer);
+            if (outcome === "sent") {
+                await incrementCounter();
+                await reportHealth();
+            } else if (outcome === "no-form") {
+                await reportHealth("changed", "no free-license form for Add to Account");
+            } else if (outcome === "failed") {
+                await reportHealth("network", "Steam didn't answer Add to Account");
+            }
+            // "signed-out": the page's header has recorded that already.
+        }
+
+        // The claim's outcome for the popup's health and the activity log.
+        // Never throws: the tab must still close after it.
+        async function reportHealth(problem?: HealthProblem, note?: string) {
+            try {
+                await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "reportHealth",
+                    data: { platform: Platforms.Steam, problem, note },
+                });
+            } catch (error: unknown) {
+                console.error("[steam] couldn't report the claim outcome:", error);
+            }
         }
 
         function isCurrentGameFree(el: { querySelector: (arg0: string) => any; }): boolean {

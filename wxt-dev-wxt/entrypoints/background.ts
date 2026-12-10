@@ -4,12 +4,16 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {ClaimFrequency, ClaimFrequencyMinutes} from "@/entrypoints/enums/claimFrequency.ts";
 import {
-  addToCartInMainWorld,
   hasSteamResultList,
   parseSteamFreeGames,
   parseSteamLoginState,
   STEAM_GAMES_URL,
 } from "@/entrypoints/utils/steamGames.ts";
+import {
+  addFreeLicenseInMainWorld,
+  parseSteamFreeLicenseOutcome,
+  SteamFreeLicenseOutcome,
+} from "@/entrypoints/utils/steamFreeLicense.ts";
 import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 
 // When getGogGamesList last opened a claim tab, and for which giveaway.
@@ -674,13 +678,16 @@ export const background = {
     return injection?.result === true;
   },
 
-  steamAddToCart(tabId: number, appId: number) {
-    return browser.scripting.executeScript({
+  // Answers once Steam has: the claim tab closes after this (see
+  // steamFreeLicense.ts).
+  async steamAddFreeLicense(tabId: number, subId: number): Promise<SteamFreeLicenseOutcome> {
+    const [injection] = await browser.scripting.executeScript({
       target: { tabId },
       world: "MAIN",
-      args: [appId],
-      func: addToCartInMainWorld,
+      args: [subId],
+      func: addFreeLicenseInMainWorld,
     });
+    return parseSteamFreeLicenseOutcome(injection?.result);
   },
 
   // Background tabs so a claim run never steals focus from whatever the user
@@ -780,14 +787,12 @@ export const background = {
     } else if (request.action === "indieGalaClaimResult") {
       const report = parseClaimReport(request.data?.outcome);
       if (report) await this.recordIndieGalaClaimReport(report, sender?.url);
-    } else if (request.action === "steamAddToCart") {
-      const appId = Number(request.data?.appId ?? request.data?.appid);
+    } else if (request.action === "steamAddFreeLicense") {
+      const subId = Number(request.data?.subId);
       const tabId = sender?.tab?.id;
-      if (tabId != null && Number.isFinite(appId)) {
-        return this.steamAddToCart(tabId, appId);
-      } else {
-        console.warn("Missing tabId or appId", { tabId, appId, sender });
-      }
+      const isSteamPage = sender?.url?.startsWith("https://store.steampowered.com/") === true;
+      if (tabId == null || !isSteamPage || !Number.isInteger(subId)) return "failed";
+      return this.steamAddFreeLicense(tabId, subId);
     } else if (request.action === "updateFrequency") {
       await this.initializeAlarms();
     } else if (request.action === "updateActive") {
