@@ -36,9 +36,25 @@ export async function waitForClaimablePage(deps: ClaimStartDeps, timeouts: Claim
     // does nothing.
     await deps.wait(CLICK_DELAY_MIN_MS + Math.floor(Math.random() * (CLICK_DELAY_MAX_MS - CLICK_DELAY_MIN_MS)));
     const latest = deps.read();
-    if (latest.kind === "signedOut") return latest;
+    if (isEpicPageSettled(latest) && !isEpicUserCheck(latest)) return latest;
     if (isEpicUserCheck(latest)) return deps.waitForUser(latest);
     return latest.kind === "get" ? latest : page;
+}
+
+// A user check can finish by revealing an offer that cannot be claimed too.
+// Return that settled outcome immediately instead of waiting out the gate timer.
+export async function waitForEpicUserCheck(
+    deps: Pick<ClaimStartDeps, "read" | "wait" | "now">,
+    check: EpicUserCheck,
+    deadline: number,
+): Promise<EpicPageState> {
+    let state: EpicPageState = check;
+    while (deps.now() < deadline) {
+        await deps.wait(1000);
+        state = deps.read();
+        if (isEpicPageSettled(state) && !isEpicUserCheck(state)) return state;
+    }
+    return state;
 }
 
 // The page once it shows something the claim acts on (see

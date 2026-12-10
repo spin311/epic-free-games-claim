@@ -746,8 +746,19 @@ button.health-status:hover {
 
 .game-card {
   display: flex;
+  align-items: flex-start;
   gap: 10px;
   padding: 8px 4px;
+  color: var(--text);
+}
+
+/* The card's body is the link; the Skip button sits beside it, outside the
+   <a>, so pressing it never opens the store. */
+.game-card__link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
   color: var(--text);
 }
 
@@ -795,6 +806,58 @@ button.health-status:hover {
   color: var(--brand);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.game-skipped {
+  color: var(--warn);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Skip / Unskip: always visible, just quiet until the card is hovered, so the
+   feature can be found without hunting for it. A skipped card keeps it at
+   full strength, since that's the button undoing the state. */
+.game-skip {
+  flex: none;
+  align-self: center;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.game-card:hover .game-skip,
+.game-skip:focus-visible {
+  opacity: 1;
+}
+
+.game-skip:hover {
+  color: var(--text);
+  border-color: var(--muted);
+  opacity: 1;
+}
+
+.game-card.skipped .game-skip {
+  color: var(--warn);
+  border-color: var(--warn);
+  opacity: 1;
+}
+
+/* A skipped game is still shown (the user may want it back), dimmed a little
+   more than an owned one so the claimable games stand out. */
+.game-card.skipped {
+  opacity: 0.55;
+}
+
+/* A skipped game can also be an owned one, but never both skipped and dimmed
+   twice: the last rule wins, keeping one opacity. */
+.game-card.claimed.skipped {
+  opacity: 0.55;
 }
 
 /* The Coming next section: the heading and its hide/show toggle share a row,

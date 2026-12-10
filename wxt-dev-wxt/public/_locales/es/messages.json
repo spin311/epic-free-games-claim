@@ -395,6 +395,29 @@
   "gameInLibrary": {
     "message": "En la biblioteca"
   },
+  "gamesRestoreSkipped": {
+    "message": "Restaurar juegos omitidos"
+  },
+  "gameSkip": {
+    "message": "Omitir",
+    "description": "En un juego de la pestaña Juegos gratis: botón que hace que la extensión no lo reclame, así que no abre una pestaña ni muestra avisos por él. Una palabra corta."
+  },
+  "gameUnskip": {
+    "message": "Omitido",
+    "description": "En un juego de la pestaña Juegos gratis con Omitir activado: el botón muestra ahora el estado y, al pulsarlo, se vuelve a reclamar el juego. Una palabra corta."
+  },
+  "gameSkipHint": {
+    "message": "No reclamar este juego",
+    "description": "Texto emergente del botón Omitir de un juego en la pestaña Juegos gratis."
+  },
+  "gameUnskipHint": {
+    "message": "Volver a reclamar este juego",
+    "description": "Texto emergente del botón de un juego omitido en la pestaña Juegos gratis."
+  },
+  "gameSkipped": {
+    "message": "Omitido",
+    "description": "En un juego de la pestaña Juegos gratis, en su línea de datos: el usuario lo omitió, así que no se reclama. Una palabra corta."
+  },
   "gameFreeUntil": {
     "message": "Gratis hasta el $DATE$",
     "placeholders": {

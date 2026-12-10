@@ -395,6 +395,29 @@
   "gameInLibrary": {
     "message": "Na biblioteca"
   },
+  "gamesRestoreSkipped": {
+    "message": "Restaurar jogos ignorados"
+  },
+  "gameSkip": {
+    "message": "Ignorar",
+    "description": "Em um jogo da aba Jogos grátis: botão que impede a extensão de resgatá-lo, então não abre aba nem mostra aviso por ele. Uma palavra curta."
+  },
+  "gameUnskip": {
+    "message": "Ignorado",
+    "description": "Em um jogo da aba Jogos grátis com Ignorar ativado: o botão passa a mostrar o estado e, ao pressioná-lo, o jogo volta a ser resgatado. Uma palavra curta."
+  },
+  "gameSkipHint": {
+    "message": "Não resgatar este jogo",
+    "description": "Dica do botão Ignorar de um jogo na aba Jogos grátis."
+  },
+  "gameUnskipHint": {
+    "message": "Resgatar este jogo de novo",
+    "description": "Dica do botão de um jogo ignorado, na aba Jogos grátis."
+  },
+  "gameSkipped": {
+    "message": "Ignorado",
+    "description": "Em um jogo da aba Jogos grátis, na linha de informações: o usuário o ignorou, então não é resgatado. Uma palavra curta."
+  },
   "gameFreeUntil": {
     "message": "Grátis até $DATE$",
     "placeholders": {

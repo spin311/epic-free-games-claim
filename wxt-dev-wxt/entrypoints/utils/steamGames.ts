@@ -2,6 +2,7 @@ import {parse} from 'node-html-parser';
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
+import {StoreChangedError} from "@/entrypoints/utils/network.ts";
 
 export const STEAM_GAMES_URL =
     "https://store.steampowered.com/search/?sort_by=Price_ASC&maxprice=free&category1=998&specials=1&ndl=1";
@@ -18,8 +19,8 @@ export function hasSteamResultList(html: string): boolean {
   return parse(html).querySelector('div#search_result_container') !== null;
 }
 
-// Parses the free-games search page; null when the result container has no rows
-// (the page layout changed or the search returned nothing).
+// Parses the free-games search page; null when the result container has no rows.
+// A matched but unreadable row throws: a partial list is not evidence of expiry.
 export function parseSteamFreeGames(html: string): FreeGame[] | null {
   const root = parse(html);
 
@@ -35,8 +36,11 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
   const gamesArr: FreeGame[] = [];
 
   for (const node of freeGameNodes) {
-    const href = node.getAttribute('href') ?? '';
+    const href = node.getAttribute('href')?.trim() ?? '';
     const title = node.querySelector('span.title')?.text?.trim() ?? '';
+    // Matched result rows must all be readable. A partial list cannot safely
+    // decide which giveaways ended or which skip records should be removed.
+    if (!href || !title) throw new StoreChangedError("Steam's search result row has no game link or title");
 
     const imgEl = node.querySelector('img');
     const imgRaw =
@@ -45,15 +49,13 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
         imgEl?.getAttribute('data-lazy')?.trim() ||
         '';
 
-    if (href && title) {
-      gamesArr.push({
-        link: resolveUrl(href),
-        img: imgRaw ? resolveUrl(imgRaw) : '',
-        title,
-        platform: Platforms.Steam,
-      });
-    }
-    }
+    gamesArr.push({
+      link: resolveUrl(href),
+      img: imgRaw ? resolveUrl(imgRaw) : '',
+      title,
+      platform: Platforms.Steam,
+    });
+  }
 
   return gamesArr;
 }

@@ -395,6 +395,29 @@
   "gameInLibrary": {
     "message": "已在库中"
   },
+  "gamesRestoreSkipped": {
+    "message": "恢复已跳过游戏"
+  },
+  "gameSkip": {
+    "message": "跳过",
+    "description": "免费游戏标签页中某个游戏上的按钮：跳过它，扩展不再领取该游戏，也不为它开标签页或报警告。"
+  },
+  "gameUnskip": {
+    "message": "已跳过",
+    "description": "免费游戏标签页中已被跳过的游戏上的按钮：显示当前状态，点一下重新领取该游戏。"
+  },
+  "gameSkipHint": {
+    "message": "不再领取这个游戏",
+    "description": "免费游戏标签页中「跳过」按钮的提示文字。"
+  },
+  "gameUnskipHint": {
+    "message": "重新领取这个游戏",
+    "description": "免费游戏标签页中已跳过的游戏按钮的提示文字。"
+  },
+  "gameSkipped": {
+    "message": "已跳过",
+    "description": "免费游戏标签页中某个游戏的元信息行：用户跳过了它，不会领取。"
+  },
   "gameFreeUntil": {
     "message": "免费至 $DATE$",
     "placeholders": {

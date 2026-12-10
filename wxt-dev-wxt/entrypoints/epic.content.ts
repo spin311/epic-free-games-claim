@@ -16,7 +16,7 @@ import {
     isEpicUserCheck,
     readEpicPage,
 } from "@/entrypoints/utils/epicPageState.ts";
-import {waitForClaimablePage} from "@/entrypoints/utils/epicClaimStart.ts";
+import {waitForClaimablePage, waitForEpicUserCheck} from "@/entrypoints/utils/epicClaimStart.ts";
 import {
     addCheckoutStep,
     CheckoutTrace,
@@ -159,6 +159,19 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'regionLocked') {
+                // Issue #106: Epic won't sell this offer here, and nothing the
+                // user does changes that. So the tab closes at once, without
+                // being brought forward and without a "Needs you" warning, and
+                // the game is remembered so no later run opens another tab
+                // for it. Not a health problem: nothing is wrong with the
+                // extension or the store, and the warning would only nag.
+                console.warn(`[claimer] Unavailable in this region (${page.evidence}); skipping this game from now on`);
+                await markRegionLocked(page.evidence);
+                await reportHealth();
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind !== 'get') {
                 // Not marked claimed, so the background retries it tomorrow.
                 await reportNoGetButton(page);
@@ -241,16 +254,11 @@ export default defineContentScript({
                 await requestTabToFront();
             }
             try {
-                const deadline = since + CAPTCHA_WAIT_MS;
-                let state: EpicPageState = check;
-                while (Date.now() < deadline) {
-                    await wait(1000);
-                    state = readEpicPage(document);
-                    // Signed out too: a header read late can still say so, and
-                    // then nothing on this page is the user's to pass.
-                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut') return state;
-                }
-                return state;
+                return await waitForEpicUserCheck(
+                    { read: () => readEpicPage(document), wait, now: Date.now },
+                    check,
+                    since + CAPTCHA_WAIT_MS,
+                );
             } finally {
                 notice?.remove();
             }
@@ -298,6 +306,22 @@ export default defineContentScript({
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimSignedOut' });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the signed-out store:', error);
+            }
+        }
+
+        // The game is not sold in this account's region (see readEpicPage's
+        // "regionLocked"): tells the background to skip it from now on, so no
+        // later run opens a tab that could only land here again. Never throws:
+        // the tab must still close after it.
+        async function markRegionLocked(evidence: string) {
+            try {
+                await browser.runtime.sendMessage({
+                    target: 'background',
+                    action: 'epicClaimRegionLocked',
+                    data: { evidence },
+                });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not record the region lock:', error);
             }
         }
 

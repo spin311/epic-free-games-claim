@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeEpicPage, isEpicPageSettled, readEpicPage, readEpicPageContent } from './epicPageState';
+import { describeEpicPage, isEpicPageSettled, isEpicUserCheck, readEpicPage, readEpicPageContent } from './epicPageState';
 
 // Markup trimmed from Epic's live pages (Nov 30 2026): the buy button keeps
 // its CSS-module class in every state; content gates are a full-screen
@@ -77,6 +77,107 @@ describe('readEpicPage', () => {
   it('reads a signed-out store as signed out, ahead of the date-of-birth gate over it', () => {
     expect(readEpicPage(page(header(false) + dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'signedOut' });
     expect(readEpicPage(page(header(false) + buyButton('Get')))).toEqual({ kind: 'signedOut' });
+  });
+
+  // Issue #106: Epic answers "This content is currently unavailable in your
+  // platform or region" for an offer it won't sell here. That is the same
+  // full-screen gate markup as a date-of-birth check, but nothing the user can
+  // do will pass it, so it must not be handed to them.
+  describe('a region-locked offer', () => {
+    const regionGate = (message: string) =>
+      `<div class="_takeover_1q1t6_27"><section data-testid="content-gate" role="dialog" aria-label="Pinlody Midnight Gold">` +
+      `<div class="_card_1ixx3_10"><h5>Pinlody Midnight Gold</h5></div>` +
+      `<div><span>${message}</span></div><a href="/">Back to Store</a></section></div>`;
+
+    it('reads Epic\'s region message as a dead offer, not as a gate to pass', () => {
+      const state = readEpicPage(page(regionGate('This content is currently unavailable in your platform or region.')));
+
+      expect(state.kind).toBe('regionLocked');
+      expect(state.kind === 'regionLocked' && state.evidence).toContain('currently unavailable');
+    });
+
+    it('keeps the offer\'s wording in the evidence, so a report says why', () => {
+      const state = readEpicPage(page(regionGate('This content is currently unavailable in your platform or region.')));
+      expect(describeEpicPage(state, page(''))).toBe('unavailable in this region ("This content is currently unavailable in your platform or region.")');
+    });
+
+    it('is settled at once: waiting cannot change it', () => {
+      const state = readEpicPage(page(regionGate('This content is currently unavailable in your platform or region.')));
+      expect(isEpicPageSettled(state)).toBe(true);
+      expect(isEpicUserCheck(state)).toBe(false);
+    });
+
+    // The whole point: a date-of-birth gate has fields and a Continue button,
+    // so it stays the user's to pass even if it also mentions a region.
+    it('never mistakes a date-of-birth gate for one, even when it mentions a region', () => {
+      const state = readEpicPage(page(dateOfBirthGate));
+
+      expect(state.kind).toBe('gate');
+      expect(isEpicUserCheck(state)).toBe(true);
+    });
+
+    it('leaves a gate with a region disclaimer and an input alone', () => {
+      const gate =
+        `<section data-testid="content-gate" role="dialog" aria-label="Game"><h5>Game</h5>` +
+        `<span>Sorry, this content is not available in your region until you confirm your age.</span>` +
+        `<input aria-label="Month" placeholder="MM"><button type="button" disabled>Continue</button></section>`;
+
+      expect(readEpicPage(page(gate)).kind).toBe('gate');
+    });
+
+    it('reads a button labelled "Unavailable" plus Epic\'s message as region-locked', () => {
+      const state = readEpicPage(page(
+        `<main><p>This content is currently unavailable in your platform or region.</p>${buyButton('Unavailable')}</main>`));
+
+      expect(state.kind).toBe('regionLocked');
+    });
+
+    // "Unavailable" alone says nothing certain: it could be a launch-day page.
+    it('keeps a bare "Unavailable" button as another button label', () => {
+      const state = readEpicPage(page(buyButton('Unavailable')));
+
+      expect(state).toEqual({ kind: 'otherButton', label: 'Unavailable' });
+    });
+
+    it('does not turn a temporary availability error into a permanent skip', () => {
+      const gate = regionGate('This content is currently unavailable. Please try again later.');
+
+      expect(readEpicPage(page(gate)).kind).toBe('gate');
+    });
+
+    it('keeps a gate with a verification link actionable', () => {
+      const gate = `<section data-testid="content-gate"><p>This content is not available in your region until your age is verified.</p>` +
+        `<a href="/verify-age">Verify age</a></section>`;
+
+      expect(readEpicPage(page(gate)).kind).toBe('gate');
+    });
+
+    it('ignores store search outside the product content when reading a non-gate restriction', () => {
+      const doc = page(`<header><input type="search" placeholder="Search store"></header>` +
+        `<main><p>This content is currently unavailable in your platform or region.</p>${buyButton('Unavailable')}</main>`);
+
+      expect(readEpicPage(doc).kind).toBe('regionLocked');
+    });
+
+    it('does not use only a game title as region-lock evidence while a gate hydrates', () => {
+      const gate = `<section data-testid="content-gate" aria-label="Unavailable in your region">` +
+        `<h5>Unavailable in your region</h5><p>Checking your age...</p></section>`;
+
+      expect(readEpicPage(page(gate)).kind).toBe('gate');
+    });
+
+    // A game whose own name contains the wording must not decide it: on a
+    // gate the game's title is the heading, so it is skipped.
+    it('does not let the game\'s own title decide it on a gate', () => {
+      const gate =
+        `<section data-testid="content-gate" role="dialog" aria-label="Unavailable in your region">` +
+        `<h5>Unavailable in your region</h5>` +
+        `<span>Enter your date of birth to continue</span>` +
+        `<input aria-label="Month" placeholder="MM"><button type="button" disabled>Continue</button></section>`;
+
+      const state = readEpicPage(page(gate));
+      expect(state.kind).toBe('gate');
+    });
   });
 
   it('reads a signed-in page as it shows', () => {

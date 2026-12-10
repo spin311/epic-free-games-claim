@@ -395,6 +395,29 @@
   "gameInLibrary": {
     "message": "Dans la bibliothèque"
   },
+  "gamesRestoreSkipped": {
+    "message": "Rétablir les jeux ignorés"
+  },
+  "gameSkip": {
+    "message": "Ignorer",
+    "description": "Sur un jeu de l'onglet Jeux gratuits : bouton qui empêche l'extension de le récupérer, donc sans onglet ni alerte pour lui. Un mot court."
+  },
+  "gameUnskip": {
+    "message": "Ignoré",
+    "description": "Sur un jeu de l'onglet Jeux gratuits dont Ignorer est actif : le bouton affiche désormais l'état, et le presser récupère de nouveau le jeu. Un mot court."
+  },
+  "gameSkipHint": {
+    "message": "Ne pas récupérer ce jeu",
+    "description": "Info-bulle du bouton Ignorer d'un jeu de l'onglet Jeux gratuits."
+  },
+  "gameUnskipHint": {
+    "message": "Récupérer de nouveau ce jeu",
+    "description": "Info-bulle du bouton d'un jeu ignoré, dans l'onglet Jeux gratuits."
+  },
+  "gameSkipped": {
+    "message": "Ignoré",
+    "description": "Sur un jeu de l'onglet Jeux gratuits, dans sa ligne d'infos : l'utilisateur l'ignore, il n'est donc pas récupéré. Un mot court."
+  },
   "gameFreeUntil": {
     "message": "Gratuit jusqu’au $DATE$",
     "placeholders": {

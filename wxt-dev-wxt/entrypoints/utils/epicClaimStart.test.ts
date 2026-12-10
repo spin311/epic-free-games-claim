@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EpicPageState } from './epicPageState';
-import { ClaimStartDeps, waitForClaimablePage } from './epicClaimStart';
+import { ClaimStartDeps, waitForClaimablePage, waitForEpicUserCheck } from './epicClaimStart';
 
 const GET: EpicPageState = { kind: 'get', button: {} as HTMLButtonElement };
 const GATE: EpicPageState = { kind: 'gate', heading: 'Enter your date of birth to continue' };
@@ -84,9 +84,48 @@ describe('waitForClaimablePage', () => {
     expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('signedOut');
   });
 
+  it('returns a region block that appears just before the click instead of the stale Get button', async () => {
+    const locked: EpicPageState = { kind: 'regionLocked', evidence: 'Unavailable in your region' };
+    const { deps, handedToUser } = fakePage([GET, locked]);
+
+    expect(await waitForClaimablePage(deps, TIMEOUTS)).toEqual(locked);
+    expect(handedToUser).toEqual([]);
+  });
+
+  it('returns a region block revealed by a user check without clicking Get', async () => {
+    const locked: EpicPageState = { kind: 'regionLocked', evidence: 'Unavailable in your region' };
+    const { deps } = fakePage([GATE], locked);
+
+    expect(await waitForClaimablePage(deps, TIMEOUTS)).toEqual(locked);
+  });
+
   it('takes "In Library" as it is', async () => {
     const { deps } = fakePage([{ kind: 'owned' }]);
 
     expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('owned');
+  });
+});
+
+describe('waitForEpicUserCheck', () => {
+  it('ends the user wait as soon as the page becomes region-locked', async () => {
+    const locked: EpicPageState = { kind: 'regionLocked', evidence: 'Unavailable in your region' };
+    const { deps, elapsed } = fakePage([locked]);
+
+    expect(await waitForEpicUserCheck(deps, GATE, 600_000)).toEqual(locked);
+    expect(elapsed()).toBe(1000);
+  });
+
+  it('waits through an unsettled transition and still stops on signed out', async () => {
+    const { deps, elapsed } = fakePage([LOADING, SIGNED_OUT]);
+
+    expect(await waitForEpicUserCheck(deps, GATE, 600_000)).toEqual(SIGNED_OUT);
+    expect(elapsed()).toBe(2000);
+  });
+
+  it('keeps the existing deadline when a gate never resolves', async () => {
+    const { deps, elapsed } = fakePage([GATE]);
+
+    expect(await waitForEpicUserCheck(deps, GATE, 3000)).toEqual(GATE);
+    expect(elapsed()).toBe(3000);
   });
 });

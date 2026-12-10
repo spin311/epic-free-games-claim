@@ -395,6 +395,29 @@
   "gameInLibrary": {
     "message": "Đã có trong thư viện"
   },
+  "gamesRestoreSkipped": {
+    "message": "Khôi phục game đã bỏ qua"
+  },
+  "gameSkip": {
+    "message": "Bỏ qua",
+    "description": "Trên một game trong tab Game miễn phí: nút để tiện ích không nhận game đó, nên không mở tab và không báo lỗi cho nó. Một từ ngắn."
+  },
+  "gameUnskip": {
+    "message": "Đã bỏ qua",
+    "description": "Trên một game trong tab Game miễn phí đang bật Bỏ qua: nút giờ hiển thị trạng thái, bấm vào sẽ nhận lại game đó. Một từ ngắn."
+  },
+  "gameSkipHint": {
+    "message": "Không nhận game này",
+    "description": "Chú thích của nút Bỏ qua trên một game trong tab Game miễn phí."
+  },
+  "gameUnskipHint": {
+    "message": "Nhận lại game này",
+    "description": "Chú thích của nút trên một game đã bỏ qua, trong tab Game miễn phí."
+  },
+  "gameSkipped": {
+    "message": "Đã bỏ qua",
+    "description": "Trên một game trong tab Game miễn phí, ở dòng thông tin: người dùng đã bỏ qua nên game không được nhận. Một từ ngắn."
+  },
   "gameFreeUntil": {
     "message": "Miễn phí đến $DATE$",
     "placeholders": {

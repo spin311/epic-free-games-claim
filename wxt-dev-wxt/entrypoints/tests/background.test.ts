@@ -19,6 +19,8 @@ import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
+import { EPIC_CLAIMED_KEY } from '../utils/epicGames';
+import { SKIPPED_GAMES_KEY, getSkippedGames, skipKey } from '../utils/skippedGames';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -2096,6 +2098,394 @@ describe('claimGames resilience', () => {
   });
 });
 
+// Skipped games (see skippedGames.ts): the user pressed Skip on the popup's
+// card, and no claim tab may open for that game again while it is listed.
+describe('skipped games', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function recordOpenedTabs(runner: Record<string, unknown>) {
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      opened.push(url);
+    };
+    runner.wait = async () => {};
+    runner.setBadgeText = async () => {};
+    return opened;
+  }
+
+  it('opens no tab for a game the user skipped, and one for the rest', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, { 'epic:p/a': '2026-12-11T00:00:00.000Z' });
+    const runner = Object.create(background);
+    const opened = recordOpenedTabs(runner);
+
+    await runner.claimGames([
+      { title: 'A', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a' },
+      { title: 'B', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/b' },
+    ] as any);
+
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toContain('/p/b');
+  });
+
+  it('opens no tab at all when every game is skipped', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, {
+      'epic:p/a': '2026-12-11T00:00:00.000Z',
+      'epic:p/b': '2026-12-11T00:00:00.000Z',
+    });
+    const runner = Object.create(background);
+    const opened = recordOpenedTabs(runner);
+
+    await runner.claimGames([
+      { title: 'A', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a' },
+      { title: 'B', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/b' },
+    ] as any);
+
+    expect(opened).toEqual([]);
+  });
+
+  // The badge counts what the run will claim: a skipped game must not be
+  // counted as a claim tab that is about to open.
+  it('badges only the games it will actually claim', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, { 'epic:p/a': '2026-12-11T00:00:00.000Z' });
+    const badgeTexts: string[] = [];
+    const runner = Object.create(background);
+    recordOpenedTabs(runner);
+    runner.setBadgeText = async (text: string) => {
+      badgeTexts.push(text);
+    };
+
+    await runner.claimGames([
+      { title: 'A', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a' },
+      { title: 'B', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/b' },
+      { title: 'C', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/c' },
+    ] as any);
+
+    expect(badgeTexts).toEqual(['2']);
+  });
+
+  it('keeps the skip across the store that keys it, so a Steam game is unaffected', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, { 'epic:p/a': '2026-12-11T00:00:00.000Z' });
+    const runner = Object.create(background);
+    const opened = recordOpenedTabs(runner);
+
+    await runner.claimGames([
+      { title: 'Steam game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/' },
+    ] as any);
+
+    expect(opened).toHaveLength(1);
+  });
+
+  // The popup's toggle arrives as a background message, so the handler is
+  // what decides whether a key is well formed enough to write.
+  it('records a game the popup asks to skip, and drops it again when asked', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: 'epic:p/a', skipped: true } });
+    expect(await getSkippedGames()).toEqual({ 'epic:p/a': expect.any(String) });
+
+    await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: 'epic:p/a', skipped: false } });
+    expect(await getSkippedGames()).toEqual({});
+  });
+
+  it('restores skipped games across platforms without starting a claim or clearing other records', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, {
+      'epic:p/a': '2026-12-11T00:00:00.000Z',
+      'steam:https://store.steampowered.com/app/1/': '2026-12-11T00:00:00.000Z',
+    });
+    await setStorageItem(EPIC_CLAIMED_KEY, ['p/already-owned']);
+    const runner = Object.create(background);
+    const opened = recordOpenedTabs(runner);
+
+    await runner.handleMessage({ target: 'background', action: 'clearSkippedGames' });
+
+    expect(await getSkippedGames()).toEqual({});
+    expect(await getStorageItem(EPIC_CLAIMED_KEY)).toEqual(['p/already-owned']);
+    expect(opened).toHaveLength(0);
+    expect((await readActivityLog()).at(-1)?.text).toBe('restored all skipped games');
+
+    await runner.claimGames([
+      { title: 'Restored Epic', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a' },
+      { title: 'Restored Steam', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/' },
+    ] as any);
+
+    expect(opened).toEqual([
+      'https://store.epicgames.com/en-US/p/a?lang=en-US',
+      'https://store.steampowered.com/app/1/',
+    ]);
+  });
+
+  describe('restoring Steam giveaways', () => {
+    const steamGame = (id: number, title: string, claimed = false) => ({
+      title, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${id}/`, img: '', claimed,
+    });
+    const restoredA = steamGame(301, 'Restored A');
+    const restoredB = steamGame(302, 'Restored B');
+    const owned = steamGame(303, 'Owned', true);
+    const seen = steamGame(304, 'Seen');
+    const searchPage = (games = [restoredA, restoredB, owned, seen]) =>
+      `<div id="search_result_container">${games.map((game) =>
+        `<a class="search_result_row" href="${game.link}"><span class="title">${game.title}</span></a>`
+      ).join('')}</div>`;
+
+    function runnerWithSearch(html: string) {
+      const runner = Object.create(background);
+      runner.fetchStore = async () => new Response(html, { status: 200 });
+      runner.loadSteamOwnedApps = async () => new Set([303]);
+      return runner;
+    }
+
+    it('makes a restored Steam game new for the next automatic check, without repeating other claims', async () => {
+      await setStorageItem('steamGames', [owned, seen]);
+      await setStorageItem(SKIPPED_GAMES_KEY, { [skipKey(restoredA)!]: '2026-12-11T00:00:00.000Z' });
+      const runner = runnerWithSearch(searchPage([restoredA, owned, seen]));
+      const opened = recordOpenedTabs(runner);
+
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([]);
+      expect((await getStorageItem<any[]>('steamGames'))?.map((game) => game.title)).toEqual(['Restored A', 'Owned', 'Seen']);
+
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: false } });
+      expect((await getStorageItem<any[]>('steamGames'))?.map((game) => game.title)).toEqual(['Restored A', 'Owned', 'Seen']);
+      expect((await getStorageItem<any[]>('steamGames'))?.find((game) => game.title === 'Restored A')?.retryAfterSkip).toBeTruthy();
+      expect(opened).toEqual([]);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link]);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link]);
+    });
+
+    it('bulk-restores only skipped unowned Steam entries and keeps ownership marks when lookup fails', async () => {
+      await setStorageItem('steamGames', [restoredA, restoredB, owned, seen]);
+      await setStorageItem(SKIPPED_GAMES_KEY, {
+        [skipKey(restoredA)!]: '2026-12-11T00:00:00.000Z',
+        [skipKey(restoredB)!]: '2026-12-11T00:00:00.000Z',
+        [skipKey(owned)!]: '2026-12-11T00:00:00.000Z',
+        'epic:p/a': '2026-12-11T00:00:00.000Z',
+      });
+      const runner = runnerWithSearch(searchPage());
+      runner.loadSteamOwnedApps = async () => null;
+      const opened = recordOpenedTabs(runner);
+
+      await runner.handleMessage({ target: 'background', action: 'clearSkippedGames' });
+      expect(await getSkippedGames()).toEqual({});
+      expect((await getStorageItem<any[]>('steamGames'))?.map((game) => game.title)).toEqual(['Restored A', 'Restored B', 'Owned', 'Seen']);
+      expect((await getStorageItem<any[]>('steamGames'))?.filter((game) => game.retryAfterSkip).map((game) => game.title)).toEqual(['Restored A', 'Restored B']);
+      expect((await getStorageItem<any[]>('steamGames'))?.find((game) => game.title === 'Owned')).toEqual(owned);
+      expect(opened).toEqual([]);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link, restoredB.link]);
+      expect((await getStorageItem<any[]>('steamGames'))?.find((game) => game.title === 'Owned')?.claimed).toBe(true);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link, restoredB.link]);
+    });
+
+    it('keeps a restored Steam retry through listing-only refreshes and a new skip', async () => {
+      await setStorageItem('steamGames', [restoredA, seen]);
+      await setStorageItem(SKIPPED_GAMES_KEY, { [skipKey(restoredA)!]: '2026-12-11T00:00:00.000Z' });
+      const runner = runnerWithSearch(searchPage([restoredA, seen]));
+      const opened = recordOpenedTabs(runner);
+
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: false } });
+      await runner.getSteamGamesList(false);
+      expect(opened).toEqual([]);
+      expect((await getStorageItem<any[]>('steamGames'))?.find((game) => game.title === 'Restored A')?.retryAfterSkip).toBeTruthy();
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: true } });
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([]);
+      expect((await getStorageItem<any[]>('steamGames'))?.find((game) => game.title === 'Restored A')?.retryAfterSkip).toBeTruthy();
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: false } });
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link]);
+      expect((await getStorageItem<any[]>('steamGames'))?.some((game) => game.retryAfterSkip)).toBe(false);
+    });
+
+    it('rechecks skips before opening the next game after the spacing wait', async () => {
+      const first = { title: 'First', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/first' };
+      const second = { title: 'Second', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/second' };
+      const runner = Object.create(background);
+      const opened = recordOpenedTabs(runner);
+      runner.wait = async () => {
+        await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(second as any), skipped: true } });
+      };
+
+      await runner.claimGames([first, second] as any);
+
+      expect(opened).toEqual(['https://store.epicgames.com/en-US/p/first?lang=en-US']);
+    });
+
+    it('preserves a restore requested during the ownership lookup of an older refresh', async () => {
+      await setStorageItem('steamGames', [restoredA, seen]);
+      await setStorageItem(SKIPPED_GAMES_KEY, { [skipKey(restoredA)!]: '2026-12-11T00:00:00.000Z' });
+      const runner = runnerWithSearch(searchPage([restoredA, seen]));
+      const opened = recordOpenedTabs(runner);
+      let readingOwnership!: () => void;
+      let finishOwnership!: () => void;
+      const started = new Promise<void>((resolve) => { readingOwnership = resolve; });
+      const release = new Promise<void>((resolve) => { finishOwnership = resolve; });
+      runner.loadSteamOwnedApps = async () => { readingOwnership(); await release; return new Set<number>(); };
+
+      const refreshing = runner.getSteamGamesList(true);
+      await started;
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: false } });
+      finishOwnership();
+      await refreshing;
+      expect(opened).toEqual([]);
+      expect((await getStorageItem<any[]>('steamGames'))?.map((game) => game.title)).toEqual(['Restored A', 'Seen']);
+      expect((await getStorageItem<any[]>('steamGames'))?.find((game) => game.title === 'Restored A')?.retryAfterSkip).toBeTruthy();
+      runner.loadSteamOwnedApps = async () => new Set<number>();
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link]);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link]);
+    });
+
+    it('does not consume a newer restoration when an older restored retry is finishing', async () => {
+      await setStorageItem('steamGames', [restoredA]);
+      await setStorageItem(SKIPPED_GAMES_KEY, { [skipKey(restoredA)!]: '2026-12-11T00:00:00.000Z' });
+      const runner = runnerWithSearch(searchPage([restoredA]));
+      const opened = recordOpenedTabs(runner);
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: false } });
+      const firstToken = (await getStorageItem<any[]>('steamGames'))?.[0].retryAfterSkip;
+      let startedClaim!: () => void;
+      let finishClaim!: () => void;
+      const started = new Promise<void>((resolve) => { startedClaim = resolve; });
+      const release = new Promise<void>((resolve) => { finishClaim = resolve; });
+      const claimGames = runner.claimGames.bind(runner);
+      runner.claimGames = async (games: any[]) => { await claimGames(games); startedClaim(); await release; };
+
+      const refreshing = runner.getSteamGamesList(true);
+      await started;
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: true } });
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(restoredA), skipped: false } });
+      finishClaim();
+      await refreshing;
+      const nextToken = (await getStorageItem<any[]>('steamGames'))?.[0].retryAfterSkip;
+      expect(nextToken).toBeTruthy();
+      expect(nextToken).not.toBe(firstToken);
+      runner.claimGames = claimGames;
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link, restoredA.link]);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link, restoredA.link]);
+    });
+
+    it('does not reset a seen Steam game when unskip did not restore an existing skip', async () => {
+      await setStorageItem('steamGames', [seen]);
+      const runner = runnerWithSearch(searchPage([seen]));
+      const opened = recordOpenedTabs(runner);
+
+      await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: skipKey(seen), skipped: false } });
+      expect(await getStorageItem('steamGames')).toEqual([seen]);
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([]);
+    });
+
+    it('forgets a Steam skip across an empty giveaway period so a later giveaway can be claimed', async () => {
+      await setStorageItem('steamGames', [restoredA]);
+      await setStorageItem(SKIPPED_GAMES_KEY, {
+        [skipKey(restoredA)!]: '2026-12-11T00:00:00.000Z',
+        'epic:p/a': '2026-12-11T00:00:00.000Z',
+      });
+      const runner = runnerWithSearch(searchPage([]));
+      const opened = recordOpenedTabs(runner);
+
+      await runner.getSteamGamesList(true);
+      expect(await getStorageItem('steamGames')).toEqual([]);
+      expect(await getSkippedGames()).toEqual({ 'epic:p/a': '2026-12-11T00:00:00.000Z' });
+      runner.fetchStore = async () => new Response(searchPage([restoredA]), { status: 200 });
+      await runner.getSteamGamesList(true);
+      expect(opened).toEqual([restoredA.link]);
+    });
+  });
+
+  it('writes nothing for a key a bug could fabricate', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: 'nintendo:p/a', skipped: true } });
+    await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: 'epic:', skipped: true } });
+    await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { skipped: true } });
+
+    expect(await getSkippedGames()).toEqual({});
+  });
+
+  // The activity log carries it, so a problem report shows why a game was left
+  // alone.
+  it('notes the skip in the activity log', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'setGameSkipped', data: { key: 'epic:p/a', skipped: true } });
+
+    expect((await readActivityLog()).at(-1)?.text).toBe('skipped a game (epic:p/a)');
+  });
+
+  // Issue #106: a claim tab that found the offer unavailable in this region
+  // reports it, and the game joins the skip list so no later run reopens a tab
+  // for a page that can only say the same thing.
+  it('records a region-locked claim tab as skipped, from the tab address', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage(
+      { target: 'background', action: 'epicClaimRegionLocked', data: { evidence: 'This content is currently unavailable in your platform or region.' } },
+      { url: 'https://store.epicgames.com/en-US/p/pinlody-midnight-gold-0befd9?lang=en-US' },
+    );
+
+    expect(await getSkippedGames()).toEqual({ 'epic:p/pinlody-midnight-gold-0befd9': expect.any(String) });
+    expect((await readActivityLog()).at(-1)?.text).toContain('unavailable in this region');
+  });
+
+  // The address comes from the browser, but a message with none (or one that
+  // names no product) must not skip anything.
+  it('skips nothing for a region-locked report with no product in its address', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimRegionLocked', data: { evidence: 'x' } }, {});
+    await runner.handleMessage({ target: 'background', action: 'epicClaimRegionLocked', data: { evidence: 'x' } },
+      { url: 'https://store.epicgames.com/en-US/free-games' });
+
+    expect(await getSkippedGames()).toEqual({});
+  });
+
+  // Regression: claimGames filtered skipped games, but IndieGala stamped its
+  // attempt record before calling it, so a skipped freebie was recorded as
+  // "tried less than a day ago" — a retry the run would never make.
+  it('does not record a skipped IndieGala freebie as attempted', async () => {
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, [['leaper', 'Leaper']])));
+    await setStorageItem(SKIPPED_GAMES_KEY, {
+      'indiegala:https://freebies.indiegala.com/leaper': new Date().toISOString(),
+    });
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+    await runner.getIndieGalaGamesList(true);
+
+    expect(claimed).toEqual([]);
+    // The record is still written (updateClaimAttempts always writes), but the
+    // skipped freebie must not be in it.
+    expect(await getStorageItem('indieGalaClaimAttempts')).toEqual({});
+  });
+
+  // Same, for GOG: the giveaway is skipped, so no tab and no gogClaimAttempt
+  // stamp that would later suppress a real attempt.
+  it('does not record a skipped GOG giveaway as attempted', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const listed = await fetchGiveaway(fetch as never);
+    expect(listed.game).not.toBeNull();
+    await setStorageItem(SKIPPED_GAMES_KEY, { [skipKey(listed.game!)!]: new Date().toISOString() });
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+    await runner.getGogGamesList(true);
+
+    expect(claimed).toEqual([]);
+    expect(await getStorageItem('gogClaimAttempt')).toBeNull();
+    expect((await readActivityLog()).at(-1)?.text).toBe('GOG: skipped, so no claim tab opened');
+  });
+});
+
 describe('a Steam key won on IndieGala\'s wheel', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -2936,6 +3326,35 @@ describe('getEpicGamesList claiming', () => {
 
     expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
   });
+
+  // Skipped games follow the same rule as claimed ones: left out before the
+  // attempt is recorded, so a run never counts a claim it will not make as one
+  // it tried, and forced past the daily limit too.
+  it('leaves a skipped game out, on automatic runs and on a forced one', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem(SKIPPED_GAMES_KEY, { 'epic:p/home-19212a': '2026-12-01T00:00:00.000Z' });
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+    await runner.getEpicGamesList(true, true);
+
+    expect(claimed).toEqual([[epicLink('sker-ritual-aac702')], [epicLink('sker-ritual-aac702')]]);
+    expect(Object.keys((await getStorageItem<Record<string, string>>('epicClaimAttempts')) ?? {}))
+      .toEqual([epicLink('sker-ritual-aac702')]);
+  });
+
+  it('forgets a skipped game once Epic stops listing it', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem(SKIPPED_GAMES_KEY, {
+      'epic:p/last-weeks-game': '2026-12-01T00:00:00.000Z',
+      'epic:p/home-19212a': '2026-12-01T00:00:00.000Z',
+    });
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(await getSkippedGames()).toEqual({ 'epic:p/home-19212a': '2026-12-01T00:00:00.000Z' });
+  });
 });
 
 // Epic's store search and mobile store, each answering by URL next to the
@@ -3241,6 +3660,132 @@ describe('Epic sales and mobile giveaways', () => {
 
     expect(await listedLinks()).toEqual([epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')]);
     expect((await epicProblem())?.problem).toBe('changed');
+  });
+});
+
+describe('Epic skip pruning across source merges', () => {
+  const slug = 'bread-and-fred-1db362';
+  const key = `epic:p/${slug}`;
+  const skippedAt = '2026-01-01T12:00:00.000Z';
+  const laterStart = '2026-12-01T00:00:00.000Z';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function datedSales(...starts: (string | undefined)[]): EpicAnswer {
+    return () => new Response(JSON.stringify({
+      data: { Catalog: { searchStore: { elements: starts.map((startDate) => ({
+        ...saleElement(slug),
+        promotions: { promotionalOffers: [{ promotionalOffers: [{ startDate, endDate: '2027-01-01T00:00:00Z' }] }] },
+      })) } } },
+    }));
+  }
+
+  function wiringRunner() {
+    const runner = Object.create(background) as typeof background;
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.openEpicProductKeys = async () => new Set<string>();
+    const opened = vi.fn(async (_url: string, _action: string) => {});
+    runner.openTabAndSendActionToContent = opened;
+    return { runner, opened };
+  }
+
+  async function expectSkippedWithoutClaim(opened: ReturnType<typeof wiringRunner>['opened']) {
+    expect(await getSkippedGames()).toEqual({ [key]: skippedAt });
+    expect(opened).not.toHaveBeenCalled();
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({});
+    expect((await getStorageItem<{ link: string }[]>('epicGames'))?.map((game) => game.link))
+      .toEqual([epicLink(slug)]);
+  }
+
+  // The curated version starts after this skip. A second version must still
+  // participate in pruning even though the popup and claim list keep one card.
+  it.each([
+    undefined,
+    '1970-01-01T00:00:00.000Z',
+    '2025-12-01T00:00:00.000Z',
+    skippedAt,
+  ])('retains a skip when the same product from sales has an unknown or old start (%s)', async (startDate) => {
+    await setStorageItem(SKIPPED_GAMES_KEY, { [key]: skippedAt });
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(slug), sales: datedSales(startDate) }));
+    const { runner, opened } = wiringRunner();
+
+    await runner.getEpicGamesList(true);
+
+    await expectSkippedWithoutClaim(opened);
+  });
+
+  it('keeps every version from one extra source before the display merge', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, { [key]: skippedAt });
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(slug), sales: datedSales(laterStart, undefined) }));
+    const { runner, opened } = wiringRunner();
+
+    await runner.getEpicGamesList(true);
+
+    await expectSkippedWithoutClaim(opened);
+  });
+
+  it('keeps an undated mobile version alongside dated sales and curated versions', async () => {
+    await setStorageItem('epicAndroidCheck', true);
+    await setStorageItem(SKIPPED_GAMES_KEY, { [key]: skippedAt });
+    const fetchMock = epicSources({
+      curated: curatedAnswer(slug),
+      sales: datedSales(laterStart),
+      mobile: () => new Response(JSON.stringify({ data: [{ type: 'freeGame', offers: [{ content: {
+        title: 'The same product on Android',
+        mapping: { slug },
+        purchase: [{ purchaseType: 'Claim', purchaseStateEffectiveDate: laterStart }],
+      } }] }] })),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner, opened } = wiringRunner();
+
+    await runner.getEpicGamesList(true);
+
+    await expectSkippedWithoutClaim(opened);
+    expect(requestedHosts(fetchMock)).toContain('egs-platform-service.store.epicgames.com');
+  });
+
+  it('expires only when all versions start later and still opens one tab and records one attempt', async () => {
+    await setStorageItem(SKIPPED_GAMES_KEY, { [key]: skippedAt });
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer(slug),
+      sales: datedSales(laterStart, '2026-12-02T00:00:00.000Z'),
+    }));
+    const { runner, opened } = wiringRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(await getSkippedGames()).toEqual({});
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(opened).toHaveBeenCalledWith(`${epicLink(slug)}?lang=en-US`, 'claimGames');
+    expect(Object.keys((await getStorageItem<Record<string, string>>('epicClaimAttempts')) ?? {}))
+      .toEqual([epicLink(slug)]);
+    const listed = await getStorageItem<{ link: string; description?: string }[]>('epicGames');
+    expect(listed).toHaveLength(1);
+    expect(listed?.[0].description).not.toBe('from the store search');
+    expect(await getStorageItem('epicClaimed')).toEqual([]);
+  });
+
+  it('does not prune any skip when an extra source fails despite a later curated start', async () => {
+    const skipped = { [key]: skippedAt, 'epic:p/missing-source-product': skippedAt };
+    await setStorageItem(SKIPPED_GAMES_KEY, skipped);
+    vi.stubGlobal('fetch', epicSources({
+      curated: curatedAnswer(slug),
+      sales: () => new Response('', { status: 400 }),
+    }));
+    const { runner, opened } = wiringRunner();
+
+    await expect(runner.getEpicGamesList(true)).rejects.toBeInstanceOf(StoreChangedError);
+
+    expect(await getSkippedGames()).toEqual(skipped);
+    expect(opened).not.toHaveBeenCalled();
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({});
   });
 });
 

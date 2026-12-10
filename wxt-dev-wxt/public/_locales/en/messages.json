@@ -421,6 +421,30 @@
     "message": "In library",
     "description": "On a game in the Free Games tab, in its meta line: the game is already on the user's account."
   },
+  "gamesRestoreSkipped": {
+    "message": "Restore skipped games",
+    "description": "In the Free Games filter bar: clear the skip list for every platform so these games can be claimed again on a future run."
+  },
+  "gameSkip": {
+    "message": "Skip",
+    "description": "On a game in the Free Games tab: button that stops the extension claiming it, so it opens no tab and shows no warning for it. One short word."
+  },
+  "gameUnskip": {
+    "message": "Skipped",
+    "description": "On a game in the Free Games tab whose Skip is on: the button now reads as the state, and pressing it claims the game again. One short word."
+  },
+  "gameSkipHint": {
+    "message": "Don't claim this game",
+    "description": "Tooltip on the Skip button of a game in the Free Games tab."
+  },
+  "gameUnskipHint": {
+    "message": "Claim this game again",
+    "description": "Tooltip on the button of a game that is skipped, in the Free Games tab."
+  },
+  "gameSkipped": {
+    "message": "Skipped",
+    "description": "On a game in the Free Games tab, in its meta line: the user skipped it, so it isn't claimed. One short word."
+  },
   "gameFreeUntil": {
     "message": "Free until $DATE$",
     "description": "On a game in the Free Games tab: the last day it is free.",

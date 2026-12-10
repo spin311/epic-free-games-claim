@@ -395,6 +395,29 @@
   "gameInLibrary": {
     "message": "已在收藏庫"
   },
+  "gamesRestoreSkipped": {
+    "message": "恢復已跳過遊戲"
+  },
+  "gameSkip": {
+    "message": "跳過",
+    "description": "免費遊戲分頁中某個遊戲上的按鈕：跳過它，擴充功能不再領取該遊戲，也不為它開分頁或警告。"
+  },
+  "gameUnskip": {
+    "message": "已跳過",
+    "description": "免費遊戲分頁中已被跳過的遊戲上的按鈕：顯示目前狀態，按一下重新領取該遊戲。"
+  },
+  "gameSkipHint": {
+    "message": "不再領取這個遊戲",
+    "description": "免費遊戲分頁中「跳過」按鈕的提示文字。"
+  },
+  "gameUnskipHint": {
+    "message": "重新領取這個遊戲",
+    "description": "免費遊戲分頁中已跳過的遊戲按鈕的提示文字。"
+  },
+  "gameSkipped": {
+    "message": "已跳過",
+    "description": "免費遊戲分頁中某個遊戲的中繼資訊行：使用者跳過了它，不會領取。"
+  },
   "gameFreeUntil": {
     "message": "免費至 $DATE$",
     "placeholders": {
