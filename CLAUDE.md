@@ -75,7 +75,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - `types/` — shared TypeScript types
 - `enums/` — `claimFrequency`, `platforms`, `activeTabs`, `storageValues`
 - `utils/` — `helpers.ts`, `oncePerPageRun.ts`, `contentMessaging.ts`, `badge.ts`,
-  `loginState.ts`, `steamReviews.ts`, `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
   -100% sales, issue #16: full games and bundles that normally cost something) and
   `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one

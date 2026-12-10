@@ -57,37 +57,3 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
 
   return gamesArr;
 }
-
-// Runs in the page's MAIN world via scripting.executeScript, so it is
-// serialised and must stay self-contained (no references to module scope).
-export function addToCartInMainWorld(appId: number): boolean {
-    const fn =
-        (window as any).addToCart ||
-        (window as any).AddToCart ||
-        (window as any).g_cartAddToCart ||
-        (window as any).g_AddToCart;
-
-    if (typeof fn === "function") {
-      try {
-        fn(appId);
-        return true;
-      } catch (e) {
-        console.error("addToCart call failed:", e);
-        return false;
-      }
-    }
-
-    // fallback: simulate click in MAIN world
-    const el = document.querySelector(
-        `div.btn_addtocart a[href^="javascript:addToCart(${appId})"]`
-    );
-    if (el) {
-      el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      return true;
-    }
-
-    console.warn("No addToCart function or button found for", appId);
-    return false;
-}
