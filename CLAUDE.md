@@ -68,7 +68,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
   card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13")
-- `hooks/useStorage.ts` — typed wrapper over `browser.storage` (`useStorage` writes back what it read;
+- `hooks/useStorage.ts` — typed wrapper over `browser.storage` (`useStorage` observes live
+  changes and persists only explicit user edits, never the initial snapshot;
   `useStorageValue` is read-only and live, which `GamesList` uses for every game list so it updates
   while the install listing finishes); `hooks/useOptionalAccess.ts` — granted
   optional-host groups, live, plus the request-on-enable toggle helper
