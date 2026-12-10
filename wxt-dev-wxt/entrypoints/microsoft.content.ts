@@ -9,7 +9,7 @@ import {
     setControlledInputValue,
     submitRedeemCode,
 } from "@/entrypoints/utils/redeemCode.ts";
-import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
+import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptionMessages.ts";
 import {incrementCounter, realClick, wait, waitForMatch, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 

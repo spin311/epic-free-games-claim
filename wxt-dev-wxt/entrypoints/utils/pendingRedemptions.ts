@@ -72,31 +72,55 @@ export async function copyToClipboardBestEffort(text: string, timeoutMs = CLIPBO
     }
 }
 
-// Never throws: this is itself the last-resort fallback for when auto-redeem
-// didn't go through (not signed in, captcha, unrecognized markup, an
-// unexpected exception, ...), so it must never become a second failure that
-// loses the code entirely.
+export type PendingRedemptionMutation =
+    | {action: "add"; entry: PendingRedemption}
+    | {action: "remove"; key: string};
+
+export function isPendingRedemption(value: unknown): value is PendingRedemption {
+    if (value === null || typeof value !== "object") return false;
+    const entry = value as Record<string, unknown>;
+    return typeof entry.code === "string" && typeof entry.title === "string"
+        && typeof entry.redeemUrl === "string" && entry.redeemUrl.startsWith("https://")
+        && typeof entry.addedAt === "string" && Number.isFinite(Date.parse(entry.addedAt))
+        && ["GOG", "Windows", "Legacy", "Steam", "IndieGala"].includes(entry.platform as string)
+        && (entry.reason === undefined || typeof entry.reason === "string")
+        && (entry.reasonKey === undefined || PENDING_REASON_KEYS.includes(entry.reasonKey as PendingReasonKey));
+}
+
+// All mutations run in the background's one module instance. A separate queue
+// in each content script would still let tabs overwrite each other's snapshots;
+// those scripts and the popup use pendingRedemptionMessages.ts instead.
+let pendingWrite: Promise<void> = Promise.resolve();
+export function applyPendingRedemptionMutation(mutation: PendingRedemptionMutation): Promise<void> {
+    const result = pendingWrite.then(async () => {
+        const key = mutation.action === "add" ? pendingRedemptionKey(mutation.entry) : mutation.key;
+        if (!key) return;
+        const existing = (await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY)) ?? [];
+        const retained = existing.filter((item) => pendingRedemptionKey(item) !== key);
+        await setStorageItem(PENDING_REDEMPTIONS_STORAGE_KEY,
+            mutation.action === "add" ? [...retained, mutation.entry] : retained);
+    });
+    pendingWrite = result.catch(() => {});
+    return result;
+}
+
+// Background-only helpers keep the fallback's existing never-throw contract.
+// Message handlers use applyPendingRedemptionMutation directly so a failed
+// storage write cannot be acknowledged as successful.
 export async function addPendingRedemption(entry: PendingRedemption): Promise<void> {
     try {
-        const existing = (await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY)) ?? [];
-        // Replace rather than duplicate if this exact code is already pending
-        // (e.g. a retried claim run hitting the same still-unredeemed code).
-        const deduped = existing.filter((item) => pendingRedemptionKey(item) !== pendingRedemptionKey(entry));
-        await setStorageItem(PENDING_REDEMPTIONS_STORAGE_KEY, [...deduped, entry]);
+        await applyPendingRedemptionMutation({action: "add", entry});
     } catch (error: unknown) {
         console.error("[pendingRedemptions] failed to persist a pending redemption:", error);
     }
 }
 
-export async function removePendingRedemption(code: string): Promise<void> {
-    // An empty code would match every code-less entry (see recordMissingCode).
-    if (!code) return;
+export async function removePendingRedemption(key: string): Promise<void> {
+    // Redeem scripts pass the code; the popup can also deliberately dismiss
+    // one code-less offer by its URL. Empty keys never remove those entries.
+    if (!key) return;
     try {
-        const existing = (await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY)) ?? [];
-        await setStorageItem(
-            PENDING_REDEMPTIONS_STORAGE_KEY,
-            existing.filter((item) => item.code !== code),
-        );
+        await applyPendingRedemptionMutation({action: "remove", key});
     } catch (error: unknown) {
         console.error("[pendingRedemptions] failed to remove a pending redemption:", error);
     }

@@ -2,7 +2,7 @@ import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {extractRedeemCodeParam, extractRedeemTitleParam} from "@/entrypoints/utils/redeemCode.ts";
-import {addPendingRedemption, recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
+import {addPendingRedemption, recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptionMessages.ts";
 import {
     fillLegacyRedeemForm,
     findLegacyRedeemForm,

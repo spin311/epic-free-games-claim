@@ -1,4 +1,5 @@
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
+import {applyPendingRedemptionMutation, isPendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
@@ -761,7 +762,15 @@ export const background = {
   async handleMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
     if (request.target !== "background") return;
 
-    if (request.action === "claim") {
+    if (request.action === "addPendingRedemption") {
+      if (!sender?.id || sender.id !== browser.runtime.id || !isPendingRedemption(request.data?.entry)) return {ok: false};
+      await applyPendingRedemptionMutation({action: "add", entry: request.data.entry});
+      return {ok: true};
+    } else if (request.action === "removePendingRedemption") {
+      if (!sender?.id || sender.id !== browser.runtime.id || typeof request.data?.key !== "string") return {ok: false};
+      await applyPendingRedemptionMutation({action: "remove", key: request.data.key});
+      return {ok: true};
+    } else if (request.action === "claim") {
       await this.unlessRunning(async () => {
         await this.clearGamesList();
         await this.getFreeGamesList(true, undefined, "Claim now");

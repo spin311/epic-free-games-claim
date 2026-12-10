@@ -62,6 +62,34 @@ describe('addPendingRedemption / removePendingRedemption', () => {
         expect(stored?.map((e) => e.code)).toEqual(['BBB']);
     });
 
+    it('preserves distinct synthetic fallback codes written concurrently', async () => {
+        await Promise.all([
+            addPendingRedemption(makeEntry({code: 'SYNTHETIC-A'})),
+            addPendingRedemption(makeEntry({code: 'SYNTHETIC-B'})),
+        ]);
+        const stored = await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY);
+        expect(stored?.map((entry) => entry.code).sort()).toEqual(['SYNTHETIC-A', 'SYNTHETIC-B']);
+    });
+
+    it('does not resurrect a removed code when another fallback is added concurrently', async () => {
+        await addPendingRedemption(makeEntry({code: 'SYNTHETIC-A'}));
+        await Promise.all([
+            removePendingRedemption('SYNTHETIC-A'),
+            addPendingRedemption(makeEntry({code: 'SYNTHETIC-B'})),
+        ]);
+        const stored = await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY);
+        expect(stored?.map((entry) => entry.code)).toEqual(['SYNTHETIC-B']);
+    });
+
+    it('removes only the requested code-less offer by its URL', async () => {
+        const a = makeEntry({code: '', redeemUrl: 'https://luna.amazon.com/claims/synthetic-a/details'});
+        const b = makeEntry({code: '', redeemUrl: 'https://luna.amazon.com/claims/synthetic-b/details'});
+        await addPendingRedemption(a);
+        await addPendingRedemption(b);
+        await removePendingRedemption(a.redeemUrl);
+        expect(await getStorageItem(PENDING_REDEMPTIONS_STORAGE_KEY)).toEqual([b]);
+    });
+
     it('removing a code that was never added is a safe no-op', async () => {
         await expect(removePendingRedemption('NEVER-ADDED')).resolves.toBeUndefined();
     });

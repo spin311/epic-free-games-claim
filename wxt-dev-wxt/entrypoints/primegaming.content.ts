@@ -25,7 +25,7 @@ import {
     readAllowedExternalPlatforms,
     readOfferTitle,
 } from "@/entrypoints/utils/primeGamingGiveaway.ts";
-import { recordMissingCode, recordRedeemFallback } from "@/entrypoints/utils/pendingRedemptions.ts";
+import { recordMissingCode, recordRedeemFallback } from "@/entrypoints/utils/pendingRedemptionMessages.ts";
 import { buildRedeemUrl } from "@/entrypoints/utils/gogGiveaway.ts";
 import { buildMicrosoftRedeemUrl } from "@/entrypoints/utils/microsoftRedeem.ts";
 import { buildLegacyRedeemUrl, findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
