@@ -189,7 +189,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   a captcha on nearly every claim with several checkouts at once; whether it helps is an experiment.
   **Keep-alive rule:** Chrome ends an MV3 worker after ~30 s without an event or extension API call,
   and a pending timer doesn't count, so every long background wait makes a cheap API call every 3 s:
-  `tabs.get` while waiting for a tab, `runtime.getPlatformInfo` during the pause).
+  `tabs.get` while waiting for a tab, `runtime.getPlatformInfo` during the pause. The popup's
+  "Claim now" and "Try again" messages are answered at once (`answerMessage`), and their run goes on,
+  so no message is held open for a run that can take many minutes).
   "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with only a

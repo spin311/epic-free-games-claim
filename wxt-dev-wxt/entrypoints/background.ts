@@ -187,6 +187,13 @@ const PROBLEM_BADGE_COLOR = "#d9534f";
 // syncs would both try to register the same script id.
 let contentScriptSync: Promise<void> = Promise.resolve();
 
+// The popup's messages that start a whole run (see answerMessage).
+const RUN_REQUEST_ACTIONS: ReadonlySet<string> = new Set(["claim", "retryEpicClaim"]);
+
+export function isRunRequest(request: MessageRequest): boolean {
+  return request?.target === "background" && RUN_REQUEST_ACTIONS.has(String(request.action));
+}
+
 export const background = {
   // Set by claimGames() during a run so getFreeGamesList's finally block
   // knows whether to leave the badge's claimed-count alone or clear it.
@@ -216,7 +223,7 @@ export const background = {
     browser.runtime.onStartup.addListener(() => this.handleStartup());
 
     browser.runtime.onMessage.addListener((request: MessageRequest, sender: Browser.runtime.MessageSender) =>
-        this.receiveMessage(request, sender)
+        this.answerMessage(request, sender)
     );
 
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
@@ -828,6 +835,18 @@ export const background = {
         await this.wait(delayMs);
       }
     }
+  },
+
+  // "Claim now" and "Try again" are answered at once and their run goes on:
+  // with Epic's claims paced (see claimGames) a run can take many minutes, and
+  // nothing in the popup reads the answer. Holding the popup's message open
+  // that long would depend on how Chrome treats an event that takes over five
+  // minutes. receiveMessage has logged a failed run.
+  answerMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender): Promise<unknown> {
+    const handling = this.receiveMessage(request, sender);
+    if (!isRunRequest(request)) return handling;
+    handling.catch(() => undefined);
+    return Promise.resolve(undefined);
   },
 
   // A message's error is logged; it still goes back to the sender, as before.

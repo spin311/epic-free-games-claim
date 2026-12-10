@@ -3886,6 +3886,44 @@ describe('overlapping runs', () => {
     expect(runs).toEqual(['all']);
   });
 
+  // A paced Epic run can take many minutes: the popup's message is answered
+  // at once instead of being held open for it.
+  it('answers "Claim now" and "Try again" before their run ends', async () => {
+    for (const action of ['claim', 'retryEpicClaim']) {
+      const runner = Object.create(background);
+      runner.isRunInProgress = false;
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const runs: string[] = [];
+      runner.clearGamesList = vi.fn(async () => {});
+      runner.runFreeGamesChecks = async () => { runs.push('all'); await gate; };
+      runner.getEpicGamesList = async () => { runs.push('epic'); await gate; };
+
+      await expect(runner.answerMessage({ target: 'background', action })).resolves.toBeUndefined();
+      await vi.waitFor(() => expect(runs).toHaveLength(1));
+      expect(runner.isRunInProgress).toBe(true);
+      release();
+      await vi.waitFor(() => expect(runner.isRunInProgress).toBe(false));
+    }
+  });
+
+  it('answers a failed "Claim now" run without an error', async () => {
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    runner.clearGamesList = vi.fn(async () => {});
+    runner.runFreeGamesChecks = async () => { throw new Error('boom'); };
+
+    await expect(runner.answerMessage({ target: 'background', action: 'claim' })).resolves.toBeUndefined();
+    await vi.waitFor(() => expect(runner.isRunInProgress).toBe(false));
+  });
+
+  it('still waits for the answer of any other message', async () => {
+    const runner = Object.create(background);
+    runner.handleMessage = vi.fn(async () => 'sent');
+
+    await expect(runner.answerMessage({ target: 'background', action: 'steamAddFreeLicense' })).resolves.toBe('sent');
+  });
+
   it('takes "Claim now" again once the run is over', async () => {
     const { runner, runs, release } = busyRunner();
     release();
