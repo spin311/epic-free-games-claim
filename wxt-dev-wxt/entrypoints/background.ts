@@ -148,6 +148,13 @@ import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 import {INSTALLED_ON_KEY, setUninstallPage} from "@/entrypoints/utils/uninstallPage.ts";
 import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
+import {
+  CLAIM_TAB_SPACING_MS,
+  EPIC_CLAIM_TAB_MAX_WAIT_MS,
+  pauseWithKeepAlive,
+  randomEpicPauseMs,
+  waitForTabToClose,
+} from "@/entrypoints/utils/claimPacing.ts";
 
 // One-off: a run where no store could be reached (offline, e.g. right after
 // browser start) is tried again this soon instead of at the next due check.
@@ -610,8 +617,12 @@ export const background = {
     return fetchWithRetry(input, init);
   },
 
+  // Epic's claim tabs open one at a time (see claimPacing.ts): each is waited
+  // for until it closes, and the next Epic game opens after a random pause.
+  // Other stores' tabs open 3 s apart and aren't waited for. The run stays in
+  // progress meanwhile.
   // `shouldContinue` is asked before each tab after the first: a store whose
-  // first tab found the account signed out stops there (see
+  // first tab found the account signed out stops there (see claimEpicGames,
   // claimIndieGalaFreebies).
   async claimGames(games: FreeGame[], shouldContinue: () => Promise<boolean> = async () => true) {
     // Filter BEFORE the badge and the tab loop: each game costs a tab plus a
@@ -632,23 +643,74 @@ export const background = {
     void this.setBadgeText(claimable.length.toString());
     for (let i = 0; i < uniqueByLink.length; i++) {
       const game = uniqueByLink[i];
-      if (i > 0 && !(await shouldContinue())) {
+      if (i > 0 && !(await this.readyForNextClaim(uniqueByLink[i - 1], game, shouldContinue))) {
         await logActivity(`${game.platform}: stopped after a claim tab found the account signed out; ${uniqueByLink.length - i} not opened`);
         break;
       }
       this.claimTabsThisRun++;
-      // One unreachable tab (404 product page, content script never injected,
-      // navigation error) must not cancel the remaining claims.
-      try {
-        await this.openTabAndSendActionToContent(withEpicEnglishLocale(game.link), "claimGames");
-      } catch (e) {
-        console.error(`claimGames: failed to claim "${game.title}" (${game.link})`, e);
-      }
-      // Tabs close themselves once their content script is done (see
-      // closeCurrentTab), so this is just spacing between opens, not a wait
-      // for completion — kept short, and skipped entirely after the last
-      // game since there's nothing left to space out.
-      if (i < uniqueByLink.length - 1) await this.wait(3_000);
+      const tabId = await this.openClaimTab(game);
+      // A tab that never got its message was closed already: nothing to wait for.
+      if (game.platform === Platforms.Epic && tabId !== undefined) await this.waitForClaimTabToClose(tabId, game.link);
+    }
+  },
+
+  // The claim tab's id once its content script has the message; undefined
+  // when it couldn't open or never answered. One unreachable tab (404 product
+  // page, content script never injected, navigation error) must not cancel
+  // the remaining claims.
+  async openClaimTab(game: FreeGame): Promise<number | undefined> {
+    try {
+      return await this.openTabAndSendActionToContent(withEpicEnglishLocale(game.link), "claimGames");
+    } catch (e) {
+      console.error(`claimGames: failed to claim "${game.title}" (${game.link})`, e);
+      return undefined;
+    }
+  },
+
+  // Before each claim tab after the first: a random pause between two Epic
+  // games (the tab before has closed by then), 3 s otherwise. False once
+  // `shouldContinue` says stop, asked before the spacing (an Epic tab reports
+  // a signed-out store before it closes, so no pause is spent on a stop) and
+  // after it.
+  async readyForNextClaim(previous: FreeGame, next: FreeGame, shouldContinue: () => Promise<boolean>): Promise<boolean> {
+    if (!(await shouldContinue())) return false;
+    const isEpicPair = previous.platform === Platforms.Epic && next.platform === Platforms.Epic;
+    await (isEpicPair ? this.pauseBetweenEpicClaims() : this.wait(CLAIM_TAB_SPACING_MS));
+    return shouldContinue();
+  },
+
+  // Every Epic claim tab closes itself at the end (see epicClaimEnd.ts); one
+  // still open after the cap is left to the user, and the run goes on.
+  async waitForClaimTabToClose(tabId: number, link: string): Promise<void> {
+    const outcome = await waitForTabToClose(() => this.isTabOpen(tabId), (ms) => this.wait(ms));
+    if (outcome === "timed out") {
+      const minutes = EPIC_CLAIM_TAB_MAX_WAIT_MS / 60_000;
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(link)}: tab still open after ${minutes} minutes, so the next claim goes on`);
+    }
+  },
+
+  async pauseBetweenEpicClaims(): Promise<void> {
+    await pauseWithKeepAlive(randomEpicPauseMs(), () => this.keepWorkerAlive(), (ms) => this.wait(ms));
+  },
+
+  // An extension API call, so polling it also keeps Chrome's worker awake
+  // (see claimPacing.ts). Chrome and Firefox reject for a closed tab.
+  async isTabOpen(tabId: number): Promise<boolean> {
+    try {
+      return (await browser.tabs.get(tabId)) != null;
+    } catch {
+      return false;
+    }
+  },
+
+  // The cheapest extension API call: each one resets Chrome's 30 s idle timer
+  // for an MV3 worker, which a pending timer doesn't (see claimPacing.ts).
+  // Firefox's background page needs none, and gets it anyway. Never throws.
+  async keepWorkerAlive(): Promise<void> {
+    try {
+      await browser.runtime.getPlatformInfo();
+    } catch {
+      // Only the call matters, not its answer.
     }
   },
 
@@ -671,7 +733,9 @@ export const background = {
   // A Steam key won on IndieGala's wheel (see steamKeyFlow.ts).
   keyFlowDeps(): KeyFlowDeps {
     return {
-      openTab: (url, action, data) => this.openTabAndSendActionToContent(url, action, data),
+      openTab: async (url, action, data) => {
+        await this.openTabAndSendActionToContent(url, action, data);
+      },
       fetchImpl: (input, init) => this.fetchStore(input, init),
       wait: (ms) => this.wait(ms),
     };
@@ -702,13 +766,16 @@ export const background = {
   // is actually doing — content scripts don't need the tab visible to work.
   // A tab whose page never loads, or whose script never takes the message,
   // has nothing driving it, so it's closed rather than left sitting there.
-  async openTabAndSendActionToContent(url: string, action: string, data?: unknown) {
+  // Gives back the tab's id once its script has the message (claimGames waits
+  // for an Epic claim tab to close).
+  async openTabAndSendActionToContent(url: string, action: string, data?: unknown): Promise<number | undefined> {
     const tab = await browser.tabs.create({ url, active: false });
-    if (!tab || !tab.id) return;
+    if (!tab || !tab.id) return undefined;
     try {
       await this.waitForTabToLoad(tab.id);
       if (url.includes("amazon.")) await this.noteLunaSite(tab.id);
       await this.sendMessageWithRetry(tab.id, data === undefined ? { target: "content", action } : { target: "content", action, data });
+      return tab.id;
     } catch (e) {
       await this.logUnansweredTab(url, action, tab.id, e);
       await browser.tabs.remove(tab.id).catch(() => {
@@ -1047,6 +1114,9 @@ export const background = {
   // getEpicGamesList): its games aren't listed, yet their records stand, or
   // a game already claimed would get a claim tab again once it's back.
   async claimEpicGames(listed: FreeGame[], force: boolean, isComplete: boolean = true) {
+    // Every Epic page records what its header shows, and a claim tab finding
+    // the store signed out records it too (epicClaimSignedOut).
+    const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false;
     const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
     const storedClaimed = (await getStorageItem<string[]>(EPIC_CLAIMED_KEY)) ?? [];
     // Pruned to what's still free, so the record can't grow forever.
@@ -1055,7 +1125,7 @@ export const background = {
     const isAllClaimed = listed.every((game) => claimedKeys.includes(epicProductKey(game.link) ?? ""));
     if (isComplete && isAllClaimed) await this.clearSettledEpicClaimWarning();
 
-    if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) {
+    if (!force && await isSignedOut()) {
       await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
       return;
     }
@@ -1078,7 +1148,9 @@ export const background = {
     if (waiting > 0) {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    if (toClaim.length > 0) await this.claimGames(toClaim);
+    // Stops once a claim tab found the store signed out: the rest would only
+    // land on Epic's sign-in page. "Claim now" skips the gate above, not this.
+    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
   },
 
   // A claim tab's warning ("unfinished", "captcha", ...) clears only when a
