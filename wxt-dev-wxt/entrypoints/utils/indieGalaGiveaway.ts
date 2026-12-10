@@ -96,6 +96,18 @@ export function indieGalaFreebieSlug(url: string | undefined): string | null {
   }
 }
 
+// The listed freebies with the ones in the claimed record marked `claimed`,
+// which the popup shows as "In Library" and problem reports as "claimed".
+// Only a mark: the record, not this flag, decides what's claimed.
+export function withIndieGalaClaimStatus(games: FreeGame[], claimedSlugs: readonly string[]): FreeGame[] {
+  if (claimedSlugs.length === 0) return games;
+  const claimed = new Set(claimedSlugs);
+  return games.map((game) => {
+    const slug = indieGalaFreebieSlug(game.link);
+    return slug !== null && claimed.has(slug) ? { ...game, claimed: true } : game;
+  });
+}
+
 // Confirmed live against the real endpoint: a fresh claim returns
 // {"status":"ok","code":""}; an already-owned freebie returns
 // {"status":"added","code":"e300"}; a request without a session returns

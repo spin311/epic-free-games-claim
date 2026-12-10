@@ -2,10 +2,17 @@ import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun.ts";
 import { browser } from "wxt/browser";
 import { FreeGamesResponse } from "@/entrypoints/types/freeGamesResponse.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
 import { detectAndRecordLoginState } from "@/entrypoints/utils/loginState.ts";
-import { claimFreebie, ClaimReport, extractProductId, fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
+import {
+    claimFreebie,
+    ClaimReport,
+    extractProductId,
+    fetchFreebies,
+    INDIEGALA_CLAIMED_KEY,
+    withIndieGalaClaimStatus,
+} from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import { findAdultCheckConfirm, getRndInteger, incrementCounter, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
@@ -45,7 +52,10 @@ export default defineContentScript({
             }
 
             const gamesArr = freebies.map((f) => f.game);
-            await setStorageItem("indieGalaGames", gamesArr);
+            // Marked like the background's listing; the background still
+            // decides the claims from the record alone.
+            const claimedSlugs = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+            await setStorageItem("indieGalaGames", withIndieGalaClaimStatus(gamesArr, claimedSlugs));
 
             const freeGamesResponse: FreeGamesResponse = {
                 freeGames: gamesArr,
