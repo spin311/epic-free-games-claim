@@ -1,5 +1,6 @@
 import {setStorageItem, useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import AutoClaimSwitch from "@/entrypoints/components/AutoClaimSwitch.tsx";
+import ListOnlySwitch from "@/entrypoints/components/ListOnlySwitch.tsx";
 import FrequencySelect from "@/entrypoints/components/FrequencySelect.tsx";
 import SteamSettings from "@/entrypoints/components/settings/SteamSettings.tsx";
 import EpicSettings from "@/entrypoints/components/settings/EpicSettings.tsx";
@@ -36,6 +37,7 @@ function Settings() {
         <div className="tab-content">
             <section className="group">
                 <AutoClaimSwitch/>
+                <ListOnlySwitch/>
                 <FrequencySelect value={claimFrequency} onChange={handleFrequencyChange}
                                  claimHour={claimHour} onClaimHourChange={handleClaimHourChange} />
             </section>

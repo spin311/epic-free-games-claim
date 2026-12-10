@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -156,6 +156,23 @@ describe('healthHelp', () => {
   it('has an explanation for every problem', () => {
     for (const problem of ['network', 'changed', 'captcha', 'action', 'unfinished'] as const) {
       expect(healthHelp(problem, 'Steam')).toContain('Steam');
+      expect(healthHelp(problem, 'Steam', true)).toContain('Steam');
+    }
+  });
+
+  // In list-only mode the dialog has no Try again and no run claims it
+  // later: the game's card is where it's claimed again.
+  it("points to the game's card instead of Try again in list-only mode", () => {
+    for (const problem of ['action', 'unfinished'] as const) {
+      expect(healthHelp(problem, 'Epic Games')).toContain('Try again');
+      expect(healthHelp(problem, 'Epic Games', true)).not.toContain('Try again');
+      expect(healthHelp(problem, 'Epic Games', true)).toContain("Claim on the game's card");
+    }
+  });
+
+  it('says the same as always about the other problems in list-only mode', () => {
+    for (const problem of ['network', 'changed', 'captcha'] as const) {
+      expect(healthHelp(problem, 'Epic Games', true)).toBe(healthHelp(problem, 'Epic Games'));
     }
   });
 });
@@ -177,11 +194,32 @@ describe('canRetryClaim', () => {
     expect(canRetryClaim(Platforms.Epic, 'unfinished')).toBe(true);
   });
 
+  // "Try again" reruns Epic's claim for every game it lists, which list-only
+  // mode leaves to the user, one card at a time.
+  it('offers it in list-only mode nowhere', () => {
+    for (const problem of ['captcha', 'action', 'unfinished'] as const) {
+      expect(canRetryClaim(Platforms.Epic, problem, true)).toBe(false);
+    }
+  });
+
   it('offers it nowhere else', () => {
     expect(canRetryClaim(Platforms.GOG, 'unfinished')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'changed')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'network')).toBe(false);
     expect(canRetryClaim(Platforms.GOG, 'captcha')).toBe(false);
+  });
+});
+
+describe('manualRunLabel', () => {
+  it('reads Claim now, and Claiming… during a run', () => {
+    expect(manualRunLabel(false, false)).toBe('Claim now');
+    expect(manualRunLabel(false, true)).toBe('Claiming…');
+  });
+
+  // List-only runs claim nothing.
+  it('reads Check now, and Checking… during a run, in list-only mode', () => {
+    expect(manualRunLabel(true, false)).toBe('Check now');
+    expect(manualRunLabel(true, true)).toBe('Checking…');
   });
 });
 

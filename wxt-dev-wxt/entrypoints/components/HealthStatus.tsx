@@ -7,6 +7,7 @@ import { canRetryClaim, healthHelp, healthLabel, healthTooltip } from "@/entrypo
 import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
 import { t } from "@/entrypoints/utils/i18n.ts";
+import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 
 interface HealthStatusProps {
     platform: Platforms;
@@ -22,13 +23,15 @@ function HealthStatus({ platform }: HealthStatusProps) {
     const claim = useStorageValue<PlatformHealth>(healthKey(platform, "claim"));
     // Live: a run started anywhere (alarm, "Claim now") disables "Try again".
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;
+    // List-only mode has no "Try again": the game's card claims it again.
+    const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
     const dialogRef = useRef<HTMLDialogElement>(null);
     // Where the last press started: a text-selection drag that ends on the
     // backdrop must not close the dialog.
     const isPressOnBackdrop = useRef(false);
     const problem = newer(activeProblem(check), activeProblem(claim));
     if (!problem) return null;
-    const isRetryable = canRetryClaim(platform, problem.problem);
+    const isRetryable = canRetryClaim(platform, problem.problem, listOnly);
 
     const close = () => dialogRef.current?.close();
     // The dialog element has no padding of its own (its content wrapper has),
@@ -59,7 +62,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
                     <h2 id={`health-title-${platform}`} className="health-dialog__title">
                         {platform}: {healthLabel(problem.problem)}
                     </h2>
-                    <p className="health-dialog__help">{healthHelp(problem.problem, platform)}</p>
+                    <p className="health-dialog__help">{healthHelp(problem.problem, platform, listOnly)}</p>
                     <p className="health-dialog__detail">{healthTooltip(problem)}</p>
                     <div className="health-dialog__actions">
                         {isRetryable ? (

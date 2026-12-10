@@ -15,6 +15,7 @@ A browser extension that claims free games from the Epic Games Store, Steam, GOG
 - IndieGala: freebies and the daily Wheel of Fortune. Steam keys won on the wheel are activated automatically.
 - Prime Gaming: claims offers and redeems the codes on Amazon Games, Epic Games, GOG, Microsoft Store or Legacy Games. Requires Amazon Prime.
 - Lists current and upcoming free games, filterable by store.
+- List-only mode: checks the stores and lists their free games without claiming any; claim the ones you want from their cards.
 - Keeps codes that could not be redeemed automatically in the popup, ready to copy.
 - Shows sign-in status for each store and explains store errors. Problems can be reported to GitHub from the popup.
 - Available in 8 languages.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { extractProductId, parseFreebiesList } from './indieGalaGiveaway';
+import { extractProductId, parseFreebiesList, withIndieGalaClaimStatus } from './indieGalaGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 
 const CARD_HTML = (slug: string, uuid: string, title: string) => `
@@ -258,5 +258,25 @@ describe('fetchFreebiesPage', () => {
 
     expect(failure).toBeInstanceOf(StoreChangedError);
     expect(classifyFailure(failure)).toBe('changed');
+  });
+});
+
+describe('withIndieGalaClaimStatus', () => {
+  const freebie = (slug: string) => ({ title: slug, platform: Platforms.IndieGala, link: `https://freebies.indiegala.com/${slug}`, img: '' });
+
+  // The claim tabs' record (indieGalaClaimed): a freebie in it is on the account.
+  it('marks the freebies a claim tab confirmed', () => {
+    const games = withIndieGalaClaimStatus([freebie('leaper'), freebie('hoa')], ['leaper', 'gone-by-now']);
+    expect(games.map((game) => [game.title, game.claimed ?? false])).toEqual([['leaper', true], ['hoa', false]]);
+  });
+
+  it('leaves the list as it was with nothing confirmed', () => {
+    const games = [freebie('leaper')];
+    expect(withIndieGalaClaimStatus(games, [])).toEqual(games);
+  });
+
+  it('marks nothing whose link is outside the freebies site', () => {
+    const outside = { ...freebie('leaper'), link: 'https://www.indiegala.com/leaper' };
+    expect(withIndieGalaClaimStatus([outside], ['leaper'])[0].claimed).toBeUndefined();
   });
 });

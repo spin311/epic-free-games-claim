@@ -56,7 +56,18 @@ a warning annotation. When a store's markup or API changes, update the canary al
 ## Project structure (`wxt-dev-wxt/entrypoints/`)
 
 - `background.ts` — service worker: Epic/Steam/GOG/IndieGala/Prime Gaming fetching,
-  alarms-based scheduling, claim logic
+  alarms-based scheduling, claim logic. **List-only mode** (`utils/listOnly.ts`, storage `listOnly`,
+  default off): `runFreeGamesChecks` still lists every store that's on (Epic with its effective
+  extras) but passes `shouldClaim` false to each, so no claim tab, wheel spin or Prime Gaming claim;
+  "Try again" (`retryEpicClaim`) only lists, and a store page's `claimFreeGames` (fallback tabs) is
+  logged, not claimed; the run's log line says `list only`. The popup's card "Claim" sends
+  `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
+  (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
+  every offer at once), from a store that's on with its access (`pickablePlatforms`), and not while
+  a run is going; `recordListedClaim` holds each store's rules (already claimed, Epic's open tab)
+  and stamps its attempt record, then `claimGames([game], …, { pickedByUser: true })` opens the
+  run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate or badge). Never via
+  `claimEpicGames` / `claimIndieGalaFreebies`: they prune the claimed records to the games given.
 - `epic.content.ts` / `steam.content.ts` / `gog.content.ts` / `indiegala.content.ts` /
   `primegaming.content.ts` — content scripts injected on store pages
 - `microsoft.content.ts` / `legacygames.content.ts` — redeem a Prime Gaming code on that
@@ -64,6 +75,13 @@ a warning annotation. When a store's markup or API changes, update the canary al
   the popup's pending-redemptions list
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
+  Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,
+  `popupText.ts`'s `manualRunLabel`) and `ListOnlySwitch` under it. `GameCard` is a div holding the
+  game's link and, in list-only mode, its "Claim" button (`hooks/useCardClaims.ts` →
+  `canClaimFromCard`: current, not claimed, a pickable store); a click shows "Started" and never
+  waits. In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
+  points to the card. `GamesList` marks IndieGala freebies in `indieGalaClaimed` as in library
+  (`withIndieGalaClaimStatus`), as it does Epic's.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a

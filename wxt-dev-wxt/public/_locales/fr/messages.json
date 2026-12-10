@@ -59,6 +59,18 @@
   "claimNowButtonBusy": {
     "message": "En cours…"
   },
+  "checkNowButton": {
+    "message": "Vérifier"
+  },
+  "checkNowButtonBusy": {
+    "message": "Vérification…"
+  },
+  "listOnlySwitch": {
+    "message": "Lister les jeux uniquement"
+  },
+  "listOnlyHint": {
+    "message": "Vérifie les boutiques et liste leurs jeux gratuits ; récupérez chacun depuis sa carte."
+  },
   "scheduleCheckLabel": {
     "message": "Vérifier"
   },
@@ -179,6 +191,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Une récupération sur $STORE$ s’est arrêtée avant l’ajout du jeu. Appuyez sur Réessayer, ou elle sera retentée à la prochaine vérification.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ vous demande d'abord une action sur la page d'un jeu, comme confirmer votre âge ou passer une vérification de sécurité. Faites-la dans son onglet ouvert et la récupération se termine toute seule, ou, une fois que c'est fait, appuyez sur « Récupérer » dans la carte du jeu.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Une récupération sur $STORE$ s’est arrêtée avant l’ajout du jeu. Appuyez sur « Récupérer » dans la carte du jeu pour réessayer.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -394,6 +424,12 @@
   },
   "gameInLibrary": {
     "message": "Dans la bibliothèque"
+  },
+  "gameClaimButton": {
+    "message": "Récupérer"
+  },
+  "gameClaimStarted": {
+    "message": "Lancé"
   },
   "gameFreeUntil": {
     "message": "Gratuit jusqu’au $DATE$",

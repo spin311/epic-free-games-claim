@@ -59,6 +59,18 @@
   "claimNowButtonBusy": {
     "message": "Resgatando…"
   },
+  "checkNowButton": {
+    "message": "Verificar agora"
+  },
+  "checkNowButtonBusy": {
+    "message": "Verificando…"
+  },
+  "listOnlySwitch": {
+    "message": "Apenas listar jogos"
+  },
+  "listOnlyHint": {
+    "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
+  },
   "scheduleCheckLabel": {
     "message": "Verificar"
   },
@@ -179,6 +191,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em Tentar de novo, ou ele é tentado de novo na próxima verificação.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "A $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou toque em \"Resgatar\" no card do jogo depois.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em \"Resgatar\" no card do jogo para tentar de novo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -394,6 +424,12 @@
   },
   "gameInLibrary": {
     "message": "Na biblioteca"
+  },
+  "gameClaimButton": {
+    "message": "Resgatar"
+  },
+  "gameClaimStarted": {
+    "message": "Iniciado"
   },
   "gameFreeUntil": {
     "message": "Grátis até $DATE$",

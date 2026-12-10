@@ -336,6 +336,17 @@ select {
   height: 28px;
 }
 
+/* "Only list games" and its hint, which lines up with the switch's label. */
+.list-only {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.switch-hint {
+  padding-left: 44px;
+}
+
 /* A switch drawn on the native checkbox, so it keeps its keyboard and form behaviour. */
 .switch {
   flex: none;
@@ -744,11 +755,12 @@ button.health-status:hover {
   flex-direction: column;
 }
 
+/* The card holds the game's link and, in list-only mode, its Claim button. */
 .game-card {
   display: flex;
+  align-items: center;
   gap: 10px;
   padding: 8px 4px;
-  color: var(--text);
 }
 
 .game-card + .game-card {
@@ -756,8 +768,24 @@ button.health-status:hover {
 }
 
 .game-card:hover {
-  color: var(--text);
   background: var(--surface);
+}
+
+.game-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  color: var(--text);
+}
+
+.game-link:hover {
+  color: var(--text);
+}
+
+.game-claim {
+  flex: none;
+  height: 28px;
 }
 
 .game-card img {
