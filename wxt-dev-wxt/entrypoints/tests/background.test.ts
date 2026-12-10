@@ -2336,6 +2336,109 @@ describe('Steam ownership', () => {
   });
 });
 
+// Before 4.1.6 a game already in the stored list was never claimed again, so
+// one claim that didn't land (signed out, a closed tab) lost that giveaway
+// to every scheduled run; only "Claim now", which clears the lists, retried.
+describe('Steam claim retries', () => {
+  const NEW_GAME_LINK = 'https://store.steampowered.com/app/30/New_Game/';
+  const searchPage = `<div id="search_result_container">
+    <a class="search_result_row" href="https://store.steampowered.com/app/10/Owned_Game/"><span class="title">Owned Game</span></a>
+    <a class="search_result_row" href="${NEW_GAME_LINK}"><span class="title">New Game</span></a>
+  </div>`;
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes('/dynamicstore/userdata/')
+            ? new Response(JSON.stringify({ rgOwnedApps: [10] }), { status: 200 })
+            : new Response(searchPage, { status: 200 })));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function claimRecorder() {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    return { runner, claimed };
+  }
+
+  it('claims a listed game the account still lacks, even one listed before', async () => {
+    await setStorageItem('steamGames', [{ title: 'New Game', link: NEW_GAME_LINK, img: '', platform: Platforms.Steam }]);
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['New Game']);
+  });
+
+  it('records the attempt and tries a game at most once a day', async () => {
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['New Game']);
+    const attempts = await getStorageItem<Record<string, string>>('steamClaimAttempts');
+    expect(Object.keys(attempts ?? {})).toEqual([NEW_GAME_LINK]);
+  });
+
+  it('tries again once a day has passed', async () => {
+    await setStorageItem('steamClaimAttempts', { [NEW_GAME_LINK]: hoursAgo(25) });
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['New Game']);
+  });
+
+  it('tries again at once on "Claim now"', async () => {
+    await setStorageItem('steamClaimAttempts', { [NEW_GAME_LINK]: hoursAgo(1) });
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true, true);
+
+    expect(claimed).toEqual(['New Game']);
+  });
+
+  it('opens no claim tab while Steam is recorded signed out, except on "Claim now"', async () => {
+    await setStorageItem('steamLoggedIn', false);
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+    expect(claimed).toEqual([]);
+    expect(await getStorageItem('steamClaimAttempts')).toBeNull();
+
+    await runner.getSteamGamesList(true, true);
+    expect(claimed).toEqual(['New Game']);
+  });
+
+  it('drops the attempts of games no longer listed', async () => {
+    await setStorageItem('steamClaimAttempts', { 'https://store.steampowered.com/app/99/Old/': hoursAgo(2) });
+    const { runner } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([NEW_GAME_LINK]);
+  });
+
+  it('passes "Claim now" on to the Steam check', async () => {
+    const runner = Object.create(background);
+    runner.getEpicGamesList = vi.fn(async () => {});
+    runner.getSteamGamesList = vi.fn(async () => {});
+    runner.readGrantedAccess = async () => new Set();
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('epicCheck', false);
+
+    await runner.runFreeGamesChecks(true);
+
+    expect(runner.getSteamGamesList).toHaveBeenCalledWith(true, true);
+  });
+});
+
 // Regression (3.5.0): a store with nothing free returned before writing its
 // list, so the popup kept showing the last giveaway long after it ended.
 describe('a store with nothing free', () => {

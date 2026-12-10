@@ -8,6 +8,7 @@ import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth } 
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
+import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
 import {
     AccessGroup,
     AccessToggle,
@@ -45,7 +46,7 @@ const STORE_TOGGLES: Record<Platforms, string> = {
 // Where each store keeps its listed games, and (where it has one) its record
 // of when a claim tab last tried each (see excludeRecentlyAttempted).
 const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
-    [Platforms.Steam]: { games: "steamGames" },
+    [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
     [Platforms.GOG]: { games: "gogGames" },
     [Platforms.IndieGala]: { games: "indieGalaGames" },

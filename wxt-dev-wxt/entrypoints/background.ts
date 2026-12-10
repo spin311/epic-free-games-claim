@@ -7,6 +7,7 @@ import {
   hasSteamResultList,
   parseSteamFreeGames,
   parseSteamLoginState,
+  STEAM_CLAIM_ATTEMPTS_KEY,
   STEAM_GAMES_URL,
 } from "@/entrypoints/utils/steamGames.ts";
 import {
@@ -497,7 +498,7 @@ export const background = {
     // No fallback tab for Epic: the store page it used to scrape lost those
     // selectors in Epic's 2026 redesign, and the API rarely fails for long.
     await this.runStoreCheck(Platforms.Epic, claimEpic, () => this.getEpicGamesList(claimEpic, force));
-    await this.runStoreCheck(Platforms.Steam, claimSteam, () => this.getSteamGamesList(claimSteam), STEAM_GAMES_URL);
+    await this.runStoreCheck(Platforms.Steam, claimSteam, () => this.getSteamGamesList(claimSteam, force), STEAM_GAMES_URL);
     // Skipped entirely (not just un-claimed) when disabled — unlike the other
     // platforms' public/no-auth APIs, GOG's status endpoint needs the user's
     // session and has genuine failure modes (signed out, transport errors)
@@ -1087,7 +1088,8 @@ export const background = {
     return new Set(tabs.map((tab) => epicProductKey(tab.url ?? "")).filter((key): key is string => key !== null));
   },
 
-  async getSteamGamesList(shouldClaim: boolean = true) {
+  // `force` is "Claim now" (see claimSteamGames).
+  async getSteamGamesList(shouldClaim: boolean = true, force: boolean = false) {
     // Credentialed so the page carries the user's own header — an anonymous
     // request could never show a session.
     const response = assertStoreOk(await this.fetchStore(STEAM_GAMES_URL, { credentials: "include" }), "Steam's search page");
@@ -1118,15 +1120,35 @@ export const background = {
         ? markSteamOwned(parsed, owned)
         : parsed.map((game) => currFreeGames.some((g) => g?.link === game.link && g.claimed) ? { ...game, claimed: true } : game);
 
-    // A game already on the account gets no claim tab: there's nothing to add.
-    const newGames: FreeGame[] = gamesArr.filter(game =>
-        !game.claimed && !currFreeGames.some(g => g?.title === game?.title)
-    );
-
-    if (shouldClaim && newGames.length > 0) await this.claimGames(newGames);
     // The whole current list, so the popup's in-library marks stay current
     // on runs that find nothing new.
     await setStorageItem('steamGames', gamesArr);
+    if (shouldClaim) await this.claimSteamGames(gamesArr, force);
+  },
+
+  // A game is done once the account owns it (the in-library mark). Any other
+  // listed game is claimed again at most once a day, and not while Steam is
+  // recorded signed out, as with Epic and IndieGala. It used to be done as
+  // soon as it was listed, so a claim that didn't land was never retried by a
+  // scheduled run. `force` ("Claim now") skips the day and the signed-out gate.
+  async claimSteamGames(listed: FreeGame[], force: boolean = false) {
+    const pending = listed.filter((game) => !game.claimed);
+    if (pending.length === 0) return;
+    if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false) {
+      await logActivity(`${Platforms.Steam}: signed out, so no claim tab opened`);
+      return;
+    }
+    const now = new Date();
+    const attempts = (await getStorageItem<ClaimAttempts>(STEAM_CLAIM_ATTEMPTS_KEY)) ?? {};
+    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
+    // Recorded before claiming, so even a run that dies mid-claim still
+    // counts as an attempt and can't turn into a reopen-every-run loop.
+    await setStorageItem(STEAM_CLAIM_ATTEMPTS_KEY, updateClaimAttempts(attempts, toClaim, listed, now));
+    const waiting = pending.length - toClaim.length;
+    if (waiting > 0) {
+      await logActivity(`${Platforms.Steam}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
+    }
+    if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
   // Never throws: ownership only adds the in-library marks and spares a claim

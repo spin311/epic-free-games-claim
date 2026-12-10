@@ -267,6 +267,17 @@ describe('collectDiagnostics', () => {
     );
   });
 
+  it('says when a Steam game was last tried', async () => {
+    const link = 'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/';
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('steamGames', [{ title: 'Call of Juarez: Gunslinger', link }]);
+    await setStorageItem('steamClaimAttempts', { [link]: '2026-12-10T12:42:38.000Z' });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      '  games: Call of Juarez: Gunslinger: tried 2026-12-10T12:42:38.000Z',
+    );
+  });
+
   it('says when a store that is on lists no free game', async () => {
     await setStorageItem('epicCheck', true);
 
