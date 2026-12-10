@@ -633,6 +633,20 @@ describe('found-issue fixes', () => {
     remove.mockRestore();
   });
 
+  // claimGames waits on an Epic claim tab with it.
+  it('gives back the id of the tab it opened, once its content script has the message', async () => {
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 9 } as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.sendMessageWithRetry = async () => undefined;
+
+    try {
+      expect(await runner.openTabAndSendActionToContent('https://store.epicgames.com/en-US/p/a', 'claimGames')).toBe(9);
+    } finally {
+      create.mockRestore();
+    }
+  });
+
   // Regression: a signed-out visit found no Spin button, and the day still
   // counted as done, so signing in later that day got no spin until tomorrow.
   it('frees the day again when the wheel tab found the account signed out', async () => {
@@ -2135,7 +2149,8 @@ describe('claimGames resilience', () => {
     expect(badgeTexts).toEqual(['2']);
   });
 
-  it('spaces tab opens with a wait, but skips waiting after the last one', async () => {
+  // Epic's tabs are paced apart (see 'Epic claims, one at a time').
+  it('spaces other stores\' tab opens 3 s apart, but skips waiting after the last one', async () => {
     const opened: string[] = [];
     const waits: number[] = [];
     const runner = Object.create(background);
@@ -2148,14 +2163,14 @@ describe('claimGames resilience', () => {
     runner.setBadgeText = async () => {};
 
     await runner.claimGames([
-      { title: 'A', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a' },
-      { title: 'B', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/b' },
-      { title: 'C', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/c' },
+      { title: 'A', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/a' },
+      { title: 'B', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/b' },
+      { title: 'C', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/c' },
     ] as any);
 
     expect(opened).toHaveLength(3);
     // One wait between each pair of opens (3 games -> 2 waits), none trailing.
-    expect(waits).toHaveLength(2);
+    expect(waits).toEqual([3_000, 3_000]);
   });
 });
 
@@ -3101,6 +3116,210 @@ describe('getEpicGamesList claiming', () => {
     await runner.getEpicGamesList(true);
 
     expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+  });
+});
+
+// Several Epic checkouts at once in background tabs met a captcha on nearly
+// every claim, so Epic's claim tabs open one at a time (see claimPacing.ts):
+// each is waited for until it closes, then a random pause comes before the
+// next one.
+describe('Epic claims, one at a time', () => {
+  const MINUTE = 60_000;
+  // Chrome ends an MV3 worker idle for about 30 s; a timer doesn't count.
+  const MAX_API_GAP_MS = 10_000;
+  const epicGame = (slug: string) => ({ title: slug, platform: Platforms.Epic, link: epicLink(slug), img: '' });
+  const indieGalaGame = (slug: string) =>
+    ({ title: slug, platform: Platforms.IndieGala, link: `https://freebies.indiegala.com/${slug}`, img: '' });
+  const longestGap = (times: number[]) => Math.max(0, ...times.slice(1).map((time, i) => time - times[i]));
+  const logTexts = async () => (await readActivityLog()).map((entry) => entry.text);
+
+  const spies: { mockRestore(): void }[] = [];
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    spies.splice(0).forEach((spy) => spy.mockRestore());
+    vi.unstubAllGlobals();
+  });
+
+  // `wait` moves a virtual clock on instead of sleeping. Each claim tab stays
+  // open for `openForMs(url)` of it (Infinity: until the background gives up
+  // on it), and every extension API call is recorded with its time.
+  function pacedRunner(openForMs: (url: string) => number = () => MINUTE) {
+    const runner = Object.create(background);
+    let clock = 0;
+    let nextTabId = 100;
+    const closesAt = new Map<number, number>();
+    const opened: { url: string; at: number }[] = [];
+    const apiCalls: number[] = [];
+    runner.setBadgeText = async () => {};
+    runner.openEpicProductKeys = async () => new Set();
+    runner.wait = async (ms: number) => { clock += ms; };
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      apiCalls.push(clock);
+      opened.push({ url, at: clock });
+      const tabId = nextTabId++;
+      closesAt.set(tabId, clock + openForMs(url));
+      return tabId;
+    };
+    // Chrome and Firefox reject for a closed tab.
+    spies.push(vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation((async (tabId: number) => {
+      apiCalls.push(clock);
+      if (clock >= (closesAt.get(tabId) ?? 0)) throw new Error(`No tab with id: ${tabId}.`);
+      return { id: tabId };
+    }) as never));
+    const keepAlive = vi.spyOn(fakeBrowser.runtime, 'getPlatformInfo').mockImplementation((async () => {
+      apiCalls.push(clock);
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+    spies.push(keepAlive);
+    return { runner, opened, apiCalls, keepAlive, now: () => clock };
+  }
+
+  it('opens the next Epic game only once the tab before it has closed, then after a pause of 30 to 90 seconds', async () => {
+    const { runner, opened, now } = pacedRunner(() => 5 * MINUTE);
+
+    await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
+
+    expect(opened.map((tab) => new URL(tab.url).pathname)).toEqual(['/en-US/p/a', '/en-US/p/b', '/en-US/p/c']);
+    for (let i = 1; i < opened.length; i++) {
+      const pause = opened[i].at - (opened[i - 1].at + 5 * MINUTE);
+      expect(pause).toBeGreaterThanOrEqual(30_000);
+      expect(pause).toBeLessThanOrEqual(90_000);
+    }
+    // The last claim tab is waited for too: the run stays in progress until it closes.
+    expect(now()).toBeGreaterThanOrEqual(opened[2].at + 5 * MINUTE);
+  });
+
+  it.each([[0, 30_000], [0.999_999_9, 90_000]])('pauses for a random time between Epic claims (random %s: %s ms)', async (random, pauseMs) => {
+    spies.push(vi.spyOn(Math, 'random').mockReturnValue(random));
+    const { runner, opened } = pacedRunner(() => 5 * MINUTE);
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
+  });
+
+  it('gives a claim tab that never closes 12 minutes, then goes on to the next game', async () => {
+    const { runner, opened } = pacedRunner(() => Infinity);
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(opened).toHaveLength(2);
+    const pause = opened[1].at - 12 * MINUTE;
+    expect(pause).toBeGreaterThanOrEqual(30_000);
+    expect(pause).toBeLessThanOrEqual(90_000);
+    expect(await logTexts()).toContain(
+      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 12 minutes, so the next claim goes on'
+    );
+  });
+
+  it('goes on soon after the user closes a claim tab', async () => {
+    const { runner, opened } = pacedRunner((url) => (url.includes('/p/a') ? 20_000 : MINUTE));
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(opened[1].at).toBeGreaterThanOrEqual(20_000 + 30_000);
+    expect(opened[1].at).toBeLessThanOrEqual(20_000 + 10_000 + 90_000);
+  });
+
+  // openTabAndSendActionToContent closes a tab whose page never loaded.
+  it('counts a claim tab that never got its message as closed, and pauses before the next one', async () => {
+    const { runner, opened } = pacedRunner();
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      if (!url.includes('/p/a')) return open(url);
+      opened.push({ url, at: 0 });
+      throw new Error("tab didn't load its page within 60s");
+    };
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(opened).toHaveLength(2);
+    expect(opened[1].at).toBeGreaterThanOrEqual(30_000);
+    expect(opened[1].at).toBeLessThanOrEqual(90_000);
+  });
+
+  it('keeps other stores\' tabs 3 s apart, and does not wait for them to close', async () => {
+    const { runner, opened, now } = pacedRunner(() => Infinity);
+
+    await runner.claimGames([indieGalaGame('a'), indieGalaGame('b'), indieGalaGame('c')]);
+
+    expect(opened.map((tab) => tab.at)).toEqual([0, 3_000, 6_000]);
+    expect(now()).toBe(6_000);
+    expect(fakeBrowser.tabs.get).not.toHaveBeenCalled();
+  });
+
+  it('stops opening Epic claim tabs once one found the store signed out, without a pause', async () => {
+    const { runner, opened, now, keepAlive } = pacedRunner();
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      const tabId = await open(url);
+      await runner.handleMessage({ target: 'background', action: 'epicClaimSignedOut' }, { url } as never);
+      return tabId;
+    };
+
+    await runner.claimEpicGames([epicGame('a'), epicGame('b'), epicGame('c')], false);
+
+    expect(opened).toHaveLength(1);
+    expect(await logTexts()).toContain('Epic Games: stopped after a claim tab found the account signed out; 2 not opened');
+    expect(keepAlive).not.toHaveBeenCalled();
+    expect(now()).toBe(MINUTE);
+  });
+
+  // "Claim now" skips the signed-out gate: a stored "signed out" may be stale,
+  // and the first claim tab records what Epic's page shows.
+  it('lets Claim now go on once the first claim tab found the session, though Epic was recorded signed out', async () => {
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = pacedRunner();
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      await setStorageItem('epicLoggedIn', true);
+      return open(url);
+    };
+
+    await runner.claimEpicGames([epicGame('a'), epicGame('b')], true);
+
+    expect(opened).toHaveLength(2);
+  });
+
+  it('makes an extension API call at least every 10 seconds while it waits', async () => {
+    const openFor: Record<string, number> = { a: 4 * MINUTE, b: Infinity, c: 37_000 };
+    const { runner, apiCalls, keepAlive, now } = pacedRunner((url) => openFor[new URL(url).pathname.split('/').pop()!]);
+
+    await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
+
+    expect(now()).toBeGreaterThan(12 * MINUTE);
+    expect(apiCalls[0]).toBe(0);
+    expect(longestGap(apiCalls)).toBeLessThanOrEqual(MAX_API_GAP_MS);
+    expect(now() - apiCalls.at(-1)!).toBeLessThanOrEqual(MAX_API_GAP_MS);
+    // The pauses' calls: the closed tab no longer answers.
+    expect(keepAlive).toHaveBeenCalled();
+  });
+
+  // Every path that claims Epic's games goes through claimEpicGames.
+  it.each<[string, (runner: typeof background) => Promise<unknown>]>([
+    ['"Claim now"', (runner) => runner.handleMessage({ target: 'background', action: 'claim' })],
+    ['"Try again"', (runner) => runner.handleMessage({ target: 'background', action: 'retryEpicClaim' })],
+    ['a scheduled run', (runner) => runner.getFreeGamesList()],
+  ])('%s claims Epic games one at a time', async (_, run) => {
+    vi.stubGlobal('fetch', epicPromotions('a', 'b'));
+    await setStorageItem('epicSalesCheck', false);
+    const { runner, opened } = pacedRunner(() => 2 * MINUTE);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.getSteamGamesList = async () => {};
+    runner.checkGog = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+
+    await run(runner);
+
+    expect(opened).toHaveLength(2);
+    expect(opened[1].at - 2 * MINUTE).toBeGreaterThanOrEqual(30_000);
+    expect(opened[1].at - 2 * MINUTE).toBeLessThanOrEqual(90_000);
   });
 });
 

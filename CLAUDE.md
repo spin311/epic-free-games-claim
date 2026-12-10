@@ -180,7 +180,17 @@ a warning annotation. When a store's markup or API changes, update the canary al
   minutes), `epicClaimEnd.ts`
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
-  any run). "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
+  any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
+  "Claim now", "Try again". `claimGames` waits for each to close, at most 12 minutes (a tab the user
+  closed, or one that never got its message, counts as closed; one still open is logged and left to
+  the user), then pauses a random 30 to 90 s before the next Epic game. It stops, without the pause,
+  once a claim tab recorded Epic signed out (`claimEpicGames`' `shouldContinue`). Other stores' tabs
+  open 3 s apart, not waited for. The run stays in progress meanwhile. Added Dec 2026 after users met
+  a captcha on nearly every claim with several checkouts at once; whether it helps is an experiment.
+  **Keep-alive rule:** Chrome ends an MV3 worker after ~30 s without an event or extension API call,
+  and a pending timer doesn't count, so every long background wait makes a cheap API call every 3 s:
+  `tabs.get` while waiting for a tab, `runtime.getPlatformInfo` during the pause).
+  "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with only a
   paste note in the address, because the Firefox manifest declares `data_collection_permissions: none` —
