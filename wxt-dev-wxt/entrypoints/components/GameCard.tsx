@@ -27,13 +27,17 @@ function GameCard({game, canClaim = false, isRunning = false}: GameCardProps) {
     const titleId = useId();
     // The background claims in a tab of its own and never answers when it's
     // done, so the click is only shown as started. The card says "In
-    // library" once the store's record does (the button goes then).
+    // library" once the store's record does (the button goes then). A
+    // message that never reached the background frees the button again.
     const [isStarted, setIsStarted] = useState(false);
 
     function claim() {
         setIsStarted(true);
         browser.runtime.sendMessage({target: "background", action: "claimListedGame", data: {platform: game.platform, link: game.link}})
-            .catch((e: unknown) => console.error("Asking to claim a game failed:", e));
+            .catch((e: unknown) => {
+                console.error("Asking to claim a game failed:", e);
+                setIsStarted(false);
+            });
     }
 
     return (

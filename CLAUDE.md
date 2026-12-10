@@ -64,7 +64,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
   every offer at once), from a store that's on with its access (`pickablePlatforms`), and not while
-  a run is going; `recordListedClaim` holds each store's rules (already claimed, Epic's open tab)
+  a run is going. Picks queue (`pickQueue`), one tab after another, each holding `isRunInProgress`
+  while it opens its tab; `recordListedClaim` holds each store's rules (already claimed, Epic's open tab)
   and stamps its attempt record, then `claimGames([game], …, { pickedByUser: true })` opens the
   run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate or badge). Never via
   `claimEpicGames` / `claimIndieGalaFreebies`: they prune the claimed records to the games given.
@@ -218,7 +219,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
   not tried; Epic's "claimed" comes from `epicClaimed` by product key, as `GamesList` reads it, since
   `epicGames` never carries `claimed`), the schedule line also saying `first claim at` and `first claim alarm` while the wait
-  lasts (`describeSchedule`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit
+  lasts and `list only` in list-only mode (`describeSchedule`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit
   allows; no account names or codes; keep its field ids in sync), `activityLog.ts` (last 30 entries, background-only:
   each run's per-store outcome, claim tabs that got no answer and where they were, each claim tab's
   outcome, Epic claims skipped, installs/updates and browser starts; page addresses without their

@@ -8,6 +8,7 @@ import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, u
 import { EPIC_CLAIMED_KEY, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
+import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
 import {
@@ -218,15 +219,16 @@ function isListedGame(value: unknown): value is FreeGame {
     return typeof game?.title === "string" && typeof game.link === "string";
 }
 
-// "Doesn't run by itself" reports: whether it's on, how often, when it last
-// ran, and when the browser will next wake it.
+// "Doesn't run by itself" reports: whether it's on, how often, whether runs
+// only list (list-only mode claims nothing), when it last ran, and when the
+// browser will next wake it.
 async function describeSchedule(): Promise<string> {
-    const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt } =
-        await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY]);
+    const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt, [LIST_ONLY_KEY]: listOnly } =
+        await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY, LIST_ONLY_KEY]);
     const frequency = typeof claimFrequency === "string" && claimFrequency ? claimFrequency : ClaimFrequency.DAILY;
     const hour = frequency === ClaimFrequency.DAILY ? readClaimHour(claimHour) : null;
     const when = hour === null ? frequency : `${frequency} at ${String(hour).padStart(2, "0")}:00`;
-    const parts = [`${isActive(active) ? "on" : "off"}, ${when}`, `last run ${lastOpened || "never"}`,
+    const parts = [`${isActive(active) ? "on" : "off"}, ${when}${isListOnly(listOnly) ? ", list only" : ""}`, `last run ${lastOpened || "never"}`,
         ...(firstClaimAt ? [`first claim at ${firstClaimAt}`] : []), ...await describeAlarms()];
     return `Schedule: ${parts.join("; ")}`;
 }

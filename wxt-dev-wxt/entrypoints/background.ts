@@ -158,6 +158,7 @@ import {
 import {
   isListOnly,
   LIST_ONLY_KEY,
+  GamePick,
   parseGamePick,
   PICKABLE_GAME_LISTS,
   PickablePlatform,
@@ -226,6 +227,8 @@ export const background = {
   // Whether this run only listed (list-only mode, see runFreeGamesChecks),
   // for its line in the activity log.
   listOnlyThisRun: false,
+  // The card picks still to claim, one after another (see claimListedGame).
+  pickQueue: Promise.resolve() as Promise<void>,
 
   async main() {
     // First, so nothing below can fail unseen.
@@ -1249,13 +1252,27 @@ export const background = {
   // link only finds it. Ignored while a run is going, like "Claim now". Not
   // through claimEpicGames or claimIndieGalaFreebies: they prune their claimed
   // records to the games they're given, which would wipe every other game's.
-  async claimListedGame(data: unknown) {
+  // Picks wait for each other, so two quick clicks both claim, one tab after
+  // the other, and each holds the run flag while it opens its tab, so no
+  // "Claim now" or "Try again" starts alongside it.
+  claimListedGame(data: unknown): Promise<void> {
+    const claim = this.pickQueue.then(() => this.claimPickIfIdle(data));
+    this.pickQueue = claim.catch(() => undefined);
+    return claim;
+  },
+
+  async claimPickIfIdle(data: unknown) {
     const pick = parseGamePick(data);
     if (!pick) return;
     if (this.isRunInProgress) {
       await logActivity(`${pick.platform}: a game picked in the popup was not claimed, a run was going`);
       return;
     }
+    // No await since the check above: the flag is taken at once.
+    await this.unlessRunning(() => this.claimPick(pick));
+  },
+
+  async claimPick(pick: GamePick) {
     const listed = await getStorageItem<FreeGame[]>(PICKABLE_GAME_LISTS[pick.platform]);
     const game = Array.isArray(listed) ? listed.find((entry) => entry?.link === pick.link && !entry.future) : undefined;
     if (!game) {
