@@ -80,7 +80,7 @@ describe('parseFreebiesList', () => {
   });
 });
 
-import { claimFreebie, fetchFreebies, fetchFreebiesPage, indieGalaFreebieSlug, parseClaimReport } from './indieGalaGiveaway';
+import { claimFreebie, fetchFreebies, fetchFreebiesPage, indieGalaFreebieSlug, parseClaimReport, withIndieGalaClaimStatus } from './indieGalaGiveaway';
 import { NetworkError, StoreChangedError } from './network';
 import { classifyFailure } from './health';
 
@@ -112,6 +112,34 @@ describe('indieGalaFreebieSlug', () => {
     undefined,
   ])('is null for %s', (url) => {
     expect(indieGalaFreebieSlug(url)).toBeNull();
+  });
+});
+
+// Issue #100: a freebie its claim tab confirmed was claimed again by no run,
+// but the popup never showed it "In Library" and problem reports called it
+// "not tried".
+describe('withIndieGalaClaimStatus', () => {
+  const game = (link: string) => ({ title: link, link, img: '', platform: Platforms.IndieGala });
+
+  it('marks the freebies a claim tab confirmed, by slug', () => {
+    const games = [game('https://freebies.indiegala.com/leaper/'), game('https://freebies.indiegala.com/last-room')];
+
+    const marked = withIndieGalaClaimStatus(games, ['leaper']);
+
+    expect(marked.map((g) => g.claimed)).toEqual([true, undefined]);
+    expect(games[0]).not.toHaveProperty('claimed');
+  });
+
+  it('marks nothing outside freebies.indiegala.com', () => {
+    const games = [game('https://www.indiegala.com/leaper')];
+
+    expect(withIndieGalaClaimStatus(games, ['leaper'])).toEqual(games);
+  });
+
+  it('leaves the list alone when nothing was confirmed', () => {
+    const games = [game('https://freebies.indiegala.com/leaper')];
+
+    expect(withIndieGalaClaimStatus(games, [])).toEqual(games);
   });
 });
 

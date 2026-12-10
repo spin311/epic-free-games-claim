@@ -86,7 +86,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   the curated list or the other sources, and is thrown afterwards, named, so Epic's health shows it,
   `gogGiveaway.ts`, `indieGalaGiveaway.ts` (IndieGala claims like Epic's: `indieGalaGames` is only the
   popup's list. A freebie is done once its claim tab reports `ok` or `added` (`indieGalaClaimResult` →
-  `indieGalaClaimed`, by slug, pruned to what's listed). Any other listed freebie is claimed again at most
+  `indieGalaClaimed`, by slug, pruned to what's listed), which also marks it `claimed` ("In Library") in
+  `indieGalaGames` when the list is written and when its tab reports (`withIndieGalaClaimStatus`; only a mark,
+  never read for claims). Any other listed freebie is claimed again at most
   once a day (`indieGalaClaimAttempts`), and none while IndieGala is recorded signed out. IndieGala's
   `login` answer (HTTP 200 `{"status":"login"}`) records signed out, stops the run's remaining tabs
   (`claimGames`' `shouldContinue`) and clears all attempts, so the first run after signing in claims them

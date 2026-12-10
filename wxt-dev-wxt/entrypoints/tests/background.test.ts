@@ -1583,6 +1583,69 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
   });
 
+  // Issue #100: the record kept a confirmed freebie from being claimed again,
+  // but the popup's list never showed it "In Library" (nor problem reports).
+  describe('In Library marks in the popup\'s list', () => {
+    const TWO: [string, string][] = [['leaper', 'Leaper'], ['last-room', 'Last Room']];
+
+    async function listedMarks() {
+      const listed = (await getStorageItem<{ title: string; claimed?: boolean }[]>('indieGalaGames')) ?? [];
+      return Object.fromEntries(listed.map((game) => [game.title, game.claimed === true]));
+    }
+
+    it.each([true, false])('lists a freebie in the claimed record as In Library (claiming: %s)', async (shouldClaim) => {
+      await setStorageItem('indieGalaClaimed', ['leaper']);
+      vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, TWO)));
+      const { runner } = trackingRunner();
+
+      await runner.getIndieGalaGamesList(shouldClaim);
+
+      expect(await listedMarks()).toEqual({ Leaper: true, 'Last Room': false });
+    });
+
+    it.each(['claimed', 'already-claimed'])('marks the listed freebie In Library as soon as its tab reports "%s"', async (outcome) => {
+      vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, TWO)));
+      const { runner } = trackingRunner();
+
+      await runner.getIndieGalaGamesList(true);
+      expect(await listedMarks()).toEqual({ Leaper: false, 'Last Room': false });
+      await reportOutcome(runner, outcome);
+
+      expect(await listedMarks()).toEqual({ Leaper: true, 'Last Room': false });
+    });
+
+    it.each(['failed', 'unreadable', 'unauthorized', 'signed-out'])('leaves the listed freebie unmarked when its tab reports "%s"', async (outcome) => {
+      vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, TWO)));
+      const { runner } = trackingRunner();
+
+      await runner.getIndieGalaGamesList(true);
+      await reportOutcome(runner, outcome);
+
+      expect(await listedMarks()).toEqual({ Leaper: false, 'Last Room': false });
+    });
+
+    it('writes no list when a tab reports a freebie while none is listed', async () => {
+      const runner = Object.create(background);
+
+      await reportOutcome(runner, 'claimed');
+
+      expect(await getStorageItem('indieGalaGames')).toBeNull();
+      expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
+    });
+
+    // The mark is only the popup's: the claim record alone decides what's
+    // claimed, so a marked freebie the record lacks is still claimed.
+    it('claims a freebie marked In Library that the claim record lacks', async () => {
+      const { runner, claimed } = trackingRunner();
+      runner.filterAccessibleGames = async (games: unknown[]) => games;
+      const freebie = { title: 'Leaper', platform: Platforms.IndieGala, link: LEAPER, img: '', claimed: true };
+
+      await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames: [freebie], loggedIn: true } });
+
+      expect(claimed).toEqual(['Leaper']);
+    });
+  });
+
   // A claim that fails for another reason (IndieGala's error, a changed page,
   // a tab that never answered) must not reopen on every run: hourly, at the
   // shortest setting. It waits a day, like Epic's and Prime Gaming's.

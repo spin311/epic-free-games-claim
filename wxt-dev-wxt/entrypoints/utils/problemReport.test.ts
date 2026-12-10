@@ -305,6 +305,26 @@ describe('collectDiagnostics', () => {
     );
   });
 
+  // Issue #100: IndieGala's attempts were never looked up, so every freebie
+  // read "not tried" even after its claim tab had answered.
+  it("gives IndieGala's freebies claimed, tried (when) or not tried", async () => {
+    const link = (slug: string) => `https://freebies.indiegala.com/${slug}`;
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('indieGalaGames', [
+      { title: 'My Darkest Witch', link: link('my-darkest-witch'), claimed: true },
+      { title: 'ANCIENT EVIL', link: link('ancient-evil') },
+      { title: 'Leaper', link: link('leaper') },
+    ]);
+    await setStorageItem('indieGalaClaimAttempts', {
+      [link('my-darkest-witch')]: '2026-12-09T08:00:00.000Z',
+      [link('ancient-evil')]: '2026-12-09T08:00:03.000Z',
+    });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      '  games: My Darkest Witch: claimed; ANCIENT EVIL: tried 2026-12-09T08:00:03.000Z; Leaper: not tried',
+    );
+  });
+
   it('says when a store that is on lists no free game', async () => {
     await setStorageItem('epicCheck', true);
 

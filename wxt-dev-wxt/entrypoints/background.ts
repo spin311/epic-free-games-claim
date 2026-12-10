@@ -28,6 +28,7 @@ import {
   INDIEGALA_FREEBIES_URL,
   indieGalaFreebieSlug,
   parseClaimReport,
+  withIndieGalaClaimStatus,
 } from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import {INDIEGALA_WHEEL_URL} from "@/entrypoints/utils/indieGalaWheel.ts";
 import {registerKeyInMainWorld, STEAM_ACTIVATION_PAGE} from "@/entrypoints/utils/steamKeyActivation.ts";
@@ -1242,9 +1243,11 @@ export const background = {
     if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
     if (freebies.length === 0) return;
 
-    // The popup's list only: what's claimed is the claim tabs' record.
+    // The popup's list only: what's claimed is the claim tabs' record, which
+    // also marks the confirmed freebies "In Library" there.
     const listed: FreeGame[] = freebies.map((f) => f.game);
-    await setStorageItem("indieGalaGames", listed);
+    const claimedSlugs = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
+    await setStorageItem("indieGalaGames", withIndieGalaClaimStatus(listed, claimedSlugs));
     if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
   },
 
@@ -1303,6 +1306,10 @@ export const background = {
       // that answers "added".
       const claimed = (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? [];
       if (!claimed.includes(slug)) await setStorageItem(INDIEGALA_CLAIMED_KEY, [...claimed, slug]);
+      // The popup's list too, so an open popup shows it "In Library" at once.
+      const listed = (await getStorageItem<FreeGame[]>("indieGalaGames")) ?? [];
+      const marked = withIndieGalaClaimStatus(listed, [slug]);
+      if (marked.some((game, i) => game.claimed !== listed[i].claimed)) await setStorageItem("indieGalaGames", marked);
       await logActivity(`${Platforms.IndieGala} claim ${page}: ${report === "claimed" ? "claimed" : "already in library"}`);
       return;
     }

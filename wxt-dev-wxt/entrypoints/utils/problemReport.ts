@@ -49,7 +49,7 @@ const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
     [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
     [Platforms.GOG]: { games: "gogGames" },
-    [Platforms.IndieGala]: { games: "indieGalaGames" },
+    [Platforms.IndieGala]: { games: "indieGalaGames", attempts: "indieGalaClaimAttempts" },
     [Platforms.PrimeGaming]: { games: "primeGamingGames", attempts: "primeGamingClaimAttempts" },
 };
 

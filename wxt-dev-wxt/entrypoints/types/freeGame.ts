@@ -11,7 +11,8 @@ export type FreeGame = {
     future?: boolean;
     // Whether this account already has it (unset when not known): Amazon's
     // own per-user state for Prime Gaming, Steam's ownership list for Steam,
-    // and a claim tab's confirmation for Epic (see withEpicClaimStatus).
+    // and a claim tab's confirmation for Epic and IndieGala (see
+    // withEpicClaimStatus, withIndieGalaClaimStatus).
     claimed?: boolean;
     // Prime Gaming only: the store the game goes to.
     store?: string;
