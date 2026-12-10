@@ -5,6 +5,7 @@ import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
 import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
+import { EPIC_CLAIMED_KEY, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -190,7 +191,8 @@ async function describeGames(platform: Platforms): Promise<string> {
         getStorageItem<unknown>(keys.games),
         keys.attempts ? getStorageItem<unknown>(keys.attempts) : Promise.resolve(null),
     ]);
-    const current = (Array.isArray(games) ? games : []).filter(isListedGame).filter((game) => !game.future);
+    const listedNow = (Array.isArray(games) ? games : []).filter(isListedGame).filter((game) => !game.future);
+    const current = await withClaimMarks(platform, listedNow);
     if (current.length === 0) return "none listed";
     const tried = (attempts && typeof attempts === "object" ? attempts : {}) as Record<string, unknown>;
     const listed = current.slice(0, MAX_GAMES_LISTED).map((game) => {
@@ -200,6 +202,15 @@ async function describeGames(platform: Platforms): Promise<string> {
     });
     const more = current.length - listed.length;
     return more > 0 ? `${listed.join("; ")}; and ${more} more` : listed.join("; ");
+}
+
+// Epic keeps its claims apart from its list (EPIC_CLAIMED_KEY, by product
+// key), as the popup's GamesList reads them; the other stores mark the list.
+async function withClaimMarks(platform: Platforms, games: FreeGame[]): Promise<FreeGame[]> {
+    if (platform !== Platforms.Epic) return games;
+    const record = await getStorageItem<unknown>(EPIC_CLAIMED_KEY);
+    const claimedKeys = Array.isArray(record) ? record.filter((key): key is string => typeof key === "string") : [];
+    return withEpicClaimStatus(games, claimedKeys);
 }
 
 function isListedGame(value: unknown): value is FreeGame {

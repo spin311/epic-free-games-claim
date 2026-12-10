@@ -186,7 +186,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   paste note in the address, because the Firefox manifest declares `data_collection_permissions: none` —
   version, browser, schedule (last run, next alarm), granted site access,
   each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
-  not tried), the schedule line also saying `first claim at` and `first claim alarm` while the wait
+  not tried; Epic's "claimed" comes from `epicClaimed` by product key, as `GamesList` reads it, since
+  `epicGames` never carries `claimed`), the schedule line also saying `first claim at` and `first claim alarm` while the wait
   lasts (`describeSchedule`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit
   allows; no account names or codes; keep its field ids in sync), `activityLog.ts` (last 30 entries, background-only:
   each run's per-store outcome, claim tabs that got no answer and where they were, each claim tab's

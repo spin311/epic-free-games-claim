@@ -278,16 +278,22 @@ describe('collectDiagnostics', () => {
   });
 
   // Which of this week's games were never tried, tried and failed, or claimed.
+  // Epic keeps its claims apart from its list, by product key (epicClaimed):
+  // issue #99's report showed every claimed game as "tried".
   it("lists a store's current free games with what happened to each", async () => {
     const link = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
     await setStorageItem('epicCheck', true);
     await setStorageItem('epicGames', [
-      { title: 'Firestone – Idle Clicker Online RPG', link: link('firestone'), claimed: true },
+      { title: 'Firestone – Idle Clicker Online RPG', link: link('firestone') },
       { title: 'Bread and Fred', link: link('bread-and-fred') },
       { title: 'Next Week', link: link('next'), future: true },
       { title: 'New Today', link: link('new') },
     ]);
-    await setStorageItem('epicClaimAttempts', { [link('bread-and-fred')]: '2026-11-27T19:40:30.000Z' });
+    await setStorageItem('epicClaimed', ['p/firestone']);
+    await setStorageItem('epicClaimAttempts', {
+      [link('firestone')]: '2026-11-27T19:40:20.000Z',
+      [link('bread-and-fred')]: '2026-11-27T19:40:30.000Z',
+    });
 
     expect(await collectDiagnostics(grantedNothing)).toContain(
       '  games: Firestone – Idle Clicker Online RPG: claimed; Bread and Fred: tried 2026-11-27T19:40:30.000Z; New Today: not tried',
@@ -329,6 +335,15 @@ describe('collectDiagnostics', () => {
     await setStorageItem('epicCheck', true);
 
     expect(await collectDiagnostics(grantedNothing)).toMatch(/Epic Games: on[^\n]*\n(  [^\n]*\n)*  games: none listed/);
+  });
+
+  // Stored data is read as found: a damaged record must not break the report.
+  it("reads Epic's games as unclaimed when its claim record is not a list of keys", async () => {
+    await setStorageItem('epicCheck', true);
+    await setStorageItem('epicGames', [{ title: 'Bread and Fred', link: 'https://store.epicgames.com/en-US/p/bread-and-fred' }]);
+    await setStorageItem('epicClaimed', 'p/bread-and-fred');
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('  games: Bread and Fred: not tried');
   });
 
   it('ends with the recent activity, newest first', async () => {
