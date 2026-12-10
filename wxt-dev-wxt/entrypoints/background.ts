@@ -132,9 +132,11 @@ import {
 import {
   activeProblem,
   classifyFailure,
+  healthKey,
   parseHealthDetailKey,
   parseHealthNote,
   parseHealthProblem,
+  PlatformHealth,
   recordHealthError,
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
@@ -1050,6 +1052,8 @@ export const background = {
     // Pruned to what's still free, so the record can't grow forever.
     const claimedKeys = isComplete ? storedClaimed.filter((key) => listedKeys.has(key)) : storedClaimed;
     await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
+    const isAllClaimed = listed.every((game) => claimedKeys.includes(epicProductKey(game.link) ?? ""));
+    if (isComplete && isAllClaimed) await this.clearSettledEpicClaimWarning();
 
     if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) {
       await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
@@ -1075,6 +1079,21 @@ export const background = {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
     if (toClaim.length > 0) await this.claimGames(toClaim);
+  },
+
+  // A claim tab's warning ("unfinished", "captcha", ...) clears only when a
+  // later claim tab reports OK. Called once every listed game is claimed, from
+  // a run whose sources all answered: no claim tab will open again, so the
+  // warning and its "Try again" have nothing left to act on (issue #99: an
+  // Android game's tab ended unfinished, and the game was no longer listed).
+  // Kept while any Epic product tab is open, since a captcha may be waiting
+  // there. Only a warning that is up is cleared and logged, so a run with
+  // nothing to clear adds no line to the activity log.
+  async clearSettledEpicClaimWarning() {
+    const problem = activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, "claim")));
+    if (!problem || (await this.openEpicProductKeys()).size > 0) return;
+    await recordHealthOk(Platforms.Epic, new Date(), "claim");
+    await logActivity(`${Platforms.Epic}: every listed game is claimed and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
   },
 
   // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic

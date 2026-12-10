@@ -121,7 +121,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
-  the buttons; other warnings lead with "Report a problem"),
+  the buttons; other warnings lead with "Report a problem". A claim-stage warning clears when a later
+  claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
+  answered finds every listed game in `epicClaimed` and no Epic product tab open: then no tab will
+  ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
