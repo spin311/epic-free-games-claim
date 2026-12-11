@@ -5171,3 +5171,51 @@ describe('pending codes a content script or the popup changes', () => {
     expect(await getStorageItem('pendingRedemptions')).toBeNull();
   });
 });
+
+// Issue #116: a claim tab on Steam's age check asks the background to press
+// the page's own View Page button.
+describe("a Steam claim tab on Steam's age check", () => {
+  const AGE_CHECK = 'https://store.steampowered.com/agecheck/app/204450/?snr=1_7_7_2300_150_1';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function ageCheckRunner(outcome: string) {
+    const runner = Object.create(background);
+    const tabs: number[] = [];
+    runner.steamPassAgeCheck = async (tabId: number) => { tabs.push(tabId); return outcome; };
+    return { runner, tabs };
+  }
+
+  it('answers it in that tab and logs it', async () => {
+    const { runner, tabs } = ageCheckRunner('sent');
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'steamPassAgeCheck' }, { url: AGE_CHECK, tab: { id: 7 } } as never);
+
+    expect(answer).toBe('sent');
+    expect(tabs).toEqual([7]);
+    expect((await readActivityLog()).at(-1)?.text).toBe("Steam claim store.steampowered.com/agecheck/app/204450/: answered Steam's age check");
+  });
+
+  it('logs an age check it could not answer', async () => {
+    const { runner } = ageCheckRunner('no-form');
+
+    await runner.handleMessage({ target: 'background', action: 'steamPassAgeCheck' }, { url: AGE_CHECK, tab: { id: 7 } } as never);
+
+    expect((await readActivityLog()).at(-1)?.text).toBe("Steam claim store.steampowered.com/agecheck/app/204450/: Steam's age check not answered (no-form)");
+  });
+
+  it.each([
+    ['a Steam page that is no age check', { url: 'https://store.steampowered.com/app/204450/', tab: { id: 7 } }],
+    ['another site', { url: 'https://example.com/agecheck/app/204450/', tab: { id: 7 } }],
+    ['no tab', { url: AGE_CHECK }],
+  ])('runs nothing for %s', async (_case, sender) => {
+    const { runner, tabs } = ageCheckRunner('sent');
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'steamPassAgeCheck' }, sender as never);
+
+    expect(answer).toBe('failed');
+    expect(tabs).toEqual([]);
+  });
+});

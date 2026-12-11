@@ -17,6 +17,7 @@ import {
   parseSteamFreeLicenseOutcome,
   SteamFreeLicenseOutcome,
 } from "@/entrypoints/utils/steamFreeLicense.ts";
+import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
 import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 
 // When getGogGamesList last opened a claim tab, and for which giveaway.
@@ -805,6 +806,17 @@ export const background = {
     return parseSteamFreeLicenseOutcome(injection?.result);
   },
 
+  // Steam's age check in a claim tab (see steamAgeCheck.ts): answered with the
+  // page's own button, as the user would.
+  async steamPassAgeCheck(tabId: number): Promise<SteamAgeCheckOutcome> {
+    const [injection] = await browser.scripting.executeScript({
+      target: { tabId },
+      world: "MAIN",
+      func: passAgeCheckInMainWorld,
+    });
+    return parseSteamAgeCheckOutcome(injection?.result);
+  },
+
   // Background tabs so a claim run never steals focus from whatever the user
   // is actually doing — content scripts don't need the tab visible to work.
   // A tab whose page never loads, or whose script never takes the message,
@@ -936,6 +948,12 @@ export const background = {
       const isSteamPage = sender?.url?.startsWith("https://store.steampowered.com/") === true;
       if (tabId == null || !isSteamPage || !Number.isInteger(subId)) return "failed";
       return this.steamAddFreeLicense(tabId, subId);
+    } else if (request.action === "steamPassAgeCheck") {
+      const tabId = sender?.tab?.id;
+      if (tabId == null || !isSteamAgeCheckPage(sender?.url)) return "failed";
+      const outcome = await this.steamPassAgeCheck(tabId);
+      await logActivity(`${Platforms.Steam} claim ${pageAddress(sender?.url)}: ${outcome === "sent" ? "answered Steam's age check" : `Steam's age check not answered (${outcome})`}`);
+      return outcome;
     } else if (request.action === "updateFrequency") {
       await this.initializeAlarms();
     } else if (request.action === "updateActive") {
