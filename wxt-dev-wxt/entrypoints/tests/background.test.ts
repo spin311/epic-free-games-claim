@@ -1599,6 +1599,23 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
   });
 
+  // Its fallback listing tab used to write the popup's list itself, from a
+  // read of the record that a claim tab's report could overtake.
+  it.each([true, false])("stores a listing tab's freebies, marked from the record (signed in: %s)", async (loggedIn) => {
+    await setStorageItem('indieGalaClaimed', ['leaper']);
+    const { runner, claimed } = trackingRunner();
+    const freeGames = [
+      { title: 'Leaper', link: LEAPER, platform: Platforms.IndieGala },
+      { title: 'Last Room', link: 'https://freebies.indiegala.com/last-room', platform: Platforms.IndieGala },
+    ];
+
+    await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames, loggedIn } }, { url: INDIEGALA_FREEBIES_URL } as never);
+
+    const listed = await getStorageItem<{ title: string; claimed?: boolean }[]>('indieGalaGames');
+    expect(listed?.map((game) => [game.title, game.claimed === true])).toEqual([['Leaper', true], ['Last Room', false]]);
+    expect(claimed).toEqual(loggedIn ? ['Last Room'] : []);
+  });
+
   // PR #110: a run wrote back the attempts it had read, so a signed-out report
   // in between left the freebie waiting a day after the user signed in.
   it('clears the attempts on a signed-out report even while a run stamps them', async () => {

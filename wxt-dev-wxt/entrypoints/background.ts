@@ -908,9 +908,13 @@ export const background = {
     } else if (request.action === "claimListedGame") {
       await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
+      // A store page's listing (see runStoreCheck's fallback tab). IndieGala's
+      // is stored here, through the queue (see storeIndieGalaList); list-only
+      // mode claims nothing from it.
+      const listed: FreeGame[] = Array.isArray(request.data?.freeGames) ? request.data.freeGames : [];
+      const indieGalaListed = listed.filter((game) => game.platform === Platforms.IndieGala);
+      if (indieGalaListed.length > 0) await this.storeIndieGalaList(indieGalaListed);
       if (request.data?.loggedIn === false) return;
-      // A store page's listing (see runStoreCheck's fallback tab): its list is
-      // stored already, and list-only mode claims nothing from it.
       if (await this.readListOnly()) {
         const count = Array.isArray(request.data?.freeGames) ? request.data.freeGames.length : 0;
         await logActivity(`list only: ${count} ${count === 1 ? "game a store page listed was" : "games a store page listed were"} not claimed`);
@@ -970,7 +974,7 @@ export const background = {
       // tab opens until an Epic page shows the session again, and that game is
       // tried on the first run after it.
       await recordLoginState(Platforms.Epic, false);
-      await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => forgetEpicClaimAttempt(attempts ?? {}, sender?.url));
+      await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, sender?.url));
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
     } else if (request.action === "epicClaimUnavailable") {
       // A claim tab found Epic's region gate (see epicPageState.ts); the game
@@ -1534,10 +1538,7 @@ export const background = {
     // The popup's list only: what's claimed is the claim tabs' record, which
     // also marks the confirmed freebies "In Library" there.
     const listed: FreeGame[] = freebies.map((f) => f.game);
-    // The marks are read in the list's turn, so a claim tab's report that
-    // marks the list meanwhile isn't overwritten by an older read.
-    await updateStorageItem<FreeGame[]>("indieGalaGames", async () =>
-      withIndieGalaClaimStatus(listed, (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? []));
+    await this.storeIndieGalaList(listed);
     if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
   },
 
@@ -1584,6 +1585,14 @@ export const background = {
       await logActivity(`${Platforms.IndieGala}: ${waiting} ${waiting === 1 ? "freebie" : "freebies"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
     if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
+  },
+
+  // The popup's IndieGala list, marked "In Library" from the claimed record.
+  // The marks are read in the list's turn, so a claim tab's report that marks
+  // the list meanwhile isn't overwritten by an older read.
+  async storeIndieGalaList(listed: FreeGame[]) {
+    await updateStorageItem<FreeGame[]>("indieGalaGames", async () =>
+      withIndieGalaClaimStatus(listed, (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? []));
   },
 
   // A claim tab's outcome (see indiegala.content.ts). The freebie comes from
@@ -1891,7 +1900,7 @@ export const background = {
     await setStorageItem("futureGames", []);
     await setStorageItem("steamGames", []);
     await setStorageItem("gogGames", []);
-    await setStorageItem("indieGalaGames", []);
+    await updateStorageItem<FreeGame[]>("indieGalaGames", () => []);
     await setStorageItem("primeGamingGames", []);
   },
 

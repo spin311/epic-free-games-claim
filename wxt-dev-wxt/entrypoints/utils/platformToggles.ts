@@ -16,9 +16,8 @@ export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> =
 // claiming) — so an unset ("never stored") value must resolve opposite ways
 // for the two groups. This is a pure, testable extraction of that asymmetry:
 // getStorageItems returns raw storage, not the useStorage hook's own
-// defaultValue, and the popup's default only lands in storage once the popup
-// has actually been opened — this alarm-driven (and install-time) path can
-// run first.
+// defaultValue, and the popup never writes its defaults to storage (only a
+// switch the user flips is stored).
 //
 // Steam/Epic are included too even though they default ON: passing
 // a raw `null` straight into getEpicGamesList(shouldClaim: boolean = true)

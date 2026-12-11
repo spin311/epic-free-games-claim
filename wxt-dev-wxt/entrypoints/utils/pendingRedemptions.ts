@@ -81,9 +81,7 @@ export function withPendingRedemption(
     return [...list.filter((item) => pendingRedemptionKey(item) !== pendingRedemptionKey(entry)), entry];
 }
 
-export function withoutPendingRedemption(
-    list: readonly PendingRedemption[], key: string,
-): readonly PendingRedemption[] {
+export function withoutPendingRedemption(list: PendingRedemption[], key: string): PendingRedemption[] {
     // An empty key would match every code-less entry (see recordMissingCode).
     if (!key || !list.some((item) => pendingRedemptionKey(item) === key)) return list;
     return list.filter((item) => pendingRedemptionKey(item) !== key);
@@ -121,7 +119,7 @@ export async function savePendingRedemption(entry: PendingRedemption): Promise<b
 export async function dropPendingRedemption(key: string): Promise<boolean> {
     try {
         await updateStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY, (list) =>
-            list === null ? null : [...withoutPendingRedemption(list, key)]);
+            list && withoutPendingRedemption(list, key));
         return true;
     } catch (error: unknown) {
         console.error("[pendingRedemptions] failed to remove a pending redemption:", error);
