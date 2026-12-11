@@ -56,40 +56,34 @@ describe('isActive', () => {
 });
 
 describe('shouldCheckPrimeGamingToday', () => {
+  // Local times, as the rule counts the user's calendar days: fixed UTC
+  // times fell on other days in Hong Kong or Auckland and failed there (PR #108).
+  const at = (day: number, hour = 12) => new Date(2026, 8, day, hour);
+
   it('is true when Prime Gaming has never been checked before', () => {
     // 2026-09-19 is a Saturday — not a check day — proving "never checked"
     // overrides the day-of-week restriction entirely.
-    expect(shouldCheckPrimeGamingToday(null, new Date('2026-09-19T12:00:00Z'))).toBe(true);
+    expect(shouldCheckPrimeGamingToday(null, at(19))).toBe(true);
   });
 
   it('is false when already checked earlier the same calendar day, even on a Thursday', () => {
-    const lastCheck = '2026-09-17T08:00:00Z';
-    const now = new Date('2026-09-17T18:00:00Z');
-    expect(shouldCheckPrimeGamingToday(lastCheck, now)).toBe(false);
+    expect(shouldCheckPrimeGamingToday(at(17, 8).toISOString(), at(17, 18))).toBe(false);
   });
 
   it('is true on a Thursday once the calendar day has changed', () => {
-    const lastCheck = '2026-09-16T12:00:00Z'; // Wednesday
-    const now = new Date('2026-09-17T12:00:00Z'); // Thursday
-    expect(shouldCheckPrimeGamingToday(lastCheck, now)).toBe(true);
+    expect(shouldCheckPrimeGamingToday(at(16).toISOString(), at(17))).toBe(true); // Wednesday, then Thursday
   });
 
   it('is true on a Friday once the calendar day has changed', () => {
-    const lastCheck = '2026-09-17T12:00:00Z'; // Thursday
-    const now = new Date('2026-09-18T12:00:00Z'); // Friday
-    expect(shouldCheckPrimeGamingToday(lastCheck, now)).toBe(true);
+    expect(shouldCheckPrimeGamingToday(at(17).toISOString(), at(18))).toBe(true); // Thursday, then Friday
   });
 
   it('is false on a non-Thu/Fri day within the catch-up window', () => {
-    const lastCheck = '2026-09-18T12:00:00Z'; // Friday
-    const now = new Date('2026-09-19T12:00:00Z'); // Saturday, 1 day later
-    expect(shouldCheckPrimeGamingToday(lastCheck, now)).toBe(false);
+    expect(shouldCheckPrimeGamingToday(at(18).toISOString(), at(19))).toBe(false); // Friday, then Saturday
   });
 
   it('is true on a non-Thu/Fri day once the catch-up interval is exceeded', () => {
-    const lastCheck = '2026-09-13T12:00:00Z'; // Sunday
-    const now = new Date('2026-09-19T12:00:00Z'); // Saturday, 6 days later
-    expect(shouldCheckPrimeGamingToday(lastCheck, now)).toBe(true);
+    expect(shouldCheckPrimeGamingToday(at(13).toISOString(), at(19))).toBe(true); // Sunday, then Saturday 6 days later
   });
 });
 
