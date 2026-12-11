@@ -1229,8 +1229,8 @@ export const background = {
   },
 
   // A claim tab's warning ("unfinished", "captcha", ...) clears only when a
-  // later claim tab reports OK. Called once every listed game is claimed, from
-  // a run whose sources all answered: no claim tab will open again, so the
+  // later claim tab reports OK. Called once every listed game is claimed or
+  // behind Epic's region gate, from a run whose sources all answered: no claim tab will open again, so the
   // warning and its "Try again" have nothing left to act on (issue #99: an
   // Android game's tab ended unfinished, and the game was no longer listed).
   // Kept while any Epic product tab is open, since a captcha may be waiting
