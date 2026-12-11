@@ -47,8 +47,14 @@ export function formatLocale(): string {
  * substitution unless others are passed.
  */
 export function tPlural(key: PluralKey, count: number, substitutions: string[] = [String(count)]): string {
-    const form = new Intl.PluralRules(catalogLocale()).select(count) === "one" ? "one" : "other";
-    return t(`${key}_${form}`, substitutions);
+    const form = new Intl.PluralRules(catalogLocale()).select(count);
+    if (form === "few" || form === "many") {
+        // The extra Polish keys are checked by localeParity.test.ts; the
+        // generated API types only include keys from the English catalog.
+        const message = browser.i18n.getMessage(`${key}_${form}` as MessageKey, substitutions);
+        if (message) return message;
+    }
+    return t(`${key}_${form === "one" ? "one" : "other"}`, substitutions);
 }
 
 // An element inside a sentence (a button, a bold number): pass SLOT as that

@@ -49,6 +49,26 @@ describe('tPlural', () => {
     expect(tPlural('headerClaimedCount', 0)).toBe('0 game claimed');
   });
 
+  it('uses Polish few and many forms', () => {
+    useCatalogLocale('pl');
+    vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation(((name: string, substitutions?: string | string[]) => {
+      if (name === 'catalogLocale') return 'pl';
+      if (name === 'headerClaimedCount_few') return `Odebrano ${substitutions} gry`;
+      if (name === 'headerClaimedCount_many') return `Odebrano ${substitutions} gier`;
+      return englishGetMessage(name, substitutions);
+    }) as typeof englishGetMessage);
+
+    expect(tPlural('headerClaimedCount', 2)).toBe('Odebrano 2 gry');
+    expect(tPlural('headerClaimedCount', 5)).toBe('Odebrano 5 gier');
+    expect(tPlural('headerClaimedCount', 22)).toBe('Odebrano 22 gry');
+  });
+
+  it('falls back to other when a locale lacks a few or many form', () => {
+    useCatalogLocale('en');
+
+    expect(tPlural('headerClaimedCount', 2)).toBe('2 games claimed');
+  });
+
   it('reads a region-specific catalog name such as pt_BR', () => {
     useCatalogLocale('pt_BR');
 
