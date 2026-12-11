@@ -8,6 +8,14 @@ A cross-browser (Chrome + Firefox) **WebExtension** that automatically claims fr
 games from Epic Games Store, GOG, IndieGala, and Prime Gaming, and surfaces free Steam
 games. Built with **WXT** (Web Extension Toolkit), **React 19**, and **TypeScript**.
 
+## What users ask for
+
+`docs/user-feedback.md` lists users' requests (GitHub issues and Discussions, Reddit, uninstall answers) with each
+one's status, the worries they raise (ban risk, captchas, "is it new"), the open bugs they hit, and the uninstall
+reasons. Read it before planning a feature or changing what a run claims. When a change ships a request, update its
+row and answer where it was asked. Uninstall answers are private and this repo is public: counts and paraphrased
+themes only, never a message's text or an address.
+
 ## Where the code lives
 
 ⚠️ The actual project is in the **`wxt-dev-wxt/`** subdirectory, not the repo root.

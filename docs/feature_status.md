@@ -63,6 +63,8 @@
 
 ## Roadmap (suggested, not committed)
 
+What users ask for, with each request's status: [user-feedback.md](./user-feedback.md).
+
 - **Short term:** fix the two HIGH bugs; add a minimal test harness (Vitest) around pure logic
   (`formatEpicFreeGame`, frequency/date math, storage helpers).
 - **Medium term:** resilience for Epic selector drift; consolidate content-script duplication;
