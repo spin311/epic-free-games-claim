@@ -71,8 +71,8 @@ describe('addPendingRedemption / removePendingRedemption', () => {
     });
 });
 
-// PR #109: content scripts and the popup each read and rewrote the list, so two
-// tabs saving at once kept only one code, and a dismiss could undo a save.
+// Content scripts and the popup each read and rewrote the list, so two tabs saving at once kept only
+// one code, and a dismiss could undo a save.
 describe('changes from several tabs at once', () => {
     const stored = async () =>
         (await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY))?.map((entry) => entry.code);
@@ -172,8 +172,8 @@ describe('copyToClipboardBestEffort', () => {
 });
 
 describe('copyToClipboardBestEffort timeout', () => {
-    // Confirmed live: from a content script's isolated world the write can
-    // stay pending indefinitely instead of rejecting.
+    // From a content script's isolated world the write can stay pending indefinitely instead of
+    // rejecting.
     it('returns false once the clipboard write has not settled within the timeout', async () => {
         vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn(() => new Promise(() => {})) } });
 

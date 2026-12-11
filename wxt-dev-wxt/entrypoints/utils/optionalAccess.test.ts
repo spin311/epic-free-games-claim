@@ -20,7 +20,6 @@ const REQUIRED_HOSTS = [
   'https://store-site-backend-static-ipv4.ak.epicgames.com/*',
 ];
 
-// Fake permissions.contains: true only when every requested origin is granted.
 function containsFor(grantedOrigins: string[]) {
   return vi.fn(async ({ origins = [] }: { origins?: string[] }) =>
       origins.every((origin) => grantedOrigins.includes(origin)));
@@ -83,15 +82,13 @@ describe('requestOrigins', () => {
     'https://promo.legacygames.com/*',
   ];
 
-  // One prompt for Prime Gaming rather than one per store it can redeem on.
   it('asks for every Prime Gaming store at once, from any Prime Gaming toggle', () => {
     for (const toggle of ['primeGamingCheck', 'primeGamingClaimEpic', 'primeGamingClaimGog', 'primeGamingClaimLegacy'] as const) {
       expect([...requestOrigins(toggle)].sort()).toEqual([...PRIME_BUNDLE].sort());
     }
   });
 
-  // Only a user Amazon redirects needs a regional Luna site, and only their
-  // own one; the popup asks for it once a check has found it.
+  // Only a user Amazon redirects needs a regional Luna site, and only their own.
   it('asks for no regional Luna site with Prime Gaming', () => {
     expect(requestOrigins('primeGamingCheck').some((origin) => /luna\.amazon\.(?!com\/)/.test(origin))).toBe(false);
     expect(hasAccessFor('primeGamingCheck', new Set<AccessGroup>(['primeGaming']))).toBe(true);
@@ -113,8 +110,7 @@ describe('requestOrigins', () => {
     expect(requestOrigins('epicIosCheck')).toEqual(['https://egs-platform-service.store.epicgames.com/*']);
   });
 
-  // What a toggle needs to work stays per store: a site removed later in the
-  // browser's settings switches off only the options that depend on it.
+  // What a toggle needs stays per store: a site removed later switches off only its options.
   it('still only needs its own groups to count as granted', () => {
     expect(hasAccessFor('primeGamingClaimEpic', new Set<AccessGroup>(['primeGaming']))).toBe(true);
     expect(hasAccessFor('primeGamingClaimGog', new Set<AccessGroup>(['primeGaming']))).toBe(false);
@@ -148,8 +144,7 @@ describe('readGrantedAccessGroups', () => {
 describe('toggleWithAccess', () => {
   type Pending = PendingAccessRequest | null;
 
-  // Firefox only shows the prompt for a request made inside the user gesture,
-  // i.e. before anything awaits, and may close the popup once it does.
+  // Firefox prompts only for a request made inside the user gesture, and may close the popup.
   it('requests the toggle\'s origins synchronously, and remembers the request', () => {
     const calls: string[] = [];
     const request = vi.fn(() => { calls.push('request'); return new Promise<boolean>(() => {}); });
@@ -172,9 +167,8 @@ describe('toggleWithAccess', () => {
     expect(pending.at(-1)).toBeNull();
   });
 
-  // A denial must leave nothing switched on: a flag set ahead of the answer
-  // would come back to life the next time these hosts are granted for any
-  // other feature.
+  // A denial must leave nothing switched on: a flag set ahead of the answer would revive when these
+  // hosts are granted for another feature.
   it('never turns the flag on when the user denies the request', async () => {
     const values: boolean[] = [];
     const pending: Pending[] = [];
@@ -200,8 +194,8 @@ describe('toggleWithAccess', () => {
     errors.mockRestore();
   });
 
-  // Chrome: the Epic store is granted through a content-script match and not
-  // declared optional, so a request for it would throw.
+  // Chrome: the Epic store is granted by a content-script match, not declared optional, so a
+  // request would throw.
   it('turns the flag on without a request when its groups are already granted', async () => {
     const request = vi.fn();
     const values: boolean[] = [];
@@ -216,9 +210,8 @@ describe('toggleWithAccess', () => {
     expect(await outcome).toBe('granted');
   });
 
-  // The popup's first read of the granted groups hasn't answered yet: an
-  // empty set then would request the Epic store in Chrome, where it isn't
-  // declared optional and the request throws.
+  // The first read of granted groups hasn't answered yet: an empty set would request the Epic store
+  // in Chrome, where it isn't declared optional and the request throws.
   it('turns nothing on while the granted access is not known yet', async () => {
     const request = vi.fn();
     const values: boolean[] = [];
@@ -245,8 +238,8 @@ describe('toggleWithAccess', () => {
 
     expect(await toggle(async () => true)).toBe('granted');
     expect(await toggle(async () => false)).toBe('denied');
-    // What Chrome answers for an origin the manifest doesn't declare: the
-    // Epic store, while the user has withheld the extension's site access.
+    // What Chrome answers for an undeclared origin (the Epic store) while the user has withheld
+    // the extension's site access.
     expect(await toggle(async () => { throw new Error('Only permissions specified in the manifest may be requested.'); }))
         .toBe('failed');
     expect(await toggleWithAccess('epicSalesCheck', false, () => {}, { request: vi.fn() }, () => {})).toBe('off');
@@ -264,8 +257,7 @@ describe('toggleWithAccess', () => {
     errors.mockRestore();
   });
 
-  // Groups are shared between toggles (GOG and GOG-linked Prime offers), so
-  // turning one off must never revoke what the other still uses.
+  // Groups are shared between toggles, so turning one off must never revoke what the other uses.
   it('turning a toggle off only clears the flag, without requesting or removing anything', () => {
     const request = vi.fn();
     const values: boolean[] = [];
@@ -291,9 +283,8 @@ describe('toggleToCompleteAfterGrant', () => {
     expect(toggleToCompleteAfterGrant(pending, new Set<AccessGroup>(['gog']), NOW)).toBeNull();
   });
 
-  // A prompt is answered within moments; an older request is more likely one
-  // denied while the popup was closing, which a grant made some other way
-  // (e.g. Firefox's add-on settings) must not revive.
+  // An older request is more likely one denied while the popup closed; a grant made another way
+  // (Firefox's add-on settings) must not revive it.
   it('ignores a request too old to be what this grant answers', () => {
     const pending = { toggle: 'gogCheck', requestedAt: '2026-10-20T11:57:00.000Z' };
     expect(toggleToCompleteAfterGrant(pending, ALL, NOW)).toBeNull();
@@ -312,7 +303,6 @@ describe('withOptionalHostAccess', () => {
     'https://account.microsoft.com/billing/redeem*',
     'https://legacygames.com/amazon-luna-x-legacy-games-*',
   ];
-  // What WXT generates: the config's hosts plus every runtime script's matches.
   const generated = {
     host_permissions: [...REQUIRED_HOSTS, ...runtimeMatches, 'https://luna.amazon.com/*'],
   };
@@ -325,9 +315,8 @@ describe('withOptionalHostAccess', () => {
     expect(result.optional_permissions).toBeUndefined();
   });
 
-  // Confirmed live, Nov 2026: Chrome counts epic.content.ts's static match as
-  // a granted host, but stops doing so for contains() once the same origin is
-  // also declared optional.
+  // Chrome stops counting epic.content.ts's static match as granted for contains() once the same
+  // origin is also declared optional.
   it('MV3: leaves the Epic store out of the optional hosts, where its content-script match grants it', () => {
     const result = withOptionalHostAccess(generated, 3, runtimeMatches);
 
@@ -335,8 +324,8 @@ describe('withOptionalHostAccess', () => {
     expect(result.optional_host_permissions).toContain('https://egs-platform-service.store.epicgames.com/*');
   });
 
-  // WXT strips optional_host_permissions while converting to MV2, after this
-  // hook runs, so Firefox's optional origins must go in optional_permissions.
+  // WXT strips optional_host_permissions converting to MV2, after this hook runs, so Firefox's
+  // optional origins go in optional_permissions.
   it('MV2: declares the group origins in optional_permissions instead', () => {
     const result = withOptionalHostAccess({ ...generated, optional_permissions: ['notifications'] }, 2, runtimeMatches);
 
@@ -345,8 +334,8 @@ describe('withOptionalHostAccess', () => {
     expect(result.optional_host_permissions).toBeUndefined();
   });
 
-  // Firefox's content-script match grants the background nothing there, and
-  // as a required host it would prompt every user on update.
+  // Firefox's content-script match grants the background nothing, and as a required host it would
+  // prompt every user on update.
   it('MV2: declares the Epic store and mobile hosts optional', () => {
     const result = withOptionalHostAccess(generated, 2, runtimeMatches);
 

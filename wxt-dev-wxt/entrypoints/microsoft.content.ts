@@ -27,18 +27,12 @@ interface StashedRedeemCode {
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('microsoft');
 
-// A Windows/Xbox-linked Prime Gaming claim (see primegaming.content.ts) lands
-// on account.microsoft.com/billing/redeem with the code appended as our own
-// extCode param. Confirmed live: the actual redeem form isn't on that page at
-// all — it's rendered inside a cross-origin iframe
-// (www.microsoft.com/store/purchase/buynowui/redeemnow), which can't read the
-// parent frame's URL (or vice versa) due to the browser's same-origin policy.
-// So this one script plays two different roles depending on which of the two
-// matched origins it's actually running in: the account.microsoft.com
-// instance (top frame) just stashes the code in extension storage — shared
-// across frames, unlike page state — and the www.microsoft.com instance
-// (inside the iframe, hence allFrames in its RUNTIME_CONTENT_SCRIPTS entry)
-// polls for it and does the actual fill-and-submit.
+// A Windows/Xbox-linked Prime Gaming claim (see primegaming.content.ts) lands on
+// account.microsoft.com/billing/redeem with the code in our extCode param. The redeem form isn't on
+// that page: it's in a cross-origin iframe (www.microsoft.com/store/purchase/buynowui/redeemnow)
+// that can't read the parent frame's URL. So this script plays two roles: the top frame stashes the
+// code in extension storage (shared across frames), and the iframe instance (allFrames in its
+// RUNTIME_CONTENT_SCRIPTS entry) polls for it and does the fill-and-submit.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
@@ -85,8 +79,7 @@ export default defineContentScript({
                 await waitForPageLoad();
                 const input = await waitForMatch(() => findInputByHint(document, /code/i));
                 if (!input) {
-                    // No signal either way on WHY (signed out, a slow load, the
-                    // iframe's markup having changed, ...) — whatever the
+                    // No signal on why (signed out, a slow load, changed markup, ...): whatever the
                     // cause, the code itself must not be lost.
                     await recordRedeemFallback(code, "Windows", title, redeemUrl);
                     return;

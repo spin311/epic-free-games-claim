@@ -38,9 +38,8 @@ describe('didEnoughTimePass', () => {
 });
 
 describe('isActive', () => {
-  // Regression: `active` isn't persisted to storage until AutoClaimSwitch's
-  // useStorage effect first mounts, so a fresh install (or any raw storage
-  // read before the popup has ever opened) must not treat "unset" as "off".
+  // `active` isn't persisted until the popup first mounts, so a raw storage read on a fresh install
+  // must not treat "unset" as "off".
   it('is true when unset (fresh install, never persisted)', () => {
     expect(isActive(undefined)).toBe(true);
     expect(isActive(null)).toBe(true);
@@ -56,8 +55,8 @@ describe('isActive', () => {
 });
 
 describe('shouldCheckPrimeGamingToday', () => {
-  // Local times, as the rule counts the user's calendar days: fixed UTC
-  // times fell on other days in Hong Kong or Auckland and failed there (PR #108).
+  // Local times, as the rule counts the user's calendar days: fixed UTC times fall on other days in
+  // some time zones.
   const at = (day: number, hour = 12) => new Date(2026, 8, day, hour);
 
   it('is true when Prime Gaming has never been checked before', () => {

@@ -12,7 +12,6 @@ import {
 
 describe('useStorage helpers', () => {
   beforeEach(() => {
-    // Reset the in-memory extension storage between tests.
     fakeBrowser.reset();
   });
 

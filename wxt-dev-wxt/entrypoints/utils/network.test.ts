@@ -21,9 +21,7 @@ describe('fetchWithRetry', () => {
     return { waits, waitFn: async (ms: number) => { waits.push(ms); } };
   }
 
-  // Regression (3.0 report: "getEpicGamesList failed: TypeError: Failed to
-  // fetch"): one dropped request, e.g. right after browser start, lost the
-  // whole day's Epic check.
+  // One dropped request, e.g. right after browser start, must not lose the whole day's Epic check.
   it('retries a request that never got an answer and returns the later success', async () => {
     const fetchMock = stubFetch(new TypeError('Failed to fetch'), 200);
     const { waits, waitFn } = recordWaits();
@@ -90,14 +88,12 @@ describe('fetchWithRetry', () => {
       return mock;
     }
 
-    // The time limit runs out during the first retry wait.
     function abortDuringWait(controller: AbortController) {
       return async () => { controller.abort(timeout()); };
     }
 
-    // Regression (3.3.0 report: "Can't reach store (signal timed out)"):
-    // Prime Gaming's 15s limit is shorter than the retry waits (2+5+10s), so
-    // any failure that kept repeating was reported as the timeout itself.
+    // A time limit shorter than the retry waits (15s vs 2+5+10s) must not hide a repeating failure
+    // behind the timeout error.
     it('reports the failure that kept it retrying, not the timeout', async () => {
       const fetchMock = stubFetchHonouringSignal(() => new TypeError('Failed to fetch'));
       const controller = new AbortController();
@@ -142,8 +138,7 @@ describe('fetchWithRetry', () => {
       expect((error as Error).message).toContain('luna.amazon.com/claims/home answered 503');
     });
 
-    // Nothing failed before, so the timeout is the real story: the store
-    // never answered.
+    // Nothing failed before, so the timeout is the real story.
     it('reports the timeout when the first request ran out of time', async () => {
       const controller = new AbortController();
       stubFetchHonouringSignal(() => {
@@ -177,7 +172,7 @@ describe('assertStoreOk', () => {
     expect(() => assertStoreOk(new Response('', { status: 410 }), 'GOG')).toThrow(StoreChangedError);
   });
 
-  // Only IndieGala's freebies page reads a 404 as down (see fetchFreebiesPage).
+  // Only IndieGala's freebies page reads a 404 as down.
   it('reads a 404 as the store having changed', () => {
     expect(() => assertStoreOk(new Response('', { status: 404 }), 'GOG')).toThrow(StoreChangedError);
   });

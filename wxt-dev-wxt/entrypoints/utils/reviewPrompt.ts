@@ -15,10 +15,7 @@ export interface ReviewEnv {
     extensionId: string;
 }
 
-/**
- * Review page of the store this copy was installed from, or null when we can't
- * tell (unpacked dev build, a listing that has no review URL here yet).
- */
+/** Review page of the store this copy came from, or null (unpacked dev build, no review URL yet). */
 export function getReviewUrl({ isFirefox, extensionId }: ReviewEnv): string | null {
     if (isFirefox) return FIREFOX_REVIEW_URL;
     return extensionId === CHROME_STORE_ID ? CHROME_REVIEW_URL : null;
@@ -40,10 +37,7 @@ export async function saveReviewAnswer(answer: ReviewPromptAnswer, now: number =
     await setStorageItems({[REVIEW_PROMPT_KEY]: answer, [REVIEW_PROMPT_ANSWERED_AT_KEY]: now});
 }
 
-/**
- * Stores 'rated' BEFORE opening the review tab: the popup can close the moment
- * the tab takes focus, which would drop a write issued after it.
- */
+/** Stores 'rated' BEFORE opening the tab: the popup can close once the tab takes focus. */
 export async function rateAndOpenReviewPage(url: string, openTab: (url: string) => Promise<unknown>): Promise<void> {
     try {
         await saveReviewAnswer('rated');

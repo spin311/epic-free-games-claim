@@ -1,7 +1,6 @@
 import { countEpicOwnedButtons } from "@/entrypoints/utils/helpers.ts";
 
-// How a claim tab knows Epic finished the order after "Get" (read from Epic's
-// purchase bundle, Dec 5 2026; issues #59, #66, #73, #74). "Get" starts a
+// How a claim tab knows Epic finished the order after "Get". "Get" starts a
 // quick purchase: Epic either completes it at once or opens the checkout
 // frame ("Add to library"). Either way it ends on one of these:
 // - "confirmed": the checkout frame's confirmation text.

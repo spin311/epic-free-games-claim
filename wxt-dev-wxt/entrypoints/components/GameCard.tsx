@@ -14,7 +14,6 @@ function claimedLabel(game: FreeGame): string {
 
 interface GameCardProps {
     game: FreeGame;
-    // List-only mode: a "Claim" button for this game (see canClaimFromCard).
     canClaim?: boolean;
     // A run is going, which the background's claim waits out.
     isRunning?: boolean;
@@ -25,10 +24,9 @@ interface GameCardProps {
 function GameCard({game, canClaim = false, isRunning = false}: GameCardProps) {
     const isFallbackImage = !game.img || game.img === FALLBACK_IMAGE;
     const titleId = useId();
-    // The background claims in a tab of its own and never answers when it's
-    // done, so the click is only shown as started. The card says "In
-    // library" once the store's record does (the button goes then). A
-    // message that never reached the background frees the button again.
+    // The background claims in a tab of its own and never answers when done, so the click only shows
+    // as started; the card says "In library" once the store's record does. A message that never
+    // reached the background frees the button again.
     const [isStarted, setIsStarted] = useState(false);
 
     function claim() {

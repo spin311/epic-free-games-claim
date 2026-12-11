@@ -115,7 +115,6 @@ describe('healthTooltip', () => {
     expect(healthTooltip(error({ problem: 'network', detail: 'Failed to fetch' }), 'en-US')).toBe(`Failed to fetch (${time})`);
   });
 
-  // What to do about it is the dialog's job (healthHelp), not this line's.
   it('reads the same for a changed store', () => {
     expect(healthTooltip(error({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' }), 'en-US'))
       .toBe(`Couldn't find the "Get" button on a free game's page (${time})`);

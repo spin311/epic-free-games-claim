@@ -1,8 +1,7 @@
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 
-// What Steam's own store reads to mark games "In Library" (confirmed live,
-// Nov 2026): rgOwnedApps lists the signed-in account's app ids. A request
-// without the session answers with empty lists, which marks nothing.
+// What Steam's store reads to mark games "In Library": rgOwnedApps lists the signed-in account's
+// app ids. A request without the session answers with empty lists.
 export const STEAM_USERDATA_URL = "https://store.steampowered.com/dynamicstore/userdata/";
 
 const APP_ID_RE = /\/app\/(\d+)/;

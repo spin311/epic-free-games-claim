@@ -13,11 +13,8 @@ interface HealthStatusProps {
     platform: Platforms;
 }
 
-// Shown next to a store's login status only while its list check or its
-// latest claim failed (see health.ts), the newer problem first. Clicking it
-// opens a dialog: what the problem means, what to try, the diagnostic and
-// when it happened, and a prefilled report (see problemReport.ts). A hover
-// tooltip alone went unseen: reports came without the error.
+// Shown beside a store's login status only while its list check or latest claim failed, newer
+// problem first. Opens a dialog: what it means, what to try, and a prefilled report.
 function HealthStatus({ platform }: HealthStatusProps) {
     const check = useStorageValue<PlatformHealth>(healthKey(platform, "check"));
     const claim = useStorageValue<PlatformHealth>(healthKey(platform, "claim"));

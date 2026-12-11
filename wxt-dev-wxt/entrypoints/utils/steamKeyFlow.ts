@@ -16,9 +16,7 @@ import {
   steamActivationUrl,
 } from "@/entrypoints/utils/steamKeyActivation.ts";
 
-// State for taking a Steam key won on IndieGala's wheel to Steam: which
-// G. Giveaway gifts were already there (so only a new one is opened), and
-// the last key that made it onto the account (shown in the popup).
+// Known G. Giveaway gifts (so only a new one is opened) and the last key that reached the account.
 export const KNOWN_GIFTS_KEY = "indieGalaKnownGifts";
 export const LAST_STEAM_KEY_KEY = "indieGalaLastSteamKey";
 
@@ -32,10 +30,8 @@ export async function rememberGifts(gifts: IndieGalaGift[]): Promise<void> {
   await setStorageItem(KNOWN_GIFTS_KEY, [...new Set(gifts.map((gift) => gift.url))]);
 }
 
-// Each new gift is returned once: it's remembered as it's handed out, so a
-// failed key read isn't retried by opening the gift again (a pending entry
-// keeps it instead). With nothing remembered there's nothing to compare
-// with, and every gift there is remembered without being taken.
+// Each new gift is returned once: remembered as it's handed out, so a failed key read isn't
+// retried (a pending entry keeps it). With nothing remembered, no gift is taken.
 export async function takeNewGifts(gifts: IndieGalaGift[]): Promise<IndieGalaGift[]> {
   const known = await getStorageItem<string[]>(KNOWN_GIFTS_KEY);
   await rememberGifts([...gifts, ...(known ?? []).map((url) => ({ url, password: null }))]);
@@ -57,8 +53,7 @@ const OUTCOMES: readonly SteamKeyOutcome[] = [
 
 const asText = (value: unknown): string => (typeof value === "string" ? value : "");
 
-// What steam.content.ts reports, checked at the message boundary: no key, no
-// report; anything unexpected reads as a failure, which keeps the key.
+// Anything unexpected reads as a failure, which keeps the key.
 export function parseSteamKeyReport(data: unknown): SteamKeyReport | null {
   const raw = (data ?? {}) as Record<string, unknown>;
   const key = asText(raw.key).trim();
@@ -68,7 +63,6 @@ export function parseSteamKeyReport(data: unknown): SteamKeyReport | null {
   return { key, title: asText(raw.title), outcome, products, message: asText(raw.message) };
 }
 
-// What a gift page reports (see revealGiftKey), checked at the boundary.
 export function parseGiftKeys(data: unknown): GiftKey[] {
   if (!Array.isArray(data)) return [];
   return data.flatMap((item) => {
@@ -84,8 +78,7 @@ export function isIndieGalaGiftUrl(url: string | undefined): boolean {
   return !!url && url.startsWith("https://www.indiegala.com/gift-bundle/");
 }
 
-// "done" once the game is on the account; otherwise the key is kept in the
-// pending list with Steam's activation link and the reason.
+// Not done: the key stays in the pending list with Steam's activation link and the reason.
 export async function recordSteamKeyResult(report: SteamKeyReport): Promise<"done" | "pending"> {
   const title = report.products.join(", ") || report.title || "Steam key";
   if (isSteamKeyDone(report.outcome)) {
@@ -106,8 +99,7 @@ export async function recordSteamKeyResult(report: SteamKeyReport): Promise<"don
   return "pending";
 }
 
-// Not taken to Steam: the entry keeps the IndieGala page the key is on, and
-// the key itself when there is one (e.g. a key for another store).
+// Keeps the IndieGala page the key is on, and the key when there is one.
 export async function recordUnreadGiftKey(title: string, pageUrl: string, reasonKey: PendingReasonKey, code: string = ""): Promise<void> {
   await savePendingRedemption({
     code,
@@ -119,8 +111,7 @@ export async function recordUnreadGiftKey(title: string, pageUrl: string, reason
   });
 }
 
-// What the background lends the flow below, so tests can stand in for tabs,
-// the network and the waits.
+// Injected so tests can stand in for tabs, the network and the waits.
 export type KeyFlowDeps = {
   openTab: (url: string, action: string, data?: unknown) => Promise<void>;
   fetchImpl: typeof fetch;
@@ -151,10 +142,8 @@ export async function snapshotGifts(fetchImpl: typeof fetch): Promise<void> {
   await rememberGifts([...gifts, ...known.map((url) => ({ url, password: null }))]);
 }
 
-// After a spin: a gift that wasn't there before is the prize, and its page
-// is opened to read the key (see revealGiftKey in indiegalaWheel.content.ts).
-// Any prize is checked once; a Steam key prize keeps looking for a while, and
-// is kept as a pointer to the library if its gift never shows up.
+// A gift that wasn't there before the spin is the prize. Any prize is checked once; a Steam key
+// prize keeps looking, and is kept as a pointer to the library if its gift never shows up.
 export async function collectWonSteamKeys(prizeLabel: string, deps: KeyFlowDeps): Promise<"opened" | "pending" | "none"> {
   for (let attempt = 0; attempt < GIFT_LOOKUPS; attempt++) {
     if (attempt > 0) await deps.wait(GIFT_LOOKUP_INTERVAL_MS);
@@ -179,8 +168,7 @@ async function openGift(gift: IndieGalaGift, deps: KeyFlowDeps): Promise<void> {
   }
 }
 
-// The keys a gift page showed: each Steam key goes to Steam's activation
-// page (see activateSteamKey in steam.content.ts); anything else is kept.
+// Each Steam key goes to Steam's activation page; anything else is kept.
 // True when something was kept for the user.
 export async function handleGiftKeys(giftUrl: string, keys: GiftKey[], deps: KeyFlowDeps): Promise<boolean> {
   if (keys.length === 0) {
@@ -196,9 +184,8 @@ export async function handleGiftKeys(giftUrl: string, keys: GiftKey[], deps: Key
       isAnyKept = true;
       continue;
     }
-    // Kept before Steam's page even opens: that tab can die before it reports
-    // (closed, crashed, worker restart). Its report replaces this entry, or
-    // clears it once the game is on the account.
+    // Kept before Steam's page opens: that tab can die before it reports. Its report replaces
+    // this entry, or clears it once the game is on the account.
     await savePendingRedemption({
       code: giftKey.key,
       platform: "Steam",

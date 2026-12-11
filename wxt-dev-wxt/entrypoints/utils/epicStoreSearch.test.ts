@@ -8,9 +8,7 @@ import {
 import { NetworkError, StoreChangedError } from './network';
 import { Platforms } from '../enums/platforms';
 
-// One element of Epic's store search, shaped like the live answer for
-// "Contractor: The Clean Up Part II" (free in a publisher's -100% sale,
-// Nov 17 - Dec 2 2026; confirmed live Nov 30 2026).
+// One element of Epic's store search, shaped like the live answer for a publisher's -100% sale.
 function saleElement(overrides: Record<string, unknown> = {}) {
   return {
     title: 'Contractor: The Clean Up Part II',
@@ -104,9 +102,8 @@ describe('parseEpicFreeSales', () => {
     expect(parseEpicFreeSales(searchAnswer([noSlug]))).toEqual([]);
   });
 
-  // Issue #99: a claim tab opened for an Android game while the Android
-  // switch was off. Mobile games come only from the mobile store, and only
-  // for the platforms switched on (see epicMobileGiveaways.ts).
+  // A claim tab opened for an Android game while the Android switch was off: mobile games come only
+  // from the mobile store, for the platforms switched on.
   it('skips Android and iOS products: those come only through their own switches', () => {
     const android = saleElement({
       title: 'Hidden Around the World',
@@ -180,7 +177,7 @@ describe('fetchEpicFreeSales', () => {
     expect(games.map((game) => game.title)).toEqual(['Contractor: The Clean Up Part II']);
   });
 
-  // Epic answers at most 40 a page (asked for 100, Nov 2026).
+  // Epic answers at most 40 a page.
   function pagedFetch(total: number) {
     return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const { start } = JSON.parse(String(init?.body)).variables;

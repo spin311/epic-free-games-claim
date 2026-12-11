@@ -1,7 +1,6 @@
-// The games the store images show: well-known titles that really were given away
-// through the store each card names (checked Nov 2026; sources below), so the
-// listing shows what the extension has claimed for people. The dates are
-// illustrative, around the time the images were made, not the original ones.
+// Well-known titles that really were given away through the store each card names, so the
+// listing shows what the extension has claimed. The card dates are illustrative, not the
+// original ones.
 // Art is each game's Steam header image (official key art, like what the stores show).
 
 const steamHeader = (appId) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
@@ -73,7 +72,7 @@ export const steamGames = [
     },
 ];
 
-// Real IndieGala freebies (Nov 2026), read with the extension's own parser.
+// Real IndieGala freebies, read with the extension's own parser.
 export const indieGalaGames = [
     {
         title: "My Darkest Witch",

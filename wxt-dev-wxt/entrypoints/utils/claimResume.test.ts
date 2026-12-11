@@ -26,7 +26,7 @@ describe('claim resume after a reload', () => {
     expect(takeClaimResume(storage, GAME, NOW + 6_000)).toBeNull();
   });
 
-  // Seen live: a check that keeps failing reloads itself every ~10 s.
+  // A check that keeps failing reloads itself every ~10 s.
   it('keeps when the check began across reloads, so a reload loop ends', () => {
     markClaimResume(storage, GAME, NOW);
     const since = takeClaimResume(storage, GAME, NOW + 10_000)!;

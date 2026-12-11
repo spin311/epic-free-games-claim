@@ -48,13 +48,10 @@ export function pendingRedemptionKey(entry: PendingRedemption): string {
     return entry.code || entry.redeemUrl;
 }
 
-// Best-effort, and shared with problemReport.ts's Firefox report: clipboard
-// access from a backgrounded/unfocused claim tab can
-// be denied by the browser regardless of permissions, so a failure here must
-// never be treated as the fallback itself failing — the storage record (and
-// the tab staying open) is what actually preserves the code either way.
-// Confirmed live: from a content script's isolated world the write can stay
-// pending forever instead of rejecting, so it's bounded by a timeout.
+// Best-effort, and shared with problemReport.ts's Firefox report: a backgrounded or unfocused claim
+// tab can be denied clipboard access whatever the permissions, so a failure here is never treated as
+// the fallback failing: the storage record is what preserves the code. From a content script's
+// isolated world the write can also stay pending forever instead of rejecting, so it has a timeout.
 const CLIPBOARD_TIMEOUT_MS = 2000;
 
 export async function copyToClipboardBestEffort(text: string, timeoutMs = CLIPBOARD_TIMEOUT_MS): Promise<boolean> {
@@ -153,10 +150,8 @@ export async function removePendingRedemption(key: string): Promise<void> {
     await askBackground({ remove: key });
 }
 
-// Single entry point gog.content.ts / microsoft.content.ts call whenever
-// auto-redeem doesn't complete, for any reason — composed entirely of
-// operations that already swallow their own errors, so this itself can never
-// throw and never needs its own try/catch at the call site.
+// Single entry point gog.content.ts / microsoft.content.ts call whenever auto-redeem doesn't
+// complete. It's composed of operations that swallow their own errors, so it never throws.
 export async function recordRedeemFallback(
     code: string,
     platform: RedeemPlatform,

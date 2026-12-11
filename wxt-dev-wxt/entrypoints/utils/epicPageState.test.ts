@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { describeEpicPage, isEpicPageSettled, isEpicUserCheck, readEpicPage, readEpicPageContent } from './epicPageState';
 
-// Markup trimmed from Epic's live pages (Nov 30 2026): the buy button keeps
-// its CSS-module class in every state; content gates are a full-screen
-// dialog over an inert page; Cloudflare's check replaces the whole page.
+// Trimmed Epic markup: the buy button keeps its CSS-module class in every state; content gates are
+// a full-screen dialog over an inert page; Cloudflare's check replaces the whole page.
 function page(body: string, title = 'Game | Epic Games Store', url = 'https://store.epicgames.com/p/some-game?lang=en-US'): Document {
   const doc = document.implementation.createHTMLDocument();
   doc.title = title; // happy-dom ignores createHTMLDocument's title
@@ -23,16 +22,14 @@ const dateOfBirthGate =
   `<input aria-label="Month" placeholder="MM"><input aria-label="Day" placeholder="DD"><input aria-label="Year" placeholder="YYYY"></div>` +
   `<a href="/">Back to Store</a><button type="button" disabled>Continue</button></section></div>`;
 
-// Epic's region gate (#103, #106; its message from #103's screenshot). The
-// claim tabs noted its heading as "Back to Store", so the message is the
+// Epic's region gate. Claim tabs noted its heading as "Back to Store", so the message is the
 // gate's label as well as its text.
 const REGION_MESSAGE = 'This content is currently unavailable in your platform or region.';
 const regionGate =
   `<div class="_takeover_1q1t6_27"><section data-testid="content-gate" role="dialog" aria-label="${REGION_MESSAGE}">` +
   `<h2>${REGION_MESSAGE}</h2><a href="/">Back to Store</a></section></div>`;
 
-// The header's sign-in marker (see loginState.ts); server-rendered, so there
-// before the buy button.
+// The header's sign-in marker; server-rendered, so there before the buy button.
 const header = (isLoggedIn: boolean) => `<egs-navigation isloggedin="${isLoggedIn}"></egs-navigation>`;
 
 const cloudflareCheck =
@@ -93,10 +90,9 @@ describe('readEpicPage', () => {
     expect(readEpicPage(page('<h1>Page not found</h1>')).kind).toBe('unknown');
   });
 
-  // Epic shows the date-of-birth gate only to a signed-out visitor (its
-  // pdp-main bundle, Dec 4 2026: signed in, it asks the account's age
-  // controls instead), and there "Get" only leads to its sign-in page, which
-  // ends the claim (seen live in 4.1.0: "Get 0s > page left 0s").
+  // Epic shows the date-of-birth gate only to a signed-out visitor (signed in, it asks the
+  // account's age controls instead), and there "Get" only leads to its sign-in page, which ends
+  // the claim.
   it('reads a signed-out store as signed out, ahead of the date-of-birth gate over it', () => {
     expect(readEpicPage(page(header(false) + dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'signedOut' });
     expect(readEpicPage(page(header(false) + buyButton('Get')))).toEqual({ kind: 'signedOut' });

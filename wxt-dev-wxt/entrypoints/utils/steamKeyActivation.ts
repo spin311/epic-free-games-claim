@@ -1,8 +1,6 @@
-// Steam's "Activate a Product" page (account/registerkey), confirmed live in
-// Nov 2026: ?key= fills the key in, and the page's own RegisterProductKey()
-// posts it once the subscriber agreement box is ticked. Success shows
-// #receipt_form; a refusal shows a message in #error_display, one per
-// purchase result code (texts from Steam's registerkey.js).
+// Steam's "Activate a Product" page: ?key= fills the key in, and the page's own
+// RegisterProductKey() posts it once the subscriber agreement box is ticked. Success shows
+// #receipt_form; a refusal shows a message in #error_display, one per purchase result code.
 
 import type { PendingReasonKey } from "@/entrypoints/utils/pendingRedemptions.ts";
 
@@ -12,11 +10,8 @@ export function steamActivationUrl(key: string): string {
   return `${STEAM_ACTIVATION_PAGE}?key=${encodeURIComponent(key)}`;
 }
 
-// The page the extension submits and reads itself. Steam's refusal messages
-// come from registerkey.js in the page's language, and ERROR_OUTCOMES knows
-// them in English. Confirmed live (Nov 2026): ?l=english serves a store page
-// in English over a Steam_Language cookie (schinese, tchinese, brazilian,
-// spanish, latam, french, vietnamese) and sets no cookie of its own.
+// Refusal messages come in the page's language and ERROR_OUTCOMES knows them in English.
+// ?l=english overrides a Steam_Language cookie and sets no cookie of its own.
 export function englishSteamActivationUrl(key: string): string {
   return `${steamActivationUrl(key)}&l=english`;
 }
@@ -55,7 +50,7 @@ function isShown(el: HTMLElement | null): el is HTMLElement {
   return el !== null && el.style.display !== "none";
 }
 
-// Null while Steam hasn't answered yet.
+// Null while Steam hasn't answered.
 export function readSteamKeyResult(doc: Document): SteamKeyResult | null {
   const receipt = doc.getElementById("receipt_form");
   if (isShown(receipt)) {
@@ -73,13 +68,11 @@ export function readSteamKeyResult(doc: Document): SteamKeyResult | null {
 export type DoneSteamKeyOutcome = "activated" | "owned";
 export type PendingSteamKeyOutcome = Exclude<SteamKeyOutcome, DoneSteamKeyOutcome>;
 
-// Owned already: the game is on the account, which is all the key was for.
+// Owned counts as done: the game is on the account, which is all the key was for.
 export function isSteamKeyDone(outcome: SteamKeyOutcome): outcome is DoneSteamKeyOutcome {
   return outcome === "activated" || outcome === "owned";
 }
 
-// Why a key is still pending, as a message key: the popup translates it
-// when it shows the pending list.
 const OUTCOME_REASON_KEYS: Record<PendingSteamKeyOutcome, PendingReasonKey> = {
   invalid: "pendingReasonSteamInvalid",
   used: "pendingReasonSteamUsed",
@@ -94,9 +87,8 @@ export function pendingReasonKey(outcome: PendingSteamKeyOutcome): PendingReason
   return OUTCOME_REASON_KEYS[outcome];
 }
 
-// Runs in the page's MAIN world via scripting.executeScript (Steam's button
-// is a javascript: link, which a content script's click can't run), so it is
-// serialised and must stay self-contained.
+// Runs in the page's MAIN world (Steam's button is a javascript: link a content script's click
+// can't run). Serialised: must stay self-contained.
 export function registerKeyInMainWorld(): boolean {
   const agree = document.getElementById("accept_ssa") as HTMLInputElement | null;
   const register = (window as unknown as { RegisterProductKey?: () => void }).RegisterProductKey;

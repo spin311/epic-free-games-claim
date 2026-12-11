@@ -70,7 +70,6 @@
     // A translation can push an element lower than in English, near or past the
     // image's bottom edge: the dot then goes to the middle of the part still in the
     // image, and the labels move up (with the ones above them) to stay inside it.
-    // English images have nothing that low, so they come out as before.
     function drawCallouts() {
         const popup = document.querySelector(".popup");
         const callouts = [...document.querySelectorAll(".callout")];
@@ -111,7 +110,6 @@
         }
     }
 
-    // The locale's captions replace the English ones in the page.
     function applyCaptions() {
         const i18n = window.STORE_I18N;
         if (!i18n?.captions) throw new Error(`no captions for ${LOCALE}: render it with tools/render.mjs --locale ${LOCALE}`);
@@ -160,8 +158,7 @@
         const script = document.createElement("script");
         script.src = `${UI_DIR}rects.js`;
         script.onerror = () => fail(`${UI_DIR}rects.js missing: run the ${BROWSER} capture first`);
-        // Lay out now, so the fonts the captions need are already loading when
-        // fonts.ready is read.
+        // Lay out now, so the captions' fonts are already loading when fonts.ready is read.
         void document.body.offsetHeight;
         script.onload = () => Promise.all([...[...document.images].map((img) => img.decode()), document.fonts.ready])
             .then(() => {

@@ -2,19 +2,17 @@ import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 import { readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 
-// What an Epic claim tab is looking at, read from its markup (verified on
-// Epic's live pages and in its store bundle, Nov 30 2026; issue #54):
+// What an Epic claim tab is looking at, read from its markup:
 // - "get" / "owned": the buy button, ready to claim or saying "In Library"
 // - "signedOut": the store's header says no one is signed in. "Get" then only
 //   leads to Epic's sign-in page, which ends the claim, and the date-of-birth
-//   gate is Epic's signed-out one (its pdp-main bundle, Dec 4 2026: signed
-//   in, it asks the account's age controls instead). Nothing to claim here.
+//   gate is Epic's signed-out one (signed in, it asks the account's age controls instead).
+//   Nothing to claim here.
 // - "gate": one of Epic's full-screen content gates (date of birth, age
 //   verification, parental PIN, region, ...) over an inert page. Only the
 //   user can pass it, so the claim waits for them as it does for a captcha.
-// - "unavailable": the region gate ("This content is currently unavailable in
-//   your platform or region.", #103, #106), which no one can pass from this
-//   account, so the claim ends without the user.
+// - "unavailable": the region gate ("This content is currently unavailable in your platform or
+//   region."), which no one can pass from this account, so the claim ends without the user.
 // - "securityCheck": Cloudflare's "Just a moment..." page instead of the
 //   store. Also the user's to pass; the page reloads once they have.
 // - "loading": still deciding (a gate's spinner, a "Loading" buy button)
@@ -40,7 +38,7 @@ const GATE_LOADING_SELECTOR = '[data-testid="content-gate-loading"]';
 // into ordinary pages too.
 const SECURITY_CHECK_SELECTOR = ".cf_challenge_container, #challenge-form, #challenge-running";
 const SECURITY_CHECK_TITLE = /^just a moment/i;
-// Claim tabs open Epic's pages in English (withEpicEnglishLocale).
+// Claim tabs open Epic's pages in English.
 const REGION_GATE_TEXT = /unavailable in your (?:platform or )?region/i;
 const MAX_TEXT_LENGTH = 80;
 const MIN_HEADING_LENGTH = 12;
@@ -66,10 +64,9 @@ export function readEpicPageContent(doc: Document): EpicPageState {
     return label.toLowerCase() === "loading" ? { kind: "loading" } : { kind: "otherButton", label };
 }
 
-// Whether waiting longer could change nothing the claim acts on: "Get" and
-// "In Library" are acted on, a signed-out store or the region gate ends the
-// claim, a gate or a check goes to the user. Another
-// label or no button may still be the page loading, so it's waited out.
+// Whether waiting longer could change nothing the claim acts on: "Get" and "In Library" are acted
+// on, a signed-out store or the region gate ends the claim, a gate or a check goes to the user.
+// Another label or no button may still be the page loading, so it's waited out.
 export function isEpicPageSettled(state: EpicPageState): boolean {
     return state.kind === "get" || state.kind === "owned" || state.kind === "signedOut" || state.kind === "unavailable"
         || isEpicUserCheck(state);

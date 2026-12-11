@@ -10,9 +10,8 @@ interface Props {
     onAnswered: () => void;
 }
 
-// Rendered only when usePromptChoice picked 'welcome': a fresh install, until
-// the user answers or the first claiming run has been. Explains that claiming
-// uses the stores' sessions already signed in here, and when the first claim runs.
+// Rendered only when usePromptChoice picked 'welcome': until the user answers or the first claiming
+// run has been. Explains that claiming uses the stores' sessions already signed in here.
 function WelcomeCard({onAnswered}: Props) {
     // Live: the run can start, or auto-claim be switched, while the popup is open.
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;

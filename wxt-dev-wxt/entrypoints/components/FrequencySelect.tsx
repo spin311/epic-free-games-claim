@@ -18,9 +18,8 @@ function hourLabel(hour: number): string {
     return new Date(2000, 0, 1, hour).toLocaleTimeString(formatLocale(), { hour: "numeric", minute: "2-digit" });
 }
 
-// One row: "Check [Once a day] at [Any time]". Each label and its dropdown
-// form a pair, which moves to a line of its own when a translation is too
-// long for one row (see .schedule-pair).
+// One row: "Check [Once a day] at [Any time]". Each label and its dropdown form a pair, which
+// moves to its own line when a translation is too long for one row.
 function FrequencySelect({ value, onChange, claimHour, onClaimHourChange }: FrequencySelectProps) {
     return (
         <div className="schedule-row">

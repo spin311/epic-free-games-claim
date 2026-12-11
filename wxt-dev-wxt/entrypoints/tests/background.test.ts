@@ -1,7 +1,6 @@
 // @vitest-environment node
-// Lives under entrypoints/tests/ (not entrypoints/ root) so WXT doesn't treat it
-// as a duplicate "background" entrypoint. Node env avoids the esbuild/jsdom clash
-// from importing background.ts (which pulls in `#imports`).
+// Under entrypoints/tests/ so WXT doesn't treat it as a duplicate "background" entrypoint.
+// Node env avoids the esbuild/jsdom clash from importing background.ts.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { background } from '../background';
@@ -21,7 +20,6 @@ import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
 import { storage } from '#imports';
 
-// Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../utils/gogGiveaway')>();
   return { ...actual, fetchGiveaway: vi.fn(actual.fetchGiveaway) };
@@ -31,13 +29,9 @@ vi.mock('../utils/indieGalaGiveaway', async (importOriginal) => {
   return { ...actual, fetchFreebiesPage: vi.fn(actual.fetchFreebiesPage) };
 });
 
-// fake-browser implements neither `permissions` nor `scripting`. Every optional
-// host reads as granted by default, so the suites below run with the full
-// access those hosts had while they were still required; the access-specific
-// tests narrow it per runner via readGrantedAccess. It does not implement the
-// toolbar badge either (any run sets it).
+// fake-browser implements neither `permissions`, `scripting` nor the toolbar badge. Every optional
+// host reads as granted by default; access-specific tests narrow it per runner via readGrantedAccess.
 beforeEach(() => {
-  // Not in fake-browser either; the lifecycle suites below read what it was given.
   vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
   // getManifest throws in fake-browser; the uninstall address reads the version from it.
   vi.spyOn(fakeBrowser.runtime, 'getManifest' as never).mockReturnValue({ version: '4.1.0' } as never);
@@ -57,8 +51,7 @@ describe('handleInstall', () => {
     vi.spyOn(fakeBrowser.tabs, 'create').mockReset().mockResolvedValue({} as never);
   });
 
-  // A fresh install claims nothing: the user logs in to the stores first, and
-  // the first claim is a one-shot alarm 30 minutes later.
+  // A fresh install claims nothing so the user can log in first; the claim is a one-shot alarm.
   it('claims nothing at install', async () => {
     const runner = Object.create(background);
     let claims = 0;
@@ -230,8 +223,7 @@ describe('handleInstall', () => {
   });
 
   it('only sets the update badge on an update, never triggers a check', async () => {
-    // fake-browser doesn't implement action.setBadgeText/setBadgeBackgroundColor
-    // (the update branch's own, pre-existing behavior, unrelated to this test).
+    // fake-browser doesn't implement action.setBadgeText/setBadgeBackgroundColor.
     vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
 
@@ -276,7 +268,7 @@ describe('handleInstall', () => {
     errors.mockRestore();
   });
 
-  // When an update happened, next to what went wrong after it (#21, #24).
+  // When an update happened, next to what went wrong after it.
   it('logs an install and an update with their versions', async () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
@@ -618,8 +610,7 @@ describe('found-issue fixes', () => {
     fakeBrowser.reset();
   });
 
-  // A tab whose content script never takes the message has nothing driving
-  // it: left open, it just sits there (the Firefox wheel/Epic report).
+  // A tab whose content script never takes the message has nothing driving it: left open, it just sits.
   it('closes a tab whose content script never answered', async () => {
     const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 5 } as never);
     const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
@@ -648,8 +639,8 @@ describe('found-issue fixes', () => {
     }
   });
 
-  // Regression: a signed-out visit found no Spin button, and the day still
-  // counted as done, so signing in later that day got no spin until tomorrow.
+  // A signed-out visit that finds no Spin button doesn't count the day as done, so signing in later
+  // that day still gets a spin.
   it('frees the day again when the wheel tab found the account signed out', async () => {
     await setStorageItem('indieGalaWheelLastCheck', new Date().toISOString());
     const runner = Object.create(background);
@@ -693,8 +684,7 @@ describe('checkPrimeGaming', () => {
     fakeBrowser.reset();
   });
 
-  // The whole point of the API lookup: like Epic/Steam, a check opens no tab
-  // at all unless something is actually claimable.
+  // Like Epic/Steam, the API lookup opens no tab unless something is claimable.
   it('checks via the background lookup without opening the claims page', async () => {
     const runner = Object.create(background);
     let lookups = 0;
@@ -754,8 +744,8 @@ describe('checkPrimeGaming', () => {
     expect(forced).toEqual([true, false]);
   });
 
-  // Confirmed live: signed out, Luna says so directly — no claims-page tab
-  // is needed to find out, on any day or even for a manual claim.
+  // Signed out, Luna says so directly: no claims-page tab is needed to find out, on any day or even
+  // for a manual claim.
   it('records a signed-out account without opening any tab', async () => {
     const runner = Object.create(background);
     runner.loadPrimeLookup = async () => ({ status: 'signed-out' });
@@ -782,8 +772,8 @@ describe('checkPrimeGaming', () => {
     expect(opened).toEqual([PRIME_GAMING_HOME_URL]);
   });
 
-  // "Get game" on a non-Prime account only leads to Prime sign-up, so no
-  // claim tab may open — and neither may the claims-page fallback.
+  // "Get game" on a non-Prime account only leads to Prime sign-up, so no claim tab may open, and
+  // neither may the claims-page fallback.
   it('claims nothing and opens no tab for a signed-in account without Prime', async () => {
     const runner = Object.create(background);
     runner.loadPrimeLookup = async () => ({ status: 'no-prime' });
@@ -897,9 +887,8 @@ describe('claimPrimeOffers', () => {
     expect(await getStorageItem<boolean>('primeGamingLoggedIn')).toBe(true);
   });
 
-  // Regression guard: Amazon keeps an offer "unclaimed" while its claim
-  // can't finish (e.g. Epic not linked) — an hourly schedule must not
-  // reopen its tab every hour.
+  // Amazon keeps an offer "unclaimed" while its claim can't finish (e.g. Epic not linked): an hourly
+  // schedule must not reopen its tab every hour.
   it('does not retry the same unclaimed offer within a day on scheduled runs', async () => {
     await setStorageItem('primeGamingClaimGog', true);
     const runner = Object.create(background);
@@ -979,9 +968,8 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     fakeBrowser.reset();
   });
 
-  // Regression (3.3.0 report, France): luna.amazon.com redirected to
-  // luna.amazon.fr, outside the granted hosts, so every lookup failed as
-  // "Can't reach store" and the claims tab landed where no script runs.
+  // A redirect from luna.amazon.com to a regional site outside the granted hosts must not fail the
+  // lookup as "Can't reach store" or land the claims tab where no script runs.
   describe('when Amazon redirects to a regional Luna site that is not granted', () => {
     function regionalRunner(opts: { isRedirecting?: boolean; target?: string | null; granted?: AccessGroup[] } = {}) {
       const opened: string[] = [];
@@ -996,7 +984,6 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     }
 
     it('asks for that one site instead of reporting the store unreachable or opening a dead tab', async () => {
-      // What 3.3.0 left behind for these users: it would show next to the notice.
       await recordHealthError(Platforms.PrimeGaming, 'network', 'signal timed out', new Date(Date.now() - 60_000));
       const { runner, opened } = regionalRunner();
 
@@ -1048,9 +1035,8 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.fr');
     });
 
-    // Review finding: a redirect that leads nowhere the popup can offer (an
-    // unknown site, or one already granted that still fails) opened a tab on
-    // every scheduled run.
+    // A redirect that leads nowhere the popup can offer (an unknown site, or one already granted that
+    // still fails) must not open a tab on every scheduled run.
     it('opens at most one detection tab a day, whatever it found', async () => {
       for (const opts of [{ target: null }, { target: 'luna.amazon.fr', granted: ['primeGaming', 'luna.amazon.fr'] as AccessGroup[] }]) {
         fakeBrowser.reset();
@@ -1097,7 +1083,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       }
     });
 
-    // Review finding: offline, with a known site, read as "Amazon answered".
+    // Offline with a known site must not read as "Amazon answered".
     it('reports being offline as unreachable, known site or not', async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
       const { runner } = regionalRunner();
@@ -1243,8 +1229,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     expect(opened).toHaveLength(1);
   });
 
-  // Regression: the tab used to open on every check regardless of day, even
-  // though new Prime Gaming titles only ever land on Thursdays/Fridays.
+  // New Prime Gaming titles only land on Thursdays/Fridays, so the tab doesn't open on every check.
   it('skips the tab on a day that is neither a check day nor past the catch-up window', async () => {
     await setStorageItem('primeGamingLastCheck', new Date('2026-09-18T12:00:00Z').toISOString()); // Friday
 
@@ -1311,9 +1296,8 @@ describe('manual claim', () => {
     fakeBrowser.reset();
   });
 
-  // Regression (found live): pressing "Claim now" a second time the same day
-  // silently skipped Prime Gaming, because only the "Log in" recheck bypassed
-  // its day-of-week gate.
+  // A second "Claim now" the same day still checks Prime Gaming: it bypasses the day-of-week gate
+  // like the "Log in" recheck does.
   it('forces the Prime Gaming check past its day-of-week gate', async () => {
     const runner = Object.create(background);
     runner.clearGamesList = async () => {};
@@ -1382,7 +1366,7 @@ function respondWith(status: number, body: string) {
 }
 
 // IndieGala's freebies page listing the given freebies (Leaper by default),
-// with the header signed in or out (markup confirmed live, Dec 2026).
+// with the header signed in or out.
 function indieGalaFreebiesPage(signedIn: boolean, freebies: [slug: string, title: string][] = [['leaper', 'Leaper']]): string {
   const header = signedIn ? '' : '<div class="header-top-notlogged">Login</div>';
   const cards = freebies.map(([slug, title]) => `
@@ -1393,7 +1377,7 @@ function indieGalaFreebiesPage(signedIn: boolean, freebies: [slug: string, title
 }
 
 // GOG's homepage with Dead Age 2 as the running giveaway (or none), cut down
-// to the store state the extension reads (shape confirmed live, Nov 2026).
+// to the store state the extension reads.
 function gogHomepage(withGiveaway = true): string {
   const sectionId = 'giveaway-section';
   const state = {
@@ -1425,9 +1409,8 @@ describe('login state from the background checks', () => {
     vi.unstubAllGlobals();
   });
 
-  // Regression (3.0 reports: "won't log in even though I'm logged in"): the
-  // worker's own checks reached the signed-in account, but only a store tab
-  // ever recorded the session, and no tab opens while nothing is claimable.
+  // The worker's own checks record the session when they reach the signed-in account: no store tab
+  // opens while nothing is claimable.
   it('records a signed-in GOG session once the worker\'s status check gets through', async () => {
     vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}', false));
     const runner = Object.create(background);
@@ -1458,9 +1441,8 @@ describe('login state from the background checks', () => {
     expect(fetchMock.mock.calls[0]).toEqual([expect.any(String), expect.objectContaining({ credentials: 'include' })]);
   });
 
-  // Regression (3.1.0, Firefox): IndieGala's session was only ever read in a
-  // claim tab, and none opens once "signed out" is stored, so signing in
-  // never cleared it. The freebies page the worker fetches anyway shows it.
+  // IndieGala's session is read from the freebies page the worker fetches anyway: no claim tab opens
+  // once "signed out" is stored, so only that page can show the user signed in.
   it('records a signed-in IndieGala session from the fetched freebies page, even with no freebie', async () => {
     await setStorageItem('indieGalaLoggedIn', false);
     const fetchMock = respondWith(200, '<div class="right header-top-user"><div class="header-top-logged">me</div></div>');
@@ -1488,10 +1470,8 @@ describe('login state from the background checks', () => {
     expect(claimed).toEqual(['Leaper']);
   });
 
-  // Regression (Dec 2026 store reviews: "not able to add games of IndieGala"):
-  // a run while signed out stored every listed freebie as seen without
-  // claiming it, and later runs claim only titles missing from that list, so
-  // the freebies listed before signing in were never claimed.
+  // A run while signed out must not store every listed freebie as seen without claiming it: later
+  // runs claim only titles missing from that list.
   it('claims a freebie listed while signed out on the first run after signing in', async () => {
     await setStorageItem('indieGalaLoggedIn', false);
     vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(false)));
@@ -1508,9 +1488,8 @@ describe('login state from the background checks', () => {
     expect(claimed).toEqual(['Leaper']);
   });
 
-  // Same reports, other path: with no login state stored yet, the claim tab
-  // opens and IndieGala answers "login". That freebie must be tried again on
-  // the first run that finds the session, not a day later.
+  // With no login state stored yet, the claim tab opens and IndieGala answers "login". That freebie
+  // is tried again on the first run that finds the session, not a day later.
   it('tries a freebie again after its claim tab found the user signed out', async () => {
     vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
     const runner = Object.create(background);
@@ -1599,8 +1578,8 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
   });
 
-  // Its fallback listing tab used to write the popup's list itself, from a
-  // read of the record that a claim tab's report could overtake.
+  // The fallback listing tab doesn't write the popup's list itself, from a read of the record that a
+  // claim tab's report could overtake.
   it.each([true, false])("stores a listing tab's freebies, marked from the record (signed in: %s)", async (loggedIn) => {
     await setStorageItem('indieGalaClaimed', ['leaper']);
     const { runner, claimed } = trackingRunner();
@@ -1616,8 +1595,8 @@ describe('IndieGala claim records', () => {
     expect(claimed).toEqual(loggedIn ? ['Last Room'] : []);
   });
 
-  // PR #110: a run wrote back the attempts it had read, so a signed-out report
-  // in between left the freebie waiting a day after the user signed in.
+  // A run doesn't write back the attempts it read: a signed-out report in between would leave the
+  // freebie waiting a day after the user signed in.
   it('clears the attempts on a signed-out report even while a run stamps them', async () => {
     vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
     await setStorageItem('indieGalaClaimAttempts', { [LEAPER]: new Date().toISOString() });
@@ -1631,8 +1610,8 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimAttempts')).toEqual({});
   });
 
-  // Issue #100: the record kept a confirmed freebie from being claimed again,
-  // but the popup's list never showed it "In Library" (nor problem reports).
+  // The record that keeps a confirmed freebie from being claimed again also shows it "In Library"
+  // in the popup's list (and problem reports).
   describe('In Library marks in the popup\'s list', () => {
     const TWO: [string, string][] = [['leaper', 'Leaper'], ['last-room', 'Last Room']];
 
@@ -1818,8 +1797,8 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
   });
 
-  // The fallback listing tab (indiegala.content.ts) used to have every listed
-  // freebie claimed again on each run it served.
+  // The fallback listing tab (indiegala.content.ts) doesn't get every listed freebie claimed again
+  // on each run it serves.
   it('applies the same records to freebies the fallback listing tab reports', async () => {
     await setStorageItem('indieGalaClaimed', ['leaper']);
     const { runner, claimed } = trackingRunner();
@@ -1878,8 +1857,7 @@ describe('checkGog', () => {
     expect(opened).toEqual([{ url: GOG_HOME_URL, action: 'getFreeGames' }]);
   });
 
-  // Regression (3.0): gog.com opened on every scheduled run, hourly at the
-  // shortest setting, with nothing to claim.
+  // gog.com doesn't open on every scheduled run, hourly at the shortest setting, with nothing to claim.
   it('does not reopen the fallback tab on the same calendar day', async () => {
     const { runner, opened } = gogRunner(unauthorized);
 
@@ -2183,7 +2161,6 @@ describe('claimGames resilience', () => {
     expect(badgeTexts).toEqual(['2']);
   });
 
-  // Epic's tabs are paced apart (see 'Epic claims, one at a time').
   it('spaces other stores\' tab opens 3 s apart, but skips waiting after the last one', async () => {
     const opened: string[] = [];
     const waits: number[] = [];
@@ -2448,9 +2425,8 @@ describe('Steam ownership', () => {
   });
 });
 
-// Before 4.1.6 a game already in the stored list was never claimed again, so
-// one claim that didn't land (signed out, a closed tab) lost that giveaway
-// to every scheduled run; only "Claim now", which clears the lists, retried.
+// A game already in the stored list is claimed again by a scheduled run: one claim that didn't land
+// (signed out, a closed tab) must not lose that giveaway to every run.
 describe('Steam claim retries', () => {
   const NEW_GAME_LINK = 'https://store.steampowered.com/app/30/New_Game/';
   const searchPage = `<div id="search_result_container">
@@ -2551,8 +2527,8 @@ describe('Steam claim retries', () => {
   });
 });
 
-// Regression (3.5.0): a store with nothing free returned before writing its
-// list, so the popup kept showing the last giveaway long after it ended.
+// A store with nothing free still writes its list, so the popup doesn't keep showing the last
+// giveaway after it ended.
 describe('a store with nothing free', () => {
   const pastGiveaway = { title: 'Asleep: Act 1', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1583850/', img: '' };
 
@@ -2594,8 +2570,8 @@ describe('a store with nothing free', () => {
     expect(await getStorageItem('gogGames')).toEqual([]);
   });
 
-  // Regression (#50): the giveaway comes from the public homepage, so it
-  // shows even when the worker's status check isn't signed in.
+  // The giveaway comes from the public homepage, so it shows even when the worker's status check
+  // isn't signed in.
   it('lists the homepage giveaway on the worker\'s ambiguous 401', async () => {
     await setStorageItem('gogGames', [{ ...pastGiveaway, platform: Platforms.GOG }]);
     vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
@@ -2654,11 +2630,9 @@ describe('waitForTabToLoad', () => {
     vi.restoreAllMocks();
   });
 
-  // Regression (3.1.0, confirmed live in Firefox 145): right after
-  // tabs.create, Firefox reports the new tab as "complete" on about:blank.
-  // Taking that as the page's load sent the claim message into a page still
-  // loading, so the ~3s of retries ran out and the tab sat there unclaimed
-  // (Epic) or unspun (IndieGala's wheel).
+  // Firefox reports a new tab as "complete" on about:blank right after tabs.create. Taking that as
+  // the page's load sends the claim message into a page still loading, so the retries run out and the
+  // tab sits unclaimed (Epic) or unspun (IndieGala's wheel).
   it('waits past the about:blank "complete" Firefox reports for a new tab', async () => {
     const states = [
       { status: 'complete', url: 'about:blank' },
@@ -2764,9 +2738,8 @@ describe('checkIndieGalaWheel', () => {
     expect(areDatesDifferent(lastCheck!, new Date().toISOString())).toBe(false);
   });
 
-  // Regression: the flag used to be written before the tab/message attempt,
-  // so a failed open (tab never loads, content script unreachable) still
-  // marked the day as "checked" and silently skipped the wheel until tomorrow.
+  // The flag isn't written before the tab/message attempt: a failed open (tab never loads, content
+  // script unreachable) must not mark the day as "checked" and skip the wheel until tomorrow.
   it('does not record the last-check date when opening the tab fails, so the next call retries', async () => {
     const runner = Object.create(background);
     runner.openTabAndSendActionToContent = async () => {
@@ -3022,7 +2995,6 @@ describe('completePendingAccessRequest', () => {
   });
 });
 
-// A minimal freeGamesPromotions payload: each title free right now.
 function epicPromotions(...slugs: string[]) {
   const elements = slugs.map((slug) => ({
     title: slug,
@@ -3075,9 +3047,8 @@ describe('getEpicGamesList claiming', () => {
     return { runner, claimed };
   }
 
-  // Regression (3.0 report: "0 games claimed"): a game counted as done as soon
-  // as it was listed, so one failed claim tab (e.g. Epic's redesigned buy
-  // button) meant it was never tried again that week.
+  // A game isn't counted as done as soon as it's listed: one failed claim tab (e.g. Epic's redesigned
+  // buy button) must not stop it being tried again that week.
   it('claims a game that was listed before but never confirmed claimed', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a'));
     await setStorageItem('epicGames', [{ title: 'home-19212a', link: epicLink('home-19212a') }]);
@@ -3163,8 +3134,8 @@ describe('getEpicGamesList claiming', () => {
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
   });
 
-  // #103, #106: Epic shows its region gate on these, so a claim tab can do
-  // nothing there, and "Claim now" would only reopen it.
+  // Epic shows its region gate on these, so a claim tab can do nothing there, and "Claim now" would
+  // only reopen it.
   it('skips games a claim tab found unavailable in the region, even when forced', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
     await setStorageItem('epicUnavailable', ['p/home-19212a']);
@@ -3217,8 +3188,8 @@ describe('getEpicGamesList claiming', () => {
     expect(await getStorageItem('epicClaimed')).toEqual(['p/pinlody-midnight-gold-0befd9']);
   });
 
-  // PR #110: a run pruned the record from what it had read, so a claim a tab
-  // confirmed between that read and the write was lost, and claimed again.
+  // A run doesn't prune the record from what it read: a claim a tab confirmed between that read and
+  // the write would be lost, and claimed again.
   it('keeps a claim a tab confirms while a run prunes the record', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
     await setStorageItem('epicClaimed', ['p/last-weeks-game']);
@@ -3462,8 +3433,7 @@ describe('Epic claims, one at a time', () => {
   });
 });
 
-// Epic's store search and mobile store, each answering by URL next to the
-// curated feed (shapes as confirmed live, Nov 30 2026).
+// Epic's store search and mobile store, each answering by URL next to the curated feed.
 type EpicAnswer = (url: string) => Response | Promise<Response>;
 
 function saleElement(slug: string, title = slug) {
@@ -3543,7 +3513,7 @@ describe('Epic sales and mobile giveaways', () => {
   };
   const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
 
-  // Issue #16: a publisher's -100% sale never shows up in the curated feed.
+  // A publisher's -100% sale never shows up in the curated feed.
   it('lists and claims a game on a -100% sale after the curated ones', async () => {
     vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales: salesAnswer('contractor-1b1b57') }));
     const { runner, claimed } = epicRunner();
@@ -3768,9 +3738,8 @@ describe('Epic sales and mobile giveaways', () => {
   });
 });
 
-// Issue #99: a claim tab's warning ("unfinished", "captcha", ...) clears only
-// when a later claim tab reports OK. With every listed game claimed no tab
-// ever opens, so "Try again" and "Claim now" ran on and the warning stayed.
+// A claim tab's warning ("unfinished", "captcha", ...) clears only when a later claim tab reports OK.
+// With every listed game claimed no tab opens, so "Try again" and "Claim now" must still clear it.
 describe('a claim warning nothing is left to act on', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -3782,7 +3751,7 @@ describe('a claim warning nothing is left to act on', () => {
     vi.unstubAllGlobals();
   });
 
-  // The week of #99: three games, each claimed OK.
+  // Three games, each claimed OK.
   const WEEK = ['julai-03ca17', 'strange-antiquities-e37660', 'next-game-c139be'];
   const CLEARED_LOG = 'Epic Games: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (unfinished) is cleared';
 
@@ -3827,7 +3796,7 @@ describe('a claim warning nothing is left to act on', () => {
     expect(await logTexts()).toContain(CLEARED_LOG);
   });
 
-  // #103: Epic's region gate on two of the week's games; nothing will claim them.
+  // Epic's region gate on two of the week's games; nothing will claim them.
   it('clears it once every listed game is claimed or not available in the region', async () => {
     vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
     await setStorageItem('epicClaimed', ['p/julai-03ca17']);
@@ -3987,7 +3956,6 @@ describe('overlapping runs', () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
   });
 
-  // A run held open until release() is called.
   function busyRunner() {
     const runner = Object.create(background);
     let release: () => void = () => {};
@@ -4130,8 +4098,8 @@ describe('store health', () => {
 
   const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
 
-  // Regression: after the API failed, a tab opened on the store home page to
-  // scrape it with selectors Epic's redesign removed, which never found anything.
+  // After the API failed, no tab opens on the store home page to scrape it with selectors Epic's
+  // redesign removed, which never found anything.
   it('records Epic as unreachable and opens no tab when its API cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
     const { runner, opened } = healthRunner();
@@ -4203,8 +4171,8 @@ describe('store health', () => {
     expect(badges.at(-1)).toBe('!');
   });
 
-  // The toolbar's "!" follows the popup's warning (see activeProblem): a store
-  // that worked within the day before is having a moment (#87, #89-#101).
+  // The toolbar's "!" follows the popup's warning (see activeProblem): a store that worked within the
+  // day before is having a moment.
   describe('the "!" after a run where a store could not be reached', () => {
     const HOUR_MS = 60 * 60 * 1000;
 
@@ -4266,8 +4234,8 @@ describe('store health', () => {
     expect(badges).toEqual(['!']);
   });
 
-  // Dec 9 2026: IndieGala's site was down for 8 hours, its freebies page
-  // answering 404 (#89-#96). Its own page would not load either.
+  // IndieGala's site is down for hours, its freebies page answering 404. Its own page does not load
+  // either.
   it('records IndieGala\'s freebies page answering 404 as unreachable, and opens no fallback tab', async () => {
     vi.stubGlobal('fetch', respondWith(404, 'Not Found'));
     const runner = Object.create(background);
@@ -4397,8 +4365,7 @@ describe('store health', () => {
     expect(problem?.detailKey).toBeUndefined();
   });
 
-  // Regression: a signed-out answer proves GOG is reachable, but used to leave
-  // an earlier "can't reach store" up for good.
+  // A signed-out answer proves GOG is reachable, so it clears an earlier "can't reach store".
   it('clears an earlier GOG warning once GOG answers, even signed out', async () => {
     await recordHealthError(Platforms.GOG, 'network', 'Failed to fetch', new Date(Date.now() - 60_000));
     vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
@@ -4434,8 +4401,7 @@ describe('store health', () => {
     expect(opened).toEqual(['https://store.steampowered.com/']);
   });
 
-  // Regression (3.0 report): a check at browser start, before the network was
-  // up, used up the whole day.
+  // A check at browser start, before the network is up, doesn't use up the whole day.
   it('does not count a run where no store could be reached, and retries it soon', async () => {
     const runner = Object.create(background);
     runner.runFreeGamesChecks = async function (this: typeof background) {
@@ -5131,8 +5097,8 @@ describe('claiming one listed game', () => {
   });
 });
 
-// PR #109: content scripts send their changes to the pending codes here, so
-// changes from several tabs are made one at a time.
+// Content scripts send their changes to the pending codes here, so changes from several tabs are
+// made one at a time.
 describe('pending codes a content script or the popup changes', () => {
   const entry = {
     code: 'ABC123',
@@ -5172,8 +5138,7 @@ describe('pending codes a content script or the popup changes', () => {
   });
 });
 
-// Issue #116: a claim tab on Steam's age check asks the background to press
-// the page's own View Page button.
+// A claim tab on Steam's age check asks the background to press the page's own View Page button.
 describe("a Steam claim tab on Steam's age check", () => {
   const AGE_CHECK = 'https://store.steampowered.com/agecheck/app/204450/?snr=1_7_7_2300_150_1';
 

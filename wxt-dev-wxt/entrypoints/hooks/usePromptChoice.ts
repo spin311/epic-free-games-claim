@@ -14,7 +14,6 @@ export interface PromptChoiceState {
     answered: () => void;
 }
 
-/** Decides once at popup load which card to show (storage read before render). */
 export function usePromptChoice(): PromptChoiceState {
     const [choice, setChoice] = useState<PromptChoice | undefined>(undefined);
     const [claimedCount, setClaimedCount] = useState(0);

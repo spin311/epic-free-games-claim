@@ -29,8 +29,7 @@ describe('buildRedeemUrl', () => {
     expect(url.searchParams.get('extTitle')).toBe('DOOM + DOOM II');
   });
 
-  // Confirmed live (Nov 2026): a bare /redeem follows the gog_lc cookie
-  // (fr-FR, zh-Hans, pt-BR, ...); /en/redeem is English whatever it says.
+  // A bare /redeem follows the gog_lc cookie's language; /en/redeem is English whatever it says.
   it('opens the English redeem page, whatever language the account uses', () => {
     const url = new URL(buildRedeemUrl('YRXG7D62AF07ADCE5B'));
     expect(`${url.origin}${url.pathname}`).toBe('https://www.gog.com/en/redeem');
@@ -48,7 +47,6 @@ describe('extractRedeemCodeParam', () => {
   });
 });
 
-// Builds a minimal Response-like stub; the helpers only touch these members.
 function response(status: number, body: unknown, ok = status >= 200 && status < 300) {
   return {
     ok,
@@ -58,7 +56,6 @@ function response(status: number, body: unknown, ok = status >= 200 && status < 
 }
 
 // The homepage's embedded store state, cut down to what the parser reads.
-// Shape confirmed live (Nov 30 2026, the Dead Age 2 giveaway).
 const GIVEAWAY_SECTION_ID = '5fc1d634-cb15-4288-a390-3d4da7d981b6';
 const QUERY = '?countryCode=SI&locale=en-US&currencyCode=USD';
 const DEAD_AGE_2 = {
@@ -166,7 +163,6 @@ describe('parseGiveawayFromHomepage', () => {
   });
 });
 
-// Routes the two requests fetchGiveaway makes: the homepage and the status.
 function storeFetch(home: Response, status: Response) {
   return vi.fn(async (input: RequestInfo | URL) => (String(input) === GOG_STATUS_URL ? status : home));
 }
@@ -183,8 +179,7 @@ describe('fetchGiveaway', () => {
     expect(fetchImpl).toHaveBeenCalledWith(GOG_STATUS_URL, expect.objectContaining({ credentials: 'include' }));
   });
 
-  // Regression (#50): signed in, the status is only {"isClaimed":false}, so
-  // the game must come from the homepage.
+  // Signed in, the status is only {"isClaimed":false}, so the game must come from the homepage.
   it('returns the homepage giveaway for a signed-in account that has not claimed it', async () => {
     const result = await fetchGiveaway(storeFetch(LIVE_HOME(), response(200, { isClaimed: false })));
 
@@ -217,7 +212,7 @@ describe('fetchGiveaway', () => {
     expect(result.unauthorized).toBe(true);
   });
 
-  // Confirmed live: the status 404s when no giveaway is running.
+  // The status 404s when no giveaway is running.
   it('treats a 404 status as signed in and not claimed', async () => {
     const home = response(200, homepage([]));
 
@@ -297,7 +292,7 @@ describe('claimGiveaway', () => {
 });
 
 describe('fetchOwnedGameIds', () => {
-  // Confirmed live: same-origin endpoint answering {"owned": number[]}.
+  // Same-origin endpoint answering {"owned": number[]}.
   it('returns the owned product ids, sending the session cookie', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(200, { owned: [1111421371, 1207658755] }));
 
@@ -330,8 +325,7 @@ describe('fetchOwnedGameIds', () => {
 });
 
 describe('hasRedeemSuccessScreen', () => {
-  // Confirmed live (redeem bundle + success page): GOG's success step renders
-  // a .success-message header, independent of the UI language.
+  // GOG's success step renders a .success-message header, independent of the UI language.
   it('is true when GOG renders its success message', () => {
     document.body.innerHTML = '<form><div class="success-message">Code redeemed successfully!</div></form>';
     expect(hasRedeemSuccessScreen(document)).toBe(true);
@@ -392,8 +386,8 @@ describe('waitForRedeemConfirmation', () => {
     expect(waitFn).not.toHaveBeenCalled();
   });
 
-  // No baseline means a library diff can't tell new from already-owned — only
-  // the success screen can confirm.
+  // No baseline means a library diff can't tell new from already-owned: only the success screen can
+  // confirm.
   it('without a "before" snapshot, never consults the library', async () => {
     const fetchOwned = vi.fn().mockResolvedValue(new Set([1, 2, 3]));
 

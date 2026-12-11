@@ -13,7 +13,6 @@ interface Props {
     onAnswered: () => void;
 }
 
-// Rendered only when usePromptChoice picked 'review'.
 function ReviewPrompt({claimedCount, onAnswered}: Props) {
     const dismiss = () => {
         onAnswered();

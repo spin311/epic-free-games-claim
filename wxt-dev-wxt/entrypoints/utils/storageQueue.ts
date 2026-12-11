@@ -1,14 +1,12 @@
 import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 
-// browser.storage has no transactions: two read-modify-writes of one key that
-// overlap lose one change. This runs them one after another, per key, within
-// one context, so every shared list is changed only in the background; content
-// scripts and the popup ask it to (PRs #109 and #110 found the lost changes).
+// browser.storage has no transactions, so overlapping read-modify-writes of one key lose a change.
+// This runs them one after another per key, within one context: shared lists are changed only in
+// the background, and other contexts ask it to.
 const lastUpdates = new Map<string, Promise<unknown>>();
 
-// `update` gets what is stored now and returns the new value; returning what it
-// got writes nothing. It must not update the same key itself: that would wait
-// for its own turn forever.
+// Returning what it got writes nothing. It must not update the same key itself: it would wait for
+// its own turn forever.
 export function updateStorageItem<T>(
   key: string,
   update: (current: T | null) => T | null | Promise<T | null>,

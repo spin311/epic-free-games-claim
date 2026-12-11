@@ -12,10 +12,8 @@ import { findPasscodeInput, findRevealButton, giftKeyContainers, GiftKey, readGi
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('indiegalaWheel');
 
-// Separate from indiegala.content.ts (freebies.indiegala.com): the daily wheel
-// lives on the main site, is a distinct mechanic (galasilver/coupons, not
-// games), and is driven by its own "spinWheel" message rather than the
-// getFreeGames/claimGames pair every other store content script answers.
+// Separate from indiegala.content.ts: the daily wheel lives on the main site, is a distinct mechanic
+// (galasilver/coupons, not games), and is driven by its own "spinWheel" message.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {

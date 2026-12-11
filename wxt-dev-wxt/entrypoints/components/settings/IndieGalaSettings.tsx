@@ -10,11 +10,9 @@ import { LAST_STEAM_KEY_KEY, SteamKeyRecord } from "@/entrypoints/utils/steamKey
 import { formatLocale, t } from "@/entrypoints/utils/i18n.ts";
 
 function IndieGalaSettings() {
-    // Off by default (see spec: IndieGala and Prime Gaming both start disabled
-    // on install) — existing installs keep whatever they already had stored.
+    // Off by default; existing installs keep what they had stored.
     const [indieGalaCheck, setIndieGalaCheck] = useStorage<boolean>("indieGalaCheck", false);
-    // Off by default, but turning IndieGala on also turns this on (see
-    // handleIndieGalaCheckChange) — the user can still opt back out afterward.
+    // Off by default, but turning IndieGala on also turns this on; the user can opt out afterward.
     const [indieGalaWheelCheck, setIndieGalaWheelCheck] = useStorage<boolean>("indieGalaWheelCheck", false);
     const [indieGalaWheelLastPrize] = useStorage<StoredWheelPrize | null>("indieGalaWheelLastPrize", null);
     const lastSteamKey = useStorageValue<SteamKeyRecord>(LAST_STEAM_KEY_KEY);
@@ -24,11 +22,9 @@ function IndieGalaSettings() {
     const isIndieGalaOn = access.isOn("indieGalaCheck", indieGalaCheck);
     const isWheelOn = access.isOn("indieGalaWheelCheck", indieGalaWheelCheck);
 
-    // Turning IndieGala on also turns the wheel sub-setting on, so most users
-    // never have to find and enable it separately; turning IndieGala off does
-    // not clear it, so re-enabling IndieGala later remembers the choice.
-    // The wheel needs the same hosts, so this one request covers both, and
-    // it follows only once that access is actually granted.
+    // Turning IndieGala on also turns the wheel on; turning it off leaves it, so re-enabling remembers the
+    // choice. The wheel needs the same hosts, so one request covers both and this follows once access
+    // is granted.
     function handleIndieGalaCheckChange(checked: boolean) {
         access.setWithAccess("indieGalaCheck", checked, (isOn) => {
             setIndieGalaCheck(isOn);

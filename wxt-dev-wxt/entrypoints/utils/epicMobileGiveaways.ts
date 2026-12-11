@@ -3,11 +3,9 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {EPIC_PRODUCT_BASE} from "@/entrypoints/utils/epicGames.ts";
 import {assertStoreOk, StoreChangedError} from "@/entrypoints/utils/network.ts";
 
-// Epic gives away a mobile game every week (Android everywhere, iOS in the
-// EU), shown only in its mobile store, never in the curated free-games feed.
-// Each platform's copy is an offer of its own with its own web product page,
-// where signed in it's claimed like any other free game ("Get"; confirmed
-// live Nov 2026 with "A Tiny Sticker Tale").
+// Epic gives away a mobile game every week (Android everywhere, iOS in the EU), shown only in its
+// mobile store, never in the curated free-games feed. Each platform's copy is its own offer with its
+// own web product page, claimed like any free game ("Get") when signed in.
 export const EPIC_MOBILE_PLATFORMS = ["android", "ios"] as const satisfies readonly NonNullable<FreeGame["mobilePlatform"]>[];
 export type EpicMobilePlatform = typeof EPIC_MOBILE_PLATFORMS[number];
 
@@ -18,15 +16,13 @@ export function epicMobileStoreName(platform: EpicMobilePlatform): string {
   return `Epic's ${PLATFORM_NAMES[platform]} store`;
 }
 
-// A mobile product page's slug: the title, the platform, then the 6-character
-// hash every newer Epic slug ends with. True of every one seen (A Tiny Sticker
-// Tale and Firestone on both platforms, Nov 30 2026; Hidden Around the World,
-// issue #99), and the canary checks it on each week's giveaways. A PC game
-// whose name ends in "Android" or "iOS" would match too: none is known.
+// A mobile product page's slug: the title, the platform, then the 6-character hash newer Epic slugs
+// end with. The canary checks it on each week's giveaways. A PC game whose name ends in "Android" or
+// "iOS" would match too: none is known.
 const MOBILE_SLUG = /-(?:android|ios)-[0-9a-f]{6}$/i;
 
-// Whether a product page is an Android or iOS game's. The store search drops
-// those (see epicStoreSearch.ts): mobile games come only from here.
+// Whether a product page is an Android or iOS game's. The store search drops those: mobile games
+// come only from here.
 export function isEpicMobileSlug(slug: string): boolean {
   return MOBILE_SLUG.test(slug);
 }
@@ -64,11 +60,9 @@ function effectiveAt(purchase: Purchase): number {
   return Number.isFinite(time) ? time : 0;
 }
 
-// An offer's purchase states are listed ahead of time, each from its
-// effective date on: the giveaway's Claim, then a Purchase once it ends.
-// The current one is the last that has started. The Claim's date is about
-// the time of the answer, so a clock running behind would see none started:
-// then it's the first.
+// An offer's purchase states are listed ahead of time, each from its effective date on: the Claim,
+// then a Purchase once it ends. The current one is the last that has started. The Claim's date is
+// about the time of the answer, so a clock running behind sees none started: then it's the first.
 function currentPurchase(purchases: readonly Purchase[], now: Date): { current: Purchase; next?: Purchase } | null {
   const ordered = [...purchases].sort((a, b) => effectiveAt(a) - effectiveAt(b));
   if (ordered.length === 0) return null;
@@ -100,7 +94,6 @@ function formatMobileGiveaway(offer: MobileOffer, platform: EpicMobilePlatform, 
     // Wide first, like Epic's other games: the popup's cards are landscape.
     img: content?.media?.card16x9?.imageSrc || content?.media?.appIcon?.imageSrc || "/icon/128.png",
     ...(endDate ? { endDate } : {}),
-    // The claim tab reads it (see isEpicIosGiveaway).
     mobilePlatform: platform,
   };
 }
@@ -121,8 +114,7 @@ export function parseEpicMobileGiveaways(data: unknown, platform: EpicMobilePlat
       .filter((game): game is FreeGame => game !== null);
 }
 
-// One platform's giveaways. Each platform is asked on its own (see
-// epicExtras.ts), so one failing still lists the other's.
+// One platform's giveaways, asked apart from the other so one failing still lists the other's.
 export async function fetchEpicMobileGiveaways(
     fetchImpl: typeof fetch,
     platform: EpicMobilePlatform,

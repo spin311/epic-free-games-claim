@@ -4,15 +4,10 @@ import { resolveEpicExtras, resolvePlatformToggles } from './platformToggles';
 import { AccessGroup } from './optionalAccess';
 
 describe('resolvePlatformToggles', () => {
-  // Regression: a fresh install has never written any of these keys, so
-  // getStorageItems returns undefined/null for all five — this must not be
-  // read as "enabled" for the two platforms that default off on install, and
-  // (a real bug this caught) must still resolve to "enabled" for Steam/Epic
-  // despite getEpicGamesList/getSteamGamesList's own `= true` default params
-  // never actually firing for a raw `null` argument.
-  // GOG is opt-in like the other optional-access platforms: defaulting it on
-  // meant that granting gog.com for GOG-linked Prime offers also switched on
-  // GOG giveaway claiming as a side effect.
+  // A fresh install has written none of these keys, so null/undefined must not read as enabled for
+  // the platforms that default off, yet must resolve to enabled for Steam and Epic, whose `= true`
+  // default parameters never fire for a raw `null`. GOG is opt-in: granting gog.com for Prime
+  // offers must not switch on GOG claiming.
   it('treats Steam and Epic as enabled by default (unset) but GOG, IndieGala and Prime Gaming as disabled', () => {
     expect(resolvePlatformToggles({})).toEqual({
       claimSteam: true,

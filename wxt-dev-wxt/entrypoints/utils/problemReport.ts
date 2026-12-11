@@ -20,15 +20,13 @@ import {
     TOGGLE_ACCESS_GROUPS,
 } from "@/entrypoints/utils/optionalAccess.ts";
 
-// A problem report is a GitHub issue the user opens and submits themselves.
-// The form (.github/ISSUE_TEMPLATE/problem-report.yml) takes the diagnostics
-// below in its "diagnostics" field and the store in its "store" field. Chrome
-// fills them in through the form's address, so GitHub receives them when the
-// tab opens; Firefox copies them to the clipboard instead (see pasteReportUrl).
+// A problem report is a GitHub issue the user opens and submits themselves. Chrome fills the form's
+// address with the diagnostics, so GitHub receives them when the tab opens; Firefox copies them to the
+// clipboard instead (see pasteReportUrl).
 const NEW_ISSUE_URL = "https://github.com/spin311/epic-free-games-claim/issues/new";
 export const REPORT_TEMPLATE = "problem-report.yml";
 
-// English on purpose: these titles are for the maintainer to search and sort.
+// English on purpose: the maintainer searches and sorts by these titles.
 const PROBLEM_TITLES: Record<HealthProblem, string> = {
     network: "Can't reach store",
     changed: "Store changed",
@@ -45,8 +43,7 @@ const STORE_TOGGLES: Record<Platforms, string> = {
     [Platforms.PrimeGaming]: "primeGamingCheck",
 };
 
-// Where each store keeps its listed games, and (where it has one) its record
-// of when a claim tab last tried each (see excludeRecentlyAttempted).
+// Where each store keeps its listed games and (where it has one) when a claim tab last tried each.
 const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
     [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
@@ -55,8 +52,8 @@ const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
     [Platforms.PrimeGaming]: { games: "primeGamingGames", attempts: "primeGamingClaimAttempts" },
 };
 
-// GitHub refuses a new-issue URL much past 8 KB, and one store message (an
-// error's own text) could be long: each is cut, and so is the whole.
+// GitHub refuses a new-issue URL much past 8 KB, and a store message could be long: each part is
+// cut, and so is the whole.
 export const MAX_DETAIL_LENGTH = 440;
 export const MAX_DIAGNOSTICS_LENGTH = 4000;
 export const MAX_REPORT_URL_LENGTH = 8000;
@@ -80,8 +77,7 @@ export function buildReportUrl(diagnostics: string, context?: ReportContext): st
         url.searchParams.set("title", reportTitle(context));
         url.searchParams.set("store", context.platform);
     }
-    // Encoded, a character can take 9 of the URL's (a dash, CJK): cut from
-    // the end, where the oldest activity is, until it fits.
+    // Encoded, a character can take 9 of the URL's: cut from the end, where the oldest activity is.
     let text = truncate(diagnostics, MAX_DIAGNOSTICS_LENGTH);
     url.searchParams.set("diagnostics", text);
     while (url.href.length > MAX_REPORT_URL_LENGTH && text.length > 1) {
@@ -95,10 +91,9 @@ function reportTitle(context: ReportContext): string {
     return `[${context.platform}] ${PROBLEM_TITLES[context.problem]}`;
 }
 
-// Firefox: FGC declares to Mozilla that it collects no data
-// (data_collection_permissions in wxt.config.ts), so nothing from the browser
-// goes into the form's address. The details go to the clipboard and the form
-// asks the user to paste them; if the clipboard refuses, the form opens empty.
+// Firefox: the extension declares to Mozilla that it collects no data (data_collection_permissions
+// in wxt.config.ts), so nothing from the browser goes into the form's address. The details go to the
+// clipboard and the form asks the user to paste them; if the clipboard refuses, the form opens empty.
 export const PASTE_NOTE = "The popup copied the details to your clipboard: replace this line with them (Ctrl+V, or Cmd+V on a Mac).";
 
 export function pasteReportUrl(isCopied: boolean): string {
@@ -108,16 +103,14 @@ export function pasteReportUrl(isCopied: boolean): string {
     return url.href;
 }
 
-// A store warning's title leads the copied text, since Firefox can't set it
-// in the address.
+// A store warning's title leads the copied text, since Firefox can't set it in the address.
 export function reportClipboardText(diagnostics: string, context?: ReportContext): string {
     return context ? `${reportTitle(context)}\n${diagnostics}` : diagnostics;
 }
 
-// One stage's record (list check or claim), for the maintainer: the active
-// problem with its diagnostic (or a claim tab's explanation key), and when
-// the store last worked. A "can't reach" the popup doesn't show yet (see
-// activeProblem) is still listed, so a report filed for anything else has it.
+// One stage's record for the maintainer: the active problem with its diagnostic, and when the store
+// last worked. A "can't reach" the popup doesn't show yet is still listed, so a report filed for
+// anything else has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
@@ -134,7 +127,6 @@ function describeProblem(error: HealthError): string {
     return `${error.problem} at ${error.at}${streak}${detail ? `: ${detail}` : ""}`;
 }
 
-// A claim tab's explanation key, with its note on what the page showed.
 function describeDetail(error: HealthError): string {
     if (error.detailKey && error.detail) return `${error.detailKey} (${error.detail})`;
     return error.detailKey ?? error.detail;
@@ -173,8 +165,7 @@ async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGro
     ].join("\n");
 }
 
-// Epic's extra sources, by the rule the background applies (see
-// resolveEpicExtras): -100% sales default on, the mobile platforms off.
+// Epic's extra sources by the rule the background applies: -100% sales default on, mobile off.
 async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<string> {
     const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
     return [
@@ -184,8 +175,8 @@ async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<st
     ].join("; ");
 }
 
-// This week's free games (public), each claimed, tried (when) or not tried:
-// what tells "never tried" from "tried and failed".
+// This week's free games (public): claimed, tried (when) or not tried, which tells "never tried"
+// from "tried and failed".
 async function describeGames(platform: Platforms): Promise<string> {
     const keys = STORE_GAMES[platform];
     const [games, attempts] = await Promise.all([
@@ -207,9 +198,8 @@ async function describeGames(platform: Platforms): Promise<string> {
     return more > 0 ? `${listed.join("; ")}; and ${more} more` : listed.join("; ");
 }
 
-// Epic keeps its claims and region-locked games apart from its list
-// (EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, by product key), as the popup's
-// GamesList reads them; the other stores mark the list.
+// Epic keeps its claims and region-locked games apart from its list, by product key; the other
+// stores mark the list.
 async function withClaimMarks(platform: Platforms, games: FreeGame[]): Promise<FreeGame[]> {
     if (platform !== Platforms.Epic) return games;
     const [claimed, unavailable] = await Promise.all([
@@ -223,9 +213,6 @@ function isListedGame(value: unknown): value is FreeGame {
     return typeof game?.title === "string" && typeof game.link === "string";
 }
 
-// "Doesn't run by itself" reports: whether it's on, how often, whether runs
-// only list (list-only mode claims nothing), when it last ran, and when the
-// browser will next wake it.
 async function describeSchedule(): Promise<string> {
     const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt, [LIST_ONLY_KEY]: listOnly } =
         await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY, LIST_ONLY_KEY]);
@@ -253,10 +240,9 @@ async function describeAlarms(): Promise<string[]> {
     }
 }
 
-// What a report needs to be acted on: version, browser, language, the
-// schedule and site access, each store's switch, login, last outcomes and
-// current free games, then the recent activity (see activityLog.ts), as much
-// as fits. No account names or codes.
+// What a report needs to be acted on: version, browser, language, schedule, site access, each store's
+// switch, login, last outcomes and current free games, then as much recent activity as fits. No
+// account names or codes.
 export async function collectDiagnostics(
     permissions: Pick<PermissionsApi, "contains"> = browser.permissions
 ): Promise<string> {
@@ -275,12 +261,10 @@ export async function collectDiagnostics(
     return activity.length > 0 ? [base, ACTIVITY_HEADER, ...activity].join("\n") : base;
 }
 
-// Opens the form in a new tab, once per click: a double click would
-// otherwise open two forms. Never rejects: a report that can't gather
-// everything still opens with what it has, and if the browser won't open a
-// tab from the extension, the page tries window.open. The copy comes before
-// the tab, while the click still allows writing to the clipboard, and gives up
-// after 2 s so a write that never settles can't leave the button dead.
+// Once per click: a double click would open two forms. Never rejects: a report that can't gather
+// everything still opens with what it has; if the browser won't open a tab from the extension, the
+// page tries window.open. The clipboard copy comes before the tab, while the click still allows
+// writing to it, and gives up after 2 s so a write that never settles can't leave the button dead.
 let isOpening = false;
 export async function openProblemReport(
     context?: ReportContext,

@@ -1,9 +1,8 @@
 import {setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
-// The popup's "What's new" card, shown once per release to users who updated.
-// For a later release, change WHATS_NEW_VERSION and the lines below (and their
-// messages): everyone who dismissed these notes then sees the new ones.
+// The popup's "What's new" card, shown once per release to users who updated. For a later release,
+// change WHATS_NEW_VERSION and the lines below (and their messages).
 export const WHATS_NEW_VERSION = "4.2";
 // The release whose notes were dismissed. A fresh install starts with the
 // current one (see background's handleInstall), so only updates show the card;

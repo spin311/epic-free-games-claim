@@ -2,29 +2,17 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {AccessGroup, AccessToggle, hasAccessFor} from "@/entrypoints/utils/optionalAccess.ts";
 import type {EpicMobilePlatform} from "@/entrypoints/utils/epicMobileGiveaways.ts";
 
-// The toggle whose optional hosts each platform's own check needs (see
-// optionalAccess.ts); Steam and Epic use only required hosts.
 export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> = {
   [Platforms.GOG]: "gogCheck",
   [Platforms.IndieGala]: "indieGalaCheck",
   [Platforms.PrimeGaming]: "primeGamingCheck",
 };
 
-// Steam and Epic default ON; GOG, IndieGala and Prime Gaming default OFF on a
-// fresh install (they need optional host access, and GOG defaulting on meant
-// granting gog.com for GOG-linked Prime offers also switched on GOG giveaway
-// claiming) — so an unset ("never stored") value must resolve opposite ways
-// for the two groups. This is a pure, testable extraction of that asymmetry:
-// getStorageItems returns raw storage, not the useStorage hook's own
-// defaultValue, and the popup never writes its defaults to storage (only a
-// switch the user flips is stored).
-//
-// Steam/Epic are included too even though they default ON: passing
-// a raw `null` straight into getEpicGamesList(shouldClaim: boolean = true)
-// does NOT fall back to the default — JS default parameters only trigger for
-// `undefined`, and getStorageItems resolves an unset key to `null`. Without
-// resolving it here first, the very first (install-time) run silently never
-// claims or detects login state for Steam/Epic on a fresh install.
+// Steam and Epic default ON; GOG, IndieGala and Prime Gaming default OFF (they need optional host
+// access, and GOG on meant granting gog.com for Prime offers also switched on GOG claiming). The
+// popup never writes its defaults, and getStorageItems returns raw storage, so an unset value
+// resolves opposite ways for the two groups. A raw `null` would not trigger a default parameter
+// (only `undefined` does), so the first run would silently skip Steam and Epic.
 export function resolvePlatformToggles(flags: {
   steamCheck?: boolean | null;
   epicCheck?: boolean | null;
@@ -47,7 +35,6 @@ export function resolvePlatformToggles(flags: {
   };
 }
 
-// Each mobile platform's switch: most people own only one kind of phone.
 const EPIC_MOBILE_TOGGLES = {
   android: "epicAndroidCheck",
   ios: "epicIosCheck",
@@ -56,11 +43,8 @@ const EPIC_MOBILE_TOGGLES = {
 type EpicExtraFlags = { epicSalesCheck?: boolean | null } &
     Partial<Record<typeof EPIC_MOBILE_TOGGLES[EpicMobilePlatform], boolean | null>>;
 
-// What Epic's check adds to Epic's curated list: games a publisher made free
-// for a while (default ON: they're claimed like the curated ones) and Epic's
-// mobile giveaways per platform (default OFF: games for a phone). Each is
-// effective only while Epic is on, its flag is on and its site access is
-// granted.
+// Publisher sales default ON (claimed like the curated games), mobile giveaways OFF. Each is
+// effective only while Epic is on, its flag is on and its site access is granted.
 export function resolveEpicExtras(
     flags: EpicExtraFlags,
     isEpicOn: boolean,

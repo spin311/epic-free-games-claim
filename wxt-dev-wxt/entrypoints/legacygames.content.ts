@@ -21,15 +21,12 @@ const DEFAULT_TITLE = "Legacy Games game";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('legacygames');
 
-// A Legacy-Games-linked Prime Gaming claim (see primegaming.content.ts) lands
-// on the game's promo page with the code in our extCode param. Confirmed
-// live: that page is a plain POST form (code + email twice + a pre-checked
-// newsletter box), so this plays two roles: on the promo page it fills and
-// submits the form; on whatever page the POST lands on, it reads the outcome
-// back via the submission stashed in extension storage, since the code param
-// doesn't survive the POST. Confirmed live: success lands on a per-game
-// legacygames.com/amazon-luna-x-legacy-games-{game}/ page, an error back on
-// the promo page — hence both patterns in its RUNTIME_CONTENT_SCRIPTS entry.
+// A Legacy-Games-linked Prime Gaming claim (see primegaming.content.ts) lands on the game's promo
+// page with the code in our extCode param. That page is a plain POST form, so this plays two roles:
+// on the promo page it fills and submits the form; on the page the POST lands on, it reads the
+// outcome via the submission stashed in extension storage, since the code param doesn't survive the
+// POST. Success lands on a per-game legacygames.com/amazon-luna-x-legacy-games-{game}/ page, an
+// error back on the promo page: hence both patterns in its RUNTIME_CONTENT_SCRIPTS entry.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {

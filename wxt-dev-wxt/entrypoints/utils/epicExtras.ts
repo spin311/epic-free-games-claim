@@ -8,8 +8,7 @@ import {
 import {classifyFailure} from "@/entrypoints/utils/health.ts";
 import {NetworkError} from "@/entrypoints/utils/network.ts";
 
-// The free games Epic's check adds to its curated list (see background's
-// getEpicGamesList): publishers' -100% sales and Epic's mobile giveaways.
+// The free games added to Epic's curated list: publishers' -100% sales and Epic's mobile giveaways.
 
 // How long one source may take, retries and every page included. Epic's
 // curated list is claimed only once the sources are in, so none may hold it

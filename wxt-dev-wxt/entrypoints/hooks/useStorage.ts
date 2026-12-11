@@ -3,16 +3,13 @@ import {StorageValues} from "@/entrypoints/enums/storageValues.ts"
 import { storage } from '#imports';
 import {StorageItem} from "@/entrypoints/types/storageItem.ts";
 
-// Matches WXT's branded storage-key type. StorageValues values are exactly
-// local/session/sync/managed, so the runtime string always satisfies this shape.
+// Matches WXT's branded storage-key type; the runtime string always satisfies it.
 type StorageItemKey = `local:${string}` | `session:${string}` | `sync:${string}` | `managed:${string}`;
 
 export type SetStorageValue<T> = (next: T | ((current: T) => T)) => void;
 
-// A setting the popup edits, live: it shows what is stored (the default when
-// nothing is) and follows changes made elsewhere. Only the setter writes, so
-// opening the popup never puts what it read back over a newer value, and a
-// read that finishes late never undoes a click or a change seen meanwhile.
+// A setting the popup edits, live. Only the setter writes, so opening the popup never puts a
+// stale read back over a newer value, and a late read never undoes a click.
 export function useStorage<T>(
     key: string, defaultValue: T, storageType: StorageValues = StorageValues.LOCAL
 ): readonly [T, SetStorageValue<T>] {
@@ -22,9 +19,8 @@ export function useStorage<T>(
     const defaultRef = useRef(defaultValue);
     // Moves on with every edit and every change seen, so an older read can tell.
     const versionRef = useRef(0);
-    // This hook's writes that storage hasn't reported back yet, as JSON. In a
-    // browser each report comes in its own task, so an older write's report can
-    // come after a newer edit (a field typed into fast) and must not show.
+    // This hook's writes that storage hasn't reported back yet, as JSON. Each report comes in its own
+    // task, so an older write's report can arrive after a newer edit and must not show.
     const unreportedRef = useRef<string[]>([]);
 
     useEffect(() => {
@@ -36,7 +32,6 @@ export function useStorage<T>(
         const unwatch = storage.watch<T>(storageKey, (next) => {
             const own = unreportedRef.current.indexOf(JSON.stringify(next ?? null));
             if (own !== -1) {
-                // Shown already, or older than what's shown.
                 unreportedRef.current = unreportedRef.current.slice(own + 1);
                 return;
             }

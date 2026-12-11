@@ -1,9 +1,8 @@
 import { parse } from "node-html-parser";
 import { assertStoreOk } from "@/entrypoints/utils/network.ts";
 
-// A Steam key won on the daily wheel lands in the library's "G. Giveaway"
-// tab as a gift link plus a short password (the wheel's own prize text says
-// so). The gift's page shows the key. Markup confirmed live, Nov 2026.
+// A Steam key won on the daily wheel lands in the library's "G. Giveaway" tab as a gift link plus a
+// short password (the wheel's own prize text says so). The gift's page shows the key.
 export const INDIEGALA_LIBRARY_URL = "https://www.indiegala.com/library";
 const INDIEGALA_ORIGIN = "https://www.indiegala.com";
 

@@ -1,6 +1,5 @@
-// WXT's fake browser leaves browser.i18n unimplemented (every call throws).
-// This stands in for it with the browsers' own messages.json rules, so code
-// under test gets the real English text and tests can assert on it.
+// WXT's fake browser leaves browser.i18n unimplemented (every call throws). This stands in for it
+// with the browsers' own messages.json rules, so tests can assert on the real English text.
 
 export interface CatalogMessage {
     message: string;

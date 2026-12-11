@@ -14,10 +14,8 @@ export type IndieGalaFreebie = {
   game: FreeGame;
 };
 
-// The CDN image URL always embeds the product UUID at this path segment,
-// whether we're looking at the freebies index page (per-card thumbnail) or an
-// individual product page (hero image, og:image meta tag, etc.) — one regex
-// covers both call sites.
+// The CDN image URL embeds the product UUID at this path segment on both the freebies index and a
+// product page, so one regex covers both.
 export function extractProductId(source: string): string | null {
   const match = PRODUCT_ID_RE.exec(source);
   return match ? match[1] : null;
@@ -74,12 +72,9 @@ export function parseClaimReport(value: unknown): ClaimReport | null {
   return CLAIM_REPORTS.find((report) => report === value) ?? null;
 }
 
-// The freebies a claim tab confirmed on the account, claimed or already
-// there, by slug. Only these are done: anything else listed is claimed
-// again (at most once a day, see INDIEGALA_CLAIM_ATTEMPTS_KEY). The list of
-// freebies shown in the popup (indieGalaGames) used to decide this too, and
-// it was written before the claim, so a freebie listed while signed out, or
-// whose claim failed, was never claimed.
+// The freebies a claim tab confirmed on the account (claimed or already there), by slug. Only these
+// are done: anything else listed is claimed again, at most once a day (INDIEGALA_CLAIM_ATTEMPTS_KEY).
+// The popup's list (indieGalaGames) must not decide this: it is written before the claim.
 export const INDIEGALA_CLAIMED_KEY = "indieGalaClaimed";
 export const INDIEGALA_CLAIM_ATTEMPTS_KEY = "indieGalaClaimAttempts";
 
@@ -108,14 +103,10 @@ export function withIndieGalaClaimStatus(games: FreeGame[], claimedSlugs: readon
   });
 }
 
-// Confirmed live against the real endpoint: a fresh claim returns
-// {"status":"ok","code":""}; an already-owned freebie returns
-// {"status":"added","code":"e300"}; a request without a session returns
-// {"status":"login","code":"e100"}, also with HTTP 200 (Dec 2026, the same
-// three answers the site's own button handles). The endpoint is a Django AJAX view protected by
-// the standard double-submit CSRF cookie — the caller reads the csrftoken from the
-// page's own csrfmiddlewaretoken hidden input and echoes it back in both header
-// spellings the site's own frontend JS sends.
+// A fresh claim returns {"status":"ok","code":""}, an already-owned freebie {"status":"added",
+// "code":"e300"}, and a request without a session {"status":"login","code":"e100"}, also with HTTP
+// 200. The endpoint is a Django AJAX view with double-submit CSRF: the caller reads csrftoken from
+// the page's csrfmiddlewaretoken input and echoes it in both header spellings the site's own JS sends.
 export async function claimFreebie(
     productId: string,
     slug: string,
@@ -157,14 +148,12 @@ export type FreebiesPage = {
   loginState: LoginState;
 };
 
-// The freebies listing is public — no session required to see what's currently
-// free — so this can run from the background service worker directly, unlike
-// GOG's status check. Credentialed anyway: the page's header also shows the
-// user's session, and an anonymous request could never show one. Throws on a
-// non-ok HTTP response so getFreeGamesList's existing per-platform catch block
-// falls back to a real tab, unless the site is unreachable (NetworkError).
-// A 404 here is IndieGala being down, not a change: on Dec 9 2026 the page
-// answered 404 for about 8 hours and came back with the same markup (#89-#96).
+// The freebies listing is public, so this can run from the background worker directly, unlike GOG's
+// status check. Credentialed anyway: the header shows the user's session, which an anonymous request
+// could never show. Throws on a non-ok response so getFreeGamesList's per-platform catch falls back
+// to a real tab, unless the site is unreachable (NetworkError).
+// A 404 here is IndieGala being down, not a change: it can answer 404 for hours, then return with
+// the same markup.
 export async function fetchFreebiesPage(fetchImpl: typeof fetch = fetch): Promise<FreebiesPage> {
   const what = "IndieGala's freebies page";
   const answer = await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" });

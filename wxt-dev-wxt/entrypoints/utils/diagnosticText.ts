@@ -1,7 +1,6 @@
-// Text that goes into a problem report (see problemReport.ts), which the
-// user posts publicly on GitHub: one line, short, and with nothing that looks
-// like an e-mail address or a link. A link's query can carry a checkout's
-// purchase token, and Epic's age check shows a per-account short link.
+// Text for a problem report that the user posts publicly on GitHub: one line, short, with nothing
+// that looks like an e-mail address or a link. A link's query can carry a checkout's purchase token,
+// and Epic's age check shows a per-account short link.
 export function scrubText(text: string, maxLength: number): string {
     const plain = text
         .replace(/\S+@\S+/g, "…")
@@ -14,9 +13,8 @@ export function scrubText(text: string, maxLength: number): string {
 const MAX_ERROR_MESSAGE_LENGTH = 140;
 const MAX_ERROR_PLACE_LENGTH = 60;
 
-// An error as one line: its name and message, and where it was thrown in the
-// extension's own code (function, file, line), without the extension's id.
-// The message is cut, never the place.
+// An error as one line: name and message, and where it was thrown in the extension's own code,
+// without the extension's id. The message is cut, never the place.
 export function describeError(error: unknown): string {
     const message = scrubText(messageOf(error), MAX_ERROR_MESSAGE_LENGTH) || "unknown error";
     const where = error instanceof Error ? scrubText(thrownAt(error.stack), MAX_ERROR_PLACE_LENGTH) : "";
@@ -29,8 +27,8 @@ function messageOf(error: unknown): string {
     return typeof message === "string" ? message : String(error);
 }
 
-// The first stack frame naming a script file: "checkGog background.js:12:34".
-// Chrome writes frames as "at fn (url:line:col)", Firefox as "fn@url:line:col".
+// The first stack frame naming a script file: "checkGog background.js:12:34". Chrome writes frames
+// as "at fn (url:line:col)", Firefox as "fn@url:line:col".
 function thrownAt(stack: string | undefined): string {
     for (const line of (stack ?? "").split("\n")) {
         const file = line.match(/([\w.-]+\.js):(\d+):(\d+)/);

@@ -122,9 +122,8 @@ describe('useStorage', () => {
     expect(await storage.getItem(KEY)).toBe('every_12_hours');
   });
 
-  // Storage reports each of the popup's own writes back, each in its own task
-  // in a browser. A late report of an older write put that value back, so a
-  // field typed into fast could lose what was typed after it.
+  // Storage reports each of the popup's own writes back, each in its own task in a browser. A late
+  // report of an older write must not put that value back over what was typed after it.
   it("doesn't put back an older value of its own when its write is reported late", async () => {
     const reports: ((value: unknown) => void)[] = [];
     vi.spyOn(storage, 'watch').mockImplementation(((_key: string, report: (value: unknown) => void) => {
