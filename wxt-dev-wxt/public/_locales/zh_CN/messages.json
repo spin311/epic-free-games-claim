@@ -612,33 +612,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "现在也会领取 Epic 限时 100% 折扣的游戏。"
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "现在也能领取 Epic 100% 折扣的游戏：请开启“$SWITCH$”。",
+  "whatsNewListOnly": {
+    "message": "开启“$SWITCH$”，只领取你挑选的游戏，在游戏卡片上逐个领取。",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Epic 免费手机游戏：请开启“$ANDROID$”或“$IOS$”。",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Epic 游戏改为逐个领取，每个之间暂停一会儿，以减少验证码。"
   },
-  "whatsNewCaptcha": {
-    "message": "Epic 要求验证码时，其标签页会切换到前台，完成验证后领取会自动完成。"
+  "whatsNewSteamFixed": {
+    "message": "Steam 领取已修好：免费游戏现在会加入你的账号。"
   },
   "whatsNewGotIt": {
     "message": "知道了"

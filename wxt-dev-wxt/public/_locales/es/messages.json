@@ -612,33 +612,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Ahora también se reclaman las rebajas de Epic del 100 % por tiempo limitado."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "También se pueden reclamar las rebajas de Epic del 100 %: activa \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Activa \"$SWITCH$\" para reclamar solo los juegos que elijas, cada uno desde su tarjeta.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Juegos móviles gratis de Epic: activa \"$ANDROID$\" o \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Los juegos de Epic se reclaman de uno en uno, con una pausa entre ellos, para encontrar menos captchas."
   },
-  "whatsNewCaptcha": {
-    "message": "Si Epic pide un captcha, su pestaña pasa al frente y la reclamación termina en cuanto lo resuelvas."
+  "whatsNewSteamFixed": {
+    "message": "Las reclamaciones de Steam están arregladas: los juegos gratis ya se añaden a tu cuenta."
   },
   "whatsNewGotIt": {
     "message": "Entendido"
