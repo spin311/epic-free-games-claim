@@ -5,7 +5,7 @@ import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import PlatformFilter, {ALL_PLATFORMS} from "@/entrypoints/components/PlatformFilter.tsx";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {EPIC_CLAIMED_KEY, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
+import {EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
 import {useCardClaims} from "@/entrypoints/hooks/useCardClaims.ts";
 import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
@@ -17,7 +17,8 @@ function GamesList() {
     const steamGames = useStorageValue<FreeGame[]>("steamGames") ?? [];
     const listedEpicGames = useStorageValue<FreeGame[]>("epicGames") ?? [];
     const epicClaimed = useStorageValue<string[]>(EPIC_CLAIMED_KEY);
-    const epicGames = withEpicClaimStatus(listedEpicGames, epicClaimed ?? []);
+    const epicUnavailable = useStorageValue<string[]>(EPIC_UNAVAILABLE_KEY);
+    const epicGames = withEpicClaimStatus(listedEpicGames, epicClaimed ?? [], epicUnavailable ?? []);
     const gogGames = useStorageValue<FreeGame[]>("gogGames") ?? [];
     // The background marks IndieGala's claimed freebies in the list itself
     // (see withIndieGalaClaimStatus).

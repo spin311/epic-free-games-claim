@@ -7,6 +7,7 @@ const GATE: EpicPageState = { kind: 'gate', heading: 'Enter your date of birth t
 const LOADING: EpicPageState = { kind: 'loading' };
 const UNKNOWN: EpicPageState = { kind: 'unknown' };
 const SIGNED_OUT: EpicPageState = { kind: 'signedOut' };
+const UNAVAILABLE: EpicPageState = { kind: 'unavailable' };
 const TIMEOUTS = { pageMs: 15_000, loadingMs: 45_000 };
 
 // A page that shows `states` one read after another (the last one stays),
@@ -82,6 +83,21 @@ describe('waitForClaimablePage', () => {
     const { deps } = fakePage([GET, SIGNED_OUT]);
 
     expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('signedOut');
+  });
+
+  // Epic's region gate (#103, #106): nothing the user could pass.
+  it('stops on a page Epic does not offer in this region, handing nothing to the user', async () => {
+    const { deps, handedToUser, elapsed } = fakePage([LOADING, UNAVAILABLE]);
+
+    expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('unavailable');
+    expect(handedToUser).toEqual([]);
+    expect(elapsed()).toBeLessThan(TIMEOUTS.pageMs);
+  });
+
+  it('does not click "Get" behind a region gate that renders just before the click', async () => {
+    const { deps } = fakePage([GET, UNAVAILABLE]);
+
+    expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('unavailable');
   });
 
   it('takes "In Library" as it is', async () => {

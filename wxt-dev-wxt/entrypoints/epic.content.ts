@@ -152,6 +152,14 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'unavailable') {
+                // Epic's region gate: no one can pass it from this account,
+                // so no banner, no tab brought forward, no warning.
+                console.warn('[claimer] Not available in this region or platform; not claiming');
+                await reportUnavailable();
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
@@ -246,9 +254,9 @@ export default defineContentScript({
                 while (Date.now() < deadline) {
                     await wait(1000);
                     state = readEpicPage(document);
-                    // Signed out too: a header read late can still say so, and
-                    // then nothing on this page is the user's to pass.
-                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut') return state;
+                    // Signed out or the region gate too: then nothing on this
+                    // page is the user's to pass.
+                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable') return state;
                 }
                 return state;
             } finally {
@@ -298,6 +306,16 @@ export default defineContentScript({
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimSignedOut' });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the signed-out store:', error);
+            }
+        }
+
+        // See the background's epicClaimUnavailable. Never throws: the tab
+        // must still close after it.
+        async function reportUnavailable() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimUnavailable' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the region gate:', error);
             }
         }
 

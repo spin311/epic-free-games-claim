@@ -144,7 +144,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
   the buttons; other warnings lead with "Report a problem". A claim-stage warning clears when a later
   claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
-  answered finds every listed game in `epicClaimed` and no Epic product tab open: then no tab will
+  answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
@@ -181,10 +181,17 @@ a warning annotation. When a store's markup or API changes, update the canary al
   which ends the script, and the date-of-birth gate is the signed-out one, so the tab sends
   `epicClaimSignedOut` and closes; the background records Epic signed out and drops that game's
   `epicClaimAttempts` entry so the first run after sign-in claims it), one of Epic's full-screen
-  content gates — date of birth, age verification, parental PIN, region; `#btn_age_continue` is gone —
+  content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
-  `describeEpicPage`'s note, never the page's body text), `epicCheckoutTrace.ts` (the steps a claim
+  `describeEpicPage`'s note, never the page's body text. Epic's region gate ("This content is currently
+  unavailable in your platform or region.", #103/#106, read from the gate's label and text, since claim
+  tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
+  `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
+  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed);
+  `claimEpicGames` skips those games, "Claim now" and "Try again" too, while a list-only card's "Claim"
+  still tries one. The popup card says "Not available in your region" and a problem report "not
+  available here" (`withEpicClaimStatus`; a confirmed claim wins)), `epicCheckoutTrace.ts` (the steps a claim
   took after "Get" — dialogs dismissed, buttons clicked, captcha, with seconds — and, when it stalls,
   what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
   of Epic's alerts (never their text: it could name the account); sent as the

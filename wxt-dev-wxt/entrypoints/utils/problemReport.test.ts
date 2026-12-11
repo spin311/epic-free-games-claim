@@ -307,6 +307,18 @@ describe('collectDiagnostics', () => {
     );
   });
 
+  it('says which Epic games are not available in the region', async () => {
+    const link = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
+    await setStorageItem('epicCheck', true);
+    await setStorageItem('epicGames', [
+      { title: 'Pinlody Midnight Gold', link: link('pinlody-midnight-gold-0befd9') },
+      { title: 'Julai', link: link('julai-03ca17') },
+    ]);
+    await setStorageItem('epicUnavailable', ['p/pinlody-midnight-gold-0befd9']);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('  games: Pinlody Midnight Gold: not available here; Julai: not tried');
+  });
+
   it('says when a Steam game was last tried', async () => {
     const link = 'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/';
     await setStorageItem('steamCheck', true);

@@ -18,6 +18,11 @@ export const EPIC_FREE_GAMES_URL = "https://store.epicgames.com/en-US/free-games
 // still free) by the background, which retries every other listed game.
 export const EPIC_CLAIMED_KEY = "epicClaimed";
 
+// Product keys of the free games a claim tab found behind Epic's region gate
+// (#103, #106): runs don't open them again while they're listed. Written and
+// pruned by the background.
+export const EPIC_UNAVAILABLE_KEY = "epicUnavailable";
+
 // "p/<slug>" or "bundle/<slug>": what the link the background builds and the
 // page the claim tab lands on (locale dropped, ?lang added) have in common.
 // Null for anything else, e.g. the free-games hub fallback.
@@ -42,13 +47,25 @@ export function forgetEpicClaimAttempt(attempts: Readonly<ClaimAttempts>, url: s
 // The free games a claim tab confirmed (EPIC_CLAIMED_KEY): it records a game
 // once it's claimed or its page says "In Library", so these are on the
 // account. Epic offers no ownership lookup without a further host permission.
-export function withEpicClaimStatus(games: FreeGame[], claimedKeys: readonly string[]): FreeGame[] {
-  if (claimedKeys.length === 0) return games;
+// The ones it found behind the region gate (EPIC_UNAVAILABLE_KEY) are marked
+// unavailable, unless confirmed claimed.
+export function withEpicClaimStatus(
+    games: FreeGame[], claimedKeys: readonly string[], unavailableKeys: readonly string[] = []
+): FreeGame[] {
+  if (claimedKeys.length === 0 && unavailableKeys.length === 0) return games;
   const claimed = new Set(claimedKeys);
+  const unavailable = new Set(unavailableKeys);
   return games.map((game) => {
     const key = epicProductKey(game.link);
-    return key !== null && claimed.has(key) ? { ...game, claimed: true } : game;
+    if (key === null) return game;
+    if (claimed.has(key)) return { ...game, claimed: true };
+    return unavailable.has(key) ? { ...game, unavailable: true } : game;
   });
+}
+
+// A stored list of product keys, or none when the value is anything else.
+export function readProductKeys(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : [];
 }
 
 // Force Epic claim pages into English (?lang=en-US) so the content script can match
