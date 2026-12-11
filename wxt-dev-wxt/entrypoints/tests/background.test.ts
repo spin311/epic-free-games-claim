@@ -19,6 +19,7 @@ import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
+import { storage } from '#imports';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -1572,6 +1573,7 @@ describe('IndieGala claim records', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   function trackingRunner() {
@@ -1595,6 +1597,21 @@ describe('IndieGala claim records', () => {
 
     expect(claimed).toEqual(['Leaper']);
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
+  });
+
+  // PR #110: a run wrote back the attempts it had read, so a signed-out report
+  // in between left the freebie waiting a day after the user signed in.
+  it('clears the attempts on a signed-out report even while a run stamps them', async () => {
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
+    await setStorageItem('indieGalaClaimAttempts', { [LEAPER]: new Date().toISOString() });
+    const { runner } = trackingRunner();
+    const stampIsReached = holdFirstRead('indieGalaClaimAttempts');
+
+    const run = runner.getIndieGalaGamesList(true);
+    await stampIsReached;
+    await Promise.all([run, reportOutcome(runner, 'signed-out')]);
+
+    expect(await getStorageItem('indieGalaClaimAttempts')).toEqual({});
   });
 
   // Issue #100: the record kept a confirmed freebie from being claimed again,
@@ -3003,6 +3020,26 @@ function epicPromotions(...slugs: string[]) {
 
 const epicLink = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
 
+// Holds the first read of one storage key (a run's read before its write) for
+// a moment, long enough for a claim tab's report to be handled in between
+// unless the report has to wait for the run's write.
+function holdFirstRead(key: string): Promise<void> {
+  let reached: () => void = () => {};
+  const isReached = new Promise<void>((resolve) => { reached = resolve; });
+  const read = storage.getItem.bind(storage);
+  let isHeld = false;
+  vi.spyOn(storage, 'getItem').mockImplementation(async (storageKey: string, ...rest: unknown[]) => {
+    const value = await read(storageKey as never, ...(rest as []));
+    if (storageKey === `local:${key}` && !isHeld) {
+      isHeld = true;
+      reached();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    return value as never;
+  });
+  return isReached;
+}
+
 describe('getEpicGamesList claiming', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -3010,6 +3047,7 @@ describe('getEpicGamesList claiming', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   function epicRunner(openKeys: string[] = []) {
@@ -3149,6 +3187,47 @@ describe('getEpicGamesList claiming', () => {
     await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
 
     expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+  });
+
+  it("records a game its claim tab confirmed, from the tab's address, once", async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/pinlody-midnight-gold-0befd9?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
+
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/pinlody-midnight-gold-0befd9']);
+  });
+
+  // PR #110: a run pruned the record from what it had read, so a claim a tab
+  // confirmed between that read and the write was lost, and claimed again.
+  it('keeps a claim a tab confirms while a run prunes the record', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicClaimed', ['p/last-weeks-game']);
+    const { runner } = epicRunner();
+    const pruneIsReached = holdFirstRead('epicClaimed');
+
+    const run = runner.getEpicGamesList(true);
+    await pruneIsReached;
+    const report = runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url: epicLink('home-19212a') } as never);
+    await Promise.all([run, report]);
+
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+  });
+
+  it('forgets the attempt of a game whose tab found Epic signed out, even while a run stamps attempts', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicClaimAttempts', { [epicLink('home-19212a')]: new Date().toISOString() });
+    const { runner } = epicRunner();
+    const stampIsReached = holdFirstRead('epicClaimAttempts');
+
+    const run = runner.getEpicGamesList(true);
+    await stampIsReached;
+    const report = runner.handleMessage({ target: 'background', action: 'epicClaimSignedOut' }, { url: epicLink('home-19212a') } as never);
+    await Promise.all([run, report]);
+
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({});
   });
 
   it('forgets confirmed games once Epic stops listing them', async () => {
@@ -5032,5 +5111,46 @@ describe('claiming one listed game', () => {
 
     expect(runner.isRunInProgress).toBe(false);
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
+  });
+});
+
+// PR #109: content scripts send their changes to the pending codes here, so
+// changes from several tabs are made one at a time.
+describe('pending codes a content script or the popup changes', () => {
+  const entry = {
+    code: 'ABC123',
+    platform: 'GOG',
+    title: 'Some Game',
+    redeemUrl: 'https://www.gog.com/redeem/ABC123',
+    addedAt: '2026-12-11T00:00:00.000Z',
+  };
+  const send = (data: unknown) =>
+    Object.create(background).handleMessage({ target: 'background', action: 'pendingRedemption', data }, { url: 'https://www.gog.com/redeem' } as never);
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('stores what is added and removes it again, answering true each time', async () => {
+    await expect(send({ add: entry })).resolves.toBe(true);
+    expect(await getStorageItem('pendingRedemptions')).toEqual([entry]);
+
+    await expect(send({ remove: 'ABC123' })).resolves.toBe(true);
+    expect(await getStorageItem('pendingRedemptions')).toEqual([]);
+  });
+
+  it('keeps every code when several tabs add at once', async () => {
+    await Promise.all(['AAA', 'BBB', 'CCC'].map((code) => send({ add: { ...entry, code } })));
+
+    const stored = await getStorageItem<{ code: string }[]>('pendingRedemptions');
+    expect(stored?.map((item) => item.code)).toEqual(['AAA', 'BBB', 'CCC']);
+  });
+
+  it('turns down what is no entry', async () => {
+    await expect(send({ add: { code: 'ABC123' } })).resolves.toBe(false);
+    await expect(send({ remove: 42 })).resolves.toBe(false);
+    await expect(send('junk')).resolves.toBe(false);
+
+    expect(await getStorageItem('pendingRedemptions')).toBeNull();
   });
 });
