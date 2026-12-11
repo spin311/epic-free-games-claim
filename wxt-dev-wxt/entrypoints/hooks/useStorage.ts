@@ -22,6 +22,10 @@ export function useStorage<T>(
     const defaultRef = useRef(defaultValue);
     // Moves on with every edit and every change seen, so an older read can tell.
     const versionRef = useRef(0);
+    // This hook's writes that storage hasn't reported back yet, as JSON. In a
+    // browser each report comes in its own task, so an older write's report can
+    // come after a newer edit (a field typed into fast) and must not show.
+    const unreportedRef = useRef<string[]>([]);
 
     useEffect(() => {
         const show = (next: T) => {
@@ -30,6 +34,13 @@ export function useStorage<T>(
         };
         const readVersion = ++versionRef.current;
         const unwatch = storage.watch<T>(storageKey, (next) => {
+            const own = unreportedRef.current.indexOf(JSON.stringify(next ?? null));
+            if (own !== -1) {
+                // Shown already, or older than what's shown.
+                unreportedRef.current = unreportedRef.current.slice(own + 1);
+                return;
+            }
+            unreportedRef.current = [];
             versionRef.current += 1;
             show(next ?? defaultRef.current);
         });
@@ -45,6 +56,7 @@ export function useStorage<T>(
     const set = useCallback<SetStorageValue<T>>((next) => {
         const resolved = typeof next === "function" ? (next as (current: T) => T)(valueRef.current) : next;
         versionRef.current += 1;
+        unreportedRef.current = [...unreportedRef.current, JSON.stringify(resolved ?? null)];
         valueRef.current = resolved;
         setValue(resolved);
         storage.setItem(storageKey, resolved).catch((error: unknown) => console.error(`Saving ${storageKey} failed:`, error));

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
+import { storage } from '#imports';
 import { getStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import {
     addPendingRedemption,
@@ -106,6 +107,16 @@ describe('changes from several tabs at once', () => {
             { target: 'background', action: 'pendingRedemption', data: { remove: 'OTHER' } },
         ]);
         expect(await stored()).toBeUndefined();
+    });
+
+    it('writes nothing when the removed code was never pending', async () => {
+        await savePendingRedemption(makeEntry({ code: 'AAA' }));
+        const write = vi.spyOn(storage, 'setItem');
+
+        await dropPendingRedemption('REDEEMED-AT-ONCE');
+
+        expect(write).not.toHaveBeenCalled();
+        write.mockRestore();
     });
 
     it("removes a code-less entry by its page, as the popup's dismiss does", async () => {
