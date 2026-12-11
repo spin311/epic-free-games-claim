@@ -4790,6 +4790,18 @@ describe('claiming one listed game', () => {
     });
   });
 
+  // Runs and "Claim now" skip a game behind Epic's region gate; the card is
+  // how a user tries it again (a VPN, a moved account).
+  it('still claims a game a claim tab found unavailable in the region', async () => {
+    await setStorageItem('epicGames', [epicGame('pinlody-midnight-gold-0befd9')]);
+    await setStorageItem('epicUnavailable', ['p/pinlody-midnight-gold-0befd9']);
+    const { runner, claimed } = pickRunner();
+
+    await pick(runner, Platforms.Epic, epicLink('pinlody-midnight-gold-0befd9'));
+
+    expect(claimed).toEqual([[epicLink('pinlody-midnight-gold-0befd9')]]);
+  });
+
   // claimEpicGames and claimIndieGalaFreebies prune these records to the
   // games they're given: with one game, every other game's would go.
   it('leaves the claimed records of every other game alone', async () => {
