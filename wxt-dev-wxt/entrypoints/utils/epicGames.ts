@@ -68,6 +68,14 @@ export function readProductKeys(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : [];
 }
 
+// A product-key record without the keys `isKept` turns down; what was stored
+// when nothing goes, so it isn't written again.
+export function pruneProductKeys(stored: unknown, isKept: (key: string) => boolean): unknown {
+  if (stored == null) return stored;
+  const kept = readProductKeys(stored).filter(isKept);
+  return Array.isArray(stored) && kept.length === stored.length ? stored : kept;
+}
+
 // Force Epic claim pages into English (?lang=en-US) so the content script can match
 // confirmation buttons ("Add to library", etc.) by text regardless of the user's
 // account language. Non-Epic URLs (e.g. Steam) are returned unchanged.

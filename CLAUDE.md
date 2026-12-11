@@ -76,7 +76,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `primegaming.content.ts` — content scripts injected on store pages
 - `microsoft.content.ts` / `legacygames.content.ts` — redeem a Prime Gaming code on that
   store's own page (GOG's lives in `gog.content.ts`); anything that doesn't confirm lands in
-  the popup's pending-redemptions list
+  the popup's pending-redemptions list (live; its dismiss removes one entry through the background)
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
   Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,
@@ -129,6 +129,13 @@ a warning annotation. When a store's markup or API changes, update the canary al
   is only a fallback), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
   `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`),
+  `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared
+  list changes only through it, in the background: `epicClaimed` (an Epic claim tab sends `epicClaimed`),
+  `epicUnavailable`, the claim attempts, `indieGalaClaimed`, `indieGalaGames`' marks and `pendingRedemptions`
+  (content scripts and the popup call `addPendingRedemption` / `removePendingRedemption`, which send
+  `pendingRedemption`; the background uses `savePendingRedemption` / `dropPendingRedemption`; a script writes
+  itself only when the background doesn't answer). Overlapping writes from tabs and runs lost claims and codes
+  before; PRs #109 and #110 found them, fixed Dec 2026),
   `health.ts` (per-store last-check health shown in the popup's `HealthStatus` and as a red "!" badge:
   "network", "changed" — a store no longer matches the extension — "captcha", or "action" (Epic's
   content gate or Cloudflare's check waits for the user, see `epicPageState.ts`); throw
