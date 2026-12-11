@@ -42,7 +42,6 @@ function localeTag(name) {
     return locale.tag;
 }
 
-// How Chrome is started in LOCALE_TAG: see the header.
 function localeLaunchOptions() {
     if (!LOCALE_TAG) return { channel: "chromium", locale: "en-US", args: [] };
     if (process.platform === "darwin") {
@@ -97,7 +96,7 @@ const rects = {};
 try {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     const page = await context.newPage();
-    // A localized macOS run also opens Chrome's start page (see the wrapper).
+    // A localized macOS run also opens Chrome's start page.
     for (const other of context.pages()) if (other !== page) await other.close();
     page.on("pageerror", (e) => errors.push(String(e)));
     const popupUrl = `chrome-extension://${unpackedId(extDir)}/popup.html`;

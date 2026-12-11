@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseSteamFreeGames, parseSteamLoginState } from './steamGames';
 
-// Trimmed-down copies of the search page's server-rendered header (signed-out
-// form confirmed live, Oct 2026) around an empty result list — Steam usually
-// has no free-to-keep game, and the header must still be read then.
+// The search page's header around an empty result list: Steam usually has no free-to-keep game,
+// and the header must still be read then.
 const page = (actions: string) => `
   <div id="global_header"><div id="global_actions">${actions}</div></div>
   <div id="search_result_container"><div id="search_resultsRows"></div></div>`;
@@ -30,9 +29,8 @@ describe('parseSteamLoginState', () => {
 });
 
 describe('parseSteamFreeGames', () => {
-  // Steam's search links carry a navigation token (seen live Dec 10 2026:
-  // ?snr=1_7_7_2300_150_1) that encodes the result's position; the link keys
-  // a game's claim attempts, so it must not change with the page around it.
+  // The ?snr=… token encodes the result's position; the link keys claim attempts, so it must not
+  // change with the page around it.
   it('drops the query from the game links', () => {
     const html = `<div id="search_result_container">
       <a class="search_result_row" href="https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/?snr=1_7_7_2300_150_1">

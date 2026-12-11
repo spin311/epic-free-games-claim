@@ -12,8 +12,7 @@ import {
   resolvePositivePercent,
 } from './steamReviews';
 
-// Trimmed from the real store page for app 674750, keeping every review figure
-// it shows: recent (30d), the viewer's language, and the all-languages total.
+// Trimmed store page with every review figure: recent, viewer's language, all languages.
 const PAGE_WITH_BREAKDOWN = `
 <div id="userReviews" class="user_reviews">
   <a class="user_reviews_summary_row" data-tooltip-html="68% of the 22 user reviews in the last 30 days are positive.">
@@ -33,8 +32,7 @@ const PAGE_WITH_BREAKDOWN = `
   </div>
 </div>`;
 
-// Games with a single language show no breakdown block — their one "All
-// Reviews" row already IS the all-languages figure.
+// A single-language game has no breakdown: its "All Reviews" row is the all-languages figure.
 const PAGE_WITHOUT_BREAKDOWN = `
 <div id="userReviews" class="user_reviews">
   <a class="user_reviews_summary_row" data-tooltip-html="91% of the 1,244,814 user reviews for this game are positive.">
@@ -66,8 +64,6 @@ describe('STEAM_REVIEW_TIERS', () => {
     expect(STEAM_REVIEW_TIERS.map(t => t.threshold)).toEqual([90, 80, 70, 60, 50, 40, 20]);
   });
 
-  // Thresholds are unique, so the number alone can key the dropdown — no
-  // label-based lookup and no ambiguity when two bands share a low end.
   it('has a unique threshold per entry', () => {
     const thresholds = STEAM_REVIEW_TIERS.map(t => t.threshold);
     expect(new Set(thresholds).size).toBe(thresholds.length);
@@ -90,8 +86,7 @@ describe('findTierLabelForThreshold', () => {
     expect(findTierLabelForThreshold(20)).toBe('Mostly Negative');
   });
 
-  // 40/50/60 all sit inside Steam's single "Mixed" band (40-69%), so they
-  // share a label while staying distinct thresholds.
+  // 40/50/60 share Steam's "Mixed" band but stay distinct thresholds.
   it('labels every mid-band threshold Mixed', () => {
     expect(findTierLabelForThreshold(60)).toBe('Mixed');
     expect(findTierLabelForThreshold(50)).toBe('Mixed');
@@ -108,7 +103,7 @@ describe('findTierLabelForThreshold', () => {
   });
 });
 
-// Decided by the number, never by the (translated) label text.
+// Decided by the number, never by the translated label.
 describe('isCustomThreshold', () => {
   it('is false for every preset and for no threshold', () => {
     for (const tier of STEAM_REVIEW_TIERS) expect(isCustomThreshold(tier.threshold)).toBe(false);
@@ -158,7 +153,7 @@ describe('calculatePositivePercent', () => {
     expect(calculatePositivePercent({ total_positive: 0, total_reviews: 15 })).toBe(0);
   });
 
-  // A reviewless game has no percentage at all — that is NOT the same as 0%.
+  // A reviewless game has no percentage, which is not 0%.
   it('is null when the game has no reviews', () => {
     expect(calculatePositivePercent({ total_positive: 0, total_reviews: 0 })).toBeNull();
   });
@@ -188,7 +183,6 @@ describe('meetsPositiveThreshold', () => {
     expect(meetsPositiveThreshold(58.7, 70)).toBe(false);
   });
 
-  // Decided behavior: a confirmed reviewless game cannot clear a bar the user set.
   it('fails an unknown percentage when a threshold is set', () => {
     expect(meetsPositiveThreshold(null, 70)).toBe(false);
   });
@@ -243,8 +237,7 @@ describe('fetchSteamPositivePercent', () => {
 });
 
 describe('parsePagePositivePercent', () => {
-  // The gate uses Steam's all-languages lifetime score, NOT the 30-day recent
-  // figure (68% here) and NOT the viewer's-language one (82% here).
+  // The gate uses the all-languages score, not the recent (68%) or viewer's-language (82%) one.
   it('reads the all-languages total, ignoring recent and per-language rows', () => {
     expect(parsePagePositivePercent(PAGE_WITH_BREAKDOWN)).toBe(84);
   });
@@ -253,7 +246,6 @@ describe('parsePagePositivePercent', () => {
     expect(parsePagePositivePercent(PAGE_WITHOUT_BREAKDOWN)).toBe(91);
   });
 
-  // Mature games serve an age-gate interstitial instead of the store page.
   it('is null for an age-gate interstitial', () => {
     expect(parsePagePositivePercent(AGE_GATE_PAGE)).toBeNull();
   });
@@ -271,8 +263,7 @@ describe('parsePagePositivePercent', () => {
   });
 });
 
-// Routes page requests (text) and API requests (json) to different bodies so
-// the page-first / API-fallback order can be asserted.
+// Routes page (text) and API (json) requests to different bodies.
 function stubSteam({ page, api }: { page?: string | Error; api?: Response | Error }) {
   const calls: string[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -331,8 +322,7 @@ describe('shouldClaimSteamGame', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  // The worked example: page shows 84% all-languages, so a 70 bar passes and a
-  // 90 bar does not — the 68% recent figure is deliberately not consulted.
+  // The page shows 84% all-languages: a 70 bar passes, a 90 bar does not. The 68% recent figure is ignored.
   it('claims when the page score clears the threshold', async () => {
     stubSteam({ page: PAGE_WITH_BREAKDOWN });
     expect(await shouldClaimSteamGame(LINK, 70)).toBe(true);
@@ -352,7 +342,7 @@ describe('shouldClaimSteamGame', () => {
     expect(await shouldClaimSteamGame(LINK, 70)).toBe(false);
   });
 
-  // Fail open: a Steam outage is our failure, and free promos are time-limited.
+  // Fail open: free promos are time-limited, so an outage must not cost a game.
   it('claims anyway when both lookups error out', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});

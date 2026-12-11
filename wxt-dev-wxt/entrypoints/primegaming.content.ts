@@ -35,8 +35,6 @@ import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentS
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('primegaming');
 
 export default defineContentScript({
-    // Matches both gaming.amazon.com and luna.amazon.com — see its entry in
-    // RUNTIME_CONTENT_SCRIPTS.
     matches, runAt, allFrames, registration,
     main(_: any) {
         if (!oncePerPageRun('_myPrimeGamingContentScriptInjected' as keyof Window)) {
@@ -44,25 +42,18 @@ export default defineContentScript({
         }
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
-        // The "Games" tab must be selected before the offer list renders; it's
-        // the default tab on most loads but not guaranteed (e.g. deep links).
+        // The "Games" tab must be selected before the offer list renders; deep links may not select it.
         async function openGamesTabAndGetOfferList(): Promise<Element | null> {
             const gameTab = await waitForElement(document, 'button[data-type="Game"]');
             if (gameTab) realClick(gameTab);
             const offerList = await waitForElement(document, 'div[data-a-target="offer-list-FGWP_FULL"]', 500, 20);
             if (!offerList) return null;
 
-            // Confirmed live: the container div can render before its card
-            // children actually stream in, so reading offerList's children
-            // immediately after finding it can race an empty shell. Wait for at
-            // least one card to exist before treating the list as ready.
+            // The container can render before its cards stream in, so wait for one card.
             const hasCards = await waitForElement(offerList, '.item-card__action', 500, 20);
             return hasCards ? offerList : null;
         }
 
-        // Off by default per platform — claiming an external offer means
-        // navigating away to that store's own account (and possibly its
-        // account-linking flow), a bigger step than an internal in-place claim.
         async function getAllowedExternalPlatforms(): Promise<Set<ExternalPlatform>> {
             return readAllowedExternalPlatforms(await getStorageItems(Object.values(EXTERNAL_PLATFORM_STORAGE_KEYS)));
         }
@@ -104,13 +95,10 @@ export default defineContentScript({
                 return;
             }
 
-            // Same rule as the background lookup (selectClaimableOffers): claim
-            // whatever Amazon doesn't show as collected yet, so a claim that
-            // failed on an earlier run is retried rather than skipped as "seen".
+            // Same rule as the background lookup: a claim that failed earlier is retried.
             const claimableGames = excludeCollectedOffers(gamesArr, offerList);
 
-            // Persisted regardless of whether anything is claimable, same as
-            // Epic/Steam, so the popup's Free Games tab reflects what's listed.
+            // Saved even when nothing is claimable, so the popup lists what's offered.
             await setStorageItem("primeGamingGames", gamesArr);
 
             if (claimableGames.length === 0) {
@@ -127,20 +115,14 @@ export default defineContentScript({
                 action: 'claimFreeGames',
                 data: freeGamesResponse,
             });
-            // Nothing further needed from this tab — background opens its own
-            // claim tab(s) for whatever this reported.
             await closeCurrentTab();
         }
 
-        // All internal offers share one claim page, so this claims every
-        // currently-unclaimed internal card found in a single visit rather than
-        // being told which one game to claim.
+        // Internal offers share one claim page: one visit claims every unclaimed card.
         async function claimCurrentGames() {
             await waitForPageLoad();
 
-            // Each external offer has its own claims-page link (unlike internal
-            // offers, which all share PRIME_GAMING_HOME_URL), so background.ts's
-            // per-link tab-open loop lands here for each one individually.
+            // Each external offer has its own link, so the background opens one tab per offer.
             if (isOfferDetailsPage(location.pathname)) {
                 await claimCurrentExternalOffer();
                 return;
@@ -179,12 +161,8 @@ export default defineContentScript({
             try {
                 await claimCurrentExternalOfferUnsafe();
             } catch (error: unknown) {
-                // Whatever broke, this tab is now a dead end — leaving it open
-                // wouldn't give the user anything actionable (unlike the
-                // deliberate "not-redeemed"/"link-required" cases below), so
-                // it's closed rather than accumulating as an unexplained zombie
-                // tab. One offer's tab failing this way can't affect any other
-                // game either way — every claim runs in its own isolated tab.
+                // A tab that broke is a dead end with nothing actionable (unlike "link-required"
+                // below), so it closes instead of lingering.
                 console.error("[primegaming] claiming an external offer failed:", error);
                 await closeCurrentTab();
             }
@@ -196,9 +174,8 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
-            // Backstop for the background's own no-Prime check: on a non-Prime
-            // account "Get game" only leads to Prime sign-up, and that tab
-            // would otherwise be left open as if it were account linking.
+            // Backstop for the background's no-Prime check: without Prime "Get game" only leads to
+            // Prime sign-up, which would look like account linking.
             if (!hasPrimeMembership(document)) {
                 console.warn("[primegaming] no Prime membership detected; not claiming");
                 await recordPrimeMembership(false);
@@ -206,23 +183,16 @@ export default defineContentScript({
                 return;
             }
 
-            // Confirmed live: this "claimed" signal (the Get game button
-            // disappearing on the same page) only means a real library claim for
-            // Epic's account-linking flow and the Amazon Games App. GOG,
-            // Windows Store and Legacy Games instead show a one-time redeem
-            // code on this same page once clicked — counting that click here
-            // would be a false positive, since nothing is actually redeemed
-            // until the code is submitted on gog.com/redeem,
-            // account.microsoft.com/billing/redeem or promo.legacygames.com
-            // (handled by those sites' own content scripts, which do their
-            // own incrementCounter on success). The click still happens here (it surfaces the code
-            // without the user having to find the offer manually).
+            // "Claimed" is a real library claim only for Epic and the Amazon Games App. GOG, Windows
+            // Store and Legacy Games show a redeem code instead, and nothing is redeemed until
+            // their own sites' content scripts submit it (and count it). The click still happens
+            // to surface the code.
             const platform = detectExternalPlatform(location.pathname);
             let title: string | undefined;
             const outcome = await claimExternalOfferPage(
                 () => findGetGameButton(document),
                 (button) => {
-                    // The last moment this is still the offer's own page — see readOfferTitle.
+                    // The last moment this is still the offer's own page.
                     title = readOfferTitle(document);
                     realClick(button);
                 },
@@ -232,41 +202,30 @@ export default defineContentScript({
 
             if (outcome === "claimed" || outcome === "already-claimed") await markClaimedInPopupList();
 
-            // Both are silent no-ops by design — never thrown, so one unlinked
-            // platform can't block the rest of the claim run.
+            // Never thrown: one unlinked platform can't block the rest of the run.
             if (outcome === "failed" || outcome === "already-claimed") {
                 await closeCurrentTab();
                 return;
             }
             if (outcome === "link-required") {
-                // Left open: this tab now IS Amazon's account-linking page, and
-                // closing it would take away the exact page the user would need
-                // to finish linking their account, if they want to.
+                // Left open: this tab is Amazon's account-linking page, which the user may need.
                 return;
             }
 
-            // Both claim straight into a library (Epic's, or Amazon's own
-            // Amazon Games App one) — nothing left to redeem.
             if (platform === "Epic" || platform === "AmazonGames") {
                 await incrementCounter();
                 await closeCurrentTab();
                 return;
             }
 
-            // GOG, Windows Store and Legacy Games redeem via a one-time code
-            // shown on this same page rather than an in-library claim — hand it,
-            // with the game's title, straight to the platform's own redeem page,
-            // which attempts to finish the redemption itself (see gog.content.ts /
-            // microsoft.content.ts / legacygames.content.ts) and only falls back
-            // to the pending list if that doesn't go through.
+            // The code goes with the title to the platform's redeem page, whose content script
+            // finishes the redemption and falls back to the pending list.
             if (platform === "GOG" || platform === "Windows" || platform === "Legacy") {
-                // The /details success page renders after its route change,
-                // so the code may not be in the DOM the instant we get here.
+                // The /details page renders after its route change, so the code may not be there yet.
                 const code = await pollFor(() => extractRedeemCode(document), wait, 5000, 250);
                 const pendingTitle = title ?? "Prime Gaming offer";
-                // Either way the tab stays open on the code's page, and the
-                // pending list keeps it findable: Amazon now counts the offer
-                // as claimed, so no later run will ever reopen it.
+                // The tab stays open and the pending list keeps the code: Amazon now counts the offer
+                // as claimed, so no later run reopens it.
                 if (!code) {
                     await recordMissingCode(platform, pendingTitle, location.href);
                     return;
@@ -280,8 +239,7 @@ export default defineContentScript({
             }
         }
 
-        // Cosmetic only (the popup's "Claimed" badge), so it never gets in
-        // the way of the claim itself.
+        // Cosmetic (the popup's "Claimed" badge), so it must not get in the claim's way.
         async function markClaimedInPopupList() {
             try {
                 const games = (await getStorageItem<FreeGame[]>("primeGamingGames")) ?? [];

@@ -12,11 +12,9 @@ interface LoginStatusProps {
     accountWarning?: { label: string; title: string } | null;
 }
 
-// Only a confirmed `true` (a check or a visit to the store saw a signed-in
-// session) shows "Logged in"; a confirmed `false` and "not checked yet" both
-// offer "Log in", worded differently (see loginDisplay). The link only opens
-// the sign-in page: the store's own page (or the popup's sign-in recheck)
-// records the state, and nothing is claimed while the user is still signing in.
+// Only a confirmed `true` shows "Logged in"; a confirmed `false` and "not checked yet" both offer
+// "Log in", worded differently. The link only opens the sign-in page: the store's own page (or the
+// popup's sign-in recheck) records the state, and nothing is claimed while the user signs in.
 function LoginStatus({ state, loginUrl, accountWarning }: LoginStatusProps) {
     const display = loginDisplay(state, !!accountWarning);
     if (display === "accountWarning" && accountWarning) {

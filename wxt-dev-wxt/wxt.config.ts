@@ -20,13 +20,9 @@ const GECKO_SETTINGS: GeckoSettings = {
   // declarativeNetRequestWithHostAccess (the Luna lookup's Origin rewrite)
   // needs Firefox 113.
   strict_min_version: '113.0',
-  // Firefox 140+ shows this at install. "none": FGC needs no data collected
-  // for its operation. Two things do leave the browser, and the AMO reviewer
-  // notes name them: a Legacy Games email the user typed, which goes only into
-  // Legacy Games' own redeem form, and the version and browser in the uninstall
-  // page's address. On Firefox the problem report copies its diagnostics to
-  // the clipboard instead of putting them in the form's address
-  // (utils/problemReport.ts).
+  // Firefox 140+ shows this at install. "none": FGC needs no data collected for its operation. Two
+  // things still leave the browser (named in the AMO reviewer notes): a Legacy Games email the user
+  // typed, sent only to its redeem form, and the version and browser in the uninstall page's address.
   data_collection_permissions: {
     required: ['none'],
   },
@@ -45,8 +41,8 @@ export default defineConfig({
   alias: {
     '@': '.',
   },
-  // Vite 7.2+ drops license comments when it minifies; keep them inline (as
-  // earlier builds did) so the bundles still carry React's MIT notices.
+  // Vite 7.2+ drops license comments when it minifies; keep them inline so the bundles still carry
+  // React's MIT notices.
   vite: () => ({
     esbuild: { legalComments: 'inline' },
   }),
@@ -58,9 +54,8 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     permissions: ['storage', "tabs", "scripting", "alarms", "declarativeNetRequestWithHostAccess"],
-    // Only the hosts 2.6.1 shipped with: Chrome disables an extension on update
-    // until the user approves any new install-time host. Every other host is
-    // optional, requested from the popup (see entrypoints/utils/optionalAccess.ts).
+    // Chrome disables an extension on update until the user approves any new install-time host, so
+    // only the hosts already shipped stay here. Every other host is optional, requested from the popup.
     host_permissions: [
       'https://store.steampowered.com/*',
       "https://store-site-backend-static-ipv4.ak.epicgames.com/*"

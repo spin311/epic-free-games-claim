@@ -31,8 +31,7 @@ describe('takeNewGifts', () => {
     expect(await takeNewGifts([gift('old'), gift('new')])).toEqual([]);
   });
 
-  // Nothing to compare with: everything there may be years old (a 2021
-  // giveaway's gift sits in the list), so none of it is taken as won now.
+  // With nothing to compare, every gift may be years old, so none is taken as won now.
   it('takes nothing, and remembers everything, when nothing was remembered before', async () => {
     expect(await takeNewGifts([gift('old')])).toEqual([]);
     expect(await getStorageItem(KNOWN_GIFTS_KEY)).toEqual([gift('old').url]);
@@ -73,7 +72,6 @@ describe('recordSteamKeyResult', () => {
       title: 'Some Game',
       redeemUrl: 'https://store.steampowered.com/account/registerkey?key=AAAAA-BBBBB-CCCCC',
     })]);
-    // Stored as a key; the popup shows its text.
     expect(t(pending![0].reasonKey!)).toMatch(/sign in to Steam/i);
   });
 });
@@ -94,8 +92,7 @@ describe('handleGiftKeys', () => {
     openTab, fetchImpl: fetch, wait: async () => {},
   });
 
-  // The Steam tab can die before it reports (closed, crashed, worker restart):
-  // the key is kept before that tab even opens, and only a report clears it.
+  // The Steam tab can die before it reports, so the key is kept before it opens.
   it('keeps a Steam key in the pending list before taking it to Steam', async () => {
     let pendingWhenOpened: PendingRedemption[] | null = null;
     await handleGiftKeys('https://www.indiegala.com/gift-bundle/x',
@@ -105,8 +102,7 @@ describe('handleGiftKeys', () => {
     expect(pendingWhenOpened).toEqual([expect.objectContaining({ code: 'AAAAA-BBBBB-CCCCC', platform: 'Steam' })]);
   });
 
-  // Only the extension's own tab needs English (its messages are read); the
-  // link the user may open from the pending list stays in their language.
+  // Only the extension's own tab needs English (its messages are read); the user's link keeps their language.
   it('reads Steam\'s answer on the English page and keeps the plain link for the user', async () => {
     const opened: string[] = [];
     await handleGiftKeys('https://www.indiegala.com/gift-bundle/x',

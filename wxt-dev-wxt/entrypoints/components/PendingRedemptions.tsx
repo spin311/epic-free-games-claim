@@ -17,10 +17,8 @@ function codelessText(entry: PendingRedemption): { hint: string; link: string } 
         : { hint: t("pendingAmazonCodeNotRead"), link: t("pendingOpenOnAmazon") };
 }
 
-// Fallback for GOG/Microsoft codes the redeem content scripts couldn't
-// auto-submit (not signed in, a captcha, already used, ...) — see
-// recordRedeemFallback in pendingRedemptions.ts. Renders nothing when empty,
-// so this is invisible on the common path where auto-redeem just works.
+// Fallback for GOG/Microsoft codes the redeem content scripts couldn't auto-submit (not signed in, a
+// captcha, already used, ...). Renders nothing when empty.
 function PendingRedemptions() {
     const pending = useStorageValue<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY) ?? [];
     const [copiedCode, setCopiedCode] = useState<string | null>(null);

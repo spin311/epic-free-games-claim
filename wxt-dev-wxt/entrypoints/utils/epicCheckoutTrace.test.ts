@@ -11,10 +11,9 @@ function page(body: string): Document {
   doc.body.innerHTML = body;
   return doc;
 }
-
-// Epic's checkout is a same-origin iframe inside a dialog (verified live,
-// Oct 2026): its document is stood in for here, at its real path. Fixture
-// frames have an empty srcdoc and their src set here: happy-dom tries (and
+// Epic's checkout is a same-origin iframe inside a dialog: its document is stood in for here, at
+// its real path. Fixture frames have an empty srcdoc and their src set here: happy-dom tries (and
+// fails, noisily) to load a frame's src.
 // fails, noisily) to load a frame's src.
 function withFrame(doc: Document, selector: string, inner: Document | 'cross-origin', path = '/checkout', src = '') {
   const frame = doc.querySelector<HTMLIFrameElement>(selector)!;

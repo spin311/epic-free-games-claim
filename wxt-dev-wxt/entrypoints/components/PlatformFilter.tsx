@@ -10,8 +10,7 @@ const ALL_PLATFORMS: Platforms[] = [
     Platforms.IndieGala,
 ];
 
-// Short chip labels only — the underlying Platforms values (used for storage
-// and matching game.platform) are left untouched.
+// Short chip labels only: the underlying Platforms values (storage, game.platform) stay as they are.
 const CHIP_LABELS: Record<Platforms, string> = {
     [Platforms.Steam]: "Steam",
     [Platforms.Epic]: "Epic",

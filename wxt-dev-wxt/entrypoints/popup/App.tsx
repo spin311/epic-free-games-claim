@@ -18,8 +18,7 @@ function App() {
     const [activeTab, setActiveTab] = useStorage<ActiveTabs>("activeTab", ActiveTabs.MAIN);
     const {choice, claimedCount, answered} = usePromptChoice();
 
-    // In an effect, not the render body: a throw here used to take the whole
-    // popup down with it, and clearing the badge is a side effect either way.
+    // In an effect, not the render body: a throw in render would take the whole popup down.
     useEffect(() => {
         void setBadgeText("");
     }, []);
@@ -32,8 +31,7 @@ function App() {
 
     return (
         <div className="App">
-            {/* choice is undefined until storage is read. One card at a time: no
-                Donate button while a card shows or before the choice is known.
+            {/* One card at a time: no Donate button while a card shows or before the choice is known.
                 Above the tabs, so a card shows on whichever tab opens. */}
             <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}

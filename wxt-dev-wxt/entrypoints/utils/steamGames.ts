@@ -3,34 +3,30 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
 
-// When a claim tab last tried each listed game, by link (see claimSteamGames).
+// When a claim tab last tried each listed game, by link.
 export const STEAM_CLAIM_ATTEMPTS_KEY = "steamClaimAttempts";
 
 export const STEAM_GAMES_URL =
     "https://store.steampowered.com/search/?sort_by=Price_ASC&maxprice=free&category1=998&specials=1&ndl=1";
 
-// The service worker has no DOM, so the fetched page is read with the same
-// header selectors steam.content.ts uses on a live one.
+// The service worker has no DOM: the fetched page is read with the selectors steam.content.ts uses.
 export function parseSteamLoginState(html: string): LoginState {
   return readSteamLoginState(parse(html));
 }
 
-// The search page's result list, present whether or not anything is free.
-// Missing means the page changed (or isn't the search page at all).
+// Present whether or not anything is free; missing means the page changed.
 export function hasSteamResultList(html: string): boolean {
   return parse(html).querySelector('div#search_result_container') !== null;
 }
 
-// A search result's link carries a navigation token (?snr=…) that encodes
-// its position on the page; the link keys a game's claim attempts, so it's
-// kept without the query.
+// The link's ?snr=… token encodes the result's position and the link keys claim attempts, so
+// the query is dropped.
 function withoutQuery(link: string): string {
   const url = new URL(link);
   return `${url.origin}${url.pathname}`;
 }
 
-// Parses the free-games search page; null when the result container has no rows
-// (the page layout changed or the search returned nothing).
+// Null when the result container has no rows (layout changed, or nothing found).
 export function parseSteamFreeGames(html: string): FreeGame[] | null {
   const root = parse(html);
 

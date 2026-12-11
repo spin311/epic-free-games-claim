@@ -22,6 +22,6 @@ export const ClaimFrequencyMinutes: Record<ClaimFrequency, number> = {
   [ClaimFrequency.HOURLY]: 60,
   [ClaimFrequency.EVERY_6_HOURS]: 360,
   [ClaimFrequency.EVERY_12_HOURS]: 720,
-  [ClaimFrequency.DAILY]: 1440 // 24 hours
+  [ClaimFrequency.DAILY]: 1440
 };
 

@@ -58,7 +58,6 @@ export const VIEWS = {
     },
 };
 
-// Fill the popup's storage with BASE plus the view's own values.
 export function viewStorage(view) {
     return { ...BASE, ...view.data };
 }

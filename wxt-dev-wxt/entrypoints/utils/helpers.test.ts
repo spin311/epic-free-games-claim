@@ -80,8 +80,7 @@ describe('findButtonByText', () => {
 });
 
 describe('findEpicGetButton', () => {
-  // Trimmed-down copy of the live product page sidebar (Oct 2026 redesign):
-  // no data-testid any more, only a hashed CSS-module class and the label.
+  // Trimmed-down copy of the product page sidebar: no data-testid, only a hashed CSS-module class.
   const sidebar = (label: string) => `
     <section class="_sidebar_96vuv_7">
       <button type="button" class="eds_370_3ezmi30 _sidebarBuyButton_96vuv_33"><span class="eds_370_3ezmi3f">${label}</span></button>
@@ -133,8 +132,7 @@ describe('findEpicGetButton', () => {
 });
 
 describe('isCaptchaShown', () => {
-  // Seen live after "Get" → "Continue": an always-present 0x0 hCaptcha frame,
-  // plus a 520x570 one only while a challenge is up.
+  // An always-present 0x0 hCaptcha frame, plus a 520x570 one only while a challenge is up.
   function withFrame(width: number, height: number, visibility = 'visible'): HTMLElement {
     const root = document.createElement('div');
     const frame = document.createElement('iframe');
@@ -150,8 +148,7 @@ describe('isCaptchaShown', () => {
     document.body.innerHTML = '';
   });
 
-  // Confirmed live: once solved, the challenge frame keeps its size and is
-  // only hidden.
+  // Once solved, the challenge frame keeps its size and is only hidden.
   it('is false for a solved challenge, which keeps its size but is hidden', () => {
     expect(isCaptchaShown(withFrame(520, 570, 'hidden'))).toBe(false);
   });
@@ -174,10 +171,8 @@ describe('sameOriginFrameDocuments', () => {
     document.body.innerHTML = '';
   });
 
-  // Epic's checkout now lives in an iframe inside a dialog, with no
-  // #webPurchaseContainer around it, so every reachable frame is searched.
-  // srcdoc gives the frame a same-origin document at once; happy-dom 21 no
-  // longer loads a document into an iframe without one.
+  // Epic's checkout lives in an iframe inside a dialog with no #webPurchaseContainer, so every
+  // reachable frame is searched. srcdoc gives the frame a same-origin document at once.
   it('returns the documents of iframes the page can reach, wherever they sit', () => {
     document.body.innerHTML =
       '<section role="dialog"><div><iframe srcdoc="<button>Add to library</button>"></iframe></div></section>';
@@ -197,9 +192,8 @@ describe('sameOriginFrameDocuments', () => {
 });
 
 describe('findDeviceNotSupportedContinue', () => {
-  // Reproduces the real page state: TWO role="dialog" elements present, and the
-  // device-not-supported one is NOT first. Earlier code used querySelector (first
-  // match only) and missed it — this guards against that regression.
+  // Two role="dialog" elements are present and the device-not-supported one is NOT first: a
+  // first-match-only query would miss it.
   const TWO_DIALOGS_HTML = `
     <div role="dialog" aria-modal="true">
       <h4><span>Cookie preferences</span></h4>
@@ -230,8 +224,7 @@ describe('findDeviceNotSupportedContinue', () => {
 });
 
 describe('findAdultCheckConfirm', () => {
-  // Real markup: initAdultCheckDialog() (freebies.indiegala.com's own inline
-  // script) prepends this dialog to <body> for mature-content products.
+  // Real markup: freebies.indiegala.com prepends this dialog to <body> for mature-content products.
   const ADULT_CHECK_DIALOG =
     '<div id="adult-cover" class="adult-check-cover"><div class="adult-check-inner">' +
     '<div class="adult-check-header">Adult age check</div>' +
@@ -270,9 +263,7 @@ describe('waitForPageLoad', () => {
     await expect(waitForPageLoad()).resolves.toBeUndefined();
   });
 
-  // Regression guard for the `!isDocumentReady` bug: before the fix the guard
-  // tested a function reference (always truthy), so it never waited and resolved
-  // immediately even while the document was still loading.
+  // The guard must wait while the document is loading, not resolve immediately.
   it('waits for DOMContentLoaded when the document is still loading', async () => {
     stubReadyState('loading');
     let resolved = false;

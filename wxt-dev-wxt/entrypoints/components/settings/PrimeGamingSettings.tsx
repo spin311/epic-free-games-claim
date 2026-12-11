@@ -12,19 +12,14 @@ import { LEGACY_EMAIL_STORAGE_KEY, normalizeEmail } from "@/entrypoints/utils/le
 import { SLOT, splitAtSlot, t } from "@/entrypoints/utils/i18n.ts";
 
 function PrimeGamingSettings() {
-    // Off by default (see spec: IndieGala and Prime Gaming both start disabled
-    // on install) — existing installs keep whatever they already had stored.
     const [primeGamingCheck, setPrimeGamingCheck] = useStorage<boolean>("primeGamingCheck", false);
-    // Defaults per EXTERNAL_PLATFORM_DEFAULTS: Amazon Games App on, the rest
-    // opt-in — claiming those means navigating to that store's own account
-    // and possibly its account-linking flow.
     const [claimEpic, setClaimEpic] = useStorage<boolean>(EXTERNAL_PLATFORM_STORAGE_KEYS.Epic, EXTERNAL_PLATFORM_DEFAULTS.Epic);
     const [claimGog, setClaimGog] = useStorage<boolean>(EXTERNAL_PLATFORM_STORAGE_KEYS.GOG, EXTERNAL_PLATFORM_DEFAULTS.GOG);
     const [claimWindows, setClaimWindows] = useStorage<boolean>(EXTERNAL_PLATFORM_STORAGE_KEYS.Windows, EXTERNAL_PLATFORM_DEFAULTS.Windows);
     const [claimAmazonGames, setClaimAmazonGames] = useStorage<boolean>(EXTERNAL_PLATFORM_STORAGE_KEYS.AmazonGames, EXTERNAL_PLATFORM_DEFAULTS.AmazonGames);
     const [claimLegacy, setClaimLegacy] = useStorage<boolean>(EXTERNAL_PLATFORM_STORAGE_KEYS.Legacy, EXTERNAL_PLATFORM_DEFAULTS.Legacy);
-    // Each checkbox shows its flag AND its hosts: a store-linked offer also
-    // needs the store's own hosts, where our script redeems its code.
+    // A checkbox shows its flag and its hosts: a store-linked offer also needs the store's hosts,
+    // where our script redeems its code.
     const access = useOptionalAccess();
     const isPrimeOn = access.isOn("primeGamingCheck", primeGamingCheck);
     const isEpicOn = access.isOn(EXTERNAL_PLATFORM_STORAGE_KEYS.Epic, claimEpic);
@@ -33,21 +28,18 @@ function PrimeGamingSettings() {
     const isAmazonGamesOn = access.isOn(EXTERNAL_PLATFORM_STORAGE_KEYS.AmazonGames, claimAmazonGames);
     const isLegacyOn = access.isOn(EXTERNAL_PLATFORM_STORAGE_KEYS.Legacy, claimLegacy);
     const isNothingPicked = !(isEpicOn || isGogOn || isWindowsOn || isAmazonGamesOn || isLegacyOn);
-    // Stored as typed; legacygames.content.ts only submits it once it parses
-    // as an email, and otherwise fills in the code alone.
+    // Stored as typed; legacygames.content.ts submits it only once it parses as an email.
     const [legacyEmail, setLegacyEmail] = useStorage<string>(LEGACY_EMAIL_STORAGE_KEY, "");
     const isLegacyEmailInvalid = legacyEmail.trim() !== "" && normalizeEmail(legacyEmail) === null;
     // Live and read-only: a store visit can record it while the popup is open.
     const primeGamingLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming]);
     const [hasPrime] = useStorage<boolean | null>(PRIME_MEMBERSHIP_KEY, null);
-    // The country's Luna site Amazon sends this user to (e.g. luna.amazon.fr),
-    // as a check found it: shown until it's granted.
+    // The country's Luna site Amazon sends this user to (e.g. luna.amazon.fr), shown until granted.
     const storedRegionalHost = useStorageValue<string>(PRIME_REGIONAL_HOST_KEY);
     const regionalHost = isLunaRegionalHost(storedRegionalHost) && !access.hasGroup(storedRegionalHost)
         ? storedRegionalHost
         : null;
-    // Signing in on the user's own Luna site: a .com page can't see a session
-    // on e.g. amazon.de, and Amazon's redirect there isn't consistent.
+    // A .com page can't see a session on e.g. amazon.de, and Amazon's redirect there is inconsistent.
     const primeLoginUrl = isLunaRegionalHost(storedRegionalHost)
         ? `https://${storedRegionalHost}/claims/home`
         : "https://gaming.amazon.com/home";

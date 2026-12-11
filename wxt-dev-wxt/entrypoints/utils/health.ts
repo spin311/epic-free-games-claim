@@ -4,33 +4,25 @@ import { NetworkError, SignedOutError } from "@/entrypoints/utils/network.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
 // What went wrong on a store's last check, as the popup shows it:
-// - "network": the store couldn't be reached, even after retries (shown only
-//   once it has lasted, see activeProblem)
-// - "changed": it answered, but not in the shape the extension expects
-//   (a page or API change, like Epic's 2026 redesign) and needs an update
-// - "captcha": a claim is waiting for the user to solve one
-// - "action": a claim is waiting for the user to do something else on the
-//   store's page first: one of Epic's content gates (their date of birth, an
-//   age check) or Cloudflare's security check (see epicPageState.ts)
-// - "unfinished": a claim tab didn't get to the end (could be a slow page as
-//   much as a change; it's retried, and only a lasting one needs a report)
+// - "network": unreachable even after retries (shown only once it has lasted, see activeProblem)
+// - "changed": answered in a shape the extension doesn't expect; needs an update
+// - "captcha": a claim waits for the user to solve one
+// - "action": a claim waits for the user on the store's page (an Epic content gate or Cloudflare's check)
+// - "unfinished": a claim tab didn't reach the end (maybe just a slow page); retried, only a lasting
+//   one needs a report
 export const HEALTH_PROBLEMS = ["network", "changed", "captcha", "action", "unfinished"] as const;
 export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
 
-// Checked where a claim tab's message comes in; anything else is dropped.
 export function parseHealthProblem(value: unknown): HealthProblem | undefined {
     return HEALTH_PROBLEMS.find((problem) => problem === value);
 }
 
-// Kept apart: a store's list check working (e.g. Epic's API) says nothing
-// about its claim flow (the part Epic's redesign broke), so it must not clear
-// a claim tab's report, and vice versa.
+// Kept apart: a working list check says nothing about the claim flow, so it must not clear a claim
+// tab's report, and vice versa.
 export type HealthStage = "check" | "claim";
 
-// What a claim tab can give as its explanation, as message keys: the popup
-// translates one when it shows it, so nothing is stored in whatever language
-// the tab happened to run in. Stored, so a key here must not be renamed: see
-// entrypoints/tests/storedMessageKeys.test.ts.
+// Message keys, so the popup translates them and nothing is stored in the tab's language. Stored,
+// so a key must not be renamed (storedMessageKeys.test.ts).
 export const HEALTH_DETAIL_KEYS = [
     "healthEpicGetButtonMissing",
     "healthEpicCheckoutUnfinished",
@@ -41,16 +33,14 @@ export const HEALTH_DETAIL_KEYS = [
 
 export type HealthDetailKey = (typeof HEALTH_DETAIL_KEYS)[number];
 
-// Checked where a claim tab's message comes in; anything else is dropped.
 export function parseHealthDetailKey(value: unknown): HealthDetailKey | undefined {
     return HEALTH_DETAIL_KEYS.find((key) => key === value);
 }
 
-// A claim tab's note on what its page showed (see describeEpicPage), kept for
-// problem reports: one line, and short, since a report URL has a limit.
+// A claim tab's note on what its page showed, kept for problem reports: one short line, since a
+// report URL has a limit.
 export const MAX_HEALTH_NOTE_LENGTH = 400;
 
-// Checked where a claim tab's message comes in; anything but text is dropped.
 export function parseHealthNote(value: unknown): string | undefined {
     if (typeof value !== "string") return undefined;
     const note = value.replace(/\s+/g, " ").trim().slice(0, MAX_HEALTH_NOTE_LENGTH);
@@ -59,14 +49,12 @@ export function parseHealthNote(value: unknown): string | undefined {
 
 export interface HealthError {
     problem: HealthProblem;
-    // A diagnostic in English: an error's message, or with detailKey a claim
-    // tab's note on what its page showed (may be empty).
+    // English diagnostic: an error's message, or with detailKey a claim tab's page note (may be empty).
     detail: string;
     detailKey?: HealthDetailKey;
     at: string;
-    // "network" only: when this run of network failures began (its first
-    // error since the last OK or another problem). Missing in records saved
-    // before it existed: the streak then starts at `at`.
+    // "network" only: when this run of network failures began. Missing in older records: the streak
+    // then starts at `at`.
     since?: string;
 }
 
@@ -81,7 +69,6 @@ export interface PlatformHealth {
     lastError: HealthError | null;
 }
 
-// The list check's records; healthKey gives either stage's.
 export const HEALTH_KEYS: Record<Platforms, string> = {
     [Platforms.Epic]: "epicHealth",
     [Platforms.Steam]: "steamHealth",
@@ -94,9 +81,7 @@ export function healthKey(platform: Platforms, stage: HealthStage = "check"): st
     return stage === "check" ? HEALTH_KEYS[platform] : HEALTH_KEYS[platform].replace(/Health$/, "ClaimHealth");
 }
 
-// Anything that isn't a dropped request or a sign-out (an unexpected status,
-// a missing field, a parse failure) means the store no longer matches what
-// the extension expects.
+// Anything but a dropped request or a sign-out means the store no longer matches the extension.
 export function classifyFailure(error: unknown): HealthProblem | null {
     if (error instanceof SignedOutError) return null;
     if (error instanceof NetworkError || isDroppedResponse(error)) return "network";
@@ -110,16 +95,12 @@ function isDroppedResponse(error: unknown): boolean {
     return error instanceof TypeError && /network|fetch/i.test(error.message);
 }
 
-// A "can't reach" is shown only once the store has been failing with network
-// errors for this long: a shorter run of them is a moment, and the next run
-// usually works (one run's timeout, #87 #97 #98 #101; IndieGala down for 8
-// hours on Dec 9 2026, #89-#96). Under a day, so a daily run that fails twice
-// in a row shows it on the second day even when the alarm fires a little
-// early. A store that never worked shows it at once.
+// A "can't reach" shows only once network errors have lasted this long: a shorter run is a moment
+// and the next run usually works. Under a day, so a daily run failing twice shows it on the second
+// day even if the alarm fires a bit early. A store that never worked shows it at once.
 export const NETWORK_PROBLEM_GRACE_MS = 20 * 60 * 60 * 1000;
 
-// The last error while nothing has worked since, whether it's shown yet or
-// not: a problem report lists one that isn't (see describeHealth).
+// The last error while nothing has worked since, shown yet or not: a problem report lists it either way.
 export function unresolvedProblem(health: PlatformHealth | null | undefined): HealthError | null {
     const error = health?.lastError;
     if (!error) return null;
@@ -128,9 +109,8 @@ export function unresolvedProblem(health: PlatformHealth | null | undefined): He
     return lastOkAt && lastOkAt >= error.at ? null : error;
 }
 
-// The problem the extension shows, everywhere it shows one: the popup's
-// warning, the toolbar's "!" and a problem report's active problem. Every
-// problem but "network" is shown at once.
+// The problem shown everywhere: popup warning, toolbar "!" and problem report. All but "network"
+// show at once.
 export function activeProblem(health: PlatformHealth | null | undefined): HealthError | null {
     const error = unresolvedProblem(health);
     if (!error) return null;

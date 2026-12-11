@@ -1,9 +1,8 @@
 import { EpicPageState, EpicUserCheck, isEpicPageSettled, isEpicUserCheck } from "@/entrypoints/utils/epicPageState.ts";
 
-// How an Epic claim tab gets to the point of clicking "Get" (see
-// epic.content.ts), apart from the page so it can be tested: wait for the
-// page to show something to act on, hand a gate or security check to the
-// user, and read the page once more just before the click.
+// How an Epic claim tab gets to the point of clicking "Get", apart from the page so it can be
+// tested: wait for the page to show something to act on, hand a gate or security check to the user,
+// and read the page once more just before the click.
 
 export interface ClaimStartDeps {
     read: () => EpicPageState;
@@ -41,8 +40,7 @@ export async function waitForClaimablePage(deps: ClaimStartDeps, timeouts: Claim
     return latest.kind === "get" ? latest : page;
 }
 
-// The page once it shows something the claim acts on (see
-// isEpicPageSettled), or whatever it shows when the time is up.
+// The page once it shows something the claim acts on, or whatever it shows when the time is up.
 async function waitForSettledPage(deps: ClaimStartDeps, timeouts: ClaimStartTimeouts): Promise<EpicPageState> {
     const start = deps.now();
     for (;;) {

@@ -4,16 +4,13 @@ import {formatEpicFreeGame, resolveEpicSlug} from "@/entrypoints/utils/epicGames
 import {isEpicMobileSlug} from "@/entrypoints/utils/epicMobileGiveaways.ts";
 import {assertStoreOk, StoreChangedError} from "@/entrypoints/utils/network.ts";
 
-// Epic's curated free-games feed (EPIC_API_URL) lists only Epic's own weekly
-// picks. A publisher can also put a game on sale at -100% for a while (issue
-// #16: "Contractor: The Clean Up Part II", Nov 2026), which only the store's
-// own search finds. Signed out, with no cookies; Epic's Cloudflare answers a
-// request from outside a browser with 403, but not the extension's (confirmed
-// live in Chrome, Nov 2026).
+// Epic's curated free-games feed lists only Epic's own weekly picks. A publisher can also put a game
+// on sale at -100% for a while, which only the store's own search finds. Signed out, with no
+// cookies; Cloudflare answers a request from outside a browser with 403, but not the extension's.
 export const EPIC_GRAPHQL_URL = "https://store.epicgames.com/graphql";
 
-// A page of 100 came back as 40 (Nov 2026); there are only ever a handful,
-// so a few pages are plenty, and the cap keeps a broken total from paging on.
+// Epic answers at most 40 a page whatever is asked; there are only ever a handful of sales, so a few
+// pages are plenty, and the cap keeps a broken total from paging on.
 const SALES_PAGE_SIZE = 40;
 const MAX_SALES_PAGES = 5;
 // price() requires a country, and whether a game is free can differ by
@@ -50,9 +47,8 @@ function isFreeSaleOfFullGame(element: EpicElement): boolean {
       && (total.originalPrice ?? 0) > 0
       // A claim tab on the free-games hub would find no "Get" to click.
       && slug !== ""
-      // Android and iOS games come only from the mobile store, while that
-      // platform's switch is on (issue #99). The search answer marks them by
-      // their page's slug alone (see isEpicMobileSlug).
+      // Android and iOS games come only from the mobile store, while that platform's switch is on.
+      // The search marks them by their page's slug alone (see isEpicMobileSlug).
       && !isEpicMobileSlug(slug);
 }
 
@@ -72,8 +68,7 @@ type SalesAnswer = EpicSearchResponse & {
   errors?: { message?: string }[];
 };
 
-// One page's offers, and how many there are in all (this page's count when
-// Epic doesn't say).
+// One page's offers, and how many there are in all (this page's count when Epic doesn't say).
 function readSalesPage(data: unknown): { elements: EpicElement[]; total: number } {
   const answer = data as SalesAnswer | null;
   const elements = answer?.data?.Catalog?.searchStore?.elements;
@@ -101,7 +96,6 @@ async function fetchSalesPage(fetchImpl: typeof fetch, start: number): Promise<{
   return readSalesPage(await response.json());
 }
 
-// Every page Epic says there is, up to MAX_SALES_PAGES.
 export async function fetchEpicFreeSales(fetchImpl: typeof fetch): Promise<FreeGame[]> {
   let elements: EpicElement[] = [];
   for (let page = 0; page < MAX_SALES_PAGES; page++) {

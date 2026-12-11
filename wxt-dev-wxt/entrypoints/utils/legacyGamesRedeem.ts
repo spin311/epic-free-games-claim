@@ -1,9 +1,7 @@
 import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
 
-// A Legacy-Games-published Prime Gaming offer (claim slug "-legacy") reveals
-// a one-time code on Amazon, redeemed on a per-game Legacy Games promo page
-// that asks for the code plus an email address. Everything below was
-// confirmed live (Oct 2026) on promo.legacygames.com/the-da-vinci-cryptex-luna/.
+// A Legacy-Games-published Prime Gaming offer (claim slug "-legacy") reveals a one-time code on
+// Amazon, redeemed on a per-game Legacy Games promo page that asks for the code plus an email.
 
 export const LEGACY_EMAIL_STORAGE_KEY = "primeGamingLegacyEmail";
 // The code survives the form's POST + redirect only through storage. A list,
@@ -14,9 +12,8 @@ export const LEGACY_SUBMISSION_STORAGE_KEY = "pendingLegacyRedeemSubmissions";
 export const LEGACY_SUBMISSION_MAX_AGE_MS = 5 * 60 * 1000;
 
 const LEGACY_PROMO_ORIGIN = "https://promo.legacygames.com";
-// Confirmed live: a successful submit 302s to a per-game page on
-// legacygames.com (e.g. /amazon-luna-x-legacy-games-the-da-vinci-cryptex/)
-// whose heading reads exactly this.
+// A successful submit 302s to a per-game page on legacygames.com (e.g.
+// /amazon-luna-x-legacy-games-the-da-vinci-cryptex/) whose heading reads exactly this.
 const REDEEM_SUCCESS_TEXT = /thanks for redeeming your amazon luna code/i;
 const FALLBACK_ERROR_MESSAGE = "Legacy Games rejected the code";
 // Deliberately loose: the promo page's own type="email" input validates too.
@@ -48,10 +45,9 @@ export function normalizeEmail(value: unknown): string | null {
     return EMAIL_PATTERN.test(email) ? email : null;
 }
 
-// Confirmed live: the offer page's "Click here to enter your redemption
-// code" step links straight to the game's promo page. The slug-derived
-// fallback (".../{game}-legacy/dp/..." -> promo.legacygames.com/{game}-luna/)
-// matches the one live example and is only used if that link is missing.
+// The offer page's "Click here to enter your redemption code" step links straight to the game's
+// promo page. The slug-derived fallback (".../{game}-legacy/dp/..." ->
+// promo.legacygames.com/{game}-luna/) is used only if that link is missing.
 export function findLegacyRedeemUrl(doc: Document, claimPageUrl: string): string | null {
     const link = Array.from(doc.querySelectorAll<HTMLAnchorElement>("a[href]"))
         .map((a) => a.href)
@@ -93,9 +89,8 @@ export function fillLegacyRedeemForm(fields: LegacyRedeemForm, code: string, ema
     fields.emailConfirm.value = email;
 }
 
-// Confirmed live: a failed redeem redirects back with ?error=<base64 message>,
-// which the page's own script decodes with atob(). URLSearchParams turns a
-// raw '+' into a space, so that's undone before decoding.
+// A failed redeem redirects back with ?error=<base64 message>, which the page decodes with atob().
+// URLSearchParams turns a raw '+' into a space, so that's undone before decoding.
 export function readLegacyRedeemError(search: string): string | null {
     const raw = new URLSearchParams(search).get("error");
     if (raw === null) return null;
@@ -117,8 +112,8 @@ export function readLegacyRedeemResult(url: string, doc: Document): LegacyRedeem
     return { result: "unconfirmed" };
 }
 
-// The promo page is "/{game}-luna/" (an error redirects back there);
-// confirmed live, success lands on "/amazon-luna-x-legacy-games-{game}/".
+// The promo page is "/{game}-luna/" (an error redirects back there); success lands on
+// "/amazon-luna-x-legacy-games-{game}/".
 function gameSlugOf(redeemUrl: string): string | null {
     try {
         return new URL(redeemUrl).pathname.match(/^\/([^/]+)-luna\/?$/)?.[1] ?? null;

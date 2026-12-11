@@ -20,7 +20,6 @@ import {
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
 
-// Shapes below mirror a live OffersContext response (Oct 2026), trimmed.
 function item(overrides: { title?: string; slug?: string; id?: string; eligibility?: unknown[]; endTime?: string } = {}) {
   const id = overrides.id ?? 'amzn1.pg.item.b095156c-1207-49f0-801a-75ac03b74def';
   const slug = overrides.slug ?? 'doom-gog';
@@ -38,9 +37,6 @@ function item(overrides: { title?: string; slug?: string; id?: string; eligibili
   };
 }
 
-// Confirmed live (Oct 2026): a signed-in Prime account answers
-// { isSignedIn: true, isAmazonPrime: true, isTwitchPrime: true }; a
-// signed-out session answers all three false.
 const PRIME_MEMBER = { isSignedIn: true, isAmazonPrime: true, isTwitchPrime: true };
 const SIGNED_OUT = { isSignedIn: false, isAmazonPrime: false, isTwitchPrime: false };
 const NO_PRIME = { isSignedIn: true, isAmazonPrime: false, isTwitchPrime: false };
@@ -60,7 +56,6 @@ function response(status: number, body: unknown, url = '') {
 }
 
 describe('extractCsrfToken', () => {
-  // Confirmed live: single-quoted, self-closing, base64 value.
   it("reads the csrf-key input's value", () => {
     const html = "<input type='hidden' name='csrf-key' value='gtqn+5JSwK/no8wd99BZ==' />";
     expect(extractCsrfToken(html)).toBe('gtqn+5JSwK/no8wd99BZ==');
@@ -106,7 +101,6 @@ describe('parsePrimeOffers', () => {
     expect(offer.isClaimed).toBeNull();
   });
 
-  // Confirmed live: Amazon Games App offers end in -aga, Legacy Games ones in -legacy.
   it('maps -aga to the Amazon Games App and -legacy to Legacy Games', () => {
     const [aga, legacy] = parsePrimeOffers(payload([
       item({ slug: 'wall-world-2-aga' }),
@@ -126,7 +120,7 @@ describe('parsePrimeOffers', () => {
     expect(parsePrimeOffers(payload([broken, item()]))).toHaveLength(1);
   });
 
-  // Still listed for the popup, never claimed: there's no page to claim it on.
+  // Still listed, never claimed: there's no page to claim it on.
   it('keeps an item without a usable claim link, unclaimable', () => {
     const noLink = { ...item({ title: 'Mystery' }), assets: { title: 'Mystery' } };
     const [offer] = parsePrimeOffers(payload([noLink]));
@@ -154,8 +148,7 @@ describe('parsePrimeOffers', () => {
   });
 });
 
-// The popup lists every live offer, collected or not — without these, an
-// already-claimed offer looked exactly like one still waiting to be claimed.
+// The popup lists every live offer, collected or not, so a claimed one differs from a waiting one.
 describe('parsePrimeOffers popup details', () => {
   it('carries Amazon\'s claim state and the live offer\'s end date', () => {
     const [claimed, open] = parsePrimeOffers(payload([
@@ -224,9 +217,7 @@ describe('parsePrimeLookup', () => {
     expect(lookup.status === 'ok' && lookup.offers).toHaveLength(1);
   });
 
-  // Confirmed live: a signed-out session gets every eligibility null and
-  // currentUser.isSignedIn false — a definitive answer, so no claims-page tab
-  // is needed to find that out.
+  // A definitive answer, so no claims-page tab is needed to find that out.
   it('reports signed-out instead of throwing when Amazon says nobody is signed in', () => {
     expect(parsePrimeLookup(payload([item({ eligibility: [null] })], SIGNED_OUT))).toEqual({ status: 'signed-out' });
   });
@@ -282,8 +273,7 @@ describe('fetchPrimeLookup', () => {
     }));
   });
 
-  // Confirmed live through a French VPN (Nov 2026): luna.amazon.com redirects
-  // to luna.amazon.fr, whose GraphQL answers the same query.
+  // luna.amazon.com redirects to luna.amazon.fr, whose GraphQL answers the same query.
   it('queries GraphQL on the regional Luna site Amazon redirected to', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html, 'https://luna.amazon.fr/claims/home?g=s'))
@@ -294,8 +284,7 @@ describe('fetchPrimeLookup', () => {
     expect(fetchImpl).toHaveBeenNthCalledWith(2, 'https://luna.amazon.fr/graphql', expect.anything());
   });
 
-  // Amazon's redirect from luna.amazon.com isn't consistent (the same German
-  // IP got .com and .de alternately), so a known site is asked directly.
+  // Amazon's redirect from luna.amazon.com isn't consistent, so a known site is asked directly.
   it("starts at the user's own Luna site when given one", async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html, 'https://luna.amazon.de/claims/home'))
@@ -339,7 +328,6 @@ describe('fetchPrimeLookup', () => {
     await expect(fetchPrimeLookup(fetchImpl)).rejects.toThrow(/csrf/i);
   });
 
-  // Confirmed live: without the Origin rule Amazon answers 403 "Invalid CORS request".
   it('throws on a non-OK GraphQL response', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html))
@@ -348,7 +336,7 @@ describe('fetchPrimeLookup', () => {
   });
 
   // No per-user claim state at all means we can't tell claimed from unclaimed
-  // (e.g. signed out) — better to fall back than to open a tab per offer.
+  // (e.g. signed out); better to fall back than to open a tab per offer.
   it('throws when no offer carries per-user claim state', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html))
@@ -454,9 +442,8 @@ describe('claim retry cooldown', () => {
   const now = new Date('2026-10-02T12:00:00Z');
   const game = (title: string) => ({ title, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${title}/dp/x`, img: '' });
 
-  // Regression guard: an offer whose claim can't finish (e.g. Epic not
-  // linked) stays "unclaimed" — without a cooldown an hourly schedule
-  // reopened its tab every hour.
+  // An offer whose claim can't finish (e.g. Epic not linked) stays "unclaimed", so a cooldown
+  // keeps an hourly schedule from reopening its tab every hour.
   it('skips offers attempted within the retry interval', () => {
     const attempts = {
       [game('recent').link]: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),

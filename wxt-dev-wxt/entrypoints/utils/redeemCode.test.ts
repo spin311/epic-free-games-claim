@@ -126,12 +126,11 @@ describe('submitRedeemCode', () => {
         expect(clickFn).toHaveBeenCalledWith(button);
     });
 
-    // Confirmed live against Microsoft's real redeem flow: Next -> a
-    // *different* Confirm button on a re-rendered page -> success. Neither
-    // intermediate button disappearing briefly (a re-render gap) nor the
-    // first click alone may count as done.
-    // Confirmed live on GOG: Vue patches the step-1 "Continue" <button> in
-    // place into step 2's "Redeem" — same element instance, new label.
+    // Microsoft: Next -> a different Confirm button on a re-rendered page -> success. Neither an
+    // intermediate button disappearing briefly (a re-render gap) nor the first click alone may count
+    // as done.
+    // GOG: Vue patches the step-1 "Continue" <button> in place into step 2's "Redeem": same element
+    // instance, new label.
     it('clicks the same element again once its label changes to the next step', async () => {
         const input = makeInput();
         const button = document.createElement('button');

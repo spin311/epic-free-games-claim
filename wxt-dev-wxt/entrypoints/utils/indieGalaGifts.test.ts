@@ -7,7 +7,7 @@ import {
   readGiftKeys,
 } from './indieGalaGifts';
 
-// Trimmed from the library's G. Giveaway tab (confirmed live, Nov 2026).
+// Trimmed from the library's G. Giveaway tab.
 const giftItem = (id: string, password: string) => `
   <div class="profile-private-page-library-gift-item overflow-auto">
     <figcaption class="overflow-auto"><div class="profile-private-page-library-gift-title"><div class="overflow-auto">
@@ -41,7 +41,7 @@ describe('parseGameplayGifts', () => {
   });
 });
 
-// Trimmed from a gift page (confirmed live, Nov 2026): a key already shown.
+// Trimmed from a gift page: a key already shown.
 const SHOWN_KEY = `
   <div class="profile-private-page-library-key-cont overflow-auto">
     <div class="left profile-private-page-library-title"><div class="profile-private-page-library-title-row-full" title="Secret Game">Secret Game</div></div>
@@ -93,7 +93,7 @@ describe('the hidden key controls', () => {
 });
 
 describe('isSteamKeyPrize', () => {
-  // The wheel's own label for its top prize (confirmed live, Nov 2026).
+  // The wheel's own label for its top prize.
   it('recognises the wheel\'s Steam key prize', () => {
     expect(isSteamKeyPrize('🤩 ✨ Steam key')).toBe(true);
     expect(isSteamKeyPrize('💿 10 GalaSilver')).toBe(false);

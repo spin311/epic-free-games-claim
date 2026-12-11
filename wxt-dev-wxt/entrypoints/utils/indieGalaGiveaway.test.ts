@@ -84,7 +84,6 @@ import { claimFreebie, fetchFreebies, fetchFreebiesPage, indieGalaFreebieSlug, p
 import { NetworkError, StoreChangedError } from './network';
 import { classifyFailure } from './health';
 
-// Builds a minimal Response-like stub; the helpers only touch these members.
 function response(status: number, body: unknown, ok = status >= 200 && status < 300) {
   return {
     ok,
@@ -115,9 +114,7 @@ describe('indieGalaFreebieSlug', () => {
   });
 });
 
-// Issue #100: a freebie its claim tab confirmed was claimed again by no run,
-// but the popup never showed it "In Library" and problem reports called it
-// "not tried".
+// A freebie its claim tab confirmed shows "In Library" in the popup and "claimed" in problem reports.
 describe('withIndieGalaClaimStatus', () => {
   const game = (link: string) => ({ title: link, link, img: '', platform: Platforms.IndieGala });
 
@@ -173,8 +170,8 @@ describe('claimFreebie', () => {
     expect(outcome).toBe('already-claimed');
   });
 
-  // Confirmed live (Dec 2026): a request without a session gets HTTP 200 with
-  // this body, which the site's own button answers with "Login needed".
+  // A request without a session gets HTTP 200 with this body, which the site's own button answers with
+  // "Login needed".
   it('reports IndieGala\'s "login" answer as "signed-out"', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(200, { status: 'login', code: 'e100' }));
     expect(await claimFreebie('id', 'slug', 'tok', fetchImpl)).toBe('signed-out');
@@ -239,8 +236,7 @@ describe('fetchFreebiesPage', () => {
     expect((await fetchFreebiesPage(fetchImpl)).loginState).toBe(false);
   });
 
-  // Dec 9 2026: the page answered 404 for about 8 hours while IndieGala was
-  // down, then came back unchanged. 8 users reported "Store changed" (#89-#96).
+  // A 404 is IndieGala being down, not a store change: the page comes back with the same markup.
   it('reads a 404 as IndieGala being unreachable, not changed', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(404, 'Not Found'));
 

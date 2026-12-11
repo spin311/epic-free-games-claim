@@ -6,9 +6,8 @@ import { buildUninstallUrl, detectBrowser } from "@/entrypoints/utils/lifecycleU
 export const INSTALLED_ON_KEY = "installedOn";
 const EXTENSION_NAME = "Free Game Claimer";
 
-// Tells the website who uninstalled: version and browser, and on Chrome and Edge
-// also the language and install date (buildUninstallUrl drops both on Firefox).
-// Best effort: a browser that refuses must not stop install, update or startup.
+// Tells the website who uninstalled: version and browser, and on Chrome and Edge also language and
+// install date (dropped on Firefox). Best effort: a refusal must not stop install, update or startup.
 // Firefox forgets the address on restart, so startup sets it again.
 export async function setUninstallPage(): Promise<void> {
   try {

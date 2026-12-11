@@ -11,26 +11,22 @@ import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
 function GamesList() {
-    // The game lists are read-only and live: the background writes them (the
-    // install listing may still be running while the popup opens), and
-    // useStorage would write what it read back over a newer list.
+    // Read-only and live: the background writes the lists (the install listing may still be running),
+    // and useStorage would write what it read back over a newer list.
     const steamGames = useStorageValue<FreeGame[]>("steamGames") ?? [];
     const listedEpicGames = useStorageValue<FreeGame[]>("epicGames") ?? [];
     const epicClaimed = useStorageValue<string[]>(EPIC_CLAIMED_KEY);
     const epicUnavailable = useStorageValue<string[]>(EPIC_UNAVAILABLE_KEY);
     const epicGames = withEpicClaimStatus(listedEpicGames, epicClaimed ?? [], epicUnavailable ?? []);
     const gogGames = useStorageValue<FreeGame[]>("gogGames") ?? [];
-    // The background marks IndieGala's claimed freebies in the list itself
-    // (see withIndieGalaClaimStatus).
+    // The background marks IndieGala's claimed freebies in the list itself.
     const indieGalaGames = useStorageValue<FreeGame[]>("indieGalaGames") ?? [];
     const primeGamingGames = useStorageValue<FreeGame[]>("primeGamingGames") ?? [];
-    // Only what is free now or soon: a stored list can still hold giveaways
-    // that have ended (see withoutEnded).
+    // Only what is free now or soon: a stored list can still hold ended giveaways.
     const freeGames = withoutEnded([...epicGames, ...primeGamingGames, ...steamGames, ...gogGames, ...indieGalaGames]);
     const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? []);
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
-    // Defaults to every platform so existing users see no change until they
-    // actually touch the filter.
+    // Defaults to every platform until the user touches the filter.
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("visiblePlatforms", ALL_PLATFORMS);
     const isVisible = (game: FreeGame) => visiblePlatforms.includes(game.platform);
     const filteredGames = freeGames.filter(isVisible);

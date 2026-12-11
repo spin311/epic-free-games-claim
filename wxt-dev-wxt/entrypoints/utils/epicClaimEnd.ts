@@ -1,4 +1,4 @@
-// How an Epic claim tab ends once "Get" was clicked (see epic.content.ts).
+// How an Epic claim tab ends once "Get" was clicked.
 // Every outcome closes the tab, an unsolved captcha too: left open, nothing
 // in it would finish the claim any more, and the background opens no other
 // tab for a game whose tab is open. The "captcha" warning the tab reported

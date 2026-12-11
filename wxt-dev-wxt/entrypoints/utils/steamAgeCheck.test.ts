@@ -83,8 +83,7 @@ describe('the mark a claim tab leaves before passing the age check', () => {
   });
 });
 
-// Steam's age check as several claimers that pass it read it: three selects
-// and a "View Page" button whose onclick calls ViewProductPage().
+// Three selects and a "View Page" button whose onclick calls ViewProductPage().
 describe('passAgeCheckInMainWorld', () => {
   function ageCheckPage(years: number[] = [2026, 2000, 1990, 1900]) {
     const option = (value: string | number) => `<option value="${value}">${value}</option>`;

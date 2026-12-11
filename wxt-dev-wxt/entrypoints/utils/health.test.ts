@@ -36,7 +36,6 @@ describe('classifyFailure', () => {
     expect(classifyFailure(new Error('responded 500'))).toBe('changed');
   });
 
-  // The popup's login status already says so.
   it('is not a health problem when the store says signed out', () => {
     expect(classifyFailure(new SignedOutError('401'))).toBeNull();
   });
@@ -60,10 +59,8 @@ describe('activeProblem', () => {
   });
 });
 
-// Reports #87, #89-#98, #101: one run that timed out, or IndieGala down for
-// 8 hours on Dec 9 2026, showed "Can't reach store" although the next runs
-// worked. A "can't reach" is shown only once the store has been failing with
-// network errors for about a day (since its first one), or never worked.
+// A "can't reach" shows only once network errors have lasted about a day (since the first one), or
+// the store never worked.
 describe('activeProblem for a store that could not be reached', () => {
   const HOUR_MS = 60 * 60 * 1000;
   const at = (iso: string, hours = 0) => new Date(Date.parse(iso) + hours * HOUR_MS);
@@ -74,8 +71,7 @@ describe('activeProblem for a store that could not be reached', () => {
     fakeBrowser.reset();
   });
 
-  // Under a day, so a daily run that fails twice in a row shows it on the
-  // second day even when the alarm fires a little early.
+  // Under a day, so a daily run failing twice shows it on the second day even if the alarm fires early.
   it('waits for 20 hours of failures', () => {
     expect(NETWORK_PROBLEM_GRACE_MS).toBe(20 * HOUR_MS);
   });
@@ -87,8 +83,8 @@ describe('activeProblem for a store that could not be reached', () => {
     expect(activeProblem(await record())).toBeNull();
   });
 
-  // Daily is the default schedule: a single failed run must stay hidden, a
-  // second one the next day must not.
+  // Daily is the default schedule: a single failed run must stay hidden, a second one the next day
+  // must not.
   it('is shown for a daily user whose runs fail twice, a day apart', async () => {
     await recordHealthOk(Platforms.Epic, at('2026-12-08T09:00:00Z'));
     await failNetwork(at('2026-12-09T09:00:15Z'));
@@ -139,7 +135,7 @@ describe('activeProblem for a store that could not be reached', () => {
     expect(activeProblem(await record())?.problem).toBe('network');
   });
 
-  // Saved by a version without `since`: the streak starts at that error.
+  // A record without `since` starts its streak at that error.
   it('reads a record saved without a start as starting at that error', async () => {
     const old: PlatformHealth = {
       lastOkAt: '2026-12-08T07:00:00.000Z',
@@ -178,7 +174,6 @@ describe('activeProblem for a store that could not be reached', () => {
   });
 });
 
-// What a problem report still lists when the popup shows nothing yet.
 describe('unresolvedProblem', () => {
   const lastOkAt = '2026-12-09T07:00:00.000Z';
 
@@ -213,7 +208,6 @@ describe('recording health', () => {
     expect(activeProblem(health)).toBeNull();
   });
 
-  // The background decides on the toolbar's "!" from it.
   it('gives back the record it stored', async () => {
     await recordHealthOk(Platforms.Epic, new Date('2026-12-09T07:00:00Z'));
 
@@ -235,8 +229,7 @@ describe('claim-stage health', () => {
     fakeBrowser.reset();
   });
 
-  // A working list check says nothing about the claim flow (Epic's redesign
-  // broke only the latter), so it must not clear a claim tab's report.
+  // A working list check says nothing about the claim flow, so it must not clear a claim tab's report.
   it('is kept apart from the store check, so a working check does not clear it', async () => {
     await recordHealthError(Platforms.Epic, 'changed', 'no Get button', new Date('2026-10-29T10:00:00Z'), 'claim');
     await recordHealthOk(Platforms.Epic, new Date('2026-10-29T11:00:00Z'));
@@ -245,8 +238,7 @@ describe('claim-stage health', () => {
   });
 });
 
-// A claim tab's explanation is stored as a message key and translated when
-// the popup shows it, not in whatever language the tab ran in.
+// A claim tab's explanation is stored as a message key and translated when the popup shows it.
 describe('a claim tab\'s explanation', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -259,7 +251,6 @@ describe('a claim tab\'s explanation', () => {
         .toEqual({ problem: 'captcha', detail: '', detailKey: 'healthEpicCaptcha', at: '2026-10-29T10:00:00.000Z' });
   });
 
-  // What the tab saw, for a problem report; the popup still shows the key's text.
   it('keeps the tab\'s note on what the page showed beside the key', async () => {
     const at = new Date('2026-11-30T10:00:00Z');
     await recordHealthError(Platforms.Epic, 'action', { key: 'healthEpicGate', note: 'Epic gate "Enter your date of birth to continue"' }, at, 'claim');

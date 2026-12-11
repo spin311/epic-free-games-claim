@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addFreeLicenseInMainWorld, parseSteamFreeLicenseOutcome } from './steamFreeLicense';
 
-// The free-to-keep block's form as Steam serves it (Call of Juarez:
-// Gunslinger, confirmed live Dec 10 2026). Its "action" input hides the
-// form's action property, so only getAttribute reads the address.
+// The free-to-keep form as Steam serves it. Its "action" input hides the form's action property,
+// so only getAttribute reads the address.
 const FREE_LICENSE_FORM = `
   <form name="add_to_cart_1929633" action="https://store.steampowered.com/freelicense/addfreelicense/" method="POST">
     <input type="hidden" name="snr" value="1_5_9__403">

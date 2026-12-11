@@ -1,9 +1,7 @@
-// Live, signed-out checks of what the extension relies on at each store: the
-// APIs it reads and the page markup its content scripts match, using the
-// extension's own parsers. A failure means a store changed and the extension
-// likely needs an update (as with Epic's 2026 redesign). Run daily by
-// .github/workflows/canary.yml, or by hand with `npm run canary`. Kept out of
-// `npm test`: it needs the network and a browser.
+// Live, signed-out checks of what the extension relies on at each store: the APIs it reads and the
+// page markup its content scripts match, using the extension's own parsers. A failure means a store
+// changed. Run daily by .github/workflows/canary.yml, or with `npm run canary`; kept out of `npm test`
+// since it needs the network and a browser.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser, type Page } from 'playwright';
 import { Window } from 'happy-dom';
@@ -68,10 +66,9 @@ function warnSkipped(message: string): void {
   console.warn(process.env.GITHUB_ACTIONS ? `::warning::${message}` : message);
 }
 
-// One real browser for the stores that only answer browsers. Headed:
-// confirmed Oct 2026, Epic's store answers any headless Chromium (old or new
-// mode) with 403, even from a home connection. CI provides a virtual display
-// (xvfb-run, see .github/workflows/canary.yml).
+// One real browser for the stores that only answer browsers. Headed: Epic's store answers any
+// headless Chromium (old or new mode) with 403, even from a home connection. CI provides a virtual
+// display (xvfb-run).
 let browser: Browser;
 
 beforeAll(async () => {
@@ -188,8 +185,8 @@ describe('Epic store search and mobile store', () => {
     });
   });
 
-  // Every week so far has had one, with a free-to-play game in it besides
-  // the giveaway; a missing shelf means the page changed.
+  // A missing shelf means the page changed: each week has one, with a free-to-play game besides the
+  // giveaway.
   it("mobile store's discover page has the free-games shelf the parser reads", async (ctx) => {
     await onEpicStorePage(ctx.skip, async (page) => {
       for (const platform of EPIC_MOBILE_PLATFORMS) {
@@ -202,7 +199,7 @@ describe('Epic store search and mobile store', () => {
 
         expect(games.length, `${platform} giveaways listed`).toBeGreaterThan(0);
         for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
-        // The store search drops mobile games by this slug shape alone (issue #99).
+        // The store search drops mobile games by this slug shape alone.
         for (const game of games) {
           expect(isEpicMobileSlug(new URL(game.link).pathname.split('/').pop() ?? ''), `mobile slug shape of ${game.link}`).toBe(true);
         }

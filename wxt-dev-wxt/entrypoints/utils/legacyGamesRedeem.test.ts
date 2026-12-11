@@ -17,8 +17,7 @@ function docFrom(html: string): Document {
   return new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
 }
 
-// Trimmed from the live promo.legacygames.com/the-da-vinci-cryptex-luna/ form
-// (Oct 2026): a plain POST form, newsletter opt-in pre-checked.
+// Trimmed from the promo page's form: a plain POST form, newsletter opt-in pre-checked.
 const REDEEM_FORM = `
 <form action="https://promo.legacygames.com/promotion-processing/order-management.php" method="post">
   <input required type="text" name="coupon_code" id="primedeal_game_code">
@@ -45,8 +44,8 @@ describe('normalizeEmail', () => {
 });
 
 describe('findLegacyRedeemUrl', () => {
-  // Confirmed live: the offer page's "Click here to enter your redemption
-  // code" step links to the game's own promo page.
+  // The offer page's "Click here to enter your redemption code" step links to the game's own promo
+  // page.
   it("uses the offer page's own link to the promo page", () => {
     const doc = docFrom('<a href="https://legacygames.com/">Legacy Games</a><a href="https://promo.legacygames.com/the-da-vinci-cryptex-luna/">Click here</a>');
     expect(findLegacyRedeemUrl(doc, CLAIM_PAGE)).toBe('https://promo.legacygames.com/the-da-vinci-cryptex-luna/');
@@ -112,7 +111,7 @@ describe('fillLegacyRedeemForm', () => {
 });
 
 describe('readLegacyRedeemError', () => {
-  // Confirmed live: the promo page's own script shows atob(?error=...).
+  // The promo page's own script shows atob(?error=...).
   it('decodes the base64 error message the promo page shows', () => {
     expect(readLegacyRedeemError(`?error=${encodeURIComponent(btoa('Invalid code'))}`)).toBe('Invalid code');
   });
@@ -142,8 +141,8 @@ describe('readLegacyRedeemResult', () => {
     expect(readLegacyRedeemResult('https://promo.legacygames.com/the-da-vinci-cryptex-luna/', docFrom(REDEEM_FORM)).result).toBe('rejected');
   });
 
-  // Confirmed live (Oct 2026): a successful POST 302s to a per-game page on
-  // legacygames.com (not promo.) that thanks you for redeeming.
+  // A successful POST 302s to a per-game page on legacygames.com (not promo.) that thanks you for
+  // redeeming.
   it('reads the Legacy Games thank-you page as redeemed', () => {
     const doc = docFrom(`
       <h2>The best casual games, in affordable bundles.</h2>

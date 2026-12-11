@@ -1,9 +1,8 @@
 import { defineConfig } from 'vitest/config';
 import { WxtVitest } from 'wxt/testing';
 
-// WxtVitest wires up WXT auto-imports, the `#imports` alias, an in-memory
-// fake-browser (incl. browser.storage), and the `@` path alias — so storage
-// and extension-API code can be tested without hand-rolled mocks.
+// WxtVitest wires up WXT auto-imports, the `#imports` alias, an in-memory fake-browser (incl.
+// browser.storage) and the `@` alias, so extension-API code is tested without hand-rolled mocks.
 export default defineConfig({
   plugins: [WxtVitest()],
   test: {

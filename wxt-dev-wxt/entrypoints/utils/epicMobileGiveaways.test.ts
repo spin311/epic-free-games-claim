@@ -53,8 +53,8 @@ function offer(title: string, slug: string, platform: MobilePlatform, purchase: 
   };
 }
 
-// The discover home for one platform, as it answered live on Nov 30 2026:
-// the week's free games in the "freeGame" module, among the other shelves.
+// The discover home for one platform: the week's free games in the "freeGame" module, among the
+// other shelves.
 function discoverHome(platform: MobilePlatform) {
   const suffix = platform === 'android' ? 'android-7c58b7' : 'ios-3aad92';
   const freeGames = [
@@ -217,10 +217,9 @@ describe('fetchEpicMobileGiveaways', () => {
   });
 });
 
-// How the store search tells a mobile product apart (see epicStoreSearch.ts).
+// How the store search tells a mobile product apart.
 describe('isEpicMobileSlug', () => {
-  // Every mobile product page seen: A Tiny Sticker Tale and Firestone (Nov 30
-  // 2026), Hidden Around the World (issue #99, Dec 9 2026).
+  // Slugs of real mobile product pages.
   it.each([
     'a-tiny-sticker-tale-android-7c58b7',
     'a-tiny-sticker-tale-ios-3aad92',

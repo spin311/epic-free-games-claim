@@ -15,10 +15,8 @@ import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentS
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('indiegala');
 
-// Listing is public and normally satisfied by background.ts's direct fetch; this
-// script exists as the fallback path (guaranteed cookies for claiming, and a
-// backup listing path if the background fetch ever fails) — the same role
-// gog.content.ts plays for GOG.
+// Listing is public and normally satisfied by background.ts's direct fetch; this script is the
+// fallback (guaranteed cookies for claiming, a backup listing path).
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
@@ -60,14 +58,11 @@ export default defineContentScript({
                 action: 'claimFreeGames',
                 data: freeGamesResponse,
             });
-            // Nothing further needed from this tab — background opens its own
-            // claim tab per freebie for whatever this reported.
             await closeCurrentTab();
         }
 
-        // Runs on the individual product page background.ts opened (game.link),
-        // so the product id and CSRF token are read straight from the live DOM —
-        // no extra fetch needed.
+        // Runs on the product page the background opened, so the product id and CSRF token come from the
+        // live DOM.
         // The tab closes whatever happens: nothing else would close it.
         async function claimCurrentFreebie() {
             try {
@@ -97,9 +92,8 @@ export default defineContentScript({
             if (outcome === "claimed") await incrementCounter();
         }
 
-        // Tells the background whether this freebie is done (see
-        // INDIEGALA_CLAIMED_KEY); without it the freebie is claimed again.
-        // Never throws: the tab must still close after it.
+        // Tells the background whether this freebie is done (INDIEGALA_CLAIMED_KEY); without it the freebie
+        // is claimed again. Never throws: the tab must still close after it.
         async function reportClaim(report: ClaimReport) {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'indieGalaClaimResult', data: { outcome: report } });
@@ -108,11 +102,8 @@ export default defineContentScript({
             }
         }
 
-        // Mature-content freebies cover the page with a click-blocking overlay
-        // until dismissed. The claim itself is a plain fetch() and doesn't need
-        // this — CSRF token/product id are already in the DOM either way — but
-        // dismissing it matches what a human visitor would do and keeps a
-        // manually-opened tab from sitting on the gate indefinitely.
+        // Mature-content freebies cover the page with a click-blocking overlay. The claim is a plain fetch()
+        // and doesn't need it gone, but a manually opened tab would sit on the gate forever.
         async function dismissAdultCheck() {
             const confirm = findAdultCheckConfirm(document);
             if (!confirm) return;

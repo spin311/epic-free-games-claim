@@ -36,9 +36,8 @@ describe('hasEnded', () => {
 });
 
 describe('withoutEnded', () => {
-  // Regression (3.5.0, Firefox): Prime Gaming kept listing claimed offers
-  // that ended weeks before, because the list is only rewritten by a lookup
-  // that finds a Prime account.
+  // Prime Gaming's list is only rewritten by a lookup that finds a Prime account, so claimed offers
+  // that ended weeks ago must not stay listed.
   it('drops the games whose giveaway is over and keeps the rest in order', () => {
     const games = [
       game({ title: 'Ad Infinitum', endDate: '2026-11-25T18:00:00.000Z', claimed: true }),

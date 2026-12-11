@@ -1,6 +1,5 @@
-// What a store page shows while a captcha waits for the user (see
-// epic.content.ts): a small banner saying what to do, and a mark on the tab's
-// title so the tab stands out. Both go when the captcha does, or when the
+// What a store page shows while a captcha waits for the user: a small banner saying what to do,
+// and a mark on the tab's title so the tab stands out. Both go when the captcha does, or when the
 // claim gives up waiting: the title is never left changed.
 
 export const CAPTCHA_NOTICE_ID = "free-game-claimer-captcha-notice";

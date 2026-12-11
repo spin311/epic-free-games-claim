@@ -23,7 +23,7 @@ import {
   reportClipboardText,
 } from './problemReport';
 
-// Shown: never OK, or failing for more than 20 hours (see activeProblem).
+// Shown: never OK, or failing for more than 20 hours.
 const NETWORK_FAILURE: PlatformHealth = {
   lastOkAt: null,
   lastError: {
@@ -115,8 +115,8 @@ describe('buildReportUrl', () => {
   });
 });
 
-// Firefox: FGC declares to Mozilla that it collects no data, so nothing from
-// the browser goes into the form's address. The details go to the clipboard.
+// Firefox: the extension declares it collects no data, so nothing from the browser goes into the
+// form's address. The details go to the clipboard.
 describe('pasteReportUrl', () => {
   it('opens the form with only the paste note when the details were copied', () => {
     const url = new URL(pasteReportUrl(true));
@@ -225,8 +225,6 @@ describe('collectDiagnostics', () => {
     for (const platform of Object.values(Platforms)) expect(text).toContain(`${platform}: `);
   });
 
-  // "Doesn't run by itself" reports: whether it's on, how often, when it last
-  // ran, and whether the browser has the next check scheduled.
   it('gives the schedule: switch, frequency, last run and next check', async () => {
     await setStorageItem('claimFrequency', 'daily');
     await setStorageItem('claimHour', 10);
@@ -284,9 +282,8 @@ describe('collectDiagnostics', () => {
     );
   });
 
-  // Which of this week's games were never tried, tried and failed, or claimed.
-  // Epic keeps its claims apart from its list, by product key (epicClaimed):
-  // issue #99's report showed every claimed game as "tried".
+  // Epic keeps its claims apart from its list, by product key (epicClaimed): a claimed game must not
+  // read as "tried".
   it("lists a store's current free games with what happened to each", async () => {
     const link = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
     await setStorageItem('epicCheck', true);
@@ -330,8 +327,6 @@ describe('collectDiagnostics', () => {
     );
   });
 
-  // Issue #100: IndieGala's attempts were never looked up, so every freebie
-  // read "not tried" even after its claim tab had answered.
   it("gives IndieGala's freebies claimed, tried (when) or not tried", async () => {
     const link = (slug: string) => `https://freebies.indiegala.com/${slug}`;
     await setStorageItem('indieGalaCheck', true);

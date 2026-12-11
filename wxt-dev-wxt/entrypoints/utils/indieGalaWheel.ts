@@ -19,8 +19,6 @@ export type WheelPrize = {
     text: string;
 };
 
-// What's actually persisted to storage (indieGalaWheelLastPrize) — the parsed
-// prize plus when it was won, so the popup can show a dated line.
 export type StoredWheelPrize = WheelPrize & { wonAt: string };
 
 // The prize was already decided server-side before Spin was ever clicked —
