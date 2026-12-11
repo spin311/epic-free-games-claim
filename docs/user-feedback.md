@@ -103,7 +103,7 @@ Edge 16. By version: 4.1.5 197, 4.1.4 37, 4.1.0 34, 4.1.3 13.
 
 - account trouble: the wrong Prime account set, can't sign out, a second account not claimed (3);
 - no problem: moving to another browser, a work laptop or PC, switching from a dev build (5);
-- doesn't use it, or "it doesn't work" with no detail (2);
+- doesn't use it, or says it doesn't work with no detail (2);
 - wants to pick the games, not have everything claimed (1): list-only mode;
 - games listed that can't be claimed in their region (1);
 - Firefox sign-in and ownership not recognised (1);
