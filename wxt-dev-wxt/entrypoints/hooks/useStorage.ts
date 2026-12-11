@@ -1,4 +1,4 @@
-import {useState, useEffect} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {StorageValues} from "@/entrypoints/enums/storageValues.ts"
 import { storage } from '#imports';
 import {StorageItem} from "@/entrypoints/types/storageItem.ts";
@@ -7,37 +7,75 @@ import {StorageItem} from "@/entrypoints/types/storageItem.ts";
 // local/session/sync/managed, so the runtime string always satisfies this shape.
 type StorageItemKey = `local:${string}` | `session:${string}` | `sync:${string}` | `managed:${string}`;
 
-export function useStorage<T>(key: string, defaultValue: T, storageType: StorageValues = StorageValues.LOCAL) {
+export type SetStorageValue<T> = (next: T | ((current: T) => T)) => void;
+
+// A setting the popup edits, live: it shows what is stored (the default when
+// nothing is) and follows changes made elsewhere. Only the setter writes, so
+// opening the popup never puts what it read back over a newer value, and a
+// read that finishes late never undoes a click or a change seen meanwhile.
+export function useStorage<T>(
+    key: string, defaultValue: T, storageType: StorageValues = StorageValues.LOCAL
+): readonly [T, SetStorageValue<T>] {
     const storageKey = `${storageType}:${key}` as StorageItemKey;
     const [value, setValue] = useState<T>(defaultValue);
-    const [isInitialized, setIsInitialized] = useState(false);
+    const valueRef = useRef(value);
+    const defaultRef = useRef(defaultValue);
+    // Moves on with every edit and every change seen, so an older read can tell.
+    const versionRef = useRef(0);
 
     useEffect(() => {
-        storage.getItem(storageKey).then((stored: any) => {
-            setValue(stored ?? defaultValue);
-            setIsInitialized(true);
+        const show = (next: T) => {
+            valueRef.current = next;
+            setValue(next);
+        };
+        const readVersion = ++versionRef.current;
+        const unwatch = storage.watch<T>(storageKey, (next) => {
+            versionRef.current += 1;
+            show(next ?? defaultRef.current);
         });
+        storage.getItem<T>(storageKey).then(
+            (stored) => {
+                if (versionRef.current === readVersion) show(stored ?? defaultRef.current);
+            },
+            (error: unknown) => console.error(`Reading ${storageKey} failed:`, error),
+        );
+        return unwatch;
     }, [storageKey]);
 
-    useEffect(() => {
-        if (isInitialized) {
-            void storage.setItem(storageKey, value);
-        }
-    }, [storageKey, value, isInitialized]);
+    const set = useCallback<SetStorageValue<T>>((next) => {
+        const resolved = typeof next === "function" ? (next as (current: T) => T)(valueRef.current) : next;
+        versionRef.current += 1;
+        valueRef.current = resolved;
+        setValue(resolved);
+        storage.setItem(storageKey, resolved).catch((error: unknown) => console.error(`Saving ${storageKey} failed:`, error));
+    }, [storageKey]);
 
-    return [value, setValue] as const;
+    return [value, set] as const;
 }
 
-// Read-only and live, for values only the background writes: useStorage
-// writes what it read back to storage, which could clobber a newer value
-// written meanwhile, and never sees later changes while the popup is open.
+// Read-only and live, for values only the background writes. A first read
+// that finishes after a change was seen is dropped: it's older.
 export function useStorageValue<T>(key: string, storageType: StorageValues = StorageValues.LOCAL): T | null {
     const storageKey = `${storageType}:${key}` as StorageItemKey;
     const [value, setValue] = useState<T | null>(null);
 
     useEffect(() => {
-        void storage.getItem<T>(storageKey).then((stored) => setValue(stored ?? null));
-        return storage.watch<T>(storageKey, (next) => setValue(next ?? null));
+        let hasChanged = false;
+        let isCurrent = true;
+        const unwatch = storage.watch<T>(storageKey, (next) => {
+            hasChanged = true;
+            setValue(next ?? null);
+        });
+        storage.getItem<T>(storageKey).then(
+            (stored) => {
+                if (isCurrent && !hasChanged) setValue(stored ?? null);
+            },
+            (error: unknown) => console.error(`Reading ${storageKey} failed:`, error),
+        );
+        return () => {
+            isCurrent = false;
+            unwatch();
+        };
     }, [storageKey]);
 
     return value;

@@ -89,9 +89,12 @@ a warning annotation. When a store's markup or API changes, update the canary al
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
   card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13")
-- `hooks/useStorage.ts` — typed wrapper over `browser.storage` (`useStorage` writes back what it read;
-  `useStorageValue` is read-only and live, which `GamesList` uses for every game list so it updates
-  while the install listing finishes); `hooks/useOptionalAccess.ts` — granted
+- `hooks/useStorage.ts` — typed wrapper over `browser.storage`. `useStorage` (settings the popup edits) and
+  `useStorageValue` (read-only, which `GamesList` uses for every game list so it updates while the install
+  listing finishes) are both live; only `useStorage`'s setter writes (never what it read, so opening the popup
+  can't put an older value over a newer one), and a first read that finishes after a click or a change seen
+  meanwhile is dropped (PR #107's findings, fixed Dec 2026). Every popup default matches the background's own
+  default for that key, since nothing writes the default to storage; `hooks/useOptionalAccess.ts` — granted
   optional-host groups, live, plus the request-on-enable toggle helper
 - `types/` — shared TypeScript types
 - `enums/` — `claimFrequency`, `platforms`, `activeTabs`, `storageValues`
