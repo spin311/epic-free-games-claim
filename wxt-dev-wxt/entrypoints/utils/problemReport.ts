@@ -5,7 +5,7 @@ import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
 import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
-import { EPIC_CLAIMED_KEY, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
+import { EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
@@ -198,20 +198,24 @@ async function describeGames(platform: Platforms): Promise<string> {
     const tried = (attempts && typeof attempts === "object" ? attempts : {}) as Record<string, unknown>;
     const listed = current.slice(0, MAX_GAMES_LISTED).map((game) => {
         const triedAt = tried[game.link];
-        const status = game.claimed ? "claimed" : typeof triedAt === "string" ? `tried ${triedAt}` : "not tried";
+        const status = game.claimed ? "claimed"
+            : game.unavailable ? "not available here"
+            : typeof triedAt === "string" ? `tried ${triedAt}` : "not tried";
         return `${truncate(game.title, MAX_TITLE_LENGTH)}: ${status}`;
     });
     const more = current.length - listed.length;
     return more > 0 ? `${listed.join("; ")}; and ${more} more` : listed.join("; ");
 }
 
-// Epic keeps its claims apart from its list (EPIC_CLAIMED_KEY, by product
-// key), as the popup's GamesList reads them; the other stores mark the list.
+// Epic keeps its claims and region-locked games apart from its list
+// (EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, by product key), as the popup's
+// GamesList reads them; the other stores mark the list.
 async function withClaimMarks(platform: Platforms, games: FreeGame[]): Promise<FreeGame[]> {
     if (platform !== Platforms.Epic) return games;
-    const record = await getStorageItem<unknown>(EPIC_CLAIMED_KEY);
-    const claimedKeys = Array.isArray(record) ? record.filter((key): key is string => typeof key === "string") : [];
-    return withEpicClaimStatus(games, claimedKeys);
+    const [claimed, unavailable] = await Promise.all([
+        getStorageItem<unknown>(EPIC_CLAIMED_KEY), getStorageItem<unknown>(EPIC_UNAVAILABLE_KEY),
+    ]);
+    return withEpicClaimStatus(games, readProductKeys(claimed), readProductKeys(unavailable));
 }
 
 function isListedGame(value: unknown): value is FreeGame {

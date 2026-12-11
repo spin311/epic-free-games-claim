@@ -425,6 +425,9 @@
   "gameInLibrary": {
     "message": "已在库中"
   },
+  "gameUnavailableRegion": {
+    "message": "在你所在的地区不可用"
+  },
   "gameClaimButton": {
     "message": "领取"
   },

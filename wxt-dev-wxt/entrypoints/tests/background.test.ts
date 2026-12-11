@@ -3108,6 +3108,49 @@ describe('getEpicGamesList claiming', () => {
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
   });
 
+  // #103, #106: Epic shows its region gate on these, so a claim tab can do
+  // nothing there, and "Claim now" would only reopen it.
+  it('skips games a claim tab found unavailable in the region, even when forced', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicUnavailable', ['p/home-19212a']);
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true, true);
+
+    expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
+  });
+
+  it('forgets unavailable games once Epic stops listing them', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicUnavailable', ['p/last-weeks-game', 'p/home-19212a']);
+    const { runner } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/home-19212a']);
+  });
+
+  it("records a game whose claim tab found it unavailable in the account's region, once", async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/pinlody-midnight-gold-0befd9?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/pinlody-midnight-gold-0befd9']);
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/pinlody-midnight-gold-0befd9: not available in this account's region or platform, so not tried again while it's free",
+    );
+  });
+
+  it('records nothing for a page that is no product page', async () => {
+    const { runner } = epicRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+  });
+
   it('forgets confirmed games once Epic stops listing them', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a'));
     await setStorageItem('epicClaimed', ['p/last-weeks-game', 'p/home-19212a']);
@@ -3645,7 +3688,7 @@ describe('a claim warning nothing is left to act on', () => {
 
   // The week of #99: three games, each claimed OK.
   const WEEK = ['julai-03ca17', 'strange-antiquities-e37660', 'next-game-c139be'];
-  const CLEARED_LOG = 'Epic Games: every listed game is claimed and no claim tab is open, so the claim warning (unfinished) is cleared';
+  const CLEARED_LOG = 'Epic Games: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (unfinished) is cleared';
 
   function settledRunner(openKeys: string[] = []) {
     const runner = Object.create(background);
@@ -3682,6 +3725,21 @@ describe('a claim warning nothing is left to act on', () => {
     const { runner, claimed } = settledRunner();
 
     await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
+
+    expect(claimed).toEqual([]);
+    expect(await claimProblem()).toBeNull();
+    expect(await logTexts()).toContain(CLEARED_LOG);
+  });
+
+  // #103: Epic's region gate on two of the week's games; nothing will claim them.
+  it('clears it once every listed game is claimed or not available in the region', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
+    await setStorageItem('epicClaimed', ['p/julai-03ca17']);
+    await setStorageItem('epicUnavailable', ['p/strange-antiquities-e37660', 'p/next-game-c139be']);
+    await leaveUnfinishedClaim();
+    const { runner, claimed } = settledRunner();
+
+    await runner.getEpicGamesList(true);
 
     expect(claimed).toEqual([]);
     expect(await claimProblem()).toBeNull();

@@ -451,6 +451,10 @@
     "message": "In library",
     "description": "On a game in the Free Games tab, in its meta line: the game is already on the user's account."
   },
+  "gameUnavailableRegion": {
+    "message": "Not available in your region",
+    "description": "On an Epic game in the Free Games tab, in its meta line: Epic said this game is not offered in the user's region or on their platform, so it isn't claimed."
+  },
   "gameClaimButton": {
     "message": "Claim",
     "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on: claims that one game. Keep it short."

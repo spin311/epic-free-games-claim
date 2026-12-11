@@ -14,6 +14,9 @@ export type FreeGame = {
     // and a claim tab's confirmation for Epic and IndieGala (see
     // withEpicClaimStatus, withIndieGalaClaimStatus).
     claimed?: boolean;
+    // Epic only: a claim tab found Epic's region gate on it, so this account
+    // can't claim it (see EPIC_UNAVAILABLE_KEY).
+    unavailable?: boolean;
     // Prime Gaming only: the store the game goes to.
     store?: string;
     // Epic's mobile giveaways only: the platform this copy is for.

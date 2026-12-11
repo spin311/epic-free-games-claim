@@ -425,6 +425,9 @@
   "gameInLibrary": {
     "message": "Dans la bibliothèque"
   },
+  "gameUnavailableRegion": {
+    "message": "Non disponible dans votre région"
+  },
   "gameClaimButton": {
     "message": "Récupérer"
   },

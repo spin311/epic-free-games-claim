@@ -83,11 +83,13 @@ import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {
   EPIC_API_URL,
   EPIC_CLAIMED_KEY,
+  EPIC_UNAVAILABLE_KEY,
   epicProductKey,
   forgetEpicClaimAttempt,
   formatEpicFreeGame,
   mergeEpicGames,
   partitionEpicPromotions,
+  readProductKeys,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
 import {
@@ -969,6 +971,15 @@ export const background = {
       const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
       await setStorageItem("epicClaimAttempts", forgetEpicClaimAttempt(attempts, sender?.url));
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
+    } else if (request.action === "epicClaimUnavailable") {
+      // A claim tab found Epic's region gate (see epicPageState.ts); the game
+      // comes from the tab's own address, not the message.
+      const url = sender?.url;
+      const key = url ? epicProductKey(url) : null;
+      if (!key) return;
+      const unavailable = readProductKeys(await getStorageItem<unknown>(EPIC_UNAVAILABLE_KEY));
+      if (!unavailable.includes(key)) await setStorageItem(EPIC_UNAVAILABLE_KEY, [...unavailable, key]);
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: not available in this account's region or platform, so not tried again while it's free`);
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
       // sees the session again (see checkIndieGalaWheel).
@@ -1164,7 +1175,9 @@ export const background = {
   },
 
   // A game is done only once its claim tab confirmed it, as claimed or already
-  // owned (EPIC_CLAIMED_KEY). It used to be done as soon as it was listed, so
+  // owned (EPIC_CLAIMED_KEY), or found Epic's region gate on it
+  // (EPIC_UNAVAILABLE_KEY), which "Claim now" doesn't retry either: only a
+  // list-only card's Claim does. It used to be done as soon as it was listed, so
   // one failed tab meant no retry that week. Any other listed game is retried
   // at most once a day (the same throttle as Prime Gaming's offers) and not
   // while Epic reports the account signed out, since every tab would only land
@@ -1181,8 +1194,14 @@ export const background = {
     // Pruned to what's still free, so the record can't grow forever.
     const claimedKeys = isComplete ? storedClaimed.filter((key) => listedKeys.has(key)) : storedClaimed;
     await setStorageItem(EPIC_CLAIMED_KEY, claimedKeys);
-    const isAllClaimed = listed.every((game) => claimedKeys.includes(epicProductKey(game.link) ?? ""));
-    if (isComplete && isAllClaimed) await this.clearSettledEpicClaimWarning();
+    const storedUnavailable = readProductKeys(await getStorageItem<unknown>(EPIC_UNAVAILABLE_KEY));
+    const unavailableKeys = isComplete ? storedUnavailable.filter((key) => listedKeys.has(key)) : storedUnavailable;
+    if (unavailableKeys.length !== storedUnavailable.length) await setStorageItem(EPIC_UNAVAILABLE_KEY, unavailableKeys);
+    const isSettled = (game: FreeGame) => {
+      const key = epicProductKey(game.link) ?? "";
+      return claimedKeys.includes(key) || unavailableKeys.includes(key);
+    };
+    if (isComplete && listed.every(isSettled)) await this.clearSettledEpicClaimWarning();
 
     if (!force && await isSignedOut()) {
       await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
@@ -1192,10 +1211,7 @@ export const background = {
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
-    const pending = listed.filter((game) => {
-      const key = epicProductKey(game.link) ?? "";
-      return !claimedKeys.includes(key) && !openKeys.has(key);
-    });
+    const pending = listed.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
     const now = new Date();
     const attempts = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
     const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
@@ -1224,7 +1240,7 @@ export const background = {
     const problem = activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, "claim")));
     if (!problem || (await this.openEpicProductKeys()).size > 0) return;
     await recordHealthOk(Platforms.Epic, new Date(), "claim");
-    await logActivity(`${Platforms.Epic}: every listed game is claimed and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
+    await logActivity(`${Platforms.Epic}: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
   },
 
   // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic
