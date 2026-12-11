@@ -651,28 +651,20 @@
       "version": { "content": "$1", "example": "4.0" }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Epic's limited-time 100%-off sales are now claimed too.",
-    "description": "What's new card, first point (Chrome): the extension now also claims games a publisher puts on sale at 100% off for a limited time on Epic, not only Epic's weekly free games. One short sentence."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "Epic's 100%-off sales can be claimed too: turn on \"$SWITCH$\".",
-    "description": "What's new card, first point (Firefox): as whatsNewEpicSales, but the user has to turn the setting on first. $SWITCH$ is that setting's name (epicSales); keep the quotation marks around it.",
+  "whatsNewListOnly": {
+    "message": "Turn on \"$SWITCH$\" to claim only the games you pick, each from its card.",
+    "description": "What's new card, first point: the new switch under Auto-claim. While it is on, nothing is claimed by itself, and each game's card in the Free Games tab has a Claim button. $SWITCH$ is that switch's name (listOnlySwitch); keep the quotation marks around it.",
     "placeholders": {
-      "switch": { "content": "$1", "example": "Limited-time 100%-off sales" }
+      "switch": { "content": "$1", "example": "Only list games" }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Epic's free mobile games: turn on \"$ANDROID$\" or \"$IOS$\".",
-    "description": "What's new card, second point: Epic's weekly free mobile games can be claimed once the user turns them on. $ANDROID$ and $IOS$ are the two settings' names (epicAndroid, epicIos); keep the quotation marks around them.",
-    "placeholders": {
-      "android": { "content": "$1", "example": "Free Android games" },
-      "ios": { "content": "$2", "example": "Free iPhone and iPad games (EU only)" }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Epic games are claimed one at a time, with a pause between them, to run into fewer captchas.",
+    "description": "What's new card, second point: Epic's claim tabs now open one after another, with a pause of 30 to 90 seconds, meant to make Epic ask for a captcha less often. One short sentence."
   },
-  "whatsNewCaptcha": {
-    "message": "When Epic wants a captcha, its tab comes forward; solving it finishes the claim.",
-    "description": "What's new card, third point: when Epic asks for a captcha, its tab is brought to the front, and the claim completes by itself once the user solves it. One short sentence."
+  "whatsNewSteamFixed": {
+    "message": "Steam claims are fixed: free games now get added to your account.",
+    "description": "What's new card, third point: before this release Steam's free-to-keep games were often not added to the account; now they are. One short sentence."
   },
   "whatsNewGotIt": {
     "message": "Got it",

@@ -612,33 +612,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Giờ đây tiện ích nhận cả game Epic giảm 100% có thời hạn."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "Giờ có thể nhận cả game Epic giảm 100%: hãy bật \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Bật \"$SWITCH$\" để chỉ nhận những game bạn chọn, bấm Nhận ở từng game.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Game di động miễn phí của Epic: hãy bật \"$ANDROID$\" hoặc \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Game Epic được nhận lần lượt từng game, có quãng nghỉ giữa các lần, để ít gặp captcha hơn."
   },
-  "whatsNewCaptcha": {
-    "message": "Khi Epic yêu cầu captcha, thẻ của Epic sẽ hiện lên trước và việc nhận game tự hoàn tất khi bạn giải xong."
+  "whatsNewSteamFixed": {
+    "message": "Đã sửa lỗi nhận game Steam: giờ game miễn phí được thêm vào tài khoản của bạn."
   },
   "whatsNewGotIt": {
     "message": "Đã hiểu"

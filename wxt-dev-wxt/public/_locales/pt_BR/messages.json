@@ -612,33 +612,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "As promoções de 100% por tempo limitado da Epic agora também são resgatadas."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "As promoções de 100% da Epic também podem ser resgatadas: ative \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Ative \"$SWITCH$\" para resgatar só os jogos que você escolher, cada um no card dele.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Jogos grátis para celular da Epic: ative \"$ANDROID$\" ou \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Os jogos da Epic são resgatados um de cada vez, com uma pausa entre eles, para aparecerem menos captchas."
   },
-  "whatsNewCaptcha": {
-    "message": "Quando a Epic pedir um captcha, a aba dela vem para a frente e o resgate termina assim que você resolver."
+  "whatsNewSteamFixed": {
+    "message": "Os resgates na Steam foram corrigidos: os jogos grátis agora são adicionados à sua conta."
   },
   "whatsNewGotIt": {
     "message": "Entendi"

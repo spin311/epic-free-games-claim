@@ -612,33 +612,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Les promos à -100 % à durée limitée d’Epic sont désormais récupérées aussi."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "Les promos à -100 % d’Epic peuvent aussi être récupérées : activez « $SWITCH$ ».",
+  "whatsNewListOnly": {
+    "message": "Activez « $SWITCH$ » pour ne récupérer que les jeux que vous choisissez, chacun depuis sa carte.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Jeux mobiles offerts par Epic : activez « $ANDROID$ » ou « $IOS$ ».",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Les jeux Epic sont récupérés un par un, avec une pause entre chacun, pour rencontrer moins de captchas."
   },
-  "whatsNewCaptcha": {
-    "message": "Si Epic demande un captcha, son onglet passe au premier plan et la récupération se termine dès qu’il est résolu."
+  "whatsNewSteamFixed": {
+    "message": "La récupération sur Steam est corrigée : les jeux gratuits sont maintenant ajoutés à votre compte."
   },
   "whatsNewGotIt": {
     "message": "Compris"
