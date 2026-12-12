@@ -160,10 +160,10 @@
     "message": "Preverjanje…"
   },
   "listOnlySwitch": {
-    "message": "Samo prikaži igre"
+    "message": "Igre samo prikaži"
   },
   "listOnlyHint": {
-    "message": "Preveri trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na njeni kartici."
+    "message": "Pregleda trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na seznamu."
   },
   "scheduleCheckLabel": {
     "message": "Preveri"
@@ -229,7 +229,7 @@
     "message": "Ni povezave"
   },
   "healthChanged": {
-    "message": "Stran spremenjena"
+    "message": "Spremenjeno"
   },
   "healthCaptcha": {
     "message": "Potrebna captcha"
@@ -238,7 +238,7 @@
     "message": "Čaka na vas"
   },
   "healthUnfinished": {
-    "message": "Prevzem ni končan"
+    "message": "Nedokončano"
   },
   "healthTooltip": {
     "message": "$DETAIL$ ($TIME$)",
@@ -417,7 +417,7 @@
     "message": "Se ponavlja?"
   },
   "healthReportIt": {
-    "message": "Sporočite"
+    "message": "Sporočite napako"
   },
   "healthRetry": {
     "message": "Poskusi znova"
