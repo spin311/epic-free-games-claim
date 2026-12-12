@@ -228,7 +228,11 @@ describe('parsePrimeLookup', () => {
   // currentUser.isSignedIn false — a definitive answer, so no claims-page tab
   // is needed to find that out.
   it('reports signed-out instead of throwing when Amazon says nobody is signed in', () => {
-    expect(parsePrimeLookup(payload([item({ eligibility: [null] })], SIGNED_OUT))).toEqual({ status: 'signed-out' });
+    const lookup = parsePrimeLookup(payload([item({ eligibility: [null] })], SIGNED_OUT));
+
+    expect(lookup.status).toBe('signed-out');
+    // Listed anyway: list-only mode shows what's free to a signed-out user too.
+    expect(lookup.status === 'signed-out' && lookup.offers).toHaveLength(1);
   });
 
   // A non-Prime account must never get claim tabs opened: "Get game" would
@@ -361,7 +365,7 @@ describe('fetchPrimeLookup', () => {
       .mockResolvedValueOnce(response(200, html))
       .mockResolvedValueOnce(response(200, payload([item({ eligibility: [null] })], SIGNED_OUT)));
 
-    expect(await fetchPrimeLookup(fetchImpl)).toEqual({ status: 'signed-out' });
+    expect((await fetchPrimeLookup(fetchImpl)).status).toBe('signed-out');
     const body = JSON.parse(fetchImpl.mock.calls[1][1].body);
     expect(body.query).toMatch(/currentUser\s*{\s*isSignedIn isAmazonPrime isTwitchPrime\s*}/);
   });

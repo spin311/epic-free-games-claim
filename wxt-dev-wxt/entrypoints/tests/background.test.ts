@@ -758,7 +758,7 @@ describe('checkPrimeGaming', () => {
   // is needed to find out, on any day or even for a manual claim.
   it('records a signed-out account without opening any tab', async () => {
     const runner = Object.create(background);
-    runner.loadPrimeLookup = async () => ({ status: 'signed-out' });
+    runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
     runner.claimPrimeOffers = async () => { throw new Error('must not claim'); };
     const opened: string[] = [];
     runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
@@ -769,11 +769,28 @@ describe('checkPrimeGaming', () => {
     expect(await getStorageItem<boolean>('primeGamingLoggedIn')).toBe(false);
   });
 
+  // List-only mode shows what's free whether or not the user is signed in.
+  it('lists the offers a signed-out lookup carries, opening no tab', async () => {
+    const runner = Object.create(background);
+    const offer = (id: string) => ({
+      game: { title: `Offer ${id}`, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${id}/dp/x`, img: '' },
+      isClaimed: null, isLive: true, canClaim: null, externalPlatform: null,
+    });
+    runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [offer('a'), offer('b')] });
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+
+    await runner.checkPrimeGaming(true, false, false);
+
+    expect((await getStorageItem<{ title: string }[]>('primeGamingGames'))?.map((game) => game.title)).toEqual(['Offer a', 'Offer b']);
+    expect(opened).toEqual([]);
+  });
+
   // The worker's cookie jar can differ from the tabs' (e.g. first-party
   // isolation), so an explicit user action still gets the page's verdict.
   it('still checks the claims page for a signed-out answer on a manual claim', async () => {
     const runner = Object.create(background);
-    runner.loadPrimeLookup = async () => ({ status: 'signed-out' });
+    runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
     const opened: string[] = [];
     runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
 
@@ -803,7 +820,7 @@ describe('checkPrimeGaming', () => {
   it('forgets the Prime membership once signed out', async () => {
     await setStorageItem('primeGamingHasPrime', false);
     const runner = Object.create(background);
-    runner.loadPrimeLookup = async () => ({ status: 'signed-out' });
+    runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
 
     await runner.checkPrimeGaming(true, false);
 
@@ -1117,7 +1134,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       await setStorageItem('primeGamingHasPrime', true);
       const runner = Object.create(background);
       withAccess(runner, ['primeGaming']);
-      runner.loadPrimeLookup = async () => ({ status: 'signed-out' });
+      runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
       const opened: string[] = [];
       runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
 
@@ -1157,7 +1174,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     it("keeps the user's site once a lookup gets through", async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
       const runner = Object.create(background);
-      runner.loadPrimeLookup = async () => ({ status: 'signed-out' });
+      runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
 
       await runner.checkPrimeGaming(true);
 

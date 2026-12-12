@@ -283,6 +283,8 @@ describe('Prime Gaming', () => {
       const lookup = await fetchPrimeLookup(fetchFromPage(page));
 
       expect(lookup.status).toBe('signed-out');
+      // List-only mode lists these for a signed-out user.
+      expect(lookup.status === 'signed-out' && lookup.offers.length).toBeGreaterThan(0);
     } finally {
       await page.close();
     }

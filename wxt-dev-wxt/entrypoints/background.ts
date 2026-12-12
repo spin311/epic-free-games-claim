@@ -60,7 +60,7 @@ import {
   isLunaRedirecting,
   LUNA_CLAIMS_URL,
   LUNA_ORIGIN,
-  onLunaSite,
+  onLunaSiteOffers,
   LUNA_REGION_CHECK_INTERVAL_MS,
   LUNA_REGION_CHECKED_AT_KEY,
   lunaRegionalHostOf,
@@ -1791,6 +1791,8 @@ export const background = {
       await recordLoginState(Platforms.PrimeGaming, false);
       // Whoever signs in next may be a different account.
       await setStorageItem(PRIME_MEMBERSHIP_KEY, null);
+      // Listed as the other stores' are, so list-only mode shows what's free.
+      await setStorageItem("primeGamingGames", onLunaSiteOffers(lookup.offers, lunaOrigin).map((offer) => offer.game));
       // An explicit user action still gets the page's own verdict below: the
       // worker's cookie jar can differ from the tabs' (e.g. first-party
       // isolation), and this way that never locks Prime Gaming out for good.
@@ -1901,9 +1903,7 @@ export const background = {
       lunaOrigin: string = LUNA_ORIGIN,
       shouldClaim: boolean = true
   ) {
-    // Claim pages (and the popup's links) on the user's own site, where their
-    // session is.
-    const offers = offerList.map((offer) => ({ ...offer, game: { ...offer.game, link: onLunaSite(offer.game.link, lunaOrigin) } }));
+    const offers = onLunaSiteOffers(offerList, lunaOrigin);
     const listed = offers.map((offer) => offer.game);
     // Same as Epic/Steam: persisted regardless, so the popup lists what's live.
     await setStorageItem("primeGamingGames", listed);
