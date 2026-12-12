@@ -35,7 +35,12 @@ export const BASE = {
     whatsNewSeen: WHATS_NEW_VERSION,
 };
 
-// name -> storage on top of BASE, and the elements the callouts point at.
+// How much of the popup a 1280x800 screenshot shows below the browser's toolbar
+// (source/layout.js places it), in popup px. The rest is below the image.
+export const SHOWN_POPUP_HEIGHT = 502;
+
+// name -> storage on top of BASE, the elements the callouts point at, and (scrollTo)
+// an element to scroll to the bottom of the part the image shows, as a user would.
 export const VIEWS = {
     "popup-games": {
         data: { activeTab: "free-games" },
@@ -53,9 +58,10 @@ export const VIEWS = {
         },
     },
     "popup-prime": {
-        // Epic off too, so its extra options leave room for Prime Gaming's section.
+        // Prime Gaming's section is last, below the 600 px in every language.
         data: { activeTab: "main", steamCheck: false, epicCheck: false, indieGalaCheck: false },
         targets: { grid: ".option-grid", prime: ".platform-group:last-child .login-status" },
+        scrollTo: ".platform-group:last-child",
     },
     "popup-pending": {
         data: {
@@ -73,6 +79,6 @@ export function viewStorage(view) {
 
 if (process.argv[1] === import.meta.filename) {
     console.log(JSON.stringify(Object.fromEntries(Object.entries(VIEWS).map(([name, view]) => [
-        name, { storage: viewStorage(view), targets: view.targets },
+        name, { storage: viewStorage(view), targets: view.targets, scrollTo: view.scrollTo ?? null, shownHeight: SHOWN_POPUP_HEIGHT },
     ]))));
 }
