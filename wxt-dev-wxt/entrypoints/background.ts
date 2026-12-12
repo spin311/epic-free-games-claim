@@ -174,10 +174,15 @@ import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 import {INSTALLED_ON_KEY, setUninstallPage} from "@/entrypoints/utils/uninstallPage.ts";
 import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
 import {
+  adaptiveEpicPauseMs,
   CLAIM_TAB_SPACING_MS,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
+  EPIC_PACING_KEY,
+  EpicPacingOutcome,
+  isEpicInCooldown,
   pauseWithKeepAlive,
-  randomEpicPauseMs,
+  readEpicPacingState,
+  recordEpicOutcome,
   waitForTabToClose,
 } from "@/entrypoints/utils/claimPacing.ts";
 import {
@@ -240,6 +245,7 @@ export const background = {
   // second claim tab for every game the first is still claiming. Not the
   // stored isClaiming: a worker stopped mid-run leaves that one set.
   isRunInProgress: false,
+  epicRateLimitedThisRun: false,
   // How many store checks ran this run, and how many couldn't reach their
   // store (see getFreeGamesAndSetOpenedFlag).
   storeChecksThisRun: 0,
@@ -796,7 +802,8 @@ export const background = {
   },
 
   async pauseBetweenEpicClaims(): Promise<void> {
-    await pauseWithKeepAlive(randomEpicPauseMs(), () => this.keepWorkerAlive(), (ms) => this.wait(ms));
+    const pacing = readEpicPacingState(await getStorageItem<unknown>(EPIC_PACING_KEY));
+    await pauseWithKeepAlive(adaptiveEpicPauseMs(pacing), () => this.keepWorkerAlive(), (ms) => this.wait(ms));
   },
 
   // An extension API call, so polling it also keeps Chrome's worker awake
@@ -1070,6 +1077,10 @@ export const background = {
       // the game comes from the tab's own address, as above.
       const key = sender?.url ? epicProductKey(sender.url) : null;
       if (key) await this.addEpicProductKey(EPIC_CLAIMED_KEY, key);
+    } else if (request.action === "epicPacingOutcome") {
+      const outcome = request.data?.outcome;
+      if (outcome !== "claimed" && outcome !== "captcha" && outcome !== "rateLimited") return;
+      await this.recordEpicPacingOutcome(outcome);
     } else if (request.action === "pendingRedemption") {
       return await this.changePendingRedemptions(request.data);
     } else if (request.action === "wheelSignedOut") {
@@ -1296,16 +1307,24 @@ export const background = {
     };
     if (isComplete && listed.every(isSettled)) await this.clearSettledEpicClaimWarning();
 
+    this.epicRateLimitedThisRun = false;
     if (!force && await isSignedOut()) {
       await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
       return;
+    }
+    const now = new Date();
+    if (!force) {
+      const pacing = readEpicPacingState(await getStorageItem<unknown>(EPIC_PACING_KEY));
+      if (isEpicInCooldown(pacing, now.getTime())) {
+        await logActivity(`${Platforms.Epic}: in rate-limit cooldown until ${new Date(pacing.cooldownUntil!).toISOString()}, so no claim tab opened`);
+        return;
+      }
     }
 
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
     const pending = listed.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
-    const now = new Date();
     let toClaim: FreeGame[] = [];
     // Recorded before claiming, so even a run that dies mid-claim still
     // counts as an attempt and can't turn into a reopen-every-run loop.
@@ -1319,9 +1338,23 @@ export const background = {
     if (waiting > 0) {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    // Stops once a claim tab found the store signed out: the rest would only
-    // land on Epic's sign-in page. "Claim now" skips the gate above, not this.
-    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
+    // Stops once a claim tab found the store signed out or rate-limited:
+    // "Claim now" skips the gates above, not this.
+    if (toClaim.length > 0) {
+      await this.claimGames(toClaim, async () => !(await isSignedOut()) && !this.epicRateLimitedThisRun);
+    }
+  },
+
+  async recordEpicPacingOutcome(outcome: EpicPacingOutcome): Promise<void> {
+    if (outcome === "rateLimited") this.epicRateLimitedThisRun = true;
+    const next = await updateStorageItem<unknown>(EPIC_PACING_KEY, (stored) =>
+      recordEpicOutcome(readEpicPacingState(stored), outcome)
+    );
+    if (outcome === "rateLimited") {
+      const state = readEpicPacingState(next);
+      const until = state.cooldownUntil ? new Date(state.cooldownUntil).toISOString() : "later";
+      await logActivity(`${Platforms.Epic}: rate limit detected; remaining claims paused until ${until}`);
+    }
   },
 
   // A claim tab's warning ("unfinished", "captcha", ...) clears only when a

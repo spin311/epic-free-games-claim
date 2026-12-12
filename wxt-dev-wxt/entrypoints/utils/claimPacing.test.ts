@@ -1,12 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_EPIC_PACING_STATE,
   EPIC_CLAIM_PAUSE_MAX_MS,
   EPIC_CLAIM_PAUSE_MIN_MS,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
+  EPIC_MAX_BACKOFF_LEVEL,
+  EPIC_RATE_LIMIT_BASE_COOLDOWN_MS,
+  EPIC_RATE_LIMIT_MAX_COOLDOWN_MS,
   KEEP_ALIVE_INTERVAL_MS,
+  adaptiveEpicPauseMs,
+  isEpicInCooldown,
   pauseWithKeepAlive,
   randomEpicPauseMs,
+  readEpicPacingState,
+  recordEpicOutcome,
   waitForTabToClose,
 } from './claimPacing';
 
@@ -119,5 +127,52 @@ describe('pauseWithKeepAlive', () => {
 
     expect(time.now()).toBe(0);
     expect(time.apiCalls).toEqual([]);
+  });
+});
+
+describe('adaptive Epic pacing and rate-limit cooldown', () => {
+  it('reads malformed storage safely into defaults', () => {
+    expect(readEpicPacingState(null)).toEqual(DEFAULT_EPIC_PACING_STATE);
+    expect(readEpicPacingState({ backoffLevel: 99, cooldownUntil: 'bad', rateLimitStreak: -4 })).toEqual({
+      backoffLevel: EPIC_MAX_BACKOFF_LEVEL,
+      cooldownUntil: null,
+      rateLimitStreak: 0,
+    });
+  });
+
+  it('scales the pause by (1 + backoffLevel)', () => {
+    expect(adaptiveEpicPauseMs({ ...DEFAULT_EPIC_PACING_STATE, backoffLevel: 0 }, () => 0)).toBe(30_000);
+    expect(adaptiveEpicPauseMs({ ...DEFAULT_EPIC_PACING_STATE, backoffLevel: 1 }, () => 0)).toBe(60_000);
+    expect(adaptiveEpicPauseMs({ ...DEFAULT_EPIC_PACING_STATE, backoffLevel: 2 }, () => 0.999_999_9)).toBe(270_000);
+    expect(adaptiveEpicPauseMs({ ...DEFAULT_EPIC_PACING_STATE, backoffLevel: 3 }, () => 0)).toBe(120_000);
+  });
+
+  it('increases backoff on captcha and steps down on claim', () => {
+    const afterCaptcha = recordEpicOutcome(DEFAULT_EPIC_PACING_STATE, 'captcha');
+    expect(afterCaptcha.backoffLevel).toBe(1);
+    const capped = recordEpicOutcome({ ...DEFAULT_EPIC_PACING_STATE, backoffLevel: EPIC_MAX_BACKOFF_LEVEL }, 'captcha');
+    expect(capped.backoffLevel).toBe(EPIC_MAX_BACKOFF_LEVEL);
+
+    const afterClaim = recordEpicOutcome(capped, 'claimed');
+    expect(afterClaim.backoffLevel).toBe(EPIC_MAX_BACKOFF_LEVEL - 1);
+    expect(afterClaim.cooldownUntil).toBeNull();
+    expect(afterClaim.rateLimitStreak).toBe(0);
+  });
+
+  it('sets exponential cooldown on rate limits and checks isEpicInCooldown', () => {
+    const now = 1_000_000;
+    const first = recordEpicOutcome(DEFAULT_EPIC_PACING_STATE, 'rateLimited', now);
+    expect(first.backoffLevel).toBe(EPIC_MAX_BACKOFF_LEVEL);
+    expect(first.rateLimitStreak).toBe(1);
+    expect(first.cooldownUntil).toBe(now + EPIC_RATE_LIMIT_BASE_COOLDOWN_MS);
+    expect(isEpicInCooldown(first, now + 1000)).toBe(true);
+    expect(isEpicInCooldown(first, now + EPIC_RATE_LIMIT_BASE_COOLDOWN_MS)).toBe(false);
+
+    const second = recordEpicOutcome(first, 'rateLimited', now);
+    expect(second.rateLimitStreak).toBe(2);
+    expect(second.cooldownUntil).toBe(now + EPIC_RATE_LIMIT_BASE_COOLDOWN_MS * 2);
+
+    const capped = recordEpicOutcome({ backoffLevel: 3, cooldownUntil: null, rateLimitStreak: 10 }, 'rateLimited', now);
+    expect(capped.cooldownUntil).toBe(now + EPIC_RATE_LIMIT_MAX_COOLDOWN_MS);
   });
 });

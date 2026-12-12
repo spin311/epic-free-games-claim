@@ -25,6 +25,8 @@ import {
     startCheckoutTrace,
 } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import {describeError} from "@/entrypoints/utils/diagnosticText.ts";
+import {EpicPacingOutcome} from "@/entrypoints/utils/claimPacing.ts";
+import {describeEpicRateLimit, isEpicRateLimited, isEpicRateLimitedInRoots} from "@/entrypoints/utils/epicRateLimit.ts";
 import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
@@ -99,6 +101,23 @@ export default defineContentScript({
         // How many buy buttons said "In Library" before "Get" (an owned
         // add-on's): only one more than that means this game was claimed.
         let ownedAtGet = 0;
+        let rateLimitedDuringCheckout = false;
+
+        async function reportPacingOutcome(outcome: EpicPacingOutcome) {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicPacingOutcome', data: { outcome } });
+            } catch (error: unknown) {
+                console.warn('[claimer] Could not report pacing outcome:', error);
+            }
+        }
+
+        async function handleRateLimit() {
+            console.warn('[claimer] Epic rate limit detected; stopping and entering cooldown');
+            isClaimOver = true;
+            await reportPacingOutcome('rateLimited');
+            await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeEpicRateLimit(document));
+            await closeCurrentTab();
+        }
 
         function traceStep(step: string) {
             if (checkoutTrace) checkoutTrace = addCheckoutStep(checkoutTrace, step, Date.now());
@@ -139,6 +158,10 @@ export default defineContentScript({
         async function runClaim() {
             await waitForPageLoad();
             await wait(getRndInteger(100, 500));
+            if (isEpicRateLimited(document)) {
+                await handleRateLimit();
+                return;
+            }
             const page = await waitForClaimablePage(
                 { read: () => readEpicPage(document), wait, now: Date.now, waitForUser },
                 { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
@@ -168,6 +191,10 @@ export default defineContentScript({
                 return;
             }
             if (page.kind !== 'get') {
+                if (isEpicRateLimited(document)) {
+                    await handleRateLimit();
+                    return;
+                }
                 // Not marked claimed, so the background retries it tomorrow.
                 await reportNoGetButton(page);
                 await closeCurrentTab();
@@ -193,11 +220,16 @@ export default defineContentScript({
                 hideCaptchaNotice();
             }
             // The tab closes whatever the outcome (see epicClaimEnd.ts).
+            if (rateLimitedDuringCheckout) {
+                await handleRateLimit();
+                return;
+            }
             isClaimOver = true;
             await finishEpicClaim(claimed, isCaptchaUp(), {
                 recordClaimed: async () => {
                     await incrementCounter();
                     await markClaimed();
+                    await reportPacingOutcome('claimed');
                     await reportHealth(undefined, undefined, describeCheckout());
                     console.log('[claimer] Claim completed');
                 },
@@ -385,6 +417,7 @@ export default defineContentScript({
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
             captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')} · `);
+            await reportPacingOutcome('captcha');
             await reportHealth('captcha', 'healthEpicCaptcha');
             await requestTabToFront();
         }
@@ -424,6 +457,12 @@ export default defineContentScript({
                 if (done) {
                     traceStep(done);
                     return true;
+                }
+
+                if (isEpicRateLimitedInRoots(roots)) {
+                    traceStep('rate limited');
+                    rateLimitedDuringCheckout = true;
+                    return false;
                 }
 
                 // A captcha blocks whatever is under it, so click nothing while
