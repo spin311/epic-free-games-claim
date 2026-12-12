@@ -1,7 +1,7 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
-import {AccessGroup, hasAccessFor} from "@/entrypoints/utils/optionalAccess.ts";
-import {PLATFORM_ACCESS_TOGGLES, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
+import {AccessGroup} from "@/entrypoints/utils/optionalAccess.ts";
+import {enabledStores, PlatformFlags} from "@/entrypoints/utils/platformToggles.ts";
 
 // List-only mode (Settings' "Only list games"): every run, scheduled or
 // "Check now", lists the stores that are switched on and claims nothing. The
@@ -31,25 +31,13 @@ export function isPickablePlatform(value: unknown): value is PickablePlatform {
     return PICKABLE.some((platform) => platform === value);
 }
 
-type StoreFlags = Parameters<typeof resolvePlatformToggles>[0];
-
 // The stores whose games a card's "Claim" can claim right now: switched on,
 // and GOG and IndieGala with their site access too, since a claim tab there
 // needs their content script, registered only while that access is granted.
 // The popup shows the button only for these, and the background refuses the
 // rest.
-export function pickablePlatforms(flags: StoreFlags, granted: ReadonlySet<AccessGroup>): ReadonlySet<PickablePlatform> {
-    const toggles = resolvePlatformToggles(flags);
-    const isOn: Record<PickablePlatform, boolean> = {
-        [Platforms.Epic]: toggles.claimEpic,
-        [Platforms.Steam]: toggles.claimSteam,
-        [Platforms.GOG]: toggles.claimGog,
-        [Platforms.IndieGala]: toggles.claimIndieGala,
-    };
-    return new Set(PICKABLE.filter((platform) => {
-        const toggle = PLATFORM_ACCESS_TOGGLES[platform];
-        return isOn[platform] && (!toggle || hasAccessFor(toggle, granted));
-    }));
+export function pickablePlatforms(flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): ReadonlySet<PickablePlatform> {
+    return new Set(enabledStores(flags, granted).filter(isPickablePlatform));
 }
 
 // Whether a game's card shows "Claim": list-only mode, a store it can be
