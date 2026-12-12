@@ -1862,9 +1862,9 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
-  // Sign-in only, asked for by the popup when it opens: GOG, IndieGala and
-  // Prime Gaming have no content script that sees a session on every store
-  // page (Epic and Steam do), so a user who is already signed in would stay
+  // Sign-in only, asked for by the popup when it opens: IndieGala and Prime
+  // Gaming have no content script that sees a session on every store page, and
+  // GOG's needs a gog.com visit, so a user who is already signed in would stay
   // "unchecked". Records only `true` (the worker's request may simply lack the
   // cookie, so a negative answer proves nothing), and never writes a game
   // list, health or `lastOpened`, opens a tab or claims. Throttled, and

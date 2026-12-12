@@ -5,7 +5,7 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
+import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
 import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {incrementCounter, realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
@@ -39,8 +39,19 @@ export default defineContentScript({
         // is blocking it), it just stops and leaves the tab open rather than
         // trying to solve that itself.
         void redeemCurrentCode();
+        void recordGogSession();
 
         onClaimMessage({getFreeGames: getFreeGamesList, claimGames: claimCurrentGiveaway});
+
+        // The worker's own check may go out without GOG's cookie, so only a
+        // gog.com page (where the popup's "Log in" link lands) settles it (#120).
+        async function recordGogSession() {
+            try {
+                await recordLoginState(Platforms.GOG, await readGogSession());
+            } catch (error: unknown) {
+                console.warn("[gog] couldn't record the sign-in state:", error);
+            }
+        }
 
         async function redeemCurrentCode() {
             const code = extractRedeemCodeParam(location.search);
