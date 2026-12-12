@@ -25,7 +25,7 @@ const DIST_DIR = path.resolve("dist/chrome-mv3");
 const POPUP_WIDTH = 360;
 const POPUP_MAX_HEIGHT = 600;
 const SCALE = 2;
-const { VIEWS, viewStorage } = await import("./views.mjs");
+const { VIEWS, viewStorage, SHOWN_POPUP_HEIGHT } = await import("./views.mjs");
 
 function localeArgument() {
     const i = process.argv.indexOf("--locale");
@@ -126,6 +126,20 @@ try {
         // Wait for a frame at the new size: a capture right after a resize can come
         // back as a tiled copy of the old surface.
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        if (view.scrollTo) {
+            await page.evaluate(([selector, shownHeight]) => {
+                const element = document.querySelector(selector);
+                if (!element) throw new Error(`scrollTo: no ${selector}`);
+                const root = document.getElementById("root");
+                root.style.maxHeight = `${shownHeight}px`;
+                element.scrollIntoView({ block: "end" });
+                // A sliver of the tab bar left at the top edge reads as a glitch.
+                const top = root.getBoundingClientRect().top;
+                const tabs = document.querySelector(".tabs")?.getBoundingClientRect();
+                if (tabs && tabs.top < top && tabs.bottom > top) root.scrollTop += Math.ceil(tabs.bottom - top);
+            }, [view.scrollTo, SHOWN_POPUP_HEIGHT]);
+            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        }
         rects[`${name}.png`] = await page.evaluate((targets) => Object.fromEntries(Object.entries(targets).map(([key, selector]) => {
             const element = document.querySelector(selector);
             if (!element) return [key, null];

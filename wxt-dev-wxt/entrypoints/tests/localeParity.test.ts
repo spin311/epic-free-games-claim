@@ -17,6 +17,18 @@ const MAX_DESCRIPTION_LENGTH = 132;
 const KEY_PATTERN = /^[A-Za-z0-9_]+$/;
 const NAMED_PLACEHOLDER = /\$([A-Za-z0-9_@]+)\$/g;
 
+// Counts are whole numbers. A language whose rules give them more forms than
+// English's one and other (Polish: few for 2-4, many for 5-21) adds those keys.
+const COUNTS = Array.from({ length: 1001 }, (_, n) => n);
+const EXTRA_FORM = /_(zero|two|few|many)$/;
+
+function extraPluralForms(locale: string): string[] {
+  const rules = new Intl.PluralRules(locale.replace('_', '-'));
+  return [...new Set(COUNTS.map((count) => rules.select(count)))]
+    .filter((form) => form !== 'one' && form !== 'other')
+    .sort();
+}
+
 function readCatalog(locale: string): Catalog {
   return JSON.parse(readFileSync(join(LOCALES_DIR, locale, 'messages.json'), 'utf-8')) as Catalog;
 }
@@ -71,26 +83,19 @@ describe('English catalog', () => {
   });
 });
 
-// Count forms a language has beyond English's one and other (Intl.PluralRules),
-// each a key of its own next to `<key>_one` (see tPlural).
-const EXTRA_PLURAL_FORMS: Record<string, string[]> = {
-  pl: ['few', 'many'],
-  sl: ['two', 'few'],
-};
-
 describe.each(locales)('_locales/%s/messages.json', (locale) => {
   const catalog = readCatalog(locale);
-  const extraPluralKeys = Object.keys(english)
+  const pluralKeys = Object.keys(english)
     .filter((key) => key.endsWith('_one'))
-    .flatMap((key) => (EXTRA_PLURAL_FORMS[locale] ?? []).map((form) => `${key.replace(/_one$/, '')}_${form}`));
+    .flatMap((key) => extraPluralForms(locale).map((form) => key.replace(/_one$/, `_${form}`)));
 
-  it('has exactly the English keys', () => {
-    expect(Object.keys(catalog).sort()).toEqual([...Object.keys(english), ...extraPluralKeys].sort());
+  it("has exactly the English keys, plus its language's plural forms", () => {
+    expect(Object.keys(catalog).sort()).toEqual([...Object.keys(english), ...pluralKeys].sort());
   });
 
   it('uses and defines the same placeholders as English in every message', () => {
     const differing = messagesWhere(catalog, (key, entry) => {
-      const source = english[key] ?? english[key.replace(/_(two|few|many)$/, '_other')];
+      const source = english[key] ?? english[key.replace(EXTRA_FORM, '_other')];
       if (!source) return false;
       return JSON.stringify([usedPlaceholders(entry), definedPlaceholders(entry)])
         !== JSON.stringify([usedPlaceholders(source), definedPlaceholders(source)]);
