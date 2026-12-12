@@ -40,6 +40,19 @@ return Object.fromEntries(Object.entries(targets).map(([key, selector]) => {
 }));
 """
 IMAGES_LOADED = "return [...document.images].every((img) => img.complete);"
+SCROLL_TO = """
+const [selector, shownHeight] = arguments;
+const element = document.querySelector(selector);
+if (!element) return false;
+const root = document.getElementById("root");
+root.style.maxHeight = `${shownHeight}px`;
+element.scrollIntoView({ block: "end" });
+// A sliver of the tab bar left at the top edge reads as a glitch.
+const top = root.getBoundingClientRect().top;
+const tabs = document.querySelector(".tabs")?.getBoundingClientRect();
+if (tabs && tabs.top < top && tabs.bottom > top) root.scrollTop += Math.ceil(tabs.bottom - top);
+return true;
+"""
 
 
 def prepare_extension(work_dir: Path) -> tuple[Path, str]:
@@ -70,9 +83,15 @@ def capture_view(driver, url: str, name: str, view: dict) -> dict:
     time.sleep(1.5)
     wait_for(driver, IMAGES_LOADED)
     time.sleep(0.5)
+    if view.get("scrollTo"):
+        assert driver.execute_script(SCROLL_TO, view["scrollTo"], view["shownHeight"]), f"{name}: scrollTo found no {view['scrollTo']}"
+        # An overlay scrollbar shows after a scroll and fades out.
+        time.sleep(2.5)
     rects = driver.execute_script(RECTS, view["targets"])
     shot = OUT_DIR / f"{name}.png"
-    driver.find_element(By.CSS_SELECTOR, ".App").screenshot(str(shot))
+    # #root is the popup's 600 px box, scrolled to the top. A screenshot of the taller
+    # .App inside it would scroll #root to the end, away from the rects measured above.
+    driver.find_element(By.CSS_SELECTOR, "#root").screenshot(str(shot))
     # Firefox caps a popup at 600 px, like Chrome.
     with Image.open(shot) as image:
         height = min(image.height, POPUP_MAX_HEIGHT * SCALE)

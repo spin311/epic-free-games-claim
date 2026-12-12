@@ -27,6 +27,15 @@
       "skip": [
         "screenshot-3-prime"
       ]
+    },
+    "pl": {
+      "tag": "pl"
+    },
+    "it": {
+      "tag": "it"
+    },
+    "sl": {
+      "tag": "sl"
     }
   },
   "skipReasons": {

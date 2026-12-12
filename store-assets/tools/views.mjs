@@ -1,6 +1,12 @@
 // The popup states the store images show, shared by capture.mjs (Chrome) and
 // capture_firefox.py (Firefox, which reads them as JSON: node views.mjs).
+import fs from "node:fs";
 import * as showcase from "./showcaseGames.mjs";
+
+// The release whose What's new card counts as seen, so no view shows the card.
+const WHATS_NEW_SOURCE = new URL("../../wxt-dev-wxt/entrypoints/utils/whatsNew.ts", import.meta.url);
+const WHATS_NEW_VERSION = fs.readFileSync(WHATS_NEW_SOURCE, "utf8").match(/WHATS_NEW_VERSION = "([^"]+)"/)?.[1];
+if (!WHATS_NEW_VERSION) throw new Error("WHATS_NEW_VERSION not found in entrypoints/utils/whatsNew.ts");
 
 const GAMES = {
     epicGames: showcase.epicGames,
@@ -26,9 +32,15 @@ export const BASE = {
     steamMinPositivePercent: 70,
     showFutureGames: true,
     reviewPrompt: "rated", reviewPromptAnsweredAt: 1, sponsorPrompt: "dismissed",
+    whatsNewSeen: WHATS_NEW_VERSION,
 };
 
-// name -> storage on top of BASE, and the elements the callouts point at.
+// How much of the popup a 1280x800 screenshot shows below the browser's toolbar
+// (source/layout.js places it), in popup px. The rest is below the image.
+export const SHOWN_POPUP_HEIGHT = 502;
+
+// name -> storage on top of BASE, the elements the callouts point at, and (scrollTo)
+// an element to scroll to the bottom of the part the image shows, as a user would.
 export const VIEWS = {
     "popup-games": {
         data: { activeTab: "free-games" },
@@ -36,18 +48,21 @@ export const VIEWS = {
     },
     "popup-library": {
         data: { activeTab: "free-games", visiblePlatforms: ["Epic Games"], epicClaimed: ["p/death-stranding"] },
-        targets: { until: ".game-meta", upcoming: ".game-upcoming", library: ".game-claimed" },
+        targets: { until: ".game-meta", upcoming: ".game-card.future", library: ".game-claimed" },
     },
     "popup-settings": {
-        data: { activeTab: "main", primeGamingCheck: false, indieGalaLoggedIn: false },
+        data: { activeTab: "main", primeGamingCheck: false, epicLoggedIn: false },
         targets: {
             switch: ".switch", schedule: ".schedule-row", rating: "#steam-review-threshold",
-            login: ".login-status.logged-out",
+            // The notice above the tabs: a store's own "Log in" falls below the image in longer languages.
+            login: ".sign-in-notice",
         },
     },
     "popup-prime": {
-        data: { activeTab: "main", steamCheck: false, indieGalaCheck: false },
+        // Prime Gaming's section is last, below the 600 px in every language.
+        data: { activeTab: "main", steamCheck: false, epicCheck: false, indieGalaCheck: false },
         targets: { grid: ".option-grid", prime: ".platform-group:last-child .login-status" },
+        scrollTo: ".platform-group:last-child",
     },
     "popup-pending": {
         data: {
@@ -65,6 +80,6 @@ export function viewStorage(view) {
 
 if (process.argv[1] === import.meta.filename) {
     console.log(JSON.stringify(Object.fromEntries(Object.entries(VIEWS).map(([name, view]) => [
-        name, { storage: viewStorage(view), targets: view.targets },
+        name, { storage: viewStorage(view), targets: view.targets, scrollTo: view.scrollTo ?? null, shownHeight: SHOWN_POPUP_HEIGHT },
     ]))));
 }

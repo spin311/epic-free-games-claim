@@ -42,7 +42,10 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 
 **Verification gates (all must stay green):** `npm run compile` (type-check), `npm test`
-(Vitest), and `npm run build` (`wxt build`). No linter is configured.
+(Vitest), and `npm run build` (`wxt build`). No linter is configured. `.github/workflows/checks.yml`
+runs them, plus `build:firefox`, on every pull request and push to main. Translators follow
+`CONTRIBUTING.md`; a catalog's extra plural keys (`_zero`/`_two`/`_few`/`_many`) are the forms its
+language gives whole numbers, which `localeParity.test.ts` asks for and `tPlural` uses.
 
 Tests use WXT's Vitest integration (`WxtVitest`), which mocks `#imports`/`browser`/`storage`.
 DOM-dependent suites run under `jsdom`; storage suites use `// @vitest-environment node` to
@@ -337,8 +340,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - **Translations:** `public/_locales/<catalog>/messages.json`, 11 catalogs (en, es, es_419, fr, it, pl, pt_BR, sl,
   vi, zh_CN, zh_TW). A new key goes in all of them, with a `description` in English's; run `npx wxt prepare`
   after. `localeParity.test.ts` checks each against English. Count messages have `_one` and `_other`, plus the
-  forms a language adds (`EXTRA_PLURAL_FORMS`: Polish `_few`/`_many`, Slovenian `_two`/`_few`), which `tPlural`
-  picks by `Intl.PluralRules`. Slovenian (Dec 12 2026) addresses the user formally, as Chrome's and Firefox's do.
+  forms a language adds (Polish `_few`/`_many`, Slovenian `_two`/`_few`; see the plural note above). Slovenian (Dec 12 2026) addresses the user formally, as Chrome's and Firefox's do.
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).
