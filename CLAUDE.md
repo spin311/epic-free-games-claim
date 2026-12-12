@@ -67,7 +67,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   default off): `runFreeGamesChecks` still lists every store that's on (Epic with its effective
   extras) but passes `shouldClaim` false to each, so no claim tab, wheel spin or Prime Gaming claim;
   "Try again" (`retryEpicClaim`) only lists, and a store page's `claimFreeGames` (fallback tabs) is
-  logged, not claimed; the run's log line says `list only`. The popup's card "Claim" sends
+  logged, not claimed; the run's log line says `list only`. Switched on during a run (an Epic claim run can take
+  minutes), it stops the claims still to come: `claimGames` opens no more claim tabs (logged "stopped because
+  list-only mode was switched on") and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
   every offer at once), from a store that's on with its access (`pickablePlatforms`), and only while
@@ -256,7 +258,9 @@ a warning annotation. When a store's markup or API changes, update the canary al
   any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
   "Claim now", "Try again". `claimGames` waits for each to close, at most 12 minutes (a tab the user
   closed, or one that never got its message, counts as closed; one still open is logged and left to
-  the user), then pauses a random 30 to 90 s before the next Epic game. It stops, without the pause,
+  the user), then pauses a random 30 to 90 s before the next Epic game, but only after a tab that clicked "Get" (it
+  sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s
+  spacing (five owned games took five minutes on Dec 12 2026). It stops, without the pause,
   once a claim tab recorded Epic signed out (`claimEpicGames`' `shouldContinue`). Other stores' tabs
   open 3 s apart, not waited for. The run stays in progress meanwhile. Added Dec 2026 after users met
   a captcha on nearly every claim with several checkouts at once; whether it helps is an experiment.

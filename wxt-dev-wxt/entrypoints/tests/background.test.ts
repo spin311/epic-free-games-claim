@@ -3483,8 +3483,9 @@ describe('Epic claims, one at a time', () => {
 
   // `wait` moves a virtual clock on instead of sleeping. Each claim tab stays
   // open for `openForMs(url)` of it (Infinity: until the background gives up
-  // on it), and every extension API call is recorded with its time.
-  function pacedRunner(openForMs: (url: string) => number = () => MINUTE) {
+  // on it), an Epic one reports clicking "Get" unless `startsCheckout(url)`
+  // says no, and every extension API call is recorded with its time.
+  function pacedRunner(openForMs: (url: string) => number = () => MINUTE, startsCheckout: (url: string) => boolean = () => true) {
     const runner = Object.create(background);
     let clock = 0;
     let nextTabId = 100;
@@ -3499,6 +3500,9 @@ describe('Epic claims, one at a time', () => {
       opened.push({ url, at: clock });
       const tabId = nextTabId++;
       closesAt.set(tabId, clock + openForMs(url));
+      if (url.includes('epicgames.com') && startsCheckout(url)) {
+        await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: tabId }, url } as never);
+      }
       return tabId;
     };
     // Chrome and Firefox reject for a closed tab.
@@ -3563,7 +3567,7 @@ describe('Epic claims, one at a time', () => {
   });
 
   // openTabAndSendActionToContent closes a tab whose page never loaded.
-  it('counts a claim tab that never got its message as closed, and pauses before the next one', async () => {
+  it('counts a claim tab that never got its message as closed, and goes on 3 s later', async () => {
     const { runner, opened } = pacedRunner();
     const open = runner.openTabAndSendActionToContent;
     runner.openTabAndSendActionToContent = async (url: string) => {
@@ -3575,8 +3579,80 @@ describe('Epic claims, one at a time', () => {
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
-    expect(opened[1].at).toBeGreaterThanOrEqual(30_000);
-    expect(opened[1].at).toBeLessThanOrEqual(90_000);
+    expect(opened[1].at).toBe(3_000);
+  });
+
+  // The pause spaces Epic's checkouts. A tab that found the game in the
+  // library, or never got to "Get", started none (seen Dec 12 2026: five
+  // owned games took five minutes).
+  it('goes on 3 s after a claim tab that started no checkout, without a pause', async () => {
+    const { runner, opened, keepAlive } = pacedRunner(() => 6_000, () => false);
+
+    await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
+
+    expect(opened.map((tab) => tab.at)).toEqual([0, 9_000, 18_000]);
+    expect(keepAlive).not.toHaveBeenCalled();
+  });
+
+  it('pauses only after the claim tabs that started a checkout', async () => {
+    const { runner, opened } = pacedRunner(() => 6_000, (url) => url.includes('/p/b'));
+
+    await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
+
+    expect(opened[1].at).toBe(9_000);
+    const pause = opened[2].at - (opened[1].at + 6_000);
+    expect(pause).toBeGreaterThanOrEqual(30_000);
+    expect(pause).toBeLessThanOrEqual(90_000);
+  });
+
+  // A claim run can take minutes; switching list-only mode on during it
+  // means the user wants no more claims.
+  it.each([['Epic', epicGame], ['IndieGala', indieGalaGame]])(
+      'opens no more %s claim tabs once list-only mode is switched on during the run', async (_, game) => {
+    const { runner, opened, keepAlive } = pacedRunner();
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      await setStorageItem('listOnly', true);
+      return open(url);
+    };
+
+    await runner.claimGames([game('a'), game('b'), game('c')]);
+
+    expect(opened).toHaveLength(1);
+    expect(await logTexts()).toContain(`${game('a').platform}: stopped because list-only mode was switched on; 2 not opened`);
+    expect(keepAlive).not.toHaveBeenCalled();
+  });
+
+  it('opens no claim tab after a pause during which list-only mode was switched on', async () => {
+    const { runner, opened, keepAlive } = pacedRunner();
+    keepAlive.mockImplementation((async () => {
+      await setStorageItem('listOnly', true);
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(opened).toHaveLength(1);
+    expect(await logTexts()).toContain('Epic Games: stopped because list-only mode was switched on; 1 not opened');
+  });
+
+  it('opens no claim tab for a run\'s claims when list-only mode was switched on before they began', async () => {
+    await setStorageItem('listOnly', true);
+    const { runner, opened } = pacedRunner();
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(opened).toHaveLength(0);
+    expect(await logTexts()).toContain('Epic Games: stopped because list-only mode was switched on; 2 not opened');
+  });
+
+  it('still opens the claim tab of a game the user picked in list-only mode', async () => {
+    await setStorageItem('listOnly', true);
+    const { runner, opened } = pacedRunner();
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened).toHaveLength(1);
   });
 
   it('keeps other stores\' tabs 3 s apart, and does not wait for them to close', async () => {
@@ -4893,6 +4969,21 @@ describe('list-only mode', () => {
     await runner.runFreeGamesChecks();
 
     expect(calls).toEqual(['epic:false:true', 'steam:false', 'gog:false', 'wheel:false', 'indiegala:false', 'prime:true:false']);
+  });
+
+  // Epic's claims can take minutes, time enough to switch it on.
+  it('claims at none of the stores still to come once it is switched on during a run', async () => {
+    await switchEveryStoreOn();
+    await setStorageItem('listOnly', false);
+    const { runner, calls } = listingRunner();
+    runner.getEpicGamesList = async (shouldClaim: boolean, _force: boolean, listExtras: boolean) => {
+      calls.push(`epic:${shouldClaim}:${listExtras}`);
+      await setStorageItem('listOnly', true);
+    };
+
+    await runner.runFreeGamesChecks();
+
+    expect(calls).toEqual(['epic:true:true', 'steam:false', 'gog:false', 'wheel:false', 'indiegala:false', 'prime:true:false']);
   });
 
   it('claims as before once it is switched off', async () => {

@@ -234,6 +234,13 @@ export function isRunRequest(request: MessageRequest): boolean {
   return request?.target === "background" && RUN_REQUEST_ACTIONS.has(String(request.action));
 }
 
+// Why claimGames stopped opening claim tabs, for the activity log.
+type ClaimStop = "signed out" | "list only";
+const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
+  "signed out": "stopped after a claim tab found the account signed out",
+  "list only": "stopped because list-only mode was switched on",
+};
+
 export const background = {
   // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
   // wait for it to end rather than start a second run, which would open a
@@ -253,6 +260,9 @@ export const background = {
   listOnlyThisRun: false,
   // The card picks still to claim, one after another (see claimListedGame).
   pickQueue: Promise.resolve() as Promise<void>,
+  // Epic claim tabs that clicked "Get" (epicCheckoutStarted), until claimGames
+  // sees them close: only those are followed by the pause between checkouts.
+  epicCheckoutTabs: new Set<number>(),
 
   async main() {
     // First, so nothing below can fail unseen.
@@ -547,7 +557,9 @@ export const background = {
         ]);
     const toggles = resolvePlatformToggles({ steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck });
     this.listOnlyThisRun = isListOnly(listOnly);
-    const shouldClaim = !this.listOnlyThisRun;
+    // Asked before each store: switched on during the run (Epic's claims can
+    // take minutes), list-only mode stops the claims still to come.
+    const shouldClaim = async () => !this.listOnlyThisRun && !(await this.readListOnly());
     // Flag AND granted hosts (see hasAccessFor): a flag left on while its
     // hosts aren't granted (e.g. revoked, or set before an update) is off.
     const granted = await this.readGrantedAccess();
@@ -563,15 +575,15 @@ export const background = {
     // No fallback tab for Epic: the store page it used to scrape lost those
     // selectors in Epic's 2026 redesign, and the API rarely fails for long.
     // Its extras are listed whenever Epic is on, claiming or not.
-    await this.runStoreCheck(Platforms.Epic, claimEpic, () => this.getEpicGamesList(claimEpic && shouldClaim, force, claimEpic));
-    await this.runStoreCheck(Platforms.Steam, claimSteam, () => this.getSteamGamesList(claimSteam && shouldClaim, force), STEAM_GAMES_URL);
+    await this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic));
+    await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
     // Skipped entirely (not just un-claimed) when disabled — unlike the other
     // platforms' public/no-auth APIs, GOG's status endpoint needs the user's
     // session and has genuine failure modes (signed out, transport errors)
     // worth avoiding altogether when the user doesn't want GOG at all.
     if (claimGog) {
       try {
-        await this.checkGog(force, shouldClaim);
+        await this.checkGog(force, await shouldClaim());
       } catch (e) {
         console.error("checkGog failed:", e);
         await logError("checkGog", e);
@@ -581,7 +593,7 @@ export const background = {
     // independent (different storage keys, different tab targets), so the
     // order is purely a preference, not a correctness requirement.
     try {
-      await this.checkIndieGalaWheel(spinWheel && shouldClaim);
+      await this.checkIndieGalaWheel(spinWheel && await shouldClaim());
     } catch (e) {
       console.error("checkIndieGalaWheel failed:", e);
       await logError("checkIndieGalaWheel", e);
@@ -590,11 +602,11 @@ export const background = {
     // blocks the cross-origin fetch, which would just fail every run.
     if (canReachIndieGala) {
       await this.runStoreCheck(
-          Platforms.IndieGala, claimIndieGala, () => this.getIndieGalaGamesList(claimIndieGala && shouldClaim, force), INDIEGALA_FREEBIES_URL
+          Platforms.IndieGala, claimIndieGala, async () => this.getIndieGalaGamesList(claimIndieGala && await shouldClaim(), force), INDIEGALA_FREEBIES_URL
       );
     }
     try {
-      await this.checkPrimeGaming(claimPrimeGaming, force, shouldClaim);
+      await this.checkPrimeGaming(claimPrimeGaming, force, await shouldClaim());
     } catch (e) {
       if (claimPrimeGaming) await this.recordStoreFailure(Platforms.PrimeGaming, e);
       else console.error("checkPrimeGaming failed:", e);
@@ -747,16 +759,26 @@ export const background = {
     // epic.content.ts's purchase-button lookup, which needs a real product page).
     const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
 
+    // A game the user picked is claimed in list-only mode; a run's claims stop
+    // once it is on.
+    const listOnlyStop = async (): Promise<ClaimStop | null> => (!pickedByUser && await this.readListOnly() ? "list only" : null);
+    const stopBeforeNext = async () => (await listOnlyStop()) ?? ((await shouldContinue()) ? null : "signed out");
+    let startedCheckout = false;
     for (let i = 0; i < uniqueByLink.length; i++) {
       const game = uniqueByLink[i];
-      if (i > 0 && !(await this.readyForNextClaim(uniqueByLink[i - 1], game, shouldContinue))) {
-        await logActivity(`${game.platform}: stopped after a claim tab found the account signed out; ${uniqueByLink.length - i} not opened`);
+      const stop = i === 0
+          ? await listOnlyStop()
+          : await this.readyForNextClaim(uniqueByLink[i - 1], game, stopBeforeNext, startedCheckout);
+      if (stop) {
+        await logActivity(`${game.platform}: ${CLAIM_STOP_NOTES[stop]}; ${uniqueByLink.length - i} not opened`);
         break;
       }
       if (!pickedByUser) this.claimTabsThisRun++;
       const tabId = await this.openClaimTab(game);
       // A tab that never got its message was closed already: nothing to wait for.
-      if (game.platform === Platforms.Epic && tabId !== undefined) await this.waitForClaimTabToClose(tabId, game.link);
+      const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
+      if (isWaitedFor) await this.waitForClaimTabToClose(tabId, game.link);
+      startedCheckout = isWaitedFor && this.epicCheckoutTabs.delete(tabId);
     }
   },
 
@@ -774,15 +796,21 @@ export const background = {
   },
 
   // Before each claim tab after the first: a random pause between two Epic
-  // games (the tab before has closed by then), 3 s otherwise. False once
-  // `shouldContinue` says stop, asked before the spacing (an Epic tab reports
-  // a signed-out store before it closes, so no pause is spent on a stop) and
-  // after it.
-  async readyForNextClaim(previous: FreeGame, next: FreeGame, shouldContinue: () => Promise<boolean>): Promise<boolean> {
-    if (!(await shouldContinue())) return false;
-    const isEpicPair = previous.platform === Platforms.Epic && next.platform === Platforms.Epic;
-    await (isEpicPair ? this.pauseBetweenEpicClaims() : this.wait(CLAIM_TAB_SPACING_MS));
-    return shouldContinue();
+  // games when the tab before started a checkout (it has closed by then), 3 s
+  // otherwise. The reason to stop, if any, asked before the spacing (an Epic
+  // tab reports a signed-out store before it closes, so no pause is spent on
+  // a stop) and after it.
+  async readyForNextClaim(
+      previous: FreeGame,
+      next: FreeGame,
+      stopReason: () => Promise<ClaimStop | null>,
+      previousStartedCheckout: boolean,
+  ): Promise<ClaimStop | null> {
+    const stop = await stopReason();
+    if (stop) return stop;
+    const isCheckoutPair = previousStartedCheckout && previous.platform === Platforms.Epic && next.platform === Platforms.Epic;
+    await (isCheckoutPair ? this.pauseBetweenEpicClaims() : this.wait(CLAIM_TAB_SPACING_MS));
+    return stopReason();
   },
 
   // Every Epic claim tab closes itself at the end (see epicClaimEnd.ts); one
@@ -1065,6 +1093,9 @@ export const background = {
       if (!key) return;
       await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
       await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: not available in this account's region or platform, so not tried again while it's free`);
+    } else if (request.action === "epicCheckoutStarted") {
+      const tabId = sender?.tab?.id;
+      if (tabId != null) this.epicCheckoutTabs.add(tabId);
     } else if (request.action === "epicClaimed") {
       // A claim tab confirmed its game, claimed or already in the library;
       // the game comes from the tab's own address, as above.

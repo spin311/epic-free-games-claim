@@ -175,6 +175,7 @@ export default defineContentScript({
             }
             ownedAtGet = countEpicOwnedButtons(document);
             realClick(page.button);
+            reportCheckoutStarted();
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
 
@@ -307,6 +308,14 @@ export default defineContentScript({
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the signed-out store:', error);
             }
+        }
+
+        // The background pauses before the next claim tab only after one that
+        // got this far. Not awaited, and never throws: the checkout goes on.
+        function reportCheckoutStarted() {
+            browser.runtime.sendMessage({ target: 'background', action: 'epicCheckoutStarted' }).catch((error: unknown) => {
+                console.error('[claimer] Could not report the checkout:', error);
+            });
         }
 
         // See the background's epicClaimUnavailable. Never throws: the tab
