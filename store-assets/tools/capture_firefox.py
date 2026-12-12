@@ -72,7 +72,9 @@ def capture_view(driver, url: str, name: str, view: dict) -> dict:
     time.sleep(0.5)
     rects = driver.execute_script(RECTS, view["targets"])
     shot = OUT_DIR / f"{name}.png"
-    driver.find_element(By.CSS_SELECTOR, ".App").screenshot(str(shot))
+    # #root is the popup's 600 px box, scrolled to the top. A screenshot of the taller
+    # .App inside it would scroll #root to the end, away from the rects measured above.
+    driver.find_element(By.CSS_SELECTOR, "#root").screenshot(str(shot))
     # Firefox caps a popup at 600 px, like Chrome.
     with Image.open(shot) as image:
         height = min(image.height, POPUP_MAX_HEIGHT * SCALE)

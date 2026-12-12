@@ -1,6 +1,12 @@
 // The popup states the store images show, shared by capture.mjs (Chrome) and
 // capture_firefox.py (Firefox, which reads them as JSON: node views.mjs).
+import fs from "node:fs";
 import * as showcase from "./showcaseGames.mjs";
+
+// The release whose What's new card counts as seen, so no view shows the card.
+const WHATS_NEW_SOURCE = new URL("../../wxt-dev-wxt/entrypoints/utils/whatsNew.ts", import.meta.url);
+const WHATS_NEW_VERSION = fs.readFileSync(WHATS_NEW_SOURCE, "utf8").match(/WHATS_NEW_VERSION = "([^"]+)"/)?.[1];
+if (!WHATS_NEW_VERSION) throw new Error("WHATS_NEW_VERSION not found in entrypoints/utils/whatsNew.ts");
 
 const GAMES = {
     epicGames: showcase.epicGames,
@@ -26,6 +32,7 @@ export const BASE = {
     steamMinPositivePercent: 70,
     showFutureGames: true,
     reviewPrompt: "rated", reviewPromptAnsweredAt: 1, sponsorPrompt: "dismissed",
+    whatsNewSeen: WHATS_NEW_VERSION,
 };
 
 // name -> storage on top of BASE, and the elements the callouts point at.
@@ -36,17 +43,18 @@ export const VIEWS = {
     },
     "popup-library": {
         data: { activeTab: "free-games", visiblePlatforms: ["Epic Games"], epicClaimed: ["p/death-stranding"] },
-        targets: { until: ".game-meta", upcoming: ".game-upcoming", library: ".game-claimed" },
+        targets: { until: ".game-meta", upcoming: ".game-card.future", library: ".game-claimed" },
     },
     "popup-settings": {
-        data: { activeTab: "main", primeGamingCheck: false, indieGalaLoggedIn: false },
+        data: { activeTab: "main", primeGamingCheck: false, epicLoggedIn: false },
         targets: {
             switch: ".switch", schedule: ".schedule-row", rating: "#steam-review-threshold",
             login: ".login-status.logged-out",
         },
     },
     "popup-prime": {
-        data: { activeTab: "main", steamCheck: false, indieGalaCheck: false },
+        // Epic off too, so its extra options leave room for Prime Gaming's section.
+        data: { activeTab: "main", steamCheck: false, epicCheck: false, indieGalaCheck: false },
         targets: { grid: ".option-grid", prime: ".platform-group:last-child .login-status" },
     },
     "popup-pending": {
