@@ -646,13 +646,14 @@ button.health-status:hover {
 
 .sign-in-notice li {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 6px;
 }
 
+/* On the first line when the text wraps. */
 .sign-in-notice__icon {
   flex: none;
-  align-self: center;
+  margin-top: 2px;
 }
 
 .sign-in-notice a {
