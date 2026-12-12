@@ -1,20 +1,20 @@
 {
   "screenshot-1-games": {
     "h": "Giochi gratuiti, riscattati per te",
-    "s": "Epic Games, Prime Gaming, GOG, IndieGala e Steam. Resta connesso, al resto pensa l'estensione.",
+    "s": "Epic Games, Prime Gaming, GOG, IndieGala e Steam. Accedi agli store e al resto pensa l'estensione.",
     "c": [
       "Filtra per store",
       "Dove va ogni gioco Prime"
     ]
   },
   "screenshot-2-settings": {
-    "h": "Impostala una volta, poi dimenticala",
-    "s": "Cerca nuovi giochi gratuiti una volta al giorno all'ora che scegli, o anche ogni ora.",
+    "h": "Impostala una volta e non pensarci più",
+    "s": "Cerca nuovi giochi gratuiti una volta al giorno all'orario che scegli, o anche ogni ora.",
     "c": [
       "Mettila in pausa quando vuoi",
       "Scegli quando controlla",
       "Salta i giochi Steam con voti bassi",
-      "Ti avvisa quando accedere"
+      "Ti avvisa quando devi accedere"
     ]
   },
   "screenshot-3-prime": {
@@ -26,12 +26,12 @@
     ]
   },
   "screenshot-4-library": {
-    "h": "Scopri cosa è gratis ora e dopo",
-    "s": "Quando finisce ogni offerta, il gioco gratuito della prossima settimana e quelli già nella tua libreria.",
+    "h": "Scopri cos'è gratis ora e cosa lo sarà",
+    "s": "La scadenza di ogni offerta, il gioco gratuito della prossima settimana e quelli già nella tua libreria.",
     "c": [
       "Quando finisce l'offerta",
       "Già nella tua libreria",
-      "Il gioco gratuito della prossima settimana"
+      "Il gioco gratis della prossima settimana"
     ]
   },
   "screenshot-5-pending": {
