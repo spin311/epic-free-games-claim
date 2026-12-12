@@ -40,6 +40,14 @@ return Object.fromEntries(Object.entries(targets).map(([key, selector]) => {
 }));
 """
 IMAGES_LOADED = "return [...document.images].every((img) => img.complete);"
+SCROLL_TO = """
+const [selector, shownHeight] = arguments;
+const element = document.querySelector(selector);
+if (!element) return false;
+document.getElementById("root").style.maxHeight = `${shownHeight}px`;
+element.scrollIntoView({ block: "end" });
+return true;
+"""
 
 
 def prepare_extension(work_dir: Path) -> tuple[Path, str]:
@@ -70,6 +78,10 @@ def capture_view(driver, url: str, name: str, view: dict) -> dict:
     time.sleep(1.5)
     wait_for(driver, IMAGES_LOADED)
     time.sleep(0.5)
+    if view.get("scrollTo"):
+        assert driver.execute_script(SCROLL_TO, view["scrollTo"], view["shownHeight"]), f"{name}: scrollTo found no {view['scrollTo']}"
+        # An overlay scrollbar shows after a scroll and fades out.
+        time.sleep(2.5)
     rects = driver.execute_script(RECTS, view["targets"])
     shot = OUT_DIR / f"{name}.png"
     # #root is the popup's 600 px box, scrolled to the top. A screenshot of the taller

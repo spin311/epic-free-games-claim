@@ -25,7 +25,7 @@ const DIST_DIR = path.resolve("dist/chrome-mv3");
 const POPUP_WIDTH = 360;
 const POPUP_MAX_HEIGHT = 600;
 const SCALE = 2;
-const { VIEWS, viewStorage } = await import("./views.mjs");
+const { VIEWS, viewStorage, SHOWN_POPUP_HEIGHT } = await import("./views.mjs");
 
 function localeArgument() {
     const i = process.argv.indexOf("--locale");
@@ -126,6 +126,15 @@ try {
         // Wait for a frame at the new size: a capture right after a resize can come
         // back as a tiled copy of the old surface.
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        if (view.scrollTo) {
+            await page.evaluate(([selector, shownHeight]) => {
+                const element = document.querySelector(selector);
+                if (!element) throw new Error(`scrollTo: no ${selector}`);
+                document.getElementById("root").style.maxHeight = `${shownHeight}px`;
+                element.scrollIntoView({ block: "end" });
+            }, [view.scrollTo, SHOWN_POPUP_HEIGHT]);
+            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        }
         rects[`${name}.png`] = await page.evaluate((targets) => Object.fromEntries(Object.entries(targets).map(([key, selector]) => {
             const element = document.querySelector(selector);
             if (!element) return [key, null];
