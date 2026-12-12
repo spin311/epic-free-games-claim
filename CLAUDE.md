@@ -76,7 +76,7 @@ a warning annotation. When a store's markup or API changes, update the canary al
   (`pickQueue`), one tab after another, and are answered at once (`answerMessage`);
   `recordListedClaim` holds each store's rules (already claimed, Epic's open tab) and stamps its
   attempt record (Epic, Steam, IndieGala, GOG), then `claimGames([game], …, { pickedByUser: true })`
-  opens the run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate, badge or run
+  opens the run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate or run
   tab count). Never via
   `claimEpicGames` / `claimIndieGalaFreebies`: they prune the claimed records to the games given.
 - `epic.content.ts` / `steam.content.ts` / `gog.content.ts` / `indiegala.content.ts` /
@@ -95,7 +95,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
-  card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13")
+  card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13").
+  `SignInNotice`, above the tabs so it shows on either tab: one line per enabled store
+  (`platformToggles.ts`' `enabledStores`, the switch and its site access) recorded signed out
+  (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`
 - `hooks/useStorage.ts` — typed wrapper over `browser.storage`. `useStorage` (settings the popup edits) and
   `useStorageValue` (read-only, which `GamesList` uses for every game list so it updates while the install
   listing finishes) are both live; only `useStorage`'s setter writes (never what it read, so opening the popup
@@ -106,7 +109,17 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - `types/` — shared TypeScript types
 - `enums/` — `claimFrequency`, `platforms`, `activeTabs`, `storageValues`
 - `utils/` — `helpers.ts`, `oncePerPageRun.ts`, `contentMessaging.ts`, `badge.ts`,
-  `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  `runResult.ts` (the toolbar badge: "…" during a run. At its end (`showRunResult`), and when a claim
+  confirmed after it raises `counter` (`handleCounterChange`, from `storage.onChanged`; only Epic's tabs
+  are waited for), `runResultBadge` works it out from storage, as the popup reads it: "!" when an
+  enabled store needs the user (`storeNeedsYou`: a warning `activeProblem` shows, or a recorded
+  sign-out; also Prime Gaming's regional site without access), else the games claimed since the popup
+  was last opened (`counter` minus `badgeSeenCounter`, green), else in list-only mode the games left to
+  claim (`waitingGames`, blue), else a green "✓". The popup's `markBadgeSeen` clears it and stores
+  `badgeSeenCounter`; an update stores it when unset, so claims from before don't count. A claim tab
+  reporting a problem, or Epic or IndieGala signed out, shows "!" at once. Until 4.2.0 the badge kept
+  the last store's count of claim tabs, which read as claimed),
+  `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out (its page header). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
   -100% sales, issue #16: full games and bundles that normally cost something; never an Android or
   iOS product, told apart only by its page slug's `-android-`/`-ios-` + 6-hex ending
