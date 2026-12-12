@@ -236,8 +236,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   claims go on, so no message is held open for claims that can take many minutes).
   "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
-  with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with only a
-  paste note in the address, because the Firefox manifest declares `data_collection_permissions: none` —
+  with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with nothing
+  in the address, because the Firefox manifest declares `data_collection_permissions: none`. The form's
+  Diagnostics field is required and its placeholder asks for the paste, so a Firefox report can't go out
+  without it (until 4.2.0 a prefilled paste note was often submitted unchanged, #120, #122). Diagnostics hold
   version, browser, schedule (last run, next alarm), granted site access,
   each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
   not tried; Epic's "claimed" comes from `epicClaimed` by product key, as `GamesList` reads it, since

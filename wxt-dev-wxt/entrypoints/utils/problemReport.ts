@@ -97,14 +97,12 @@ function reportTitle(context: ReportContext): string {
 
 // Firefox: FGC declares to Mozilla that it collects no data
 // (data_collection_permissions in wxt.config.ts), so nothing from the browser
-// goes into the form's address. The details go to the clipboard and the form
-// asks the user to paste them; if the clipboard refuses, the form opens empty.
-export const PASTE_NOTE = "The popup copied the details to your clipboard: replace this line with them (Ctrl+V, or Cmd+V on a Mac).";
-
-export function pasteReportUrl(isCopied: boolean): string {
+// goes into the form's address. The details go to the clipboard, and the form's
+// Diagnostics field opens empty and required: a prefilled paste note was
+// submitted as it was (#120, #122).
+export function pasteReportUrl(): string {
     const url = new URL(NEW_ISSUE_URL);
     url.searchParams.set("template", REPORT_TEMPLATE);
-    if (isCopied) url.searchParams.set("diagnostics", PASTE_NOTE);
     return url.href;
 }
 
@@ -290,9 +288,8 @@ export async function openProblemReport(
     isOpening = true;
     try {
         const diagnostics = await collectDiagnosticsOrNote();
-        const url = isFirefox
-            ? pasteReportUrl(await copyToClipboardBestEffort(reportClipboardText(diagnostics, context)))
-            : buildReportUrl(diagnostics, context);
+        if (isFirefox) await copyToClipboardBestEffort(reportClipboardText(diagnostics, context));
+        const url = isFirefox ? pasteReportUrl() : buildReportUrl(diagnostics, context);
         await openReportTab(url);
     } finally {
         isOpening = false;

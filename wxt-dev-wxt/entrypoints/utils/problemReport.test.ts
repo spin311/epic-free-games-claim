@@ -17,7 +17,6 @@ import {
   MAX_DIAGNOSTICS_LENGTH,
   MAX_REPORT_URL_LENGTH,
   openProblemReport,
-  PASTE_NOTE,
   pasteReportUrl,
   REPORT_TEMPLATE,
   reportClipboardText,
@@ -116,19 +115,14 @@ describe('buildReportUrl', () => {
 });
 
 // Firefox: FGC declares to Mozilla that it collects no data, so nothing from
-// the browser goes into the form's address. The details go to the clipboard.
+// the browser goes into the form's address. The details go to the clipboard,
+// and the form's required Diagnostics field opens empty for the paste.
 describe('pasteReportUrl', () => {
-  it('opens the form with only the paste note when the details were copied', () => {
-    const url = new URL(pasteReportUrl(true));
+  it('opens the form with only the template, leaving Diagnostics empty', () => {
+    const url = new URL(pasteReportUrl());
 
     expect(`${url.origin}${url.pathname}`).toBe('https://github.com/spin311/epic-free-games-claim/issues/new');
-    expect(url.searchParams.get('template')).toBe(REPORT_TEMPLATE);
-    expect(url.searchParams.get('diagnostics')).toBe(PASTE_NOTE);
-    expect([...url.searchParams.keys()].sort()).toEqual(['diagnostics', 'template']);
-  });
-
-  it('opens the bare form when the clipboard refused', () => {
-    expect([...new URL(pasteReportUrl(false)).searchParams.keys()]).toEqual(['template']);
+    expect([...url.searchParams.entries()]).toEqual([['template', REPORT_TEMPLATE]]);
   });
 });
 
@@ -171,7 +165,7 @@ describe('openProblemReport', () => {
     expect(writeText).toHaveBeenCalledOnce();
     const copied = writeText.mock.calls[0][0];
     expect(copied).toMatch(/^\[Epic Games\] Can't reach store\nExtension: 4\.1\.5\n/);
-    expect(openedUrls).toEqual([pasteReportUrl(true)]);
+    expect(openedUrls).toEqual([pasteReportUrl()]);
   });
 
   it('in Firefox opens the bare form when the clipboard refuses', async () => {
@@ -180,7 +174,7 @@ describe('openProblemReport', () => {
 
     await openProblemReport(undefined, true);
 
-    expect(openedUrls).toEqual([pasteReportUrl(false)]);
+    expect(openedUrls).toEqual([pasteReportUrl()]);
   });
 
   it('in Chrome fills the details into the address, as before', async () => {
@@ -435,5 +429,14 @@ describe('problem-report issue form', () => {
 
     expect(form).toMatch(/^\s+id: store$/m);
     expect(form).toMatch(/^\s+id: diagnostics$/m);
+  });
+
+  // Firefox reports came in with the old paste note left in place (#120, #122).
+  it('requires Diagnostics and asks for the paste in its placeholder', () => {
+    const form = readFileSync(fileURLToPath(new URL(`../../../.github/ISSUE_TEMPLATE/${REPORT_TEMPLATE}`, import.meta.url)), 'utf8');
+    const field = form.slice(form.indexOf('id: diagnostics'));
+
+    expect(field).toMatch(/^\s+placeholder: .*[Pp]aste/m);
+    expect(field).toMatch(/validations:\s+required: true/);
   });
 });
