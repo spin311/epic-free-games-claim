@@ -3,7 +3,7 @@
     "message": "Free Game Claimer: giochi gratis Epic, Steam"
   },
   "extDescription": {
-    "message": "Riscatta in automatico i giochi gratuiti di Epic Games Store, Steam, GOG, IndieGala e Prime Gaming. Basta aver effettuato l'accesso."
+    "message": "Riscatta in automatico i giochi gratuiti di Epic Games Store, Steam, GOG, IndieGala e Prime Gaming. Basta restare connesso."
   },
   "extActionTitle": {
     "message": "Free Game Claimer"
@@ -48,7 +48,7 @@
     "message": "Giochi gratuiti"
   },
   "autoClaimSwitch": {
-    "message": "Riscatto auto"
+    "message": "Riscatto automatico"
   },
   "autoClaimPaused": {
     "message": "in pausa"
@@ -59,17 +59,29 @@
   "claimNowButtonBusy": {
     "message": "In corso…"
   },
+  "checkNowButton": {
+    "message": "Controlla ora"
+  },
+  "checkNowButtonBusy": {
+    "message": "Controllo…"
+  },
+  "listOnlySwitch": {
+    "message": "Solo elenco giochi"
+  },
+  "listOnlyHint": {
+    "message": "Controlla gli store ed elenca i giochi gratuiti; riscatti tu ognuno dal suo riquadro."
+  },
   "scheduleCheckLabel": {
     "message": "Controlla"
   },
   "scheduleAtLabel": {
-    "message": "alle"
+    "message": "orario"
   },
   "scheduleHourTooltip": {
-    "message": "Il controllo del giorno aspetta quest'ora; se a quell'ora il browser è chiuso, parte quando lo riapri in giornata."
+    "message": "Il controllo giornaliero parte a quest'ora; se il browser è chiuso, viene fatto appena lo riapri in giornata."
   },
   "scheduleAnyTime": {
-    "message": "Qualsiasi ora"
+    "message": "Qualsiasi"
   },
   "frequencyBrowserStart": {
     "message": "All'avvio del browser"
@@ -93,13 +105,13 @@
     "message": "Connesso"
   },
   "loginLoggedInTooltip": {
-    "message": "Accesso effettuato all'ultimo controllo"
+    "message": "Accesso rilevato all'ultimo controllo"
   },
   "loginLogIn": {
     "message": "Accedi"
   },
   "loginSignedOutTooltip": {
-    "message": "Accesso non effettuato all'ultimo controllo: i giochi gratuiti non si possono riscattare. Fai clic per accedere."
+    "message": "Accesso non rilevato all'ultimo controllo: i giochi gratuiti non si possono riscattare. Fai clic per accedere."
   },
   "loginUncheckedTooltip": {
     "message": "Non ancora controllato: fai clic per accedere."
@@ -186,6 +198,24 @@
       }
     }
   },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ ti chiede prima di fare qualcosa sulla pagina di un gioco, come confermare la tua età o superare un controllo di sicurezza. Fallo nella scheda aperta e il riscatto si completa da solo, oppure premi Riscatta nel riquadro del gioco quando hai finito.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Un riscatto su $STORE$ si è fermato prima che il gioco venisse aggiunto. Premi Riscatta nel riquadro del gioco per riprovare.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "reportProblem": {
     "message": "Segnala questo problema"
   },
@@ -199,7 +229,7 @@
     "message": "Pulsante \"Ottieni\" non trovato sulla pagina di un gioco gratuito"
   },
   "healthEpicCheckoutUnfinished": {
-    "message": "L'acquisto su Epic non si è concluso; si riprova domani"
+    "message": "L'ordine su Epic non si è concluso; si riprova domani"
   },
   "healthEpicCaptcha": {
     "message": "Epic chiede di risolvere un captcha nella sua scheda aperta per completare un riscatto"
@@ -354,13 +384,13 @@
     "message": "Scegline almeno uno, altrimenti non viene riscattato nulla."
   },
   "legacyEmailLabel": {
-    "message": "Email di Legacy Games"
+    "message": "Email per Legacy Games"
   },
   "legacyEmailPlaceholder": {
     "message": "tu@esempio.com"
   },
   "legacyEmailInvalid": {
-    "message": "Email non valida: i codici vengono compilati e li completi tu."
+    "message": "Email non valida: i codici vengono inseriti nel modulo e lo completi tu."
   },
   "legacyEmailHint": {
     "message": "I codici arrivano a questo indirizzo (niente newsletter). Lascialo vuoto per completarli tu uno per uno."
@@ -394,6 +424,15 @@
   },
   "gameInLibrary": {
     "message": "In libreria"
+  },
+  "gameUnavailableRegion": {
+    "message": "Non disponibile nella tua regione"
+  },
+  "gameClaimButton": {
+    "message": "Riscatta"
+  },
+  "gameClaimStarted": {
+    "message": "Avviato"
   },
   "gameFreeUntil": {
     "message": "Gratis fino al $DATE$",
@@ -484,7 +523,7 @@
     "message": "La pagina del regalo non si è aperta"
   },
   "pendingReasonGiftNoKey": {
-    "message": "La pagina del regalo non mostrava nessuna chiave"
+    "message": "La pagina del regalo non ha mostrato alcuna chiave"
   },
   "pendingReasonNotSteamKey": {
     "message": "Non è una chiave Steam; attivala dove indica IndieGala"
@@ -508,7 +547,7 @@
     "message": "Ti piace Free Game Claimer?"
   },
   "reviewPromptBody_one": {
-    "message": "Ha riscattato $COUNT$ gioco per te. Una valutazione veloce aiuta altri giocatori a trovarlo.",
+    "message": "Ha riscattato $COUNT$ gioco per te. Una valutazione veloce aiuta altri giocatori a scoprire l'estensione.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -517,7 +556,7 @@
     }
   },
   "reviewPromptBody_other": {
-    "message": "Ha riscattato $COUNT$ giochi per te. Una valutazione veloce aiuta altri giocatori a trovarlo.",
+    "message": "Ha riscattato $COUNT$ giochi per te. Una valutazione veloce aiuta altri giocatori a scoprire l'estensione.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -553,7 +592,7 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Gratuito e sviluppato nel mio tempo libero. Le donazioni lo mantengono funzionante quando gli store cambiano."
+    "message": "Gratuito e sviluppato nel mio tempo libero. Le donazioni lo fanno funzionare anche quando gli store cambiano."
   },
   "sponsorCardButton": {
     "message": "Dona da 2 $$"
@@ -573,33 +612,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Ora vengono riscattati anche gli sconti del 100% a tempo limitato di Epic."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "Ora puoi riscattare anche gli sconti del 100% di Epic: attiva \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Attiva \"$SWITCH$\" per riscattare soltanto i giochi che scegli, ciascuno dal suo riquadro.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Giochi mobile gratuiti di Epic: attiva \"$ANDROID$\" o \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "I giochi Epic vengono riscattati uno alla volta, con una pausa tra un gioco e l'altro, così compaiono meno captcha."
   },
-  "whatsNewCaptcha": {
-    "message": "Quando Epic chiede un captcha, la sua scheda passa in primo piano: risolvilo e il riscatto si completa."
+  "whatsNewSteamFixed": {
+    "message": "Risolto il riscatto su Steam: ora i giochi gratuiti vengono aggiunti al tuo account."
   },
   "whatsNewGotIt": {
     "message": "Ho capito"
@@ -611,7 +637,7 @@
     "message": "Come funziona Free Game Claimer"
   },
   "welcomeText": {
-    "message": "Riscatta i giochi gratuiti con gli account degli store a cui hai effettuato l'accesso in questo browser. Se hai già effettuato l'accesso, non devi fare nulla."
+    "message": "Riscatta i giochi gratuiti con gli account degli store a cui sei connesso in questo browser. Se lo sei già, non devi fare nulla."
   },
   "welcomeFirstClaimAt": {
     "message": "Primo riscatto alle $TIME$",
