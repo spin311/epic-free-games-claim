@@ -43,14 +43,15 @@ export function formatLocale(): string {
 /**
  * `<key>_one` or `<key>_other`, as the catalog's language counts `count`
  * (Japanese rules would turn the English "1 game" into "1 games").
- * Categories beyond those two (few, many, ...) use `_other`. The count is the
- * substitution unless others are passed.
+ * Another category (Slovenian two and few, Polish few and many) uses
+ * `<key>_<category>` where the catalog has it, else `_other`. The count is
+ * the substitution unless others are passed.
  */
 export function tPlural(key: PluralKey, count: number, substitutions: string[] = [String(count)]): string {
     const form = new Intl.PluralRules(catalogLocale()).select(count);
-    if (form === "few" || form === "many") {
-        // The extra Polish keys are checked by localeParity.test.ts; the
-        // generated API types only include keys from the English catalog.
+    if (form !== "one" && form !== "other") {
+        // Those keys are checked by localeParity.test.ts; the generated API
+        // types only include keys from the English catalog.
         const message = browser.i18n.getMessage(`${key}_${form}` as MessageKey, substitutions);
         if (message) return message;
     }

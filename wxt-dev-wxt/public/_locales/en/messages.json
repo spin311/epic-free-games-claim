@@ -97,7 +97,7 @@
   },
   "gameNewTag": {
     "message": "New",
-    "description": "Popup, Free Games tab: a small tag before a game's title when the popup hasn't shown that game before."
+    "description": "Popup, Free Games tab: a small tag after a game's title when the popup hasn't shown that game before."
   },
   "sponsorPill": {
     "message": "Donate",

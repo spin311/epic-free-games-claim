@@ -334,6 +334,11 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - **PR workflow:** feature branches (e.g. `feat/<topic>`) merged via PR as **one squashed commit**
   (`gh pr merge <n> --squash --delete-branch`), so main has one entry per change. The squash
   subject is a Conventional Commits message for the whole change, ending in `(#<n>)`.
+- **Translations:** `public/_locales/<catalog>/messages.json`, 11 catalogs (en, es, es_419, fr, it, pl, pt_BR, sl,
+  vi, zh_CN, zh_TW). A new key goes in all of them, with a `description` in English's; run `npx wxt prepare`
+  after. `localeParity.test.ts` checks each against English. Count messages have `_one` and `_other`, plus the
+  forms a language adds (`EXTRA_PLURAL_FORMS`: Polish `_few`/`_many`, Slovenian `_two`/`_few`), which `tPlural`
+  picks by `Intl.PluralRules`. Slovenian (Dec 12 2026) addresses the user formally, as Chrome's and Firefox's do.
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).

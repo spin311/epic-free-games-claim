@@ -63,6 +63,24 @@ describe('tPlural', () => {
     expect(tPlural('headerClaimedCount', 22)).toBe('Odebrano 22 gry');
   });
 
+  // 1 igra, 2 igri, 3 igre, 5 iger; 101 and 102 count as 1 and 2.
+  it('uses Slovenian two and few forms', () => {
+    vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation(((name: string, substitutions?: string | string[]) => {
+      if (name === 'catalogLocale') return 'sl';
+      if (name === 'headerClaimedCount_one') return `Prevzeta ${substitutions} igra`;
+      if (name === 'headerClaimedCount_two') return `Prevzeti ${substitutions} igri`;
+      if (name === 'headerClaimedCount_few') return `Prevzete ${substitutions} igre`;
+      if (name === 'headerClaimedCount_other') return `Prevzetih ${substitutions} iger`;
+      return englishGetMessage(name, substitutions);
+    }) as typeof englishGetMessage);
+
+    expect(tPlural('headerClaimedCount', 1)).toBe('Prevzeta 1 igra');
+    expect(tPlural('headerClaimedCount', 2)).toBe('Prevzeti 2 igri');
+    expect(tPlural('headerClaimedCount', 4)).toBe('Prevzete 4 igre');
+    expect(tPlural('headerClaimedCount', 5)).toBe('Prevzetih 5 iger');
+    expect(tPlural('headerClaimedCount', 102)).toBe('Prevzeti 102 igri');
+  });
+
   it('falls back to other when a locale lacks a few or many form', () => {
     useCatalogLocale('en');
 
