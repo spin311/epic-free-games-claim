@@ -10,7 +10,7 @@ export interface NewGames {
 
 // The listed games this popup hadn't shown before it opened, or that a check
 // found while it's open. Upcoming games are never new: they're news once
-// they can be claimed. The first time, with no record yet, none is.
+// they can be claimed. Until a record exists, none is, found while open or not.
 export function useNewGames(games: readonly FreeGame[]): NewGames {
     // Read once, as the popup opens; null until then.
     const [seenBefore, setSeenBefore] = useState<ReadonlySet<string> | "all" | null>(null);

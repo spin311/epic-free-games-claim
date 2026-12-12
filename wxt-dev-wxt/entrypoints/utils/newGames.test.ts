@@ -11,6 +11,13 @@ describe('gameKey', () => {
   it('tells the same link on two stores apart', () => {
     expect(gameKey(game('https://x', Platforms.Epic))).not.toBe(gameKey(game('https://x', Platforms.Steam)));
   });
+
+  // Prime Gaming offers without a claim page of their own all link to the claims page.
+  it('tells two games sharing a link apart by title', () => {
+    const shared = 'https://luna.amazon.com/claims/home';
+    expect(gameKey({ ...game(shared, Platforms.PrimeGaming), title: 'A' }))
+        .not.toBe(gameKey({ ...game(shared, Platforms.PrimeGaming), title: 'B' }));
+  });
 });
 
 describe('rememberSeen', () => {
@@ -22,9 +29,14 @@ describe('rememberSeen', () => {
     expect(rememberSeen(['a', 'b'], ['b'])).toBeNull();
   });
 
-  it('starts the record the first time, even with nothing listed yet', () => {
-    expect(rememberSeen(null, [])).toEqual([]);
+  it('starts the record the first time a game is listed', () => {
     expect(rememberSeen(undefined, ['a'])).toEqual(['a']);
+  });
+
+  // A popup closed before its lists loaded would otherwise leave an empty
+  // record, and every game would be "New" on the next open.
+  it('starts no record while nothing is listed', () => {
+    expect(rememberSeen(null, [])).toBeNull();
   });
 
   it('keeps a game that is no longer listed, so a list cleared by "Claim now" marks nothing new', () => {
