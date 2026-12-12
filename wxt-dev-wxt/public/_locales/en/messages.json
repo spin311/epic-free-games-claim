@@ -33,6 +33,20 @@
     "message": "Claiming…",
     "description": "Popup header, after the claimed count (\"47 games claimed · Claiming…\") while a claim run is going on."
   },
+  "headerClaimingProgress": {
+    "message": "Claiming $CURRENT$ of $TOTAL$",
+    "description": "Popup header, after the claimed count (\"47 games claimed · Claiming 2 of 5\"), while a run opens claim tabs for two or more games of one store: which one it is on, of how many. $CURRENT$ is that number, $TOTAL$ how many.",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
   "lastCheckJustNow": {
     "message": "Checked just now",
     "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". Shown for a check less than a minute ago."

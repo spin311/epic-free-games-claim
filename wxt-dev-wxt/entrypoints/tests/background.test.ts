@@ -21,6 +21,7 @@ import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
 import { storage } from '#imports';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
+import { CLAIM_PROGRESS_KEY } from '../utils/claimProgress';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -3646,6 +3647,45 @@ describe('Epic claims, one at a time', () => {
     expect(await logTexts()).toContain('Epic Games: stopped because list-only mode was switched on; 2 not opened');
   });
 
+  // For the popup's header ("Claiming 2 of 5").
+  it('stores which claim tab of how many it is on, and clears it at the end', async () => {
+    const { runner } = pacedRunner(() => 6_000, () => false);
+    const seen: unknown[] = [];
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      seen.push(await getStorageItem(CLAIM_PROGRESS_KEY));
+      return open(url);
+    };
+
+    await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
+
+    expect(seen).toEqual([{ current: 1, total: 3 }, { current: 2, total: 3 }, { current: 3, total: 3 }]);
+    expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+  });
+
+  it('clears the count when it stops early', async () => {
+    const { runner } = pacedRunner();
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      await setStorageItem('listOnly', true);
+      return open(url);
+    };
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+  });
+
+  it('clears the count when opening a claim tab throws', async () => {
+    const { runner } = pacedRunner();
+    runner.filterByReviewThreshold = async (games: unknown[]) => games;
+    runner.openClaimTab = async () => { throw new Error('boom'); };
+
+    await expect(runner.claimGames([epicGame('a'), epicGame('b')])).rejects.toThrow('boom');
+
+    expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+  });
+
   it('still opens the claim tab of a game the user picked in list-only mode', async () => {
     await setStorageItem('listOnly', true);
     const { runner, opened } = pacedRunner();
@@ -3653,6 +3693,35 @@ describe('Epic claims, one at a time', () => {
     await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
 
     expect(opened).toHaveLength(1);
+  });
+
+  // A pick is no run: the header shows no run status for it.
+  it('stores no count for a game the user picked', async () => {
+    await setStorageItem('listOnly', true);
+    const { runner } = pacedRunner();
+    const seen: unknown[] = [];
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      seen.push(await getStorageItem(CLAIM_PROGRESS_KEY));
+      return open(url);
+    };
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(seen).toEqual([null]);
+  });
+
+  // A worker stopped mid-run leaves its count behind.
+  it('clears a count left behind when a run starts', async () => {
+    await setStorageItem(CLAIM_PROGRESS_KEY, { current: 2, total: 5 });
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    runner.showRunResult = async () => {};
+    let atStart: unknown = 'unread';
+
+    await runner.getFreeGamesList(false, async () => { atStart = await getStorageItem(CLAIM_PROGRESS_KEY); });
+
+    expect(atStart).toBeNull();
   });
 
   it('keeps other stores\' tabs 3 s apart, and does not wait for them to close', async () => {

@@ -32,6 +32,19 @@
   "headerClaimingStatus": {
     "message": "领取中…"
   },
+  "headerClaimingProgress": {
+    "message": "领取中 $CURRENT$/$TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
   "lastCheckJustNow": {
     "message": "刚刚检查过"
   },

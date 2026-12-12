@@ -262,7 +262,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
   sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s
   spacing (five owned games took five minutes on Dec 12 2026). It stops, without the pause,
   once a claim tab recorded Epic signed out (`claimEpicGames`' `shouldContinue`). Other stores' tabs
-  open 3 s apart, not waited for. The run stays in progress meanwhile. Added Dec 2026 after users met
+  open 3 s apart, not waited for. The run stays in progress meanwhile, and the popup's header counts its claim
+  tabs ("Claiming 2 of 5", `claimProgress.ts`: `claimGames` stores which tab of how many for a store's claims of two
+  or more, never for a card's pick, and clears it when they end and when a run starts; `runStatusLabel` shows it
+  before the list-only "Checking…"). Added Dec 2026 after users met
   a captcha on nearly every claim with several checkouts at once; whether it helps is an experiment.
   **Keep-alive rule:** Chrome ends an MV3 worker after ~30 s without an event or extension API call,
   and a pending timer doesn't count, so every long background wait makes a cheap API call every 3 s:

@@ -5,6 +5,7 @@ import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
+import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
@@ -20,6 +21,14 @@ export function canRetryClaim(platform: Platforms, problem: HealthProblem, listO
 
 // The manual run's button: "Claim now", or "Check now" in list-only mode,
 // where a run lists and claims nothing.
+// The popup header's status while a run goes on. Claim tabs still opening
+// win over the switch: list-only mode switched on mid-run lets the tab already
+// open finish.
+export function runStatusLabel(listOnly: boolean, progress: ClaimProgress | null): string {
+    if (progress) return t("headerClaimingProgress", [String(progress.current), String(progress.total)]);
+    return t(listOnly ? "checkNowButtonBusy" : "headerClaimingStatus");
+}
+
 export function manualRunLabel(listOnly: boolean, isBusy: boolean): string {
     if (listOnly) return t(isBusy ? "checkNowButtonBusy" : "checkNowButton");
     return t(isBusy ? "claimNowButtonBusy" : "claimNowButton");

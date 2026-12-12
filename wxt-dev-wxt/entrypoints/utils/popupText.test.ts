@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -220,6 +220,22 @@ describe('manualRunLabel', () => {
   it('reads Check now, and Checking… during a run, in list-only mode', () => {
     expect(manualRunLabel(true, false)).toBe('Check now');
     expect(manualRunLabel(true, true)).toBe('Checking…');
+  });
+});
+
+describe('runStatusLabel', () => {
+  it('reads Claiming…, or Checking… in list-only mode', () => {
+    expect(runStatusLabel(false, null)).toBe('Claiming…');
+    expect(runStatusLabel(true, null)).toBe('Checking…');
+  });
+
+  it('counts the claim tabs while a store\'s claims go on', () => {
+    expect(runStatusLabel(false, { current: 2, total: 5 })).toBe('Claiming 2 of 5');
+  });
+
+  // Switched on mid-run, list-only mode lets the claim tab already open finish.
+  it('counts them in list-only mode too', () => {
+    expect(runStatusLabel(true, { current: 2, total: 5 })).toBe('Claiming 2 of 5');
   });
 });
 

@@ -126,6 +126,7 @@ import {
   resolveEpicExtras,
   resolvePlatformToggles,
 } from "@/entrypoints/utils/platformToggles.ts";
+import { CLAIM_PROGRESS_KEY } from "@/entrypoints/utils/claimProgress.ts";
 import { LAST_CHECK_AT_KEY } from "@/entrypoints/utils/newGames.ts";
 import {
   BADGE_SEEN_COUNTER_KEY,
@@ -499,6 +500,8 @@ export const background = {
     this.runOutcomes = [];
     this.claimTabsThisRun = 0;
     this.listOnlyThisRun = false;
+    // One left behind by a worker stopped mid-run would show until a claim tab.
+    await setStorageItem(CLAIM_PROGRESS_KEY, null);
     await setStorageItem("isClaiming", true);
     await this.setBadgeText("…");
     await setActionBadgeBackgroundColor(CLAIMING_BADGE_COLOR);
@@ -764,21 +767,28 @@ export const background = {
     const listOnlyStop = async (): Promise<ClaimStop | null> => (!pickedByUser && await this.readListOnly() ? "list only" : null);
     const stopBeforeNext = async () => (await listOnlyStop()) ?? ((await shouldContinue()) ? null : "signed out");
     let startedCheckout = false;
-    for (let i = 0; i < uniqueByLink.length; i++) {
-      const game = uniqueByLink[i];
-      const stop = i === 0
-          ? await listOnlyStop()
-          : await this.readyForNextClaim(uniqueByLink[i - 1], game, stopBeforeNext, startedCheckout);
-      if (stop) {
-        await logActivity(`${game.platform}: ${CLAIM_STOP_NOTES[stop]}; ${uniqueByLink.length - i} not opened`);
-        break;
+    try {
+      for (let i = 0; i < uniqueByLink.length; i++) {
+        const game = uniqueByLink[i];
+        const stop = i === 0
+            ? await listOnlyStop()
+            : await this.readyForNextClaim(uniqueByLink[i - 1], game, stopBeforeNext, startedCheckout);
+        if (stop) {
+          await logActivity(`${game.platform}: ${CLAIM_STOP_NOTES[stop]}; ${uniqueByLink.length - i} not opened`);
+          break;
+        }
+        if (!pickedByUser) {
+          this.claimTabsThisRun++;
+          await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
+        }
+        const tabId = await this.openClaimTab(game);
+        // A tab that never got its message was closed already: nothing to wait for.
+        const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
+        if (isWaitedFor) await this.waitForClaimTabToClose(tabId, game.link);
+        startedCheckout = isWaitedFor && this.epicCheckoutTabs.delete(tabId);
       }
-      if (!pickedByUser) this.claimTabsThisRun++;
-      const tabId = await this.openClaimTab(game);
-      // A tab that never got its message was closed already: nothing to wait for.
-      const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
-      if (isWaitedFor) await this.waitForClaimTabToClose(tabId, game.link);
-      startedCheckout = isWaitedFor && this.epicCheckoutTabs.delete(tabId);
+    } finally {
+      if (!pickedByUser) await setStorageItem(CLAIM_PROGRESS_KEY, null);
     }
   },
 

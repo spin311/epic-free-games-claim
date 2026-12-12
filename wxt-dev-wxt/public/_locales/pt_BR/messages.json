@@ -32,6 +32,19 @@
   "headerClaimingStatus": {
     "message": "Resgatando…"
   },
+  "headerClaimingProgress": {
+    "message": "Resgatando $CURRENT$ de $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
   "lastCheckJustNow": {
     "message": "Verificado agora"
   },
