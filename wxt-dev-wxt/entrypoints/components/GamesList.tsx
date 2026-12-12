@@ -5,28 +5,19 @@ import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import PlatformFilter, {ALL_PLATFORMS} from "@/entrypoints/components/PlatformFilter.tsx";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
 import {useCardClaims} from "@/entrypoints/hooks/useCardClaims.ts";
+import {NewGames} from "@/entrypoints/hooks/useNewGames.ts";
+import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
 import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
-function GamesList() {
-    // The game lists are read-only and live: the background writes them (the
-    // install listing may still be running while the popup opens), and
-    // useStorage would write what it read back over a newer list.
-    const steamGames = useStorageValue<FreeGame[]>("steamGames") ?? [];
-    const listedEpicGames = useStorageValue<FreeGame[]>("epicGames") ?? [];
-    const epicClaimed = useStorageValue<string[]>(EPIC_CLAIMED_KEY);
-    const epicUnavailable = useStorageValue<string[]>(EPIC_UNAVAILABLE_KEY);
-    const epicGames = withEpicClaimStatus(listedEpicGames, epicClaimed ?? [], epicUnavailable ?? []);
-    const gogGames = useStorageValue<FreeGame[]>("gogGames") ?? [];
-    // The background marks IndieGala's claimed freebies in the list itself
-    // (see withIndieGalaClaimStatus).
-    const indieGalaGames = useStorageValue<FreeGame[]>("indieGalaGames") ?? [];
-    const primeGamingGames = useStorageValue<FreeGame[]>("primeGamingGames") ?? [];
-    // Only what is free now or soon: a stored list can still hold giveaways
-    // that have ended (see withoutEnded).
-    const freeGames = withoutEnded([...epicGames, ...primeGamingGames, ...steamGames, ...gogGames, ...indieGalaGames]);
+interface GamesListProps {
+    // From useCurrentGames, which the popup reads once for both tabs.
+    freeGames: FreeGame[];
+    newGames: NewGames;
+}
+
+function GamesList({freeGames, newGames}: GamesListProps) {
     const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? []);
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
     // Defaults to every platform so existing users see no change until they
@@ -41,6 +32,7 @@ function GamesList() {
 
     return (
         <div className="tab-content">
+            <LastCheckLine newCount={newGames.count}/>
             <PendingRedemptions/>
 
             {freeGames.length === 0 && futureGames.length === 0 ? (
@@ -56,7 +48,7 @@ function GamesList() {
                     {filteredGames.length === 0 && filteredFutureGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
                     )}
-                    {filteredGames.length > 0 && <GameList games={filteredGames} canClaim={canClaim} isRunning={isClaiming}/>}
+                    {filteredGames.length > 0 && <GameList games={filteredGames} isNew={newGames.isNew} canClaim={canClaim} isRunning={isClaiming}/>}
                     {filteredFutureGames.length > 0 && (
                         <section className="upcoming-section">
                             <h2 className="section-heading">{t("comingNextTitle", String(filteredFutureGames.length))}</h2>
@@ -64,7 +56,7 @@ function GamesList() {
                                     onClick={() => setShowFutureGames(!showFutureGames)}>
                                 {t(showFutureGames ? "comingNextHide" : "comingNextShow")}
                             </button>
-                            {showFutureGames && <GameList games={filteredFutureGames} canClaim={canClaim} isRunning={isClaiming}/>}
+                            {showFutureGames && <GameList games={filteredFutureGames} isNew={newGames.isNew} canClaim={canClaim} isRunning={isClaiming}/>}
                         </section>
                     )}
                 </>
@@ -75,15 +67,16 @@ function GamesList() {
 
 interface GameListProps {
     games: FreeGame[];
+    isNew: (game: FreeGame) => boolean;
     canClaim: (game: FreeGame) => boolean;
     isRunning: boolean;
 }
 
-function GameList({games, canClaim, isRunning}: GameListProps) {
+function GameList({games, isNew, canClaim, isRunning}: GameListProps) {
     return (
         <div className="game-list">
             {games.map((game) => (
-                <GameCard game={game} canClaim={canClaim(game)} isRunning={isRunning}
+                <GameCard game={game} isNew={isNew(game)} canClaim={canClaim(game)} isRunning={isRunning}
                           key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
             ))}
         </div>

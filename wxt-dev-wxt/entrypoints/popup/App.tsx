@@ -13,11 +13,19 @@ import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
 import SignInNotice from "@/entrypoints/components/SignInNotice.tsx";
 import {usePromptChoice} from "@/entrypoints/hooks/usePromptChoice.ts";
+import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
+import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
+import {usePreloadImages} from "@/entrypoints/hooks/usePreloadImages.ts";
+import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
 function App() {
     const [activeTab, setActiveTab] = useStorage<ActiveTabs>("activeTab", ActiveTabs.MAIN);
     const {choice, claimedCount, answered} = usePromptChoice();
+    // Read here for both tabs: what's new is decided once, as the popup opens.
+    const freeGames = useCurrentGames();
+    const newGames = useNewGames(freeGames);
+    usePreloadImages(freeGames.map((game) => cardImageUrl(game.img)));
 
     // In an effect, not the render body: a throw here used to take the whole
     // popup down with it, and clearing the badge is a side effect either way.
@@ -53,8 +61,8 @@ function App() {
                         aria-current={activeTab === ActiveTabs.FREE_GAMES ? 'page' : undefined}>{t("freeGamesTab")}
                 </button>
             </nav>
-            {activeTab === ActiveTabs.MAIN && <Settings/>}
-            {activeTab === ActiveTabs.FREE_GAMES && <GamesList/>}
+            {activeTab === ActiveTabs.MAIN && <Settings newGamesCount={newGames.count}/>}
+            {activeTab === ActiveTabs.FREE_GAMES && <GamesList freeGames={freeGames} newGames={newGames}/>}
             <Footer/>
         </div>
     );

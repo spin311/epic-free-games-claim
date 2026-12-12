@@ -50,6 +50,69 @@
   "headerClaimingStatus": {
     "message": "Odbieranie…"
   },
+  "lastCheckJustNow": {
+    "message": "Sprawdzono przed chwilą"
+  },
+  "lastCheckToday": {
+    "message": "Sprawdzono o $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Sprawdzono $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ nowa gra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_few": {
+    "message": "$COUNT$ nowe gry",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_many": {
+    "message": "$COUNT$ nowych gier",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ nowych gier",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "brak nowych gier"
+  },
+  "gameNewTag": {
+    "message": "Nowa"
+  },
   "sponsorPill": {
     "message": "Wesprzyj"
   },

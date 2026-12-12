@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -259,5 +259,32 @@ describe('firstClaimLabel', () => {
     expect(firstClaimLabel('garbage', now, 'en-GB')).toBeNull();
     expect(firstClaimLabel(null, now, 'en-GB')).toBeNull();
     expect(firstClaimLabel(undefined, now, 'en-GB')).toBeNull();
+  });
+});
+
+describe('lastCheckLabel', () => {
+  const now = new Date(2026, 11, 12, 14, 30);
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
+
+  it('says "just now" for a check within the last minute, with the new games', () => {
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 29, 30).toISOString(), 2, now, 'en-GB')).toBe('Checked just now · 2 new games');
+  });
+
+  it('counts a check stamped a moment after the clock the popup last read as just now', () => {
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 30, 5).toISOString(), 1, now, 'en-GB')).toBe('Checked just now · 1 new game');
+  });
+
+  it('names the time for a check earlier today', () => {
+    expect(lastCheckLabel(at(12, 9, 5), 0, now, 'en-GB')).toBe('Checked at 09:05 · no new games');
+  });
+
+  it('names the day for an older check', () => {
+    expect(lastCheckLabel(at(11, 9, 5), 0, now, 'en-GB')).toBe('Checked on 11 Dec, 09:05 · no new games');
+  });
+
+  it('is null before any check, and for a corrupt value', () => {
+    expect(lastCheckLabel(null, 0, now)).toBeNull();
+    expect(lastCheckLabel('not a date', 0, now)).toBeNull();
+    expect(lastCheckLabel(5, 0, now)).toBeNull();
   });
 });

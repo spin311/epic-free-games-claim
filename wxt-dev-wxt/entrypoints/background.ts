@@ -126,6 +126,7 @@ import {
   resolveEpicExtras,
   resolvePlatformToggles,
 } from "@/entrypoints/utils/platformToggles.ts";
+import { LAST_CHECK_AT_KEY } from "@/entrypoints/utils/newGames.ts";
 import {
   BADGE_SEEN_COUNTER_KEY,
   claimedSince,
@@ -495,6 +496,7 @@ export const background = {
       await checks();
       // A run that reached a store is the first claim, whoever started it.
       if (this.storeChecksThisRun > 0 && this.unreachableStoresThisRun < this.storeChecksThisRun) {
+        await setStorageItem(LAST_CHECK_AT_KEY, new Date().toISOString());
         await this.endFirstClaimWait();
       }
     } finally {

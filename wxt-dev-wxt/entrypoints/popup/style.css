@@ -471,6 +471,16 @@ select {
   font-size: 12px;
 }
 
+/* When the stores were last checked: under Check now, and over the game list. */
+.last-check {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.group .last-check {
+  margin-top: -4px;
+}
+
 .hint-warn {
   color: var(--warn);
 }
@@ -842,6 +852,36 @@ button.health-status:hover {
 
 .game-card img.is-fallback {
   object-fit: contain;
+}
+
+.game-card img.is-loading {
+  animation: card-image-loading 1.2s ease-in-out infinite;
+}
+
+@keyframes card-image-loading {
+  50% {
+    background: var(--surface-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card img.is-loading {
+    animation: none;
+  }
+}
+
+/* A game the popup hasn't shown before. */
+.game-new {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  vertical-align: 1px;
 }
 
 .game-body {

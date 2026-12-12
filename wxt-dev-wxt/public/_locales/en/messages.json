@@ -33,6 +33,58 @@
     "message": "Claiming…",
     "description": "Popup header, after the claimed count (\"47 games claimed · Claiming…\") while a claim run is going on."
   },
+  "lastCheckJustNow": {
+    "message": "Checked just now",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". Shown for a check less than a minute ago."
+  },
+  "lastCheckToday": {
+    "message": "Checked at $TIME$",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". $TIME$ is the time of a check earlier today (14:05).",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Checked on $DATE$",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". $DATE$ is the day and time of an older check (Dec 11, 14:05).",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ new game",
+    "description": "Popup, after when the stores were last checked: how many listed games the popup hasn't shown before. Form for counts your language treats as singular.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ new games",
+    "description": "Popup, after when the stores were last checked: how many listed games the popup hasn't shown before. Form for every other count.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "no new games",
+    "description": "Popup, after when the stores were last checked: no listed game is new since the popup was last opened. Starts lowercase, as it follows \"Checked at 14:05 · \"."
+  },
+  "gameNewTag": {
+    "message": "New",
+    "description": "Popup, Free Games tab: a small tag before a game's title when the popup hasn't shown that game before."
+  },
   "sponsorPill": {
     "message": "Donate",
     "description": "Small button-like link after a heart in the popup header's right corner; opens the website's donate page. About 10 characters fit."

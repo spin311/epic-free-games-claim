@@ -20,6 +20,7 @@ import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/pr
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
 import { storage } from '#imports';
+import { LAST_CHECK_AT_KEY } from '../utils/newGames';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -2492,6 +2493,27 @@ describe('the toolbar badge after a run', () => {
 
   it('shows a check mark when nothing is new', async () => {
     expect(await badgeAfterRun()).toBe('✓');
+  });
+
+  it('stamps when the stores were last checked, on a run that reached one', async () => {
+    const { runner } = badgeRecorder();
+    runner.runFreeGamesChecks = async () => { await runner.recordStoreOk(Platforms.Steam); };
+    const before = Date.now();
+
+    await runner.getFreeGamesList(true, undefined, 'Claim now');
+
+    const stamped = Date.parse(await getStorageItem<string>(LAST_CHECK_AT_KEY) ?? '');
+    expect(stamped).toBeGreaterThanOrEqual(before);
+  });
+
+  it('leaves the last check time alone when no store could be reached', async () => {
+    await setStorageItem(LAST_CHECK_AT_KEY, '2026-12-11T09:00:00.000Z');
+    const { runner } = badgeRecorder();
+    runner.runFreeGamesChecks = async () => { await runner.recordStoreFailure(Platforms.Steam, new NetworkError('Failed to fetch')); };
+
+    await runner.getFreeGamesList();
+
+    expect(await getStorageItem(LAST_CHECK_AT_KEY)).toBe('2026-12-11T09:00:00.000Z');
   });
 
   it('shows "!" when a store that is on is recorded signed out', async () => {

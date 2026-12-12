@@ -96,11 +96,20 @@ a warning annotation. When a store's markup or API changes, update the canary al
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
   card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13").
+  `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
+  tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
+  popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
+  with no record yet nothing is tagged; upcoming games never are). `LastCheckLine` ("Checked just now · 2
+  new games", under Check now and atop the Free Games tab) reads `lastCheckAt`, which every run that
+  reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only).
+  Card images: `utils/cardImage.ts` asks Epic's CDN for a 320 px image (about 14 KB instead of the
+  feed's ~700 KB key art); a card falls back to the store's own address, then the extension's icon, and
+  pulses until its image loads. `hooks/usePreloadImages.ts` starts the downloads as the popup opens.
   `SignInNotice`, above the tabs so it shows on either tab: one line per enabled store
   (`platformToggles.ts`' `enabledStores`, the switch and its site access) recorded signed out
   (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`
 - `hooks/useStorage.ts` — typed wrapper over `browser.storage`. `useStorage` (settings the popup edits) and
-  `useStorageValue` (read-only, which `GamesList` uses for every game list so it updates while the install
+  `useStorageValue` (read-only, which `useCurrentGames` uses for every game list so it updates while the install
   listing finishes) are both live; only `useStorage`'s setter writes (never what it read, so opening the popup
   can't put an older value over a newer one), and a first read that finishes after a click or a change seen
   meanwhile is dropped (PR #107's findings, fixed Dec 2026). Every popup default matches the background's own
@@ -146,7 +155,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   signed out, or whose claim failed, was never claimed),
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
   checked without opening a tab, signed-out / no-Prime accounts included; the claims-page tab
-  is only a fallback), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
+  is only a fallback. A signed-out answer still carries the offers, without claim state, and they are
+  listed, so list-only mode shows them; the canary checks that), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
   `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`),
   `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared

@@ -32,6 +32,51 @@
   "headerClaimingStatus": {
     "message": "Riscatto in corso…"
   },
+  "lastCheckJustNow": {
+    "message": "Controllato ora"
+  },
+  "lastCheckToday": {
+    "message": "Controllato alle $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Controllato il $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ nuovo gioco",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ nuovi giochi",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "nessun nuovo gioco"
+  },
+  "gameNewTag": {
+    "message": "Nuovo"
+  },
   "sponsorPill": {
     "message": "Dona"
   },

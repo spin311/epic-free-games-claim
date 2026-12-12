@@ -10,8 +10,14 @@ import PrimeGamingSettings from "@/entrypoints/components/settings/PrimeGamingSe
 import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { MessageRequest } from "@/entrypoints/types/messageRequest.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
+import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
 
-function Settings() {
+interface SettingsProps {
+    // Shown under Check now, where a list-only check is started.
+    newGamesCount: number;
+}
+
+function Settings({ newGamesCount }: SettingsProps) {
     const [claimFrequency, setClaimFrequency] = useStorage<ClaimFrequency>("claimFrequency", ClaimFrequency.DAILY);
     const [claimHour, setClaimHour] = useStorage<number | null>("claimHour", null);
 
@@ -37,6 +43,7 @@ function Settings() {
         <div className="tab-content">
             <section className="group">
                 <AutoClaimSwitch/>
+                <LastCheckLine newCount={newGamesCount} className="switch-hint"/>
                 <ListOnlySwitch/>
                 <FrequencySelect value={claimFrequency} onChange={handleFrequencyChange}
                                  claimHour={claimHour} onClaimHourChange={handleClaimHourChange} />

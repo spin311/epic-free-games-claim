@@ -145,3 +145,24 @@ export function firstClaimLabel(firstClaimAt: unknown, now: Date, locale: string
         ? t("welcomeFirstClaimAt", time)
         : t("welcomeFirstClaimTomorrow", time);
 }
+
+// Under a minute ago, or stamped a moment after the popup last read the clock.
+const JUST_NOW_MS = 60_000;
+
+/**
+ * When the stores were last checked and how many of the listed games the
+ * popup hasn't shown before: "Checked at 14:05 · 2 new games". Null before
+ * any check.
+ */
+export function lastCheckLabel(lastCheckAt: unknown, newCount: number, now: Date, locale: string = formatLocale()): string | null {
+    if (typeof lastCheckAt !== "string") return null;
+    const at = new Date(lastCheckAt);
+    if (Number.isNaN(at.getTime())) return null;
+    const checked = now.getTime() - at.getTime() < JUST_NOW_MS
+        ? t("lastCheckJustNow")
+        : at.toDateString() === now.toDateString()
+            ? t("lastCheckToday", at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))
+            : t("lastCheckEarlier", at.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
+    const found = newCount > 0 ? tPlural("newGamesCount", newCount) : t("newGamesNone");
+    return `${checked} · ${found}`;
+}

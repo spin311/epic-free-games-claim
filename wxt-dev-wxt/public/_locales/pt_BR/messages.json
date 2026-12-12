@@ -32,6 +32,51 @@
   "headerClaimingStatus": {
     "message": "Resgatando…"
   },
+  "lastCheckJustNow": {
+    "message": "Verificado agora"
+  },
+  "lastCheckToday": {
+    "message": "Verificado às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Verificado em $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ jogo novo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ jogos novos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "nenhum jogo novo"
+  },
+  "gameNewTag": {
+    "message": "Novo"
+  },
   "sponsorPill": {
     "message": "Doar"
   },

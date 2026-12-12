@@ -32,6 +32,51 @@
   "headerClaimingStatus": {
     "message": "领取中…"
   },
+  "lastCheckJustNow": {
+    "message": "刚刚检查过"
+  },
+  "lastCheckToday": {
+    "message": "检查于 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "检查于 $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ 款新游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ 款新游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "没有新游戏"
+  },
+  "gameNewTag": {
+    "message": "新"
+  },
   "sponsorPill": {
     "message": "捐赠"
   },

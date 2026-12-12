@@ -1,8 +1,9 @@
-import {useId, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {gameMetaLine} from "@/entrypoints/utils/popupText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
 
 const FALLBACK_IMAGE = "/icon/128.png";
 
@@ -12,8 +13,36 @@ function claimedLabel(game: FreeGame): string {
     return t(game.platform === Platforms.PrimeGaming ? "gameClaimedPrime" : "gameInLibrary");
 }
 
+// The card-sized image first, then the store's own in case that is refused,
+// then the extension's icon. Pulses while it loads.
+function CardImage({img}: {img: string}) {
+    const sources = img && img !== FALLBACK_IMAGE ? [...new Set([cardImageUrl(img), img]), FALLBACK_IMAGE] : [FALLBACK_IMAGE];
+    const [attempt, setAttempt] = useState(0);
+    const [isLoaded, setIsLoaded] = useState(false);
+    const imageRef = useRef<HTMLImageElement>(null);
+    const src = sources[Math.min(attempt, sources.length - 1)];
+    const isFallback = src === FALLBACK_IMAGE;
+
+    // A cached image can finish before its load listener is attached.
+    useEffect(() => {
+        const image = imageRef.current;
+        if (image?.complete && image.naturalWidth > 0) setIsLoaded(true);
+    }, [src]);
+
+    const classes = [isFallback && "is-fallback", !isLoaded && "is-loading"].filter(Boolean).join(" ");
+    return (
+        <img ref={imageRef} className={classes || undefined} src={src} alt="" decoding="async"
+             onLoad={() => setIsLoaded(true)}
+             onError={() => {
+                 if (!isFallback) setAttempt(attempt + 1);
+             }}/>
+    );
+}
+
 interface GameCardProps {
     game: FreeGame;
+    // Not shown in the popup before (see useNewGames).
+    isNew?: boolean;
     // List-only mode: a "Claim" button for this game (see canClaimFromCard).
     canClaim?: boolean;
     // A run is going, which the background's claim waits out.
@@ -22,8 +51,7 @@ interface GameCardProps {
 
 // The link and the Claim button sit side by side: a button inside the link
 // would be invalid markup, and its click would open the page too.
-function GameCard({game, canClaim = false, isRunning = false}: GameCardProps) {
-    const isFallbackImage = !game.img || game.img === FALLBACK_IMAGE;
+function GameCard({game, isNew = false, canClaim = false, isRunning = false}: GameCardProps) {
     const titleId = useId();
     // The background claims in a tab of its own and never answers when it's
     // done, so the click is only shown as started. The card says "In
@@ -43,10 +71,12 @@ function GameCard({game, canClaim = false, isRunning = false}: GameCardProps) {
     return (
         <div className={`game-card${game.future ? " future" : ""}${game.claimed ? " claimed" : ""}`}>
             <a className="game-link" href={game.link} target="_blank" rel="noopener noreferrer">
-                <img className={isFallbackImage ? "is-fallback" : undefined} src={game.img || FALLBACK_IMAGE}
-                     alt="" loading="lazy"/>
+                <CardImage key={game.img} img={game.img}/>
                 <div className="game-body">
-                    <p className="game-title" id={titleId}>{game.title}</p>
+                    <p className="game-title" id={titleId}>
+                        {isNew && <span className="game-new">{t("gameNewTag")}</span>}
+                        {game.title}
+                    </p>
                     <p className="game-meta">
                         {gameMetaLine(game)}
                         {game.claimed && <> · <span className="game-claimed">{claimedLabel(game)}</span></>}

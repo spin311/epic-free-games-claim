@@ -32,6 +32,51 @@
   "headerClaimingStatus": {
     "message": "Đang nhận…"
   },
+  "lastCheckJustNow": {
+    "message": "Vừa kiểm tra"
+  },
+  "lastCheckToday": {
+    "message": "Đã kiểm tra lúc $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Đã kiểm tra $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ game mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ game mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "không có game mới"
+  },
+  "gameNewTag": {
+    "message": "Mới"
+  },
   "sponsorPill": {
     "message": "Quyên góp"
   },

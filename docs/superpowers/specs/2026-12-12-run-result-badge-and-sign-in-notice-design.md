@@ -68,3 +68,21 @@ Steam's claim tabs stop once Steam is recorded signed out, as Epic's and IndieGa
 
 Colours (green `#50ca26` as the update badge, blue for the list-only count), the exact wording in the
 nine other catalogs, where the login addresses live (one module both the notice and the settings rows use).
+
+## Follow-up: check feedback, card images, signed-out listing (Dec 12, afternoon)
+
+The user tested list-only mode: "Check now" lists the games while the popup is open, but nothing in the
+popup says a check ran or found anything, and card images take a few seconds to show.
+
+- **Check feedback.** "Checked just now · 2 new games" under Check now and at the top of the Free Games
+  tab, and a "New" tag on those cards. The user chose "new since last look": a game is new when the popup
+  hadn't shown it before it opened, so a daily check's finds are still marked the next day. The time comes
+  from `lastCheckAt`, stamped by every run that reached a store. The line is not in the header, as first
+  proposed: next to Donate the header has room for about 30 characters.
+- **Card images.** Epic's feed links 1920x1080 key art (about 700 KB each); its CDN serves a 320 px copy
+  (about 14 KB, cached 30 days). Cards pulse until their image loads and fall back to the full image, then
+  the extension's icon. The popup starts the downloads as it opens. Other stores' images are small or few
+  and stay as they are.
+- **Signed out.** Epic, Steam, GOG and IndieGala list their games signed out. Prime Gaming's lookup returned
+  the offers but they were dropped; they are now listed, without claim state.
+
