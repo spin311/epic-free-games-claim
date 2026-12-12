@@ -1,0 +1,44 @@
+{
+  "screenshot-1-games": {
+    "h": "Brezplačne igre, prevzete namesto vas",
+    "s": "Epic Games, Prime Gaming, GOG, IndieGala in Steam. Ostanite prijavljeni, razširitev naredi ostalo.",
+    "c": [
+      "Filter po trgovini",
+      "Kam gre posamezna igra Prime"
+    ]
+  },
+  "screenshot-2-settings": {
+    "h": "Nastavite enkrat in pozabite",
+    "s": "Nove brezplačne igre preveri enkrat na dan ob uri, ki jo izberete, ali celo vsako uro.",
+    "c": [
+      "Ustavite jo kadar koli",
+      "Izberite, kdaj preverja",
+      "Preskočite slabo ocenjene igre na Steamu",
+      "Pove, kdaj se morate prijaviti"
+    ]
+  },
+  "screenshot-3-prime": {
+    "h": "Prime Gaming, tja, kamor želite",
+    "s": "Izberite, kam gredo igre Prime Gaming: Amazon Games, Epic, GOG, Microsoft Store ali Legacy Games.",
+    "c": [
+      "Stanje prijave v vsaki trgovini",
+      "Izberite trgovine za ponudbe Prime"
+    ]
+  },
+  "screenshot-4-library": {
+    "h": "Kaj je brezplačno zdaj in kaj sledi",
+    "s": "Kdaj se posamezna ponudba konča, brezplačna igra naslednjega tedna in igre, ki jih že imate.",
+    "c": [
+      "Kdaj se ponudba konča",
+      "Že v vaši knjižnici",
+      "Brezplačna igra naslednjega tedna"
+    ]
+  },
+  "screenshot-5-pending": {
+    "h": "Nobena koda se ne izgubi",
+    "s": "Če trgovina zahteva captcho ali prijavo, koda počaka v razširitvi, dokler je ne unovčite.",
+    "c": [
+      "Kopirajte jo ali poskusite znova"
+    ]
+  }
+}

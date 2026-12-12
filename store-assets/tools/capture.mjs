@@ -130,8 +130,13 @@ try {
             await page.evaluate(([selector, shownHeight]) => {
                 const element = document.querySelector(selector);
                 if (!element) throw new Error(`scrollTo: no ${selector}`);
-                document.getElementById("root").style.maxHeight = `${shownHeight}px`;
+                const root = document.getElementById("root");
+                root.style.maxHeight = `${shownHeight}px`;
                 element.scrollIntoView({ block: "end" });
+                // A sliver of the tab bar left at the top edge reads as a glitch.
+                const top = root.getBoundingClientRect().top;
+                const tabs = document.querySelector(".tabs")?.getBoundingClientRect();
+                if (tabs && tabs.top < top && tabs.bottom > top) root.scrollTop += Math.ceil(tabs.bottom - top);
             }, [view.scrollTo, SHOWN_POPUP_HEIGHT]);
             await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         }
