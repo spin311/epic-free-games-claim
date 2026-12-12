@@ -493,6 +493,9 @@
   "gameUnavailableRegion": {
     "message": "在你所在的地区不可用"
   },
+  "gameOpenButton": {
+    "message": "打开"
+  },
   "gameClaimButton": {
     "message": "领取"
   },

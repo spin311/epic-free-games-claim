@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { FreeGame } from '@/entrypoints/types/freeGame';
 import { AccessGroup } from '@/entrypoints/utils/optionalAccess';
-import { canClaimFromCard, isListOnly, parseGamePick, pickablePlatforms } from './listOnly';
+import { canClaimFromCard, canOpenFromCard, isListOnly, parseGamePick, pickablePlatforms } from './listOnly';
 
 const ALL_GROUPS: ReadonlySet<AccessGroup> = new Set(['gog', 'indieGala', 'primeGaming'] as AccessGroup[]);
 
@@ -44,6 +44,22 @@ describe('pickablePlatforms', () => {
   // Its claims page claims every unclaimed offer in one visit.
   it('never has Prime Gaming', () => {
     expect(pickablePlatforms({ primeGamingCheck: true }, ALL_GROUPS).has(Platforms.PrimeGaming as never)).toBe(false);
+  });
+});
+
+// "Open" is for claiming on the store's own page, without the extension.
+describe('canOpenFromCard', () => {
+  it.each(Object.values(Platforms))('shows Open on a free %s game in list-only mode', (platform) => {
+    expect(canOpenFromCard(game(platform), true)).toBe(true);
+  });
+
+  it('shows no Open while list-only is off: the whole card opens the page', () => {
+    expect(canOpenFromCard(game(Platforms.Epic), false)).toBe(false);
+  });
+
+  it('shows no Open on an upcoming game or one already on the account', () => {
+    expect(canOpenFromCard(game(Platforms.Epic, { future: true }), true)).toBe(false);
+    expect(canOpenFromCard(game(Platforms.Steam, { claimed: true }), true)).toBe(false);
   });
 });
 

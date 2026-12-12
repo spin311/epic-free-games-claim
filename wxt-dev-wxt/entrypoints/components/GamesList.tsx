@@ -10,6 +10,7 @@ import {NewGames} from "@/entrypoints/hooks/useNewGames.ts";
 import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
 import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {canOpenFromCard, isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 
 interface GamesListProps {
     // From useCurrentGames, which the popup reads once for both tabs.
@@ -27,6 +28,8 @@ function GamesList({freeGames, newGames}: GamesListProps) {
     const filteredGames = freeGames.filter(isVisible);
     const filteredFutureGames = futureGames.filter(isVisible);
     const canClaim = useCardClaims();
+    const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
+    const canOpen = (game: FreeGame) => canOpenFromCard(game, listOnly);
     // A card's Claim waits while a run is going: the background ignores it then.
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;
 
@@ -48,7 +51,7 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                     {filteredGames.length === 0 && filteredFutureGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
                     )}
-                    {filteredGames.length > 0 && <GameList games={filteredGames} isNew={newGames.isNew} canClaim={canClaim} isRunning={isClaiming}/>}
+                    {filteredGames.length > 0 && <GameList games={filteredGames} isNew={newGames.isNew} canOpen={canOpen} canClaim={canClaim} isRunning={isClaiming}/>}
                     {filteredFutureGames.length > 0 && (
                         <section className="upcoming-section">
                             <h2 className="section-heading">{t("comingNextTitle", String(filteredFutureGames.length))}</h2>
@@ -56,7 +59,7 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                                     onClick={() => setShowFutureGames(!showFutureGames)}>
                                 {t(showFutureGames ? "comingNextHide" : "comingNextShow")}
                             </button>
-                            {showFutureGames && <GameList games={filteredFutureGames} isNew={newGames.isNew} canClaim={canClaim} isRunning={isClaiming}/>}
+                            {showFutureGames && <GameList games={filteredFutureGames} isNew={newGames.isNew} canOpen={canOpen} canClaim={canClaim} isRunning={isClaiming}/>}
                         </section>
                     )}
                 </>
@@ -68,15 +71,16 @@ function GamesList({freeGames, newGames}: GamesListProps) {
 interface GameListProps {
     games: FreeGame[];
     isNew: (game: FreeGame) => boolean;
+    canOpen: (game: FreeGame) => boolean;
     canClaim: (game: FreeGame) => boolean;
     isRunning: boolean;
 }
 
-function GameList({games, isNew, canClaim, isRunning}: GameListProps) {
+function GameList({games, isNew, canOpen, canClaim, isRunning}: GameListProps) {
     return (
         <div className="game-list">
             {games.map((game) => (
-                <GameCard game={game} isNew={isNew(game)} canClaim={canClaim(game)} isRunning={isRunning}
+                <GameCard game={game} isNew={isNew(game)} canOpen={canOpen(game)} canClaim={canClaim(game)} isRunning={isRunning}
                           key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
             ))}
         </div>

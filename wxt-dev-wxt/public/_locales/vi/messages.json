@@ -493,6 +493,9 @@
   "gameUnavailableRegion": {
     "message": "Không khả dụng ở khu vực của bạn"
   },
+  "gameOpenButton": {
+    "message": "Mở"
+  },
   "gameClaimButton": {
     "message": "Nhận"
   },

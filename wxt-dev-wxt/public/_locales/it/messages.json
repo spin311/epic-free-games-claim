@@ -493,6 +493,9 @@
   "gameUnavailableRegion": {
     "message": "Non disponibile nella tua regione"
   },
+  "gameOpenButton": {
+    "message": "Apri"
+  },
   "gameClaimButton": {
     "message": "Riscatta"
   },

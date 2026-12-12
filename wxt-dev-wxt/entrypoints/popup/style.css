@@ -843,9 +843,24 @@ button.health-status:hover {
   color: var(--text);
 }
 
-.game-claim {
+/* List-only mode: Open above Claim, the same width. */
+.game-actions {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 28px;
+  color: var(--text);
+}
+
+.game-action:hover {
+  color: var(--text);
 }
 
 .game-card img {

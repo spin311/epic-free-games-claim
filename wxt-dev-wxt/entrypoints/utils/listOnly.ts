@@ -40,6 +40,13 @@ export function pickablePlatforms(flags: PlatformFlags, granted: ReadonlySet<Acc
     return new Set(enabledStores(flags, granted).filter(isPickablePlatform));
 }
 
+// Whether a game's card shows "Open", its store page, for users who claim
+// there themselves: list-only mode, from any store, free now and not already
+// on the account. With list-only off the whole card opens the page.
+export function canOpenFromCard(game: FreeGame, listOnly: boolean): boolean {
+    return listOnly && !game.future && game.claimed !== true;
+}
+
 // Whether a game's card shows "Claim": list-only mode, a store it can be
 // claimed from, free now (an upcoming game can't be claimed yet) and not
 // already on the account.

@@ -43,15 +43,17 @@ interface GameCardProps {
     game: FreeGame;
     // Not shown in the popup before (see useNewGames).
     isNew?: boolean;
-    // List-only mode: a "Claim" button for this game (see canClaimFromCard).
+    // List-only mode: an "Open" link to the store's page (see canOpenFromCard)
+    // and a "Claim" button for this game (see canClaimFromCard).
+    canOpen?: boolean;
     canClaim?: boolean;
     // A run is going, which the background's claim waits out.
     isRunning?: boolean;
 }
 
-// The link and the Claim button sit side by side: a button inside the link
-// would be invalid markup, and its click would open the page too.
-function GameCard({game, isNew = false, canClaim = false, isRunning = false}: GameCardProps) {
+// The link and the Open and Claim buttons sit side by side: a button inside
+// the link would be invalid markup, and its click would open the page too.
+function GameCard({game, isNew = false, canOpen = false, canClaim = false, isRunning = false}: GameCardProps) {
     const titleId = useId();
     // The background claims in a tab of its own and never answers when it's
     // done, so the click is only shown as started. The card says "In
@@ -85,11 +87,21 @@ function GameCard({game, isNew = false, canClaim = false, isRunning = false}: Ga
                     {game.description && <p className="game-description">{game.description}</p>}
                 </div>
             </a>
-            {canClaim && (
-                <button type="button" className="btn btn-secondary game-claim" onClick={claim}
-                        disabled={isStarted || isRunning} aria-describedby={titleId}>
-                    {t(isStarted ? "gameClaimStarted" : "gameClaimButton")}
-                </button>
+            {(canOpen || canClaim) && (
+                <div className="game-actions">
+                    {canOpen && (
+                        <a className="btn btn-secondary game-action" href={game.link} target="_blank" rel="noopener noreferrer"
+                           aria-describedby={titleId}>
+                            {t("gameOpenButton")}
+                        </a>
+                    )}
+                    {canClaim && (
+                        <button type="button" className="btn btn-secondary game-action" onClick={claim}
+                                disabled={isStarted || isRunning} aria-describedby={titleId}>
+                            {t(isStarted ? "gameClaimStarted" : "gameClaimButton")}
+                        </button>
+                    )}
+                </div>
             )}
         </div>
     );

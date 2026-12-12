@@ -528,6 +528,10 @@
     "message": "Not available in your region",
     "description": "On an Epic game in the Free Games tab, in its meta line: Epic said this game is not offered in the user's region or on their platform, so it isn't claimed."
   },
+  "gameOpenButton": {
+    "message": "Open",
+    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on, above Claim: opens the game's store page, for users who claim it there themselves. Keep it short."
+  },
   "gameClaimButton": {
     "message": "Claim",
     "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on: claims that one game. Keep it short."

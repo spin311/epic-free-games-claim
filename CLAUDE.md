@@ -90,9 +90,10 @@ a warning annotation. When a store's markup or API changes, update the canary al
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
   Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,
   `popupText.ts`'s `manualRunLabel`) and `ListOnlySwitch` under it. `GameCard` is a div holding the
-  game's link and, in list-only mode, its "Claim" button (`hooks/useCardClaims.ts` →
-  `canClaimFromCard`: current, not claimed, a pickable store); a click shows "Started" and never
-  waits. In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
+  game's link and, in list-only mode, "Open" (the store's page, a link styled as a button, for users who claim
+  there themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) above its "Claim" button
+  (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store); a click shows
+  "Started" and never waits. In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
   points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
