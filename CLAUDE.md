@@ -42,7 +42,10 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 
 **Verification gates (all must stay green):** `npm run compile` (type-check), `npm test`
-(Vitest), and `npm run build` (`wxt build`). No linter is configured.
+(Vitest), and `npm run build` (`wxt build`). No linter is configured. `.github/workflows/checks.yml`
+runs them, plus `build:firefox`, on every pull request and push to main. Translators follow
+`CONTRIBUTING.md`; a catalog's extra plural keys (`_zero`/`_two`/`_few`/`_many`) are the forms its
+language gives whole numbers, which `localeParity.test.ts` asks for and `tPlural` uses.
 
 Tests use WXT's Vitest integration (`WxtVitest`), which mocks `#imports`/`browser`/`storage`.
 DOM-dependent suites run under `jsdom`; storage suites use `// @vitest-environment node` to
