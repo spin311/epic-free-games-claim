@@ -74,8 +74,8 @@ function GameCard({game, isNew = false, canClaim = false, isRunning = false}: Ga
                 <CardImage key={game.img} img={game.img}/>
                 <div className="game-body">
                     <p className="game-title" id={titleId}>
-                        {isNew && <span className="game-new">{t("gameNewTag")}</span>}
                         {game.title}
+                        {isNew && <> <span className="game-new">{t("gameNewTag")}</span></>}
                     </p>
                     <p className="game-meta">
                         {gameMetaLine(game)}

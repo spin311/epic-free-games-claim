@@ -204,6 +204,13 @@ select {
   font-weight: 600;
 }
 
+/* New games waiting on the Free Games tab, shown from Settings. */
+.tab-count {
+  margin-left: 5px;
+  color: var(--brand);
+  font-weight: 650;
+}
+
 .tab-content {
   display: flex;
   flex-direction: column;
@@ -870,18 +877,12 @@ button.health-status:hover {
   }
 }
 
-/* A game the popup hasn't shown before. */
+/* A game the popup hasn't shown before: plain text after its title. */
 .game-new {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--brand);
-  color: var(--on-brand);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 15px;
-  vertical-align: 1px;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .game-body {

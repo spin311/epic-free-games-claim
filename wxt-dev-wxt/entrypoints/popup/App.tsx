@@ -17,7 +17,7 @@ import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
 import {usePreloadImages} from "@/entrypoints/hooks/usePreloadImages.ts";
 import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
-import {t} from "@/entrypoints/utils/i18n.ts";
+import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 
 function App() {
     const [activeTab, setActiveTab] = useStorage<ActiveTabs>("activeTab", ActiveTabs.MAIN);
@@ -26,6 +26,8 @@ function App() {
     const freeGames = useCurrentGames();
     const newGames = useNewGames(freeGames);
     usePreloadImages(freeGames.map((game) => cardImageUrl(game.img)));
+    // On the Settings tab, how many games wait on the other one.
+    const tabNewCount = activeTab === ActiveTabs.MAIN ? newGames.count : 0;
 
     // In an effect, not the render body: a throw here used to take the whole
     // popup down with it, and clearing the badge is a side effect either way.
@@ -58,7 +60,10 @@ function App() {
                 </button>
                 <button type="button" onClick={() => setActiveTab(ActiveTabs.FREE_GAMES)}
                         className={activeTab === ActiveTabs.FREE_GAMES ? 'active' : ''}
-                        aria-current={activeTab === ActiveTabs.FREE_GAMES ? 'page' : undefined}>{t("freeGamesTab")}
+                        aria-current={activeTab === ActiveTabs.FREE_GAMES ? 'page' : undefined}
+                        aria-label={tabNewCount > 0 ? `${t("freeGamesTab")}, ${tPlural("newGamesCount", tabNewCount)}` : undefined}>
+                    {t("freeGamesTab")}
+                    {tabNewCount > 0 && <span className="tab-count">{tabNewCount}</span>}
                 </button>
             </nav>
             {activeTab === ActiveTabs.MAIN && <Settings newGamesCount={newGames.count}/>}

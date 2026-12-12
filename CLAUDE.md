@@ -99,7 +99,8 @@ a warning annotation. When a store's markup or API changes, update the canary al
   `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
-  with no record yet nothing is tagged; upcoming games never are). `LastCheckLine` ("Checked just now · 2
+  with no record yet nothing is tagged; upcoming games never are). The tag is plain text after the title, and on
+  the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now · 2
   new games", under Check now and atop the Free Games tab) reads `lastCheckAt`, which every run that
   reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only).
   Card images: `utils/cardImage.ts` asks Epic's CDN for a 320 px image (about 14 KB instead of the
