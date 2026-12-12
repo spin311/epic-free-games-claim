@@ -1,0 +1,649 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: giochi gratis Epic, Steam"
+  },
+  "extDescription": {
+    "message": "Riscatta in automatico i giochi gratuiti di Epic Games Store, Steam, GOG, IndieGala e Prime Gaming. Basta aver effettuato l'accesso."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "it"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ gioco riscattato",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ giochi riscattati",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Riscatto in corso…"
+  },
+  "sponsorPill": {
+    "message": "Dona"
+  },
+  "sponsorPillTooltip": {
+    "message": "Dona una volta o ogni mese. Da 5 $$ al mese, il tuo nome finisce nel README."
+  },
+  "tabsLabel": {
+    "message": "Sezioni"
+  },
+  "settingsTab": {
+    "message": "Impostazioni"
+  },
+  "freeGamesTab": {
+    "message": "Giochi gratuiti"
+  },
+  "autoClaimSwitch": {
+    "message": "Riscatto auto"
+  },
+  "autoClaimPaused": {
+    "message": "in pausa"
+  },
+  "claimNowButton": {
+    "message": "Riscatta ora"
+  },
+  "claimNowButtonBusy": {
+    "message": "In corso…"
+  },
+  "scheduleCheckLabel": {
+    "message": "Controlla"
+  },
+  "scheduleAtLabel": {
+    "message": "alle"
+  },
+  "scheduleHourTooltip": {
+    "message": "Il controllo del giorno aspetta quest'ora; se a quell'ora il browser è chiuso, parte quando lo riapri in giornata."
+  },
+  "scheduleAnyTime": {
+    "message": "Qualsiasi ora"
+  },
+  "frequencyBrowserStart": {
+    "message": "All'avvio del browser"
+  },
+  "frequencyHourly": {
+    "message": "Ogni ora"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Ogni 6 ore"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Ogni 12 ore"
+  },
+  "frequencyDaily": {
+    "message": "Una volta al giorno"
+  },
+  "storesLabel": {
+    "message": "Store"
+  },
+  "loginLoggedIn": {
+    "message": "Connesso"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Accesso effettuato all'ultimo controllo"
+  },
+  "loginLogIn": {
+    "message": "Accedi"
+  },
+  "loginSignedOutTooltip": {
+    "message": "Accesso non effettuato all'ultimo controllo: i giochi gratuiti non si possono riscattare. Fai clic per accedere."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Non ancora controllato: fai clic per accedere."
+  },
+  "primeNoMembership": {
+    "message": "Senza Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Accesso effettuato, ma questo account Amazon non ha l'abbonamento Prime, quindi le offerte di Prime Gaming non si possono riscattare."
+  },
+  "healthNetwork": {
+    "message": "Store irraggiungibile"
+  },
+  "healthChanged": {
+    "message": "Store cambiato"
+  },
+  "healthCaptcha": {
+    "message": "Captcha richiesto"
+  },
+  "healthAction": {
+    "message": "Tocca a te"
+  },
+  "healthUnfinished": {
+    "message": "Riscatto incompleto"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Mostra il problema"
+  },
+  "healthNetworkHelp": {
+    "message": "L'estensione non è riuscita a collegarsi a $STORE$, nemmeno riprovando. Spesso si risolve da sé. Se continua a succedere, controlla che $STORE$ si apra in questo browser e che non sia bloccato da una VPN, da un filtro DNS o da un ad blocker.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ ha risposto in un modo che l'estensione non riconosce, quindi probabilmente lo store è cambiato. L'estensione va aggiornata: segnalalo, per favore.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ chiede di risolvere un captcha nella sua scheda aperta. Risolvilo lì e il riscatto si completa da solo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ ti chiede prima di fare qualcosa sulla pagina di un gioco, come confermare la tua età o superare un controllo di sicurezza. Fallo nella scheda aperta e il riscatto si completa da solo, oppure premi \"Riprova\" quando hai finito.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Un riscatto su $STORE$ si è fermato prima che il gioco venisse aggiunto. Premi Riprova, oppure verrà ritentato al prossimo controllo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Segnala questo problema"
+  },
+  "reportProblemFooter": {
+    "message": "Segnala un problema"
+  },
+  "dialogClose": {
+    "message": "Chiudi"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Pulsante \"Ottieni\" non trovato sulla pagina di un gioco gratuito"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "L'acquisto su Epic non si è concluso; si riprova domani"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic chiede di risolvere un captcha nella sua scheda aperta per completare un riscatto"
+  },
+  "healthEpicGate": {
+    "message": "Epic ti chiede di confermare qualcosa sulla pagina di un gioco, come la tua data di nascita"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic ha mostrato un controllo di sicurezza (\"Verifica di essere un essere umano\") al posto della pagina di un gioco"
+  },
+  "steamMinRatingLabel": {
+    "message": "Voto minimo"
+  },
+  "steamMinRatingTooltip": {
+    "message": "Salta i giochi gratuiti di Steam con recensioni meno positive di questa soglia."
+  },
+  "steamMinRatingAny": {
+    "message": "Qualsiasi"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ · $RATING$",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ · Personalizzato",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Molto positive"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Perlopiù positive"
+  },
+  "steamRatingMixed": {
+    "message": "Nella media"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Perlopiù negative"
+  },
+  "epicSales": {
+    "message": "Sconti del 100% a tempo limitato"
+  },
+  "epicAndroid": {
+    "message": "Giochi Android gratuiti"
+  },
+  "epicIos": {
+    "message": "Giochi iPhone e iPad gratuiti (solo UE)"
+  },
+  "accessRequestFailed": {
+    "message": "Il browser non ha permesso a questa estensione di usare $SITE$. Consenti l'estensione su quel sito nelle impostazioni delle estensioni del browser, poi riprova.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: risolvi il captcha e il riscatto si completerà da solo."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: fai quello che chiede questa pagina e il riscatto si completerà da solo."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Continua a succedere?"
+  },
+  "healthReportIt": {
+    "message": "Segnalalo"
+  },
+  "healthRetry": {
+    "message": "Riprova"
+  },
+  "indieGalaWheel": {
+    "message": "Ruota della fortuna"
+  },
+  "indieGalaLastPrize": {
+    "message": "Ultimo premio: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Chiave Steam attivata: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Chiave Steam di un gioco che hai già: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon ti manda su $HOST$. $BUTTON$ per poter riscattare lì i giochi di Prime Gaming.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Consenti l'accesso"
+  },
+  "primeClaimOffersFor": {
+    "message": "Riscatta le offerte per:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Scegline almeno uno, altrimenti non viene riscattato nulla."
+  },
+  "legacyEmailLabel": {
+    "message": "Email di Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "tu@esempio.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Email non valida: i codici vengono compilati e li completi tu."
+  },
+  "legacyEmailHint": {
+    "message": "I codici arrivano a questo indirizzo (niente newsletter). Lascialo vuoto per completarli tu uno per uno."
+  },
+  "gamesEmpty": {
+    "message": "Nessun gioco gratuito al momento."
+  },
+  "gamesFilterEmpty": {
+    "message": "Nessun gioco corrisponde a questo filtro."
+  },
+  "platformFilterLabel": {
+    "message": "Filtra per piattaforma"
+  },
+  "comingNextTitle": {
+    "message": "In arrivo ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Nascondi"
+  },
+  "comingNextShow": {
+    "message": "Mostra"
+  },
+  "gameClaimedPrime": {
+    "message": "Riscattato"
+  },
+  "gameInLibrary": {
+    "message": "In libreria"
+  },
+  "gameFreeUntil": {
+    "message": "Gratis fino al $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "Dal $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Da attivare a mano"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Copia"
+  },
+  "pendingCopied": {
+    "message": "Copiato"
+  },
+  "pendingActivate": {
+    "message": "Attiva"
+  },
+  "pendingTryAgain": {
+    "message": "Riprova"
+  },
+  "pendingDismiss": {
+    "message": "Rimuovi"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Per Steam la chiave non è valida"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Per Steam questa chiave è già stata usata da un altro account"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Steam chiede una pausa dopo troppe attivazioni; riprova più tardi"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Per Steam questo gioco non è in vendita nel tuo paese"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Per Steam serve prima un altro gioco"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Accedi a Steam, poi attivala"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam non l'ha attivata"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "L'attivazione su Steam non si è conclusa"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Vinta alla ruota; il regalo non è ancora comparso in G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "La pagina del regalo non si è aperta"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "La pagina del regalo non mostrava nessuna chiave"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Non è una chiave Steam; attivala dove indica IndieGala"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala non ha mostrato la chiave"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Chiave non letta; la trovi su IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Apri su IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Codice non letto; lo trovi sulla pagina di Amazon."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Apri su Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "Ti piace Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Ha riscattato $COUNT$ gioco per te. Una valutazione veloce aiuta altri giocatori a trovarlo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Ha riscattato $COUNT$ giochi per te. Una valutazione veloce aiuta altri giocatori a trovarlo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Valuta"
+  },
+  "promptNotNow": {
+    "message": "Non ora"
+  },
+  "reviewPromptReport": {
+    "message": "Non funziona? Segnalalo"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Ha riscattato $COUNT$ gioco per te",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Ha riscattato $COUNT$ giochi per te",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Gratuito e sviluppato nel mio tempo libero. Le donazioni lo mantengono funzionante quando gli store cambiano."
+  },
+  "sponsorCardButton": {
+    "message": "Dona da 2 $$"
+  },
+  "footerContact": {
+    "message": "Contatti"
+  },
+  "badgeUpdated": {
+    "message": "New"
+  },
+  "whatsNewTitle": {
+    "message": "Novità della versione $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewEpicSales": {
+    "message": "Ora vengono riscattati anche gli sconti del 100% a tempo limitato di Epic."
+  },
+  "whatsNewEpicSalesFirefox": {
+    "message": "Ora puoi riscattare anche gli sconti del 100% di Epic: attiva \"$SWITCH$\".",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Limited-time 100%-off sales"
+      }
+    }
+  },
+  "whatsNewEpicMobile": {
+    "message": "Giochi mobile gratuiti di Epic: attiva \"$ANDROID$\" o \"$IOS$\".",
+    "placeholders": {
+      "android": {
+        "content": "$1",
+        "example": "Free Android games"
+      },
+      "ios": {
+        "content": "$2",
+        "example": "Free iPhone and iPad games (EU only)"
+      }
+    }
+  },
+  "whatsNewCaptcha": {
+    "message": "Quando Epic chiede un captcha, la sua scheda passa in primo piano: risolvilo e il riscatto si completa."
+  },
+  "whatsNewGotIt": {
+    "message": "Ho capito"
+  },
+  "whatsNewReadMore": {
+    "message": "Scopri di più"
+  },
+  "welcomeTitle": {
+    "message": "Come funziona Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Riscatta i giochi gratuiti con gli account degli store a cui hai effettuato l'accesso in questo browser. Se hai già effettuato l'accesso, non devi fare nulla."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Primo riscatto alle $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Primo riscatto domani alle $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Il primo riscatto parte tra poco"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Primo riscatto in corso…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Riscatto automatico disattivato: premi Riscatta ora per riscattare."
+  },
+  "welcomeGotIt": {
+    "message": "Ho capito"
+  },
+  "welcomeHowItWorks": {
+    "message": "Come funziona"
+  }
+}
