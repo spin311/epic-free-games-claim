@@ -12,6 +12,9 @@ import { readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 // - "gate": one of Epic's full-screen content gates (date of birth, age
 //   verification, parental PIN, region, ...) over an inert page. Only the
 //   user can pass it, so the claim waits for them as it does for a captcha.
+// - "unavailable": the region gate ("This content is currently unavailable in
+//   your platform or region.", #103, #106), which no one can pass from this
+//   account, so the claim ends without the user.
 // - "securityCheck": Cloudflare's "Just a moment..." page instead of the
 //   store. Also the user's to pass; the page reloads once they have.
 // - "loading": still deciding (a gate's spinner, a "Loading" buy button)
@@ -22,6 +25,7 @@ export type EpicPageState =
     | { kind: "owned" }
     | { kind: "signedOut" }
     | { kind: "gate"; heading: string }
+    | { kind: "unavailable" }
     | { kind: "securityCheck" }
     | { kind: "loading" }
     | { kind: "otherButton"; label: string }
@@ -36,6 +40,8 @@ const GATE_LOADING_SELECTOR = '[data-testid="content-gate-loading"]';
 // into ordinary pages too.
 const SECURITY_CHECK_SELECTOR = ".cf_challenge_container, #challenge-form, #challenge-running";
 const SECURITY_CHECK_TITLE = /^just a moment/i;
+// Claim tabs open Epic's pages in English (withEpicEnglishLocale).
+const REGION_GATE_TEXT = /unavailable in your (?:platform or )?region/i;
 const MAX_TEXT_LENGTH = 80;
 const MIN_HEADING_LENGTH = 12;
 
@@ -50,7 +56,7 @@ export function readEpicPage(doc: Document): EpicPageState {
 export function readEpicPageContent(doc: Document): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
     const gate = doc.querySelector<HTMLElement>(CONTENT_GATE_SELECTOR);
-    if (gate) return { kind: "gate", heading: gateHeading(gate) };
+    if (gate) return isRegionGate(gate) ? { kind: "unavailable" } : { kind: "gate", heading: gateHeading(gate) };
     if (doc.querySelector(GATE_LOADING_SELECTOR)) return { kind: "loading" };
     const button = findEpicGetButton(doc);
     if (button) return { kind: "get", button };
@@ -61,11 +67,12 @@ export function readEpicPageContent(doc: Document): EpicPageState {
 }
 
 // Whether waiting longer could change nothing the claim acts on: "Get" and
-// "In Library" are acted on, a signed-out store ends the claim, a gate or a
-// check goes to the user. Another
+// "In Library" are acted on, a signed-out store or the region gate ends the
+// claim, a gate or a check goes to the user. Another
 // label or no button may still be the page loading, so it's waited out.
 export function isEpicPageSettled(state: EpicPageState): boolean {
-    return state.kind === "get" || state.kind === "owned" || state.kind === "signedOut" || isEpicUserCheck(state);
+    return state.kind === "get" || state.kind === "owned" || state.kind === "signedOut" || state.kind === "unavailable"
+        || isEpicUserCheck(state);
 }
 
 export function isEpicUserCheck(state: EpicPageState): state is EpicUserCheck {
@@ -86,6 +93,8 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
             return "signed out of the store";
         case "gate":
             return `Epic gate "${state.heading}"`;
+        case "unavailable":
+            return "not available in this region or platform";
         case "securityCheck":
             return "Cloudflare security check";
         case "loading":
@@ -99,6 +108,11 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
 
 function isSecurityCheck(doc: Document): boolean {
     return SECURITY_CHECK_TITLE.test(doc.title.trim()) || doc.querySelector(SECURITY_CHECK_SELECTOR) !== null;
+}
+
+// Its message can be the gate's label as well as its text.
+function isRegionGate(gate: HTMLElement): boolean {
+    return REGION_GATE_TEXT.test(`${gate.getAttribute("aria-label") ?? ""} ${(gate.textContent ?? "").replace(/\s+/g, " ")}`);
 }
 
 // The gate's message ("Enter your date of birth to continue"): its first

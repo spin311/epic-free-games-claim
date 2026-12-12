@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, firstClaimLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, pendingReasonText, platformLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -156,6 +156,23 @@ describe('healthHelp', () => {
   it('has an explanation for every problem', () => {
     for (const problem of ['network', 'changed', 'captcha', 'action', 'unfinished'] as const) {
       expect(healthHelp(problem, 'Steam')).toContain('Steam');
+      expect(healthHelp(problem, 'Steam', true)).toContain('Steam');
+    }
+  });
+
+  // In list-only mode the dialog has no Try again and no run claims it
+  // later: the game's card is where it's claimed again.
+  it("points to the game's card instead of Try again in list-only mode", () => {
+    for (const problem of ['action', 'unfinished'] as const) {
+      expect(healthHelp(problem, 'Epic Games')).toContain('Try again');
+      expect(healthHelp(problem, 'Epic Games', true)).not.toContain('Try again');
+      expect(healthHelp(problem, 'Epic Games', true)).toContain("Claim on the game's card");
+    }
+  });
+
+  it('says the same as always about the other problems in list-only mode', () => {
+    for (const problem of ['network', 'changed', 'captcha'] as const) {
+      expect(healthHelp(problem, 'Epic Games', true)).toBe(healthHelp(problem, 'Epic Games'));
     }
   });
 });
@@ -177,11 +194,48 @@ describe('canRetryClaim', () => {
     expect(canRetryClaim(Platforms.Epic, 'unfinished')).toBe(true);
   });
 
+  // "Try again" reruns Epic's claim for every game it lists, which list-only
+  // mode leaves to the user, one card at a time.
+  it('offers it in list-only mode nowhere', () => {
+    for (const problem of ['captcha', 'action', 'unfinished'] as const) {
+      expect(canRetryClaim(Platforms.Epic, problem, true)).toBe(false);
+    }
+  });
+
   it('offers it nowhere else', () => {
     expect(canRetryClaim(Platforms.GOG, 'unfinished')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'changed')).toBe(false);
     expect(canRetryClaim(Platforms.Epic, 'network')).toBe(false);
     expect(canRetryClaim(Platforms.GOG, 'captcha')).toBe(false);
+  });
+});
+
+describe('manualRunLabel', () => {
+  it('reads Claim now, and Claiming… during a run', () => {
+    expect(manualRunLabel(false, false)).toBe('Claim now');
+    expect(manualRunLabel(false, true)).toBe('Claiming…');
+  });
+
+  // List-only runs claim nothing.
+  it('reads Check now, and Checking… during a run, in list-only mode', () => {
+    expect(manualRunLabel(true, false)).toBe('Check now');
+    expect(manualRunLabel(true, true)).toBe('Checking…');
+  });
+});
+
+describe('runStatusLabel', () => {
+  it('reads Claiming…, or Checking… in list-only mode', () => {
+    expect(runStatusLabel(false, null)).toBe('Claiming…');
+    expect(runStatusLabel(true, null)).toBe('Checking…');
+  });
+
+  it('counts the claim tabs while a store\'s claims go on', () => {
+    expect(runStatusLabel(false, { current: 2, total: 5 })).toBe('Claiming 2 of 5');
+  });
+
+  // Switched on mid-run, list-only mode lets the claim tab already open finish.
+  it('counts them in list-only mode too', () => {
+    expect(runStatusLabel(true, { current: 2, total: 5 })).toBe('Claiming 2 of 5');
   });
 });
 
@@ -221,5 +275,32 @@ describe('firstClaimLabel', () => {
     expect(firstClaimLabel('garbage', now, 'en-GB')).toBeNull();
     expect(firstClaimLabel(null, now, 'en-GB')).toBeNull();
     expect(firstClaimLabel(undefined, now, 'en-GB')).toBeNull();
+  });
+});
+
+describe('lastCheckLabel', () => {
+  const now = new Date(2026, 11, 12, 14, 30);
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
+
+  it('says "just now" for a check within the last minute, with the new games', () => {
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 29, 30).toISOString(), 2, now, 'en-GB')).toBe('Checked just now · 2 new games');
+  });
+
+  it('counts a check stamped a moment after the clock the popup last read as just now', () => {
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 30, 5).toISOString(), 1, now, 'en-GB')).toBe('Checked just now · 1 new game');
+  });
+
+  it('names the time for a check earlier today', () => {
+    expect(lastCheckLabel(at(12, 9, 5), 0, now, 'en-GB')).toBe('Checked at 09:05 · no new games');
+  });
+
+  it('names the day for an older check', () => {
+    expect(lastCheckLabel(at(11, 9, 5), 0, now, 'en-GB')).toBe('Checked on 11 Dec, 09:05 · no new games');
+  });
+
+  it('is null before any check, and for a corrupt value', () => {
+    expect(lastCheckLabel(null, 0, now)).toBeNull();
+    expect(lastCheckLabel('not a date', 0, now)).toBeNull();
+    expect(lastCheckLabel(5, 0, now)).toBeNull();
   });
 });

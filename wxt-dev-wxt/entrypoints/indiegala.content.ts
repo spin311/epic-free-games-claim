@@ -2,10 +2,14 @@ import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun.ts";
 import { browser } from "wxt/browser";
 import { FreeGamesResponse } from "@/entrypoints/types/freeGamesResponse.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
 import { detectAndRecordLoginState } from "@/entrypoints/utils/loginState.ts";
-import { claimFreebie, ClaimReport, extractProductId, fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
+import {
+    claimFreebie,
+    ClaimReport,
+    extractProductId,
+    fetchFreebies,
+} from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import { findAdultCheckConfirm, getRndInteger, incrementCounter, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
@@ -44,9 +48,9 @@ export default defineContentScript({
                 return;
             }
 
+            // The background stores the popup's list from this, as its own
+            // listing does, and decides the claims from its records.
             const gamesArr = freebies.map((f) => f.game);
-            await setStorageItem("indieGalaGames", gamesArr);
-
             const freeGamesResponse: FreeGamesResponse = {
                 freeGames: gamesArr,
                 loggedIn: loginState !== false,

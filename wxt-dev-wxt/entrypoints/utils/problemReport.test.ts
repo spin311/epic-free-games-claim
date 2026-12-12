@@ -17,14 +17,14 @@ import {
   MAX_DIAGNOSTICS_LENGTH,
   MAX_REPORT_URL_LENGTH,
   openProblemReport,
-  PASTE_NOTE,
   pasteReportUrl,
   REPORT_TEMPLATE,
   reportClipboardText,
 } from './problemReport';
 
+// Shown: never OK, or failing for more than 20 hours (see activeProblem).
 const NETWORK_FAILURE: PlatformHealth = {
-  lastOkAt: '2026-11-13T08:00:00.000Z',
+  lastOkAt: null,
   lastError: {
     problem: 'network',
     detail: 'store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503',
@@ -43,7 +43,33 @@ describe('describeHealth', () => {
 
   it('gives the active problem, its detail, when it happened, and the last success', () => {
     expect(describeHealth(NETWORK_FAILURE)).toBe(
-      'network at 2026-11-14T05:30:00.000Z: store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503 (last OK 2026-11-13T08:00:00.000Z)',
+      'network at 2026-11-14T05:30:00.000Z: store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503 (never OK)',
+    );
+  });
+
+  it('says since when a "can\'t reach" has been failing', () => {
+    const health: PlatformHealth = {
+      lastOkAt: '2026-11-12T08:00:00.000Z',
+      lastError: { ...NETWORK_FAILURE.lastError!, since: '2026-11-13T05:00:00.000Z' },
+    };
+
+    expect(describeHealth(health)).toBe(
+      'network at 2026-11-14T05:30:00.000Z, failing since 2026-11-13T05:00:00.000Z: ' +
+      'store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503 (last OK 2026-11-12T08:00:00.000Z)',
+    );
+  });
+
+  // The popup shows nothing yet, but a report filed for anything else still
+  // says the store could not be reached, and when.
+  it('still gives a "can\'t reach" the popup does not show yet, as not shown', () => {
+    const health: PlatformHealth = {
+      lastOkAt: '2026-11-14T01:00:00.000Z',
+      lastError: { ...NETWORK_FAILURE.lastError!, since: '2026-11-14T02:30:00.000Z' },
+    };
+
+    expect(describeHealth(health)).toBe(
+      'OK (last 2026-11-14T01:00:00.000Z); not shown yet: network at 2026-11-14T05:30:00.000Z, ' +
+      'failing since 2026-11-14T02:30:00.000Z: store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions answered 503',
     );
   });
 
@@ -89,19 +115,14 @@ describe('buildReportUrl', () => {
 });
 
 // Firefox: FGC declares to Mozilla that it collects no data, so nothing from
-// the browser goes into the form's address. The details go to the clipboard.
+// the browser goes into the form's address. The details go to the clipboard,
+// and the form's required Diagnostics field opens empty for the paste.
 describe('pasteReportUrl', () => {
-  it('opens the form with only the paste note when the details were copied', () => {
-    const url = new URL(pasteReportUrl(true));
+  it('opens the form with only the template, leaving Diagnostics empty', () => {
+    const url = new URL(pasteReportUrl());
 
     expect(`${url.origin}${url.pathname}`).toBe('https://github.com/spin311/epic-free-games-claim/issues/new');
-    expect(url.searchParams.get('template')).toBe(REPORT_TEMPLATE);
-    expect(url.searchParams.get('diagnostics')).toBe(PASTE_NOTE);
-    expect([...url.searchParams.keys()].sort()).toEqual(['diagnostics', 'template']);
-  });
-
-  it('opens the bare form when the clipboard refused', () => {
-    expect([...new URL(pasteReportUrl(false)).searchParams.keys()]).toEqual(['template']);
+    expect([...url.searchParams.entries()]).toEqual([['template', REPORT_TEMPLATE]]);
   });
 });
 
@@ -144,7 +165,7 @@ describe('openProblemReport', () => {
     expect(writeText).toHaveBeenCalledOnce();
     const copied = writeText.mock.calls[0][0];
     expect(copied).toMatch(/^\[Epic Games\] Can't reach store\nExtension: 4\.1\.5\n/);
-    expect(openedUrls).toEqual([pasteReportUrl(true)]);
+    expect(openedUrls).toEqual([pasteReportUrl()]);
   });
 
   it('in Firefox opens the bare form when the clipboard refuses', async () => {
@@ -153,7 +174,7 @@ describe('openProblemReport', () => {
 
     await openProblemReport(undefined, true);
 
-    expect(openedUrls).toEqual([pasteReportUrl(false)]);
+    expect(openedUrls).toEqual([pasteReportUrl()]);
   });
 
   it('in Chrome fills the details into the address, as before', async () => {
@@ -225,6 +246,13 @@ describe('collectDiagnostics', () => {
     expect(await collectDiagnostics(grantedNothing)).not.toContain('first claim');
   });
 
+  // "Nothing gets claimed" reports: list-only mode claims nothing by design.
+  it('says when list-only mode is on, after the switch and frequency', async () => {
+    await setStorageItem('listOnly', true);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('Schedule: on, daily, list only; last run never');
+  });
+
   it('says when it is switched off or never ran', async () => {
     await setStorageItem('active', false);
 
@@ -251,19 +279,68 @@ describe('collectDiagnostics', () => {
   });
 
   // Which of this week's games were never tried, tried and failed, or claimed.
+  // Epic keeps its claims apart from its list, by product key (epicClaimed):
+  // issue #99's report showed every claimed game as "tried".
   it("lists a store's current free games with what happened to each", async () => {
     const link = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
     await setStorageItem('epicCheck', true);
     await setStorageItem('epicGames', [
-      { title: 'Firestone – Idle Clicker Online RPG', link: link('firestone'), claimed: true },
+      { title: 'Firestone – Idle Clicker Online RPG', link: link('firestone') },
       { title: 'Bread and Fred', link: link('bread-and-fred') },
       { title: 'Next Week', link: link('next'), future: true },
       { title: 'New Today', link: link('new') },
     ]);
-    await setStorageItem('epicClaimAttempts', { [link('bread-and-fred')]: '2026-11-27T19:40:30.000Z' });
+    await setStorageItem('epicClaimed', ['p/firestone']);
+    await setStorageItem('epicClaimAttempts', {
+      [link('firestone')]: '2026-11-27T19:40:20.000Z',
+      [link('bread-and-fred')]: '2026-11-27T19:40:30.000Z',
+    });
 
     expect(await collectDiagnostics(grantedNothing)).toContain(
       '  games: Firestone – Idle Clicker Online RPG: claimed; Bread and Fred: tried 2026-11-27T19:40:30.000Z; New Today: not tried',
+    );
+  });
+
+  it('says which Epic games are not available in the region', async () => {
+    const link = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
+    await setStorageItem('epicCheck', true);
+    await setStorageItem('epicGames', [
+      { title: 'Pinlody Midnight Gold', link: link('pinlody-midnight-gold-0befd9') },
+      { title: 'Julai', link: link('julai-03ca17') },
+    ]);
+    await setStorageItem('epicUnavailable', ['p/pinlody-midnight-gold-0befd9']);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('  games: Pinlody Midnight Gold: not available here; Julai: not tried');
+  });
+
+  it('says when a Steam game was last tried', async () => {
+    const link = 'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/';
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('steamGames', [{ title: 'Call of Juarez: Gunslinger', link }]);
+    await setStorageItem('steamClaimAttempts', { [link]: '2026-12-10T12:42:38.000Z' });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      '  games: Call of Juarez: Gunslinger: tried 2026-12-10T12:42:38.000Z',
+    );
+  });
+
+  // Issue #100: IndieGala's attempts were never looked up, so every freebie
+  // read "not tried" even after its claim tab had answered.
+  it("gives IndieGala's freebies claimed, tried (when) or not tried", async () => {
+    const link = (slug: string) => `https://freebies.indiegala.com/${slug}`;
+    await setStorageItem('indieGalaCheck', true);
+    await setStorageItem('indieGalaGames', [
+      { title: 'My Darkest Witch', link: link('my-darkest-witch'), claimed: true },
+      { title: 'ANCIENT EVIL', link: link('ancient-evil') },
+      { title: 'Leaper', link: link('leaper') },
+    ]);
+    await setStorageItem('indieGalaClaimAttempts', {
+      [link('my-darkest-witch')]: '2026-12-09T08:00:00.000Z',
+      [link('ancient-evil')]: '2026-12-09T08:00:03.000Z',
+    });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      '  games: My Darkest Witch: claimed; ANCIENT EVIL: tried 2026-12-09T08:00:03.000Z; Leaper: not tried',
     );
   });
 
@@ -271,6 +348,15 @@ describe('collectDiagnostics', () => {
     await setStorageItem('epicCheck', true);
 
     expect(await collectDiagnostics(grantedNothing)).toMatch(/Epic Games: on[^\n]*\n(  [^\n]*\n)*  games: none listed/);
+  });
+
+  // Stored data is read as found: a damaged record must not break the report.
+  it("reads Epic's games as unclaimed when its claim record is not a list of keys", async () => {
+    await setStorageItem('epicCheck', true);
+    await setStorageItem('epicGames', [{ title: 'Bread and Fred', link: 'https://store.epicgames.com/en-US/p/bread-and-fred' }]);
+    await setStorageItem('epicClaimed', 'p/bread-and-fred');
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('  games: Bread and Fred: not tried');
   });
 
   it('ends with the recent activity, newest first', async () => {
@@ -343,5 +429,14 @@ describe('problem-report issue form', () => {
 
     expect(form).toMatch(/^\s+id: store$/m);
     expect(form).toMatch(/^\s+id: diagnostics$/m);
+  });
+
+  // Firefox reports came in with the old paste note left in place (#120, #122).
+  it('requires Diagnostics and asks for the paste in its placeholder', () => {
+    const form = readFileSync(fileURLToPath(new URL(`../../../.github/ISSUE_TEMPLATE/${REPORT_TEMPLATE}`, import.meta.url)), 'utf8');
+    const field = form.slice(form.indexOf('id: diagnostics'));
+
+    expect(field).toMatch(/^\s+placeholder: .*[Pp]aste/m);
+    expect(field).toMatch(/validations:\s+required: true/);
   });
 });

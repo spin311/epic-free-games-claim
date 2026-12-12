@@ -64,8 +64,9 @@ export type PrimeOffer = {
 
 // Signed-out and no-Prime are definitive answers, not failures: neither can
 // claim anything, so the caller records the state and opens no tab at all.
+// A signed-out answer still lists the offers, without any claim state.
 export type PrimeLookup =
-  | { status: "signed-out" }
+  | { status: "signed-out"; offers: PrimeOffer[] }
   | { status: "no-prime" }
   | { status: "ok"; offers: PrimeOffer[] };
 
@@ -191,7 +192,8 @@ function readAccountStatus(currentUser: unknown, offers: PrimeOffer[]): AccountS
 export function parsePrimeLookup(payload: unknown): PrimeLookup {
   const offers = parsePrimeOffers(payload);
   const status = readAccountStatus(asObject(asObject(payload)?.data)?.currentUser, offers);
-  if (status !== "unknown") return { status };
+  if (status === "signed-out") return { status, offers };
+  if (status === "no-prime") return { status };
 
   // At least one known claim state is the evidence this is a signed-in,
   // trustworthy answer; an empty list or all-unknown can't be told apart from
@@ -318,6 +320,11 @@ export function lunaRegionalHostOf(url: string | undefined): LunaRegionalHost | 
 // session is (a .com page can't see a sign-in on amazon.de); others unchanged.
 export function onLunaSite(link: string, lunaOrigin: string): string {
   return link.startsWith(`${LUNA_ORIGIN}/`) ? lunaOrigin + link.slice(LUNA_ORIGIN.length) : link;
+}
+
+// Each offer's claim page (and the popup's link) on the user's own Luna site.
+export function onLunaSiteOffers(offers: readonly PrimeOffer[], lunaOrigin: string): PrimeOffer[] {
+  return offers.map((offer) => ({ ...offer, game: { ...offer.game, link: onLunaSite(offer.game.link, lunaOrigin) } }));
 }
 
 // luna.amazon.com's rule keeps id 1; the regional sites follow it.

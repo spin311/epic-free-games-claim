@@ -10,6 +10,7 @@ import { PRIME_REGIONAL_HOST_KEY } from "@/entrypoints/utils/primeGamingApi.ts";
 import { isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
 import { LEGACY_EMAIL_STORAGE_KEY, normalizeEmail } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { SLOT, splitAtSlot, t } from "@/entrypoints/utils/i18n.ts";
+import { primeGamingLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
 
 function PrimeGamingSettings() {
     // Off by default (see spec: IndieGala and Prime Gaming both start disabled
@@ -46,11 +47,7 @@ function PrimeGamingSettings() {
     const regionalHost = isLunaRegionalHost(storedRegionalHost) && !access.hasGroup(storedRegionalHost)
         ? storedRegionalHost
         : null;
-    // Signing in on the user's own Luna site: a .com page can't see a session
-    // on e.g. amazon.de, and Amazon's redirect there isn't consistent.
-    const primeLoginUrl = isLunaRegionalHost(storedRegionalHost)
-        ? `https://${storedRegionalHost}/claims/home`
-        : "https://gaming.amazon.com/home";
+    const primeLoginUrl = primeGamingLoginUrl(storedRegionalHost);
     const primeWarning = hasPrime === false
         ? { label: t("primeNoMembership"), title: t("primeNoMembershipTooltip") }
         : null;

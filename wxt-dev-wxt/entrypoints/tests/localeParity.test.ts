@@ -71,21 +71,26 @@ describe('English catalog', () => {
   });
 });
 
+// Count forms a language has beyond English's one and other (Intl.PluralRules),
+// each a key of its own next to `<key>_one` (see tPlural).
+const EXTRA_PLURAL_FORMS: Record<string, string[]> = {
+  pl: ['few', 'many'],
+  sl: ['two', 'few'],
+};
+
 describe.each(locales)('_locales/%s/messages.json', (locale) => {
   const catalog = readCatalog(locale);
-  const polishPluralKeys = locale === 'pl'
-    ? Object.keys(english)
-      .filter((key) => key.endsWith('_one'))
-      .flatMap((key) => [`${key.replace(/_one$/, '')}_few`, `${key.replace(/_one$/, '')}_many`])
-    : [];
+  const extraPluralKeys = Object.keys(english)
+    .filter((key) => key.endsWith('_one'))
+    .flatMap((key) => (EXTRA_PLURAL_FORMS[locale] ?? []).map((form) => `${key.replace(/_one$/, '')}_${form}`));
 
   it('has exactly the English keys', () => {
-    expect(Object.keys(catalog).sort()).toEqual([...Object.keys(english), ...polishPluralKeys].sort());
+    expect(Object.keys(catalog).sort()).toEqual([...Object.keys(english), ...extraPluralKeys].sort());
   });
 
   it('uses and defines the same placeholders as English in every message', () => {
     const differing = messagesWhere(catalog, (key, entry) => {
-      const source = english[key] ?? english[key.replace(/_(few|many)$/, '_other')];
+      const source = english[key] ?? english[key.replace(/_(two|few|many)$/, '_other')];
       if (!source) return false;
       return JSON.stringify([usedPlaceholders(entry), definedPlaceholders(entry)])
         !== JSON.stringify([usedPlaceholders(source), definedPlaceholders(source)]);

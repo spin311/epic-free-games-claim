@@ -3,6 +3,9 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
 
+// When a claim tab last tried each listed game, by link (see claimSteamGames).
+export const STEAM_CLAIM_ATTEMPTS_KEY = "steamClaimAttempts";
+
 export const STEAM_GAMES_URL =
     "https://store.steampowered.com/search/?sort_by=Price_ASC&maxprice=free&category1=998&specials=1&ndl=1";
 
@@ -16,6 +19,14 @@ export function parseSteamLoginState(html: string): LoginState {
 // Missing means the page changed (or isn't the search page at all).
 export function hasSteamResultList(html: string): boolean {
   return parse(html).querySelector('div#search_result_container') !== null;
+}
+
+// A search result's link carries a navigation token (?snr=…) that encodes
+// its position on the page; the link keys a game's claim attempts, so it's
+// kept without the query.
+function withoutQuery(link: string): string {
+  const url = new URL(link);
+  return `${url.origin}${url.pathname}`;
 }
 
 // Parses the free-games search page; null when the result container has no rows
@@ -47,7 +58,7 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
 
     if (href && title) {
       gamesArr.push({
-        link: resolveUrl(href),
+        link: withoutQuery(resolveUrl(href)),
         img: imgRaw ? resolveUrl(imgRaw) : '',
         title,
         platform: Platforms.Steam,
@@ -56,38 +67,4 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
     }
 
   return gamesArr;
-}
-
-// Runs in the page's MAIN world via scripting.executeScript, so it is
-// serialised and must stay self-contained (no references to module scope).
-export function addToCartInMainWorld(appId: number): boolean {
-    const fn =
-        (window as any).addToCart ||
-        (window as any).AddToCart ||
-        (window as any).g_cartAddToCart ||
-        (window as any).g_AddToCart;
-
-    if (typeof fn === "function") {
-      try {
-        fn(appId);
-        return true;
-      } catch (e) {
-        console.error("addToCart call failed:", e);
-        return false;
-      }
-    }
-
-    // fallback: simulate click in MAIN world
-    const el = document.querySelector(
-        `div.btn_addtocart a[href^="javascript:addToCart(${appId})"]`
-    );
-    if (el) {
-      el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      return true;
-    }
-
-    console.warn("No addToCart function or button found for", appId);
-    return false;
 }

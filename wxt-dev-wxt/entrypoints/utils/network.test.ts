@@ -176,4 +176,9 @@ describe('assertStoreOk', () => {
   it('reads any other failure status as the store having changed', () => {
     expect(() => assertStoreOk(new Response('', { status: 410 }), 'GOG')).toThrow(StoreChangedError);
   });
+
+  // Only IndieGala's freebies page reads a 404 as down (see fetchFreebiesPage).
+  it('reads a 404 as the store having changed', () => {
+    expect(() => assertStoreOk(new Response('', { status: 404 }), 'GOG')).toThrow(StoreChangedError);
+  });
 });

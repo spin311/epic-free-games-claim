@@ -2,6 +2,7 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
+import type { LoginState } from "@/entrypoints/utils/loginState.ts";
 
 // GOG's store client calls these two for its giveaway button: the status
 // (whether this account has claimed it) and the claim itself.
@@ -171,6 +172,18 @@ export async function fetchGiveaway(fetchImpl: typeof fetch = fetch): Promise<Gi
 
     const isClaimed = asRecord(parseJsonBody(await status.text()))?.isClaimed === true;
     return { unauthorized: false, game: game ? { ...game, claimed: isClaimed } : null, isClaimed };
+}
+
+// Asked from a gog.com page, where the status answers 401 only when signed out
+// (404 while no giveaway runs). Anything else tells nothing.
+export async function readGogSession(fetchImpl: typeof fetch = fetch): Promise<LoginState> {
+    try {
+        const status = await fetchImpl(GOG_STATUS_URL, JSON_REQUEST);
+        if (status.status === 401 || status.status === 403) return false;
+        return status.ok || status.status === 404 ? true : null;
+    } catch {
+        return null;
+    }
 }
 
 // Claims via GET: GOG answers POST with 403 (its CSRF guard rejects a token-less

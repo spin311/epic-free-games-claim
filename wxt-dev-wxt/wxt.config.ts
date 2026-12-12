@@ -67,6 +67,9 @@ export default defineConfig({
     ],
     browser_specific_settings: {
       gecko: GECKO_SETTINGS,
+      // Lists FGC for Firefox for Android on AMO. 120 is the first release with
+      // general extension support there.
+      gecko_android: { strict_min_version: '120.0' },
     },
   },
   hooks: {

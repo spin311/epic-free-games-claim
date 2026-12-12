@@ -60,6 +60,15 @@ body {
   overflow-y: auto;
 }
 
+/* Firefox for Android (main.tsx sets the class): fill the screen, scroll the page. */
+.android body {
+  width: auto;
+}
+
+.android #root {
+  max-height: none;
+}
+
 h1,
 h2,
 p {
@@ -193,6 +202,13 @@ select {
   color: var(--brand);
   border-bottom-color: var(--brand);
   font-weight: 600;
+}
+
+/* New games waiting on the Free Games tab, shown from Settings. */
+.tab-count {
+  margin-left: 5px;
+  color: var(--brand);
+  font-weight: 650;
 }
 
 .tab-content {
@@ -336,6 +352,17 @@ select {
   height: 28px;
 }
 
+/* "Only list games" and its hint, which lines up with the switch's label. */
+.list-only {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.switch-hint {
+  padding-left: 44px;
+}
+
 /* A switch drawn on the native checkbox, so it keeps its keyboard and form behaviour. */
 .switch {
   flex: none;
@@ -449,6 +476,16 @@ select {
 .hint {
   color: var(--faint);
   font-size: 12px;
+}
+
+/* When the stores were last checked: under Check now, and over the game list. */
+.last-check {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.group .last-check {
+  margin-top: -4px;
 }
 
 .hint-warn {
@@ -607,6 +644,40 @@ button.health-status:hover {
   gap: 8px;
 }
 
+/* ---------- Sign-in notice ---------- */
+
+/* An enabled store recorded signed out, one line each, above the tabs. */
+.sign-in-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 12px 0;
+  padding: 8px 12px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.sign-in-notice li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* On the first line when the text wraps. */
+.sign-in-notice__icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.sign-in-notice a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---------- Prompt cards ---------- */
 
 .prompt-card {
@@ -744,11 +815,12 @@ button.health-status:hover {
   flex-direction: column;
 }
 
+/* The card holds the game's link and, in list-only mode, its Claim button. */
 .game-card {
   display: flex;
+  align-items: center;
   gap: 10px;
   padding: 8px 4px;
-  color: var(--text);
 }
 
 .game-card + .game-card {
@@ -756,8 +828,39 @@ button.health-status:hover {
 }
 
 .game-card:hover {
-  color: var(--text);
   background: var(--surface);
+}
+
+.game-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  color: var(--text);
+}
+
+.game-link:hover {
+  color: var(--text);
+}
+
+/* List-only mode: Open above Claim, the same width. */
+.game-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  color: var(--text);
+}
+
+.game-action:hover {
+  color: var(--text);
 }
 
 .game-card img {
@@ -771,6 +874,30 @@ button.health-status:hover {
 
 .game-card img.is-fallback {
   object-fit: contain;
+}
+
+.game-card img.is-loading {
+  animation: card-image-loading 1.2s ease-in-out infinite;
+}
+
+@keyframes card-image-loading {
+  50% {
+    background: var(--surface-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card img.is-loading {
+    animation: none;
+  }
+}
+
+/* A game the popup hasn't shown before: plain text after its title. */
+.game-new {
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .game-body {

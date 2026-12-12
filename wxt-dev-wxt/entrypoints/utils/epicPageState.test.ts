@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeEpicPage, isEpicPageSettled, readEpicPage, readEpicPageContent } from './epicPageState';
+import { describeEpicPage, isEpicPageSettled, isEpicUserCheck, readEpicPage, readEpicPageContent } from './epicPageState';
 
 // Markup trimmed from Epic's live pages (Nov 30 2026): the buy button keeps
 // its CSS-module class in every state; content gates are a full-screen
@@ -23,6 +23,14 @@ const dateOfBirthGate =
   `<input aria-label="Month" placeholder="MM"><input aria-label="Day" placeholder="DD"><input aria-label="Year" placeholder="YYYY"></div>` +
   `<a href="/">Back to Store</a><button type="button" disabled>Continue</button></section></div>`;
 
+// Epic's region gate (#103, #106; its message from #103's screenshot). The
+// claim tabs noted its heading as "Back to Store", so the message is the
+// gate's label as well as its text.
+const REGION_MESSAGE = 'This content is currently unavailable in your platform or region.';
+const regionGate =
+  `<div class="_takeover_1q1t6_27"><section data-testid="content-gate" role="dialog" aria-label="${REGION_MESSAGE}">` +
+  `<h2>${REGION_MESSAGE}</h2><a href="/">Back to Store</a></section></div>`;
+
 // The header's sign-in marker (see loginState.ts); server-rendered, so there
 // before the buy button.
 const header = (isLoggedIn: boolean) => `<egs-navigation isloggedin="${isLoggedIn}"></egs-navigation>`;
@@ -45,6 +53,21 @@ describe('readEpicPage', () => {
   it('reports a content gate over the page, even with "Get" behind it', () => {
     const state = readEpicPage(page(dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`));
     expect(state).toEqual({ kind: 'gate', heading: 'Enter your date of birth to continue' });
+  });
+
+  // Nobody can pass it: the claim tab closes instead of waiting for the user.
+  it("reads Epic's region gate as unavailable, not as a gate for the user", () => {
+    expect(readEpicPage(page(header(true) + regionGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'unavailable' });
+  });
+
+  it('finds the region message in the gate\'s text when its label is the game', () => {
+    const gate = `<section data-testid="content-gate" role="dialog" aria-label="Pinlody Midnight Gold">` +
+      `<h2>This content is currently unavailable in your <span>platform or region.</span></h2><a href="/">Back to Store</a></section>`;
+    expect(readEpicPage(page(gate)).kind).toBe('unavailable');
+  });
+
+  it('still reads a signed-out store before the region gate', () => {
+    expect(readEpicPage(page(header(false) + regionGate)).kind).toBe('signedOut');
   });
 
   it('treats a gate that is still deciding as loading', () => {
@@ -108,13 +131,27 @@ describe('isEpicPageSettled', () => {
     expect(isEpicPageSettled({ kind: 'gate', heading: '' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'securityCheck' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'signedOut' })).toBe(true);
+    expect(isEpicPageSettled({ kind: 'unavailable' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'otherButton', label: 'Unavailable' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'loading' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'unknown' })).toBe(false);
   });
 });
 
+describe('isEpicUserCheck', () => {
+  it('hands gates and security checks to the user, never the region gate', () => {
+    expect(isEpicUserCheck({ kind: 'gate', heading: '' })).toBe(true);
+    expect(isEpicUserCheck({ kind: 'securityCheck' })).toBe(true);
+    expect(isEpicUserCheck({ kind: 'unavailable' })).toBe(false);
+  });
+});
+
 describe('describeEpicPage', () => {
+  it('says a region gate is one', () => {
+    const doc = page(regionGate);
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('not available in this region or platform');
+  });
+
   it('names the gate by its heading', () => {
     const doc = page(dateOfBirthGate);
     expect(describeEpicPage(readEpicPage(doc), doc)).toBe('Epic gate "Enter your date of birth to continue"');

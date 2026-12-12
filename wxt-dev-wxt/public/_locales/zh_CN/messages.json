@@ -32,6 +32,64 @@
   "headerClaimingStatus": {
     "message": "领取中…"
   },
+  "headerClaimingProgress": {
+    "message": "领取中 $CURRENT$/$TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "刚刚检查过"
+  },
+  "lastCheckToday": {
+    "message": "检查于 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "检查于 $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ 款新游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ 款新游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "没有新游戏"
+  },
+  "gameNewTag": {
+    "message": "新"
+  },
   "sponsorPill": {
     "message": "捐赠"
   },
@@ -58,6 +116,18 @@
   },
   "claimNowButtonBusy": {
     "message": "领取中…"
+  },
+  "checkNowButton": {
+    "message": "立即检查"
+  },
+  "checkNowButtonBusy": {
+    "message": "检查中…"
+  },
+  "listOnlySwitch": {
+    "message": "仅列出游戏"
+  },
+  "listOnlyHint": {
+    "message": "检查各商店并列出免费游戏，在游戏卡片上逐个领取。"
   },
   "scheduleCheckLabel": {
     "message": "检查"
@@ -97,6 +167,13 @@
   },
   "loginLogIn": {
     "message": "登录"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$：未登录，无法领取该商店的免费游戏。",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
   },
   "loginSignedOutTooltip": {
     "message": "上次领取时未登录，无法领取免费游戏。点击登录。"
@@ -179,6 +256,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "$STORE$ 上的一次领取在游戏加入前中断了。点“重试”，或等下次检查时自动重试。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ 需要你先在游戏页面上完成一步操作，例如确认年龄或通过安全验证。在打开的标签页中完成后会自动继续领取，完成后也可以点游戏卡片上的“领取”。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "$STORE$ 上的一次领取在游戏加入前中断了。点游戏卡片上的“领取”重试。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -395,6 +490,18 @@
   "gameInLibrary": {
     "message": "已在库中"
   },
+  "gameUnavailableRegion": {
+    "message": "在你所在的地区不可用"
+  },
+  "gameOpenButton": {
+    "message": "打开"
+  },
+  "gameClaimButton": {
+    "message": "领取"
+  },
+  "gameClaimStarted": {
+    "message": "已开始"
+  },
   "gameFreeUntil": {
     "message": "免费至 $DATE$",
     "placeholders": {
@@ -573,33 +680,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "现在也会领取 Epic 限时 100% 折扣的游戏。"
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "现在也能领取 Epic 100% 折扣的游戏：请开启“$SWITCH$”。",
+  "whatsNewListOnly": {
+    "message": "开启“$SWITCH$”，只领取你挑选的游戏，在游戏卡片上逐个领取。",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Epic 免费手机游戏：请开启“$ANDROID$”或“$IOS$”。",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Epic 游戏改为逐个领取，每个之间暂停一会儿，以减少验证码。"
   },
-  "whatsNewCaptcha": {
-    "message": "Epic 要求验证码时，其标签页会切换到前台，完成验证后领取会自动完成。"
+  "whatsNewSteamFixed": {
+    "message": "Steam 领取已修好：免费游戏现在会加入你的账号。"
   },
   "whatsNewGotIt": {
     "message": "知道了"

@@ -20,6 +20,7 @@ import { fetchEpicFreeSales } from '@/entrypoints/utils/epicStoreSearch';
 import {
   EPIC_MOBILE_PLATFORMS,
   epicMobileDiscoverUrl,
+  isEpicMobileSlug,
   parseEpicMobileGiveaways,
 } from '@/entrypoints/utils/epicMobileGiveaways';
 import { findEpicGetButton, isEpicGameOwned } from '@/entrypoints/utils/helpers';
@@ -201,6 +202,10 @@ describe('Epic store search and mobile store', () => {
 
         expect(games.length, `${platform} giveaways listed`).toBeGreaterThan(0);
         for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
+        // The store search drops mobile games by this slug shape alone (issue #99).
+        for (const game of games) {
+          expect(isEpicMobileSlug(new URL(game.link).pathname.split('/').pop() ?? ''), `mobile slug shape of ${game.link}`).toBe(true);
+        }
       }
     });
   });
@@ -278,6 +283,8 @@ describe('Prime Gaming', () => {
       const lookup = await fetchPrimeLookup(fetchFromPage(page));
 
       expect(lookup.status).toBe('signed-out');
+      // List-only mode lists these for a signed-out user.
+      expect(lookup.status === 'signed-out' && lookup.offers.length).toBeGreaterThan(0);
     } finally {
       await page.close();
     }

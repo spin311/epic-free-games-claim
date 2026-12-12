@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { resolveEpicExtras, resolvePlatformToggles } from './platformToggles';
+import { enabledStores, resolveEpicExtras, resolvePlatformToggles, signedOutStores } from './platformToggles';
+import { Platforms } from '../enums/platforms';
 import { AccessGroup } from './optionalAccess';
 
 describe('resolvePlatformToggles', () => {
@@ -74,5 +75,38 @@ describe('resolveEpicExtras', () => {
   it('runs neither while Epic itself is off', () => {
     expect(resolveEpicExtras({ epicSalesCheck: true, epicAndroidCheck: true, epicIosCheck: true }, false, bothGroups))
         .toEqual({ searchSales: false, mobilePlatforms: [] });
+  });
+});
+
+describe('enabledStores', () => {
+  const all = new Set<AccessGroup>(['gog', 'indieGala', 'primeGaming']);
+
+  it('has Steam and Epic on a fresh install', () => {
+    expect(enabledStores({}, new Set())).toEqual([Platforms.Steam, Platforms.Epic]);
+  });
+
+  it('needs a store\'s site access as well as its switch', () => {
+    const flags = { gogCheck: true, indieGalaCheck: true, primeGamingCheck: true };
+
+    expect(enabledStores(flags, new Set<AccessGroup>(['indieGala']))).toEqual([Platforms.Steam, Platforms.Epic, Platforms.IndieGala]);
+    expect(enabledStores(flags, all)).toEqual([
+      Platforms.Steam, Platforms.Epic, Platforms.GOG, Platforms.IndieGala, Platforms.PrimeGaming,
+    ]);
+  });
+
+  it('leaves out a store switched off', () => {
+    expect(enabledStores({ steamCheck: false, epicCheck: false }, all)).toEqual([]);
+  });
+});
+
+describe('signedOutStores', () => {
+  it('lists the enabled stores recorded signed out', () => {
+    const states = { [Platforms.Steam]: false, [Platforms.Epic]: true, [Platforms.GOG]: false };
+
+    expect(signedOutStores([Platforms.Steam, Platforms.Epic], states)).toEqual([Platforms.Steam]);
+  });
+
+  it('does not count a store with no answer yet', () => {
+    expect(signedOutStores([Platforms.Epic], { [Platforms.Epic]: null })).toEqual([]);
   });
 });

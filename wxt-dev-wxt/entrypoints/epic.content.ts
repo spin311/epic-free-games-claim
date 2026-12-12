@@ -1,11 +1,11 @@
 import { browser } from 'wxt/browser';
-import {getStorageItem, mergeIntoStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {getStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {EPIC_CLAIMED_KEY, epicProductKey, isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
+import {isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
 import {CaptchaNotice, showCaptchaNotice} from "@/entrypoints/utils/captchaNotice.ts";
 import {markClaimResume, takeClaimResume} from "@/entrypoints/utils/claimResume.ts";
@@ -152,6 +152,14 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'unavailable') {
+                // Epic's region gate: no one can pass it from this account,
+                // so no banner, no tab brought forward, no warning.
+                console.warn('[claimer] Not available in this region or platform; not claiming');
+                await reportUnavailable();
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
@@ -167,6 +175,7 @@ export default defineContentScript({
             }
             ownedAtGet = countEpicOwnedButtons(document);
             realClick(page.button);
+            reportCheckoutStarted();
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
 
@@ -246,9 +255,9 @@ export default defineContentScript({
                 while (Date.now() < deadline) {
                     await wait(1000);
                     state = readEpicPage(document);
-                    // Signed out too: a header read late can still say so, and
-                    // then nothing on this page is the user's to pass.
-                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut') return state;
+                    // Signed out or the region gate too: then nothing on this
+                    // page is the user's to pass.
+                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable') return state;
                 }
                 return state;
             } finally {
@@ -301,6 +310,24 @@ export default defineContentScript({
             }
         }
 
+        // The background pauses before the next claim tab only after one that
+        // got this far. Not awaited, and never throws: the checkout goes on.
+        function reportCheckoutStarted() {
+            browser.runtime.sendMessage({ target: 'background', action: 'epicCheckoutStarted' }).catch((error: unknown) => {
+                console.error('[claimer] Could not report the checkout:', error);
+            });
+        }
+
+        // See the background's epicClaimUnavailable. Never throws: the tab
+        // must still close after it.
+        async function reportUnavailable() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimUnavailable' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the region gate:', error);
+            }
+        }
+
         // Selects this tab and flags its window (see the background's
         // bringTabToFront). Never throws: the claim carries on either way.
         async function requestTabToFront() {
@@ -331,15 +358,12 @@ export default defineContentScript({
         }
 
         // Tells the background to stop retrying this game (see
-        // EPIC_CLAIMED_KEY). Claim tabs can finish at the same moment and this
-        // read-modify-write isn't atomic, so one record can get lost: that only
-        // costs a retry, whose tab then finds the game "In Library".
+        // EPIC_CLAIMED_KEY), which records it from this tab's address. A lost
+        // message only costs a retry, whose tab then finds the game "In Library".
         // Never throws: the tab must still close after it.
         async function markClaimed() {
-            const key = epicProductKey(location.href);
-            if (!key) return;
             try {
-                await mergeIntoStorageItem(EPIC_CLAIMED_KEY, key);
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimed' });
             } catch (error: unknown) {
                 console.error('[claimer] Could not record the claim:', error);
             }
