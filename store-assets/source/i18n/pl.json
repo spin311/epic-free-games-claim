@@ -9,10 +9,10 @@
   },
   "screenshot-2-settings": {
     "h": "Ustaw raz i zapomnij",
-    "s": "Sprawdza nowe darmowe gry raz dziennie o wybranej godzinie albo nawet co godzinę.",
+    "s": "Szuka nowych darmowych gier raz dziennie o wybranej godzinie albo nawet co godzinę.",
     "c": [
       "Wstrzymaj w każdej chwili",
-      "Wybierz, kiedy sprawdza",
+      "Wybierz, kiedy ma sprawdzać",
       "Pomijaj słabo oceniane gry ze Steam",
       "Podpowiada, kiedy się zalogować"
     ]
@@ -26,8 +26,8 @@
     ]
   },
   "screenshot-4-library": {
-    "h": "Zobacz, co jest darmowe teraz i wkrótce",
-    "s": "Kiedy kończy się każde rozdanie, darmowa gra na przyszły tydzień i gry, które już masz w bibliotece.",
+    "h": "Zobacz, co jest darmowe teraz, a co wkrótce",
+    "s": "Koniec każdego rozdania, darmowa gra na przyszły tydzień i gry, które już masz w bibliotece.",
     "c": [
       "Kiedy kończy się rozdanie",
       "Już w Twojej bibliotece",
@@ -36,7 +36,7 @@
   },
   "screenshot-5-pending": {
     "h": "Żaden kod nie przepadnie",
-    "s": "Gdy sklep poprosi o captchę lub logowanie, kod czeka w okienku, aż go aktywujesz.",
+    "s": "Gdy sklep poprosi o captchę lub zalogowanie, kod czeka w okienku rozszerzenia, aż go aktywujesz.",
     "c": [
       "Skopiuj go lub spróbuj ponownie"
     ]
