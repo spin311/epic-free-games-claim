@@ -5,7 +5,7 @@ Ready to upload, all 24-bit RGB PNGs with no alpha:
 - `chrome/`: Chrome Web Store. Five 1280×800 screenshots, the 440×280 small promo tile
   and the 1400×560 marquee.
 - `chrome/<locale>/`: the same screenshots per language (zh_CN, zh_TW, pt_BR, es,
-  es_419, fr, vi), with translated captions and the popup as Chrome shows it in that
+  es_419, fr, vi, pl, it), with translated captions and the popup as Chrome shows it in that
   language. zh_CN, zh_TW and vi have no `3-prime`. See "Localized screenshots" below.
 - `firefox/`: Firefox Add-ons. The same five screenshots with the popup as Firefox
   renders it (Add-ons has no promo tiles).
@@ -32,8 +32,13 @@ geckodriver) and Firefox in /Applications.
   Civilization VI on Epic; Fallout 3, Fallout: New Vegas and XCOM 2 as Prime Gaming GOG
   codes; Total War: SHOGUN 2 on Steam), with when, in comments. Their dates are
   illustrative. Keep it to games that were really free there.
+  Epic's offers are dated from the capture day, so they show as current whenever the
+  images are made.
 - `tools/views.mjs` is the popup states the images show (storage for each, and the
-  elements the callouts point at), shared by both captures.
+  elements the callouts point at), shared by both captures. A screenshot shows only
+  the popup's top 502 px (`SHOWN_POPUP_HEIGHT`): a view whose callouts point lower
+  sets `scrollTo`, and the capture scrolls that element to the bottom of that part,
+  as the Prime view does for Prime Gaming's section.
 - `tools/capture.mjs` (Chrome) and `tools/capture_firefox.py` (Firefox) load a copy of
   the build with no background (nothing is checked or claimed) and the optional hosts
   granted, seed storage for each view, and save the popup at 2x plus the positions the
@@ -83,12 +88,20 @@ node ../store-assets/tools/render.mjs --locale pt_BR    # -> store-assets/chrome
 All of them (`--locale es` also refreshes `chrome/es_419/`):
 
 ```bash
-for l in zh_CN zh_TW pt_BR es fr vi; do node ../store-assets/tools/capture.mjs --locale $l; done
+for l in $(node -p "Object.keys(require('../store-assets/source/i18n/locales.json').locales).join(' ')"); do
+    node ../store-assets/tools/capture.mjs --locale $l
+done
 node ../store-assets/tools/render.mjs --locale all
 ```
 
 `STORE_LOCALE=pt_BR` works in place of `--locale pt_BR`. Both scripts use Playwright's
 bundled Chromium (`npx playwright install chromium` once) and `render.mjs` needs Pillow
 (`pip install pillow`). The committed images were made with Chrome for Testing 157; a
-newer or older Chromium can shift anti-aliasing slightly. To add a language, add it to
-`locales.json` with its Chrome tag, write `<locale>.json`, capture and render it.
+newer or older Chromium can shift anti-aliasing slightly.
+
+To add a language, run `node store-assets/tools/captions.mjs <locale>` from the
+repository's root (`--tag <Chrome language>` if it isn't the locale with a dash). It
+writes `<locale>.json` with the English captions to translate and adds the locale to
+`locales.json`. `npm test` in `wxt-dev-wxt/` checks every captions file against the
+pages (`entrypoints/tests/storeCaptions.test.ts`), so a contributor's pull request
+needs no rendering; capture and render it before the release.
