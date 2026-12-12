@@ -5,6 +5,7 @@ import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
+import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
@@ -12,9 +13,25 @@ import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 // left for the user (an age gate, a security check), or a claim tab that did
 // not get to the end. The tab may be gone (closed, or given up on after 10
 // minutes) by the time the user sees it. "Try again" reruns Epic's claim at
-// once (the background's retryEpicClaim).
-export function canRetryClaim(platform: Platforms, problem: HealthProblem): boolean {
-    return platform === Platforms.Epic && (problem === "captcha" || problem === "action" || problem === "unfinished");
+// once (the background's retryEpicClaim) for every game Epic lists, so never
+// in list-only mode, where the game's card claims it again.
+export function canRetryClaim(platform: Platforms, problem: HealthProblem, listOnly: boolean = false): boolean {
+    return !listOnly && platform === Platforms.Epic && (problem === "captcha" || problem === "action" || problem === "unfinished");
+}
+
+// The manual run's button: "Claim now", or "Check now" in list-only mode,
+// where a run lists and claims nothing.
+// The popup header's status while a run goes on. Claim tabs still opening
+// win over the switch: list-only mode switched on mid-run lets the tab already
+// open finish.
+export function runStatusLabel(listOnly: boolean, progress: ClaimProgress | null): string {
+    if (progress) return t("headerClaimingProgress", [String(progress.current), String(progress.total)]);
+    return t(listOnly ? "checkNowButtonBusy" : "headerClaimingStatus");
+}
+
+export function manualRunLabel(listOnly: boolean, isBusy: boolean): string {
+    if (listOnly) return t(isBusy ? "checkNowButtonBusy" : "checkNowButton");
+    return t(isBusy ? "claimNowButtonBusy" : "claimNowButton");
 }
 
 export type LoginDisplay = "signedIn" | "accountWarning" | "signedOut" | "unchecked";
@@ -103,9 +120,17 @@ const HEALTH_HELP_KEYS: Record<HealthProblem, MessageKey> = {
     unfinished: "healthUnfinishedHelp",
 };
 
+// The explanations that name "Try again", which list-only mode has not (see
+// canRetryClaim): they point to the game's card instead.
+const LIST_ONLY_HELP_KEYS: Partial<Record<HealthProblem, MessageKey>> = {
+    action: "healthActionHelpListOnly",
+    unfinished: "healthUnfinishedHelpListOnly",
+};
+
 // A store warning's explanation in its dialog: what it means, what to try.
-export function healthHelp(problem: HealthProblem, store: string): string {
-    return t(HEALTH_HELP_KEYS[problem], store);
+export function healthHelp(problem: HealthProblem, store: string, listOnly: boolean = false): string {
+    const key = (listOnly && LIST_ONLY_HELP_KEYS[problem]) || HEALTH_HELP_KEYS[problem];
+    return t(key, store);
 }
 
 // Why a code is still pending: its stored key, translated, or the English
@@ -128,4 +153,25 @@ export function firstClaimLabel(firstClaimAt: unknown, now: Date, locale: string
     return at.toDateString() === now.toDateString()
         ? t("welcomeFirstClaimAt", time)
         : t("welcomeFirstClaimTomorrow", time);
+}
+
+// Under a minute ago, or stamped a moment after the popup last read the clock.
+const JUST_NOW_MS = 60_000;
+
+/**
+ * When the stores were last checked and how many of the listed games the
+ * popup hasn't shown before: "Checked at 14:05 · 2 new games". Null before
+ * any check.
+ */
+export function lastCheckLabel(lastCheckAt: unknown, newCount: number, now: Date, locale: string = formatLocale()): string | null {
+    if (typeof lastCheckAt !== "string") return null;
+    const at = new Date(lastCheckAt);
+    if (Number.isNaN(at.getTime())) return null;
+    const checked = now.getTime() - at.getTime() < JUST_NOW_MS
+        ? t("lastCheckJustNow")
+        : at.toDateString() === now.toDateString()
+            ? t("lastCheckToday", at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))
+            : t("lastCheckEarlier", at.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
+    const found = newCount > 0 ? tPlural("newGamesCount", newCount) : t("newGamesNone");
+    return `${checked} · ${found}`;
 }

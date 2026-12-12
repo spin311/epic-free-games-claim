@@ -32,6 +32,64 @@
   "headerClaimingStatus": {
     "message": "Resgatando…"
   },
+  "headerClaimingProgress": {
+    "message": "Resgatando $CURRENT$ de $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Verificado agora"
+  },
+  "lastCheckToday": {
+    "message": "Verificado às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Verificado em $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ jogo novo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ jogos novos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "nenhum jogo novo"
+  },
+  "gameNewTag": {
+    "message": "Novo"
+  },
   "sponsorPill": {
     "message": "Doar"
   },
@@ -58,6 +116,18 @@
   },
   "claimNowButtonBusy": {
     "message": "Resgatando…"
+  },
+  "checkNowButton": {
+    "message": "Verificar agora"
+  },
+  "checkNowButtonBusy": {
+    "message": "Verificando…"
+  },
+  "listOnlySwitch": {
+    "message": "Apenas listar jogos"
+  },
+  "listOnlyHint": {
+    "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
   },
   "scheduleCheckLabel": {
     "message": "Verificar"
@@ -97,6 +167,13 @@
   },
   "loginLogIn": {
     "message": "Entrar"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: você não está conectado, então os jogos grátis dessa loja não podem ser resgatados.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
   },
   "loginSignedOutTooltip": {
     "message": "Não estava conectado na última verificação, então os jogos grátis não podem ser resgatados. Clique para entrar."
@@ -179,6 +256,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em Tentar de novo, ou ele é tentado de novo na próxima verificação.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "A $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou toque em \"Resgatar\" no card do jogo depois.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em \"Resgatar\" no card do jogo para tentar de novo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -395,6 +490,18 @@
   "gameInLibrary": {
     "message": "Na biblioteca"
   },
+  "gameUnavailableRegion": {
+    "message": "Indisponível na sua região"
+  },
+  "gameOpenButton": {
+    "message": "Abrir"
+  },
+  "gameClaimButton": {
+    "message": "Resgatar"
+  },
+  "gameClaimStarted": {
+    "message": "Iniciado"
+  },
   "gameFreeUntil": {
     "message": "Grátis até $DATE$",
     "placeholders": {
@@ -573,33 +680,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "As promoções de 100% por tempo limitado da Epic agora também são resgatadas."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "As promoções de 100% da Epic também podem ser resgatadas: ative \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Ative \"$SWITCH$\" para resgatar só os jogos que você escolher, cada um no card dele.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Jogos grátis para celular da Epic: ative \"$ANDROID$\" ou \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Os jogos da Epic são resgatados um de cada vez, com uma pausa entre eles, para aparecerem menos captchas."
   },
-  "whatsNewCaptcha": {
-    "message": "Quando a Epic pedir um captcha, a aba dela vem para a frente e o resgate termina assim que você resolver."
+  "whatsNewSteamFixed": {
+    "message": "Os resgates na Steam foram corrigidos: os jogos grátis agora são adicionados à sua conta."
   },
   "whatsNewGotIt": {
     "message": "Entendi"

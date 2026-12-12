@@ -1,0 +1,817 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Samodejno prevzema brezplačne igre v Epic Games Store, Steam, GOG, IndieGala in Prime Gaming."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "sl"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ prevzeta igra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_two": {
+    "message": "$COUNT$ prevzeti igri",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_few": {
+    "message": "$COUNT$ prevzete igre",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ prevzetih iger",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Prevzemanje…"
+  },
+  "headerClaimingProgress": {
+    "message": "Prevzemanje $CURRENT$ od $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Pravkar preverjeno"
+  },
+  "lastCheckToday": {
+    "message": "Preverjeno ob $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Preverjeno $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ nova igra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_two": {
+    "message": "$COUNT$ novi igri",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_few": {
+    "message": "$COUNT$ nove igre",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ novih iger",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "ni novih iger"
+  },
+  "gameNewTag": {
+    "message": "Novo"
+  },
+  "sponsorPill": {
+    "message": "Doniraj"
+  },
+  "sponsorPillTooltip": {
+    "message": "Donirajte enkratno ali mesečno. Od $$5 na mesec naprej je vaše ime v README."
+  },
+  "tabsLabel": {
+    "message": "Razdelki"
+  },
+  "settingsTab": {
+    "message": "Nastavitve"
+  },
+  "freeGamesTab": {
+    "message": "Brezplačne igre"
+  },
+  "autoClaimSwitch": {
+    "message": "Samodejni prevzem"
+  },
+  "autoClaimPaused": {
+    "message": "zaustavljeno"
+  },
+  "claimNowButton": {
+    "message": "Prevzemi zdaj"
+  },
+  "claimNowButtonBusy": {
+    "message": "Prevzemanje…"
+  },
+  "checkNowButton": {
+    "message": "Preveri zdaj"
+  },
+  "checkNowButtonBusy": {
+    "message": "Preverjanje…"
+  },
+  "listOnlySwitch": {
+    "message": "Igre samo prikaži"
+  },
+  "listOnlyHint": {
+    "message": "Pregleda trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na seznamu."
+  },
+  "scheduleCheckLabel": {
+    "message": "Preveri"
+  },
+  "scheduleAtLabel": {
+    "message": "ob"
+  },
+  "scheduleHourTooltip": {
+    "message": "Dnevno preverjanje počaka na to uro. Če je brskalnik takrat zaprt, se zažene, ko ga isti dan znova odprete."
+  },
+  "scheduleAnyTime": {
+    "message": "Kadar koli"
+  },
+  "frequencyBrowserStart": {
+    "message": "Ob zagonu brskalnika"
+  },
+  "frequencyHourly": {
+    "message": "Vsako uro"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Vsakih 6 ur"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Vsakih 12 ur"
+  },
+  "frequencyDaily": {
+    "message": "Enkrat na dan"
+  },
+  "storesLabel": {
+    "message": "Trgovine"
+  },
+  "loginLoggedIn": {
+    "message": "Prijavljeni"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Prijavljeni ob zadnjem prevzemanju"
+  },
+  "loginLogIn": {
+    "message": "Prijava"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: niste prijavljeni, zato brezplačnih iger ni mogoče prevzeti.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "Ob zadnjem prevzemanju niste bili prijavljeni, zato brezplačnih iger ni mogoče prevzeti. Kliknite za prijavo."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Še ni preverjeno. Kliknite za prijavo."
+  },
+  "primeNoMembership": {
+    "message": "Brez Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Prijavljeni ste, vendar ta Amazonov račun nima naročnine Prime, zato ponudb Prime Gaming ni mogoče prevzeti."
+  },
+  "healthNetwork": {
+    "message": "Ni povezave"
+  },
+  "healthChanged": {
+    "message": "Spremenjeno"
+  },
+  "healthCaptcha": {
+    "message": "Potrebna captcha"
+  },
+  "healthAction": {
+    "message": "Čaka na vas"
+  },
+  "healthUnfinished": {
+    "message": "Nedokončano"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Pokaži, kaj je narobe"
+  },
+  "healthNetworkHelp": {
+    "message": "Razširitev se tudi po ponovnih poskusih ni mogla povezati s trgovino $STORE$. To se pogosto uredi samo od sebe. Če se ponavlja, preverite, ali se $STORE$ v tem brskalniku odpre in ali dostop blokira VPN, filter DNS ali blokator oglasov.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "Trgovina $STORE$ je odgovorila na način, ki ga razširitev ne prepozna, zato se je verjetno spremenila. Razširitev potrebuje posodobitev: prosimo, prijavite težavo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "Trgovina $STORE$ želi, da v njenem odprtem zavihku rešite captcho. Rešite jo tam in prevzem se bo končal sam.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "Trgovina $STORE$ želi, da na strani igre najprej nekaj naredite, na primer potrdite starost ali opravite varnostno preverjanje. Naredite to v odprtem zavihku in prevzem se bo končal sam, ali pa nato pritisnite »Poskusi znova«.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Prevzem v trgovini $STORE$ se je ustavil, preden je bila igra dodana. Pritisnite »Poskusi znova« ali pa počakajte: ob naslednjem preverjanju bo razširitev poskusila znova.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "Trgovina $STORE$ želi, da na strani igre najprej nekaj naredite, na primer potrdite starost ali opravite varnostno preverjanje. Naredite to v odprtem zavihku in prevzem se bo končal sam, ali pa nato pritisnite »Prevzemi« na kartici igre.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Prevzem v trgovini $STORE$ se je ustavil, preden je bila igra dodana. Za ponovni poskus pritisnite »Prevzemi« na kartici igre.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Prijavi to težavo"
+  },
+  "reportProblemFooter": {
+    "message": "Prijavi težavo"
+  },
+  "dialogClose": {
+    "message": "Zapri"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Na strani brezplačne igre ni bilo mogoče najti gumba »Get«"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Nakup v Epicu se ni končal; jutri bo nov poskus"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic želi, da v odprtem zavihku rešite captcho, da se prevzem konča"
+  },
+  "healthEpicGate": {
+    "message": "Epic želi, da na strani igre nekaj potrdite, na primer datum rojstva"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic je namesto strani igre prikazal varnostno preverjanje (»Preverite, ali ste človek«)"
+  },
+  "steamMinRatingLabel": {
+    "message": "Min. ocena"
+  },
+  "steamMinRatingTooltip": {
+    "message": "Preskoči brezplačne igre na Steamu, katerih ocene so manj pozitivne od te."
+  },
+  "steamMinRatingAny": {
+    "message": "Katera koli"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ · $RATING$",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ · Po meri",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Zelo pozitivne"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Večinoma pozitivne"
+  },
+  "steamRatingMixed": {
+    "message": "Mešane"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Večinoma negativne"
+  },
+  "epicSales": {
+    "message": "Časovno omejeni 100-odstotni popusti"
+  },
+  "epicAndroid": {
+    "message": "Brezplačne igre za Android"
+  },
+  "epicIos": {
+    "message": "Brezplačne igre za iPhone in iPad (samo EU)"
+  },
+  "accessRequestFailed": {
+    "message": "Brskalnik tej razširitvi ni dovolil uporabe strani $SITE$. V nastavitvah razširitev v brskalniku dovolite razširitev na tej strani in poskusite znova.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: rešite captcho in prevzem se bo končal sam."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: naredite, kar zahteva ta stran, in prevzem se bo končal sam."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Se ponavlja?"
+  },
+  "healthReportIt": {
+    "message": "Sporočite napako"
+  },
+  "healthRetry": {
+    "message": "Poskusi znova"
+  },
+  "indieGalaWheel": {
+    "message": "Kolo sreče"
+  },
+  "indieGalaLastPrize": {
+    "message": "Zadnja nagrada: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Ključ za Steam aktiviran: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Ključ za Steam za igro, ki jo že imate: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon vas preusmeri na $HOST$. $BUTTON$, da je mogoče tam prevzemati igre Prime Gaming.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Dovoli dostop"
+  },
+  "primeClaimOffersFor": {
+    "message": "Prevzemaj ponudbe za:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Izberite vsaj eno, sicer ne bo prevzeto nič."
+  },
+  "legacyEmailLabel": {
+    "message": "E-pošta za Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "vi@primer.si"
+  },
+  "legacyEmailInvalid": {
+    "message": "To ni veljaven e-poštni naslov: kode bodo izpolnjene, oddajo pa dokončate sami."
+  },
+  "legacyEmailHint": {
+    "message": "Kode bodo poslane na ta naslov (brez e-novic). Pustite prazno, če želite vsako dokončati sami."
+  },
+  "gamesEmpty": {
+    "message": "Trenutno ni brezplačnih iger."
+  },
+  "gamesFilterEmpty": {
+    "message": "Temu filtru ne ustreza nobena igra."
+  },
+  "platformFilterLabel": {
+    "message": "Filtriraj po platformi"
+  },
+  "comingNextTitle": {
+    "message": "Kmalu ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Skrij"
+  },
+  "comingNextShow": {
+    "message": "Pokaži"
+  },
+  "gameClaimedPrime": {
+    "message": "Prevzeto"
+  },
+  "gameInLibrary": {
+    "message": "V knjižnici"
+  },
+  "gameUnavailableRegion": {
+    "message": "Ni na voljo v vaši regiji"
+  },
+  "gameOpenButton": {
+    "message": "Odpri"
+  },
+  "gameClaimButton": {
+    "message": "Prevzemi"
+  },
+  "gameClaimStarted": {
+    "message": "Začeto"
+  },
+  "gameFreeUntil": {
+    "message": "Brezplačno do $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "Od $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Potrebna ročna unovčitev"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Kopiraj"
+  },
+  "pendingCopied": {
+    "message": "Kopirano"
+  },
+  "pendingActivate": {
+    "message": "Aktiviraj"
+  },
+  "pendingTryAgain": {
+    "message": "Poskusi znova"
+  },
+  "pendingDismiss": {
+    "message": "Odstrani"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam pravi, da ključ ni veljaven"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam pravi, da je ta ključ že uporabil drug račun"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Steam po preveč aktivacijah zahteva premor; poskusite pozneje"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam pravi, da se ta igra v vaši državi ne prodaja"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam pravi, da za to najprej potrebujete drugo igro"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Prijavite se v Steam in ga nato aktivirajte"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam ga ni aktiviral"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Aktivacija na Steamu se ni končala"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Zadeto na kolesu; darilo se v G. Giveaway še ni prikazalo"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Stran z darilom se ni odprla"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "Na strani z darilom ni bilo ključa"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Ni ključ za Steam; unovčite ga tam, kjer navaja IndieGala"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala ni prikazala ključa"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Ključa ni bilo mogoče prebrati; najdete ga na IndieGali."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Odpri na IndieGali"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Kode ni bilo mogoče prebrati; najdete jo na Amazonovi strani."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Odpri na Amazonu"
+  },
+  "reviewPromptTitle": {
+    "message": "Vam je Free Game Claimer všeč?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ igro. Hitra ocena pomaga drugim igralcem, da jo najdejo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_two": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ igri. Hitra ocena pomaga drugim igralcem, da jo najdejo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_few": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ igre. Hitra ocena pomaga drugim igralcem, da jo najdejo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ iger. Hitra ocena pomaga drugim igralcem, da jo najdejo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Oceni"
+  },
+  "promptNotNow": {
+    "message": "Ne zdaj"
+  },
+  "reviewPromptReport": {
+    "message": "Ne deluje? Sporočite"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ igro",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_two": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ igri",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_few": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ igre",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Razširitev je za vas prevzela že $COUNT$ iger",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Brezplačna je in nastaja v mojem prostem času. Donacije poskrbijo, da deluje tudi, ko se trgovine spremenijo."
+  },
+  "sponsorCardButton": {
+    "message": "Doniraj od $$2"
+  },
+  "footerContact": {
+    "message": "Kontakt"
+  },
+  "badgeUpdated": {
+    "message": "Novo"
+  },
+  "whatsNewTitle": {
+    "message": "Novosti v različici $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewListOnly": {
+    "message": "Vklopite »$SWITCH$«, da prevzamete samo igre, ki jih izberete, vsako na njeni kartici.",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Only list games"
+      }
+    }
+  },
+  "whatsNewEpicOneByOne": {
+    "message": "Igre Epic se prevzemajo ena za drugo, s premorom vmes, da Epic redkeje zahteva captcho."
+  },
+  "whatsNewSteamFixed": {
+    "message": "Prevzemanje na Steamu je popravljeno: brezplačne igre se zdaj dodajo v vaš račun."
+  },
+  "whatsNewGotIt": {
+    "message": "Razumem"
+  },
+  "whatsNewReadMore": {
+    "message": "Več o tem"
+  },
+  "welcomeTitle": {
+    "message": "Kako deluje Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Brezplačne igre prevzema z računi trgovin, v katere ste prijavljeni v tem brskalniku. Če ste že prijavljeni, vam ni treba storiti ničesar."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Prvi prevzem ob $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Prvi prevzem jutri ob $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Prvi prevzem se bo kmalu začel"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Prvi prevzem poteka…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Samodejni prevzem je izklopljen: za prevzem pritisnite »Prevzemi zdaj«."
+  },
+  "welcomeGotIt": {
+    "message": "Razumem"
+  },
+  "welcomeHowItWorks": {
+    "message": "Kako deluje"
+  }
+}

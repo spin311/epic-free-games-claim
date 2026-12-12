@@ -18,6 +18,19 @@ export function epicMobileStoreName(platform: EpicMobilePlatform): string {
   return `Epic's ${PLATFORM_NAMES[platform]} store`;
 }
 
+// A mobile product page's slug: the title, the platform, then the 6-character
+// hash every newer Epic slug ends with. True of every one seen (A Tiny Sticker
+// Tale and Firestone on both platforms, Nov 30 2026; Hidden Around the World,
+// issue #99), and the canary checks it on each week's giveaways. A PC game
+// whose name ends in "Android" or "iOS" would match too: none is known.
+const MOBILE_SLUG = /-(?:android|ios)-[0-9a-f]{6}$/i;
+
+// Whether a product page is an Android or iOS game's. The store search drops
+// those (see epicStoreSearch.ts): mobile games come only from here.
+export function isEpicMobileSlug(slug: string): boolean {
+  return MOBILE_SLUG.test(slug);
+}
+
 const DISCOVER_URL = "https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home";
 // The shelf holding the week's free games (topicId "mobile-<platform>-free-game").
 const FREE_GAME_MODULE = "freeGame";

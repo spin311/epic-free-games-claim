@@ -226,6 +226,19 @@ describe('withEpicClaimStatus', () => {
     expect(games[0]).not.toHaveProperty('claimed');
   });
 
+  // #103, #106: a claim tab found Epic's region gate. A confirmed claim wins.
+  it('marks the games a claim tab found unavailable in the region, unless confirmed claimed', () => {
+    const games = [
+      game('https://store.epicgames.com/en-US/p/pinlody-midnight-gold-0befd9'),
+      game('https://store.epicgames.com/en-US/p/flotsam-266287'),
+      game('https://store.epicgames.com/en-US/p/other-game'),
+    ];
+
+    const marked = withEpicClaimStatus(games, ['p/flotsam-266287'], ['p/pinlody-midnight-gold-0befd9', 'p/flotsam-266287']);
+
+    expect(marked.map((g) => [g.claimed, g.unavailable])).toEqual([[undefined, true], [true, undefined], [undefined, undefined]]);
+  });
+
   it('leaves the list alone when nothing was confirmed', () => {
     const games = [game('https://store.epicgames.com/en-US/p/flotsam-266287')];
     expect(withEpicClaimStatus(games, [])).toEqual(games);

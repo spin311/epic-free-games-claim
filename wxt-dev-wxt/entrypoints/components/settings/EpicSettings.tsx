@@ -7,12 +7,7 @@ import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts"
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { accessHosts } from "@/entrypoints/utils/optionalAccess.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
-
-// Confirmed live: the plain login page sends an already signed-in user to
-// their account page, where no content script runs. Redirected to the store,
-// epic.content.ts sees the session and records it (which also lifts the
-// background's "signed out" pause on claiming).
-const EPIC_LOGIN_URL = "https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fstore.epicgames.com%2Fen-US%2F";
+import { EPIC_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
 
 function EpicSettings() {
     const [epicCheck, setEpicCheck] = useStorage<boolean>("epicCheck", true);

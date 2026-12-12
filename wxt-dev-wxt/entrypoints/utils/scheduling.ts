@@ -24,12 +24,10 @@ export function didEnoughTimePass(lastOpened: string, requiredMinutes: number): 
 }
 
 // `active` defaults to enabled (see AutoClaimSwitch's useStorage default) — unset
-// storage (nothing persisted yet, e.g. before the popup has ever rendered)
-// must read as active, not inactive. The same asymmetric-default class of bug
-// already fixed for the platform toggles in resolvePlatformToggles: without
-// this, a fresh install's alarm never gets created and its first scheduled
-// check never runs, since nothing writes `active` to storage until AutoClaimSwitch
-// itself mounts.
+// storage (nothing is stored until the user flips the switch) must read as
+// active, not inactive. The same asymmetric-default class of bug already fixed
+// for the platform toggles in resolvePlatformToggles: without this, a fresh
+// install's alarm never gets created and its first scheduled check never runs.
 export function isActive(active: unknown): boolean {
   return active !== false;
 }

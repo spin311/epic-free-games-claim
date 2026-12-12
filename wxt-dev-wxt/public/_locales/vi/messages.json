@@ -32,6 +32,64 @@
   "headerClaimingStatus": {
     "message": "Đang nhận…"
   },
+  "headerClaimingProgress": {
+    "message": "Đang nhận $CURRENT$/$TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Vừa kiểm tra"
+  },
+  "lastCheckToday": {
+    "message": "Đã kiểm tra lúc $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Đã kiểm tra $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ game mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ game mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "không có game mới"
+  },
+  "gameNewTag": {
+    "message": "Mới"
+  },
   "sponsorPill": {
     "message": "Quyên góp"
   },
@@ -58,6 +116,18 @@
   },
   "claimNowButtonBusy": {
     "message": "Đang nhận…"
+  },
+  "checkNowButton": {
+    "message": "Kiểm tra ngay"
+  },
+  "checkNowButtonBusy": {
+    "message": "Đang kiểm tra…"
+  },
+  "listOnlySwitch": {
+    "message": "Chỉ liệt kê game"
+  },
+  "listOnlyHint": {
+    "message": "Kiểm tra các cửa hàng và liệt kê game miễn phí; bấm Nhận ở từng game để nhận."
   },
   "scheduleCheckLabel": {
     "message": "Kiểm tra"
@@ -97,6 +167,13 @@
   },
   "loginLogIn": {
     "message": "Đăng nhập"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: chưa đăng nhập nên không thể nhận game miễn phí của cửa hàng này.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
   },
   "loginSignedOutTooltip": {
     "message": "Chưa đăng nhập ở lần nhận gần nhất nên không thể nhận game miễn phí. Bấm để đăng nhập."
@@ -179,6 +256,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm Thử lại, hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ cần bạn làm một bước trên trang game trước, ví dụ xác nhận tuổi hoặc vượt qua bước kiểm tra bảo mật. Hãy làm trong thẻ đang mở và việc nhận sẽ tự hoàn tất, hoặc bấm \"Nhận\" ở game đó trong mục Game miễn phí sau khi xong.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm \"Nhận\" ở game đó trong mục Game miễn phí để thử lại.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -395,6 +490,18 @@
   "gameInLibrary": {
     "message": "Đã có trong thư viện"
   },
+  "gameUnavailableRegion": {
+    "message": "Không khả dụng ở khu vực của bạn"
+  },
+  "gameOpenButton": {
+    "message": "Mở"
+  },
+  "gameClaimButton": {
+    "message": "Nhận"
+  },
+  "gameClaimStarted": {
+    "message": "Đã bắt đầu"
+  },
   "gameFreeUntil": {
     "message": "Miễn phí đến $DATE$",
     "placeholders": {
@@ -573,33 +680,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Giờ đây tiện ích nhận cả game Epic giảm 100% có thời hạn."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "Giờ có thể nhận cả game Epic giảm 100%: hãy bật \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Bật \"$SWITCH$\" để chỉ nhận những game bạn chọn, bấm Nhận ở từng game.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Game di động miễn phí của Epic: hãy bật \"$ANDROID$\" hoặc \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Game Epic được nhận lần lượt từng game, có quãng nghỉ giữa các lần, để ít gặp captcha hơn."
   },
-  "whatsNewCaptcha": {
-    "message": "Khi Epic yêu cầu captcha, thẻ của Epic sẽ hiện lên trước và việc nhận game tự hoàn tất khi bạn giải xong."
+  "whatsNewSteamFixed": {
+    "message": "Đã sửa lỗi nhận game Steam: giờ game miễn phí được thêm vào tài khoản của bạn."
   },
   "whatsNewGotIt": {
     "message": "Đã hiểu"

@@ -46,40 +46,28 @@ describe('markWhatsNewSeen', () => {
 });
 
 describe("what's new text", () => {
-  const chrome = { isFirefox: false };
-  const firefox = { isFirefox: true };
-
   it('names the release in the title', () => {
     expect(whatsNewTitle()).toBe(`What's new in ${WHATS_NEW_VERSION}`);
   });
 
   it('has one line per change, none of them empty', () => {
-    for (const env of [chrome, firefox]) {
-      const lines = whatsNewLines(env);
-      expect(lines).toHaveLength(3);
-      expect(lines.every((line) => line.trim().length > 0)).toBe(true);
-    }
+    const lines = whatsNewLines();
+    expect(lines).toHaveLength(3);
+    expect(lines.every((line) => line.trim().length > 0)).toBe(true);
   });
 
-  it('names the mobile switches exactly as the Epic settings show them', () => {
-    const [, mobile] = whatsNewLines(chrome);
-    expect(mobile).toContain('"Free Android games"');
-    expect(mobile).toContain('"Free iPhone and iPad games (EU only)"');
+  it('names the list-only switch exactly as Settings shows it', () => {
+    const [listOnly] = whatsNewLines();
+    expect(listOnly).toContain('"Only list games"');
   });
 
-  it("tells Firefox users to turn the sales switch on: it stays off there until they grant Epic's store", () => {
-    const [sales] = whatsNewLines(firefox);
-    expect(sales).toContain('turn on "Limited-time 100%-off sales"');
+  it('says Epic games are claimed one at a time', () => {
+    const [, epic] = whatsNewLines();
+    expect(epic).toContain('one at a time');
   });
 
-  it('says sales are claimed on Chrome, where the switch is already on', () => {
-    const [sales] = whatsNewLines(chrome);
-    expect(sales).toContain('100%-off sales');
-    expect(sales).not.toContain('turn on');
-  });
-
-  it('explains the captcha help', () => {
-    const [, , captcha] = whatsNewLines(chrome);
-    expect(captcha).toContain('captcha');
+  it('says Steam claims are fixed', () => {
+    const [, , steam] = whatsNewLines();
+    expect(steam).toContain('Steam');
   });
 });

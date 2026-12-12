@@ -8,8 +8,8 @@ import {t} from "@/entrypoints/utils/i18n.ts";
 function AutoClaimSwitch() {
     const [active, setActive] = useStorage<boolean>("active", true);
 
-    // Saved before messaging, not just by useStorage's own (later) effect:
-    // the background reads `active` straight away to decide whether to check.
+    // Awaited before messaging, as the setter's own write isn't: the
+    // background reads `active` straight away to decide whether to check.
     async function toggleActive(next: boolean) {
         setActive(next);
         try {

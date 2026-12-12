@@ -12,6 +12,7 @@ import {
   fetchGiveaway,
   fetchOwnedGameIds,
   parseGiveawayFromHomepage,
+  readGogSession,
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
 } from './gogGiveaway';
@@ -238,6 +239,41 @@ describe('fetchGiveaway', () => {
 
   it('throws when the status body is not JSON, rather than guessing', async () => {
     await expect(fetchGiveaway(storeFetch(LIVE_HOME(), response(200, '<!doctype html>')))).rejects.toThrow();
+  });
+});
+
+describe('readGogSession', () => {
+  const statusFetch = (status: Response) => vi.fn(async () => status);
+
+  it('asks the giveaway status with credentials so the session cookie is sent', async () => {
+    const fetchImpl = statusFetch(response(200, { isClaimed: false }));
+
+    await readGogSession(fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledWith(GOG_STATUS_URL, expect.objectContaining({ credentials: 'include' }));
+  });
+
+  it('reads a status answer as signed in', async () => {
+    await expect(readGogSession(statusFetch(response(200, { isClaimed: true })))).resolves.toBe(true);
+  });
+
+  it('reads 404, no giveaway running, as signed in', async () => {
+    await expect(readGogSession(statusFetch(response(404, 'Not Found')))).resolves.toBe(true);
+  });
+
+  it('reads 401 and 403 as signed out', async () => {
+    await expect(readGogSession(statusFetch(response(401, { message: 'Unauthorized' })))).resolves.toBe(false);
+    await expect(readGogSession(statusFetch(response(403, { message: 'Forbidden' })))).resolves.toBe(false);
+  });
+
+  it('gives no answer on a server error', async () => {
+    await expect(readGogSession(statusFetch(response(500, 'boom')))).resolves.toBeNull();
+  });
+
+  it('gives no answer when the request fails', async () => {
+    const fetchImpl = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+
+    await expect(readGogSession(fetchImpl)).resolves.toBeNull();
   });
 });
 

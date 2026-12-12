@@ -28,3 +28,20 @@ describe('parseSteamLoginState', () => {
     expect(parseSteamLoginState(SIGNED_IN)).toBe(true);
   });
 });
+
+describe('parseSteamFreeGames', () => {
+  // Steam's search links carry a navigation token (seen live Dec 10 2026:
+  // ?snr=1_7_7_2300_150_1) that encodes the result's position; the link keys
+  // a game's claim attempts, so it must not change with the page around it.
+  it('drops the query from the game links', () => {
+    const html = `<div id="search_result_container">
+      <a class="search_result_row" href="https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/?snr=1_7_7_2300_150_1">
+        <span class="title">Call of Juarez: Gunslinger</span>
+      </a>
+    </div>`;
+
+    expect(parseSteamFreeGames(html)?.map((game) => game.link)).toEqual([
+      'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/',
+    ]);
+  });
+});

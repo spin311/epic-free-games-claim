@@ -1,5 +1,5 @@
 import { parse } from 'node-html-parser';
-import { assertStoreOk } from "@/entrypoints/utils/network.ts";
+import { assertStoreOk, NetworkError } from "@/entrypoints/utils/network.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState, readIndieGalaLoginState } from "@/entrypoints/utils/loginState.ts";
@@ -96,6 +96,18 @@ export function indieGalaFreebieSlug(url: string | undefined): string | null {
   }
 }
 
+// The listed freebies with the ones in the claimed record marked `claimed`,
+// which the popup shows as "In Library" and problem reports as "claimed".
+// Only a mark: the record, not this flag, decides what's claimed.
+export function withIndieGalaClaimStatus(games: FreeGame[], claimedSlugs: readonly string[]): FreeGame[] {
+  if (claimedSlugs.length === 0) return games;
+  const claimed = new Set(claimedSlugs);
+  return games.map((game) => {
+    const slug = indieGalaFreebieSlug(game.link);
+    return slug !== null && claimed.has(slug) ? { ...game, claimed: true } : game;
+  });
+}
+
 // Confirmed live against the real endpoint: a fresh claim returns
 // {"status":"ok","code":""}; an already-owned freebie returns
 // {"status":"added","code":"e300"}; a request without a session returns
@@ -150,12 +162,14 @@ export type FreebiesPage = {
 // GOG's status check. Credentialed anyway: the page's header also shows the
 // user's session, and an anonymous request could never show one. Throws on a
 // non-ok HTTP response so getFreeGamesList's existing per-platform catch block
-// falls back to a real tab.
+// falls back to a real tab, unless the site is unreachable (NetworkError).
+// A 404 here is IndieGala being down, not a change: on Dec 9 2026 the page
+// answered 404 for about 8 hours and came back with the same markup (#89-#96).
 export async function fetchFreebiesPage(fetchImpl: typeof fetch = fetch): Promise<FreebiesPage> {
-  const response = assertStoreOk(
-      await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" }),
-      "IndieGala's freebies page"
-  );
+  const what = "IndieGala's freebies page";
+  const answer = await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" });
+  if (answer.status === 404) throw new NetworkError(`${what} answered 404`);
+  const response = assertStoreOk(answer, what);
   const html = await response.text();
   return { freebies: parseFreebiesList(html), loginState: readIndieGalaLoginState(parse(html)) };
 }

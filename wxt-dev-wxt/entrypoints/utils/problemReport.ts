@@ -4,10 +4,13 @@ import { getStorageItem, getStorageItems } from "@/entrypoints/hooks/useStorage.
 import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
-import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth } from "@/entrypoints/utils/health.ts";
+import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
+import { EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
+import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
+import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
 import {
     AccessGroup,
     AccessToggle,
@@ -45,10 +48,10 @@ const STORE_TOGGLES: Record<Platforms, string> = {
 // Where each store keeps its listed games, and (where it has one) its record
 // of when a claim tab last tried each (see excludeRecentlyAttempted).
 const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
-    [Platforms.Steam]: { games: "steamGames" },
+    [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
     [Platforms.GOG]: { games: "gogGames" },
-    [Platforms.IndieGala]: { games: "indieGalaGames" },
+    [Platforms.IndieGala]: { games: "indieGalaGames", attempts: "indieGalaClaimAttempts" },
     [Platforms.PrimeGaming]: { games: "primeGamingGames", attempts: "primeGamingClaimAttempts" },
 };
 
@@ -94,14 +97,12 @@ function reportTitle(context: ReportContext): string {
 
 // Firefox: FGC declares to Mozilla that it collects no data
 // (data_collection_permissions in wxt.config.ts), so nothing from the browser
-// goes into the form's address. The details go to the clipboard and the form
-// asks the user to paste them; if the clipboard refuses, the form opens empty.
-export const PASTE_NOTE = "The popup copied the details to your clipboard: replace this line with them (Ctrl+V, or Cmd+V on a Mac).";
-
-export function pasteReportUrl(isCopied: boolean): string {
+// goes into the form's address. The details go to the clipboard, and the form's
+// Diagnostics field opens empty and required: a prefilled paste note was
+// submitted as it was (#120, #122).
+export function pasteReportUrl(): string {
     const url = new URL(NEW_ISSUE_URL);
     url.searchParams.set("template", REPORT_TEMPLATE);
-    if (isCopied) url.searchParams.set("diagnostics", PASTE_NOTE);
     return url.href;
 }
 
@@ -113,14 +114,22 @@ export function reportClipboardText(diagnostics: string, context?: ReportContext
 
 // One stage's record (list check or claim), for the maintainer: the active
 // problem with its diagnostic (or a claim tab's explanation key), and when
-// the store last worked.
+// the store last worked. A "can't reach" the popup doesn't show yet (see
+// activeProblem) is still listed, so a report filed for anything else has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
     const problem = activeProblem(health);
-    if (!problem) return `OK (last ${health.lastOkAt})`;
-    const detail = truncate(describeDetail(problem), MAX_DETAIL_LENGTH);
-    return `${problem.problem} at ${problem.at}${detail ? `: ${detail}` : ""} (${lastOk})`;
+    if (problem) return `${describeProblem(problem)} (${lastOk})`;
+    const notShown = unresolvedProblem(health);
+    const ok = `OK (last ${health.lastOkAt})`;
+    return notShown ? `${ok}; not shown yet: ${describeProblem(notShown)}` : ok;
+}
+
+function describeProblem(error: HealthError): string {
+    const detail = truncate(describeDetail(error), MAX_DETAIL_LENGTH);
+    const streak = error.since && error.since !== error.at ? `, failing since ${error.since}` : "";
+    return `${error.problem} at ${error.at}${streak}${detail ? `: ${detail}` : ""}`;
 }
 
 // A claim tab's explanation key, with its note on what the page showed.
@@ -181,16 +190,30 @@ async function describeGames(platform: Platforms): Promise<string> {
         getStorageItem<unknown>(keys.games),
         keys.attempts ? getStorageItem<unknown>(keys.attempts) : Promise.resolve(null),
     ]);
-    const current = (Array.isArray(games) ? games : []).filter(isListedGame).filter((game) => !game.future);
+    const listedNow = (Array.isArray(games) ? games : []).filter(isListedGame).filter((game) => !game.future);
+    const current = await withClaimMarks(platform, listedNow);
     if (current.length === 0) return "none listed";
     const tried = (attempts && typeof attempts === "object" ? attempts : {}) as Record<string, unknown>;
     const listed = current.slice(0, MAX_GAMES_LISTED).map((game) => {
         const triedAt = tried[game.link];
-        const status = game.claimed ? "claimed" : typeof triedAt === "string" ? `tried ${triedAt}` : "not tried";
+        const status = game.claimed ? "claimed"
+            : game.unavailable ? "not available here"
+            : typeof triedAt === "string" ? `tried ${triedAt}` : "not tried";
         return `${truncate(game.title, MAX_TITLE_LENGTH)}: ${status}`;
     });
     const more = current.length - listed.length;
     return more > 0 ? `${listed.join("; ")}; and ${more} more` : listed.join("; ");
+}
+
+// Epic keeps its claims and region-locked games apart from its list
+// (EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, by product key), as the popup's
+// GamesList reads them; the other stores mark the list.
+async function withClaimMarks(platform: Platforms, games: FreeGame[]): Promise<FreeGame[]> {
+    if (platform !== Platforms.Epic) return games;
+    const [claimed, unavailable] = await Promise.all([
+        getStorageItem<unknown>(EPIC_CLAIMED_KEY), getStorageItem<unknown>(EPIC_UNAVAILABLE_KEY),
+    ]);
+    return withEpicClaimStatus(games, readProductKeys(claimed), readProductKeys(unavailable));
 }
 
 function isListedGame(value: unknown): value is FreeGame {
@@ -198,15 +221,16 @@ function isListedGame(value: unknown): value is FreeGame {
     return typeof game?.title === "string" && typeof game.link === "string";
 }
 
-// "Doesn't run by itself" reports: whether it's on, how often, when it last
-// ran, and when the browser will next wake it.
+// "Doesn't run by itself" reports: whether it's on, how often, whether runs
+// only list (list-only mode claims nothing), when it last ran, and when the
+// browser will next wake it.
 async function describeSchedule(): Promise<string> {
-    const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt } =
-        await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY]);
+    const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt, [LIST_ONLY_KEY]: listOnly } =
+        await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY, LIST_ONLY_KEY]);
     const frequency = typeof claimFrequency === "string" && claimFrequency ? claimFrequency : ClaimFrequency.DAILY;
     const hour = frequency === ClaimFrequency.DAILY ? readClaimHour(claimHour) : null;
     const when = hour === null ? frequency : `${frequency} at ${String(hour).padStart(2, "0")}:00`;
-    const parts = [`${isActive(active) ? "on" : "off"}, ${when}`, `last run ${lastOpened || "never"}`,
+    const parts = [`${isActive(active) ? "on" : "off"}, ${when}${isListOnly(listOnly) ? ", list only" : ""}`, `last run ${lastOpened || "never"}`,
         ...(firstClaimAt ? [`first claim at ${firstClaimAt}`] : []), ...await describeAlarms()];
     return `Schedule: ${parts.join("; ")}`;
 }
@@ -264,9 +288,8 @@ export async function openProblemReport(
     isOpening = true;
     try {
         const diagnostics = await collectDiagnosticsOrNote();
-        const url = isFirefox
-            ? pasteReportUrl(await copyToClipboardBestEffort(reportClipboardText(diagnostics, context)))
-            : buildReportUrl(diagnostics, context);
+        if (isFirefox) await copyToClipboardBestEffort(reportClipboardText(diagnostics, context));
+        const url = isFirefox ? pasteReportUrl() : buildReportUrl(diagnostics, context);
         await openReportTab(url);
     } finally {
         isOpening = false;

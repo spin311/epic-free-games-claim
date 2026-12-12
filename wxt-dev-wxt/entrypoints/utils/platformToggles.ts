@@ -1,6 +1,7 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {AccessGroup, AccessToggle, hasAccessFor} from "@/entrypoints/utils/optionalAccess.ts";
 import type {EpicMobilePlatform} from "@/entrypoints/utils/epicMobileGiveaways.ts";
+import type {LoginState} from "@/entrypoints/utils/loginState.ts";
 
 // The toggle whose optional hosts each platform's own check needs (see
 // optionalAccess.ts); Steam and Epic use only required hosts.
@@ -16,9 +17,8 @@ export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> =
 // claiming) — so an unset ("never stored") value must resolve opposite ways
 // for the two groups. This is a pure, testable extraction of that asymmetry:
 // getStorageItems returns raw storage, not the useStorage hook's own
-// defaultValue, and the popup's default only lands in storage once the popup
-// has actually been opened — this alarm-driven (and install-time) path can
-// run first.
+// defaultValue, and the popup never writes its defaults to storage (only a
+// switch the user flips is stored).
 //
 // Steam/Epic are included too even though they default ON: passing
 // a raw `null` straight into getEpicGamesList(shouldClaim: boolean = true)
@@ -26,13 +26,17 @@ export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> =
 // `undefined`, and getStorageItems resolves an unset key to `null`. Without
 // resolving it here first, the very first (install-time) run silently never
 // claims or detects login state for Steam/Epic on a fresh install.
-export function resolvePlatformToggles(flags: {
+export interface PlatformFlags {
   steamCheck?: boolean | null;
   epicCheck?: boolean | null;
   gogCheck?: boolean | null;
   indieGalaCheck?: boolean | null;
   primeGamingCheck?: boolean | null;
-}): {
+}
+
+export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck"] as const;
+
+export function resolvePlatformToggles(flags: PlatformFlags): {
   claimSteam: boolean;
   claimEpic: boolean;
   claimGog: boolean;
@@ -46,6 +50,27 @@ export function resolvePlatformToggles(flags: {
     claimIndieGala: flags.indieGalaCheck === true,
     claimPrimeGaming: flags.primeGamingCheck === true,
   };
+}
+
+// The stores a run checks: switched on, with their site access granted.
+export function enabledStores(flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): Platforms[] {
+  const toggles = resolvePlatformToggles(flags);
+  const isOn: Record<Platforms, boolean> = {
+    [Platforms.Steam]: toggles.claimSteam,
+    [Platforms.Epic]: toggles.claimEpic,
+    [Platforms.GOG]: toggles.claimGog,
+    [Platforms.IndieGala]: toggles.claimIndieGala,
+    [Platforms.PrimeGaming]: toggles.claimPrimeGaming,
+  };
+  return (Object.keys(isOn) as Platforms[]).filter((platform) => {
+    const toggle = PLATFORM_ACCESS_TOGGLES[platform];
+    return isOn[platform] && (!toggle || hasAccessFor(toggle, granted));
+  });
+}
+
+// Only a recorded `false`: no answer yet is not signed out (see loginState.ts).
+export function signedOutStores(enabled: readonly Platforms[], loginStates: Partial<Record<Platforms, LoginState>>): Platforms[] {
+  return enabled.filter((platform) => loginStates[platform] === false);
 }
 
 // Each mobile platform's switch: most people own only one kind of phone.

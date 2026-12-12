@@ -23,7 +23,7 @@ function WhatsNewCard({onAnswered}: Props) {
     return <section className="prompt-card whats-new-card" aria-labelledby="whats-new-title">
         <h2 id="whats-new-title">{whatsNewTitle()}</h2>
         <ul className="whats-new-list">
-            {whatsNewLines({isFirefox: import.meta.env.FIREFOX === true}).map((line) => <li key={line}>{line}</li>)}
+            {whatsNewLines().map((line) => <li key={line}>{line}</li>)}
         </ul>
         <div className="prompt-actions">
             <button type="button" className="btn btn-primary" onClick={dismiss}>{t("whatsNewGotIt")}</button>

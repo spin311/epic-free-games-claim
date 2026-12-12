@@ -1,8 +1,9 @@
 # Opened from the extension's popup ("Report this problem" on a store warning,
 # or "Report a problem" in the footer). On Chrome it fills in `store` and
 # `diagnostics` through the URL; on Firefox it copies the diagnostics to the
-# clipboard and puts only a paste note in `diagnostics`. Keep those field ids
-# in sync with wxt-dev-wxt/entrypoints/utils/problemReport.ts.
+# clipboard and leaves `diagnostics` empty, so its required check makes the user
+# paste them. Keep those field ids in sync with
+# wxt-dev-wxt/entrypoints/utils/problemReport.ts.
 name: Problem report
 description: Something doesn't work, such as a store, a claim or the popup.
 labels: ["problem-report"]
@@ -63,10 +64,13 @@ body:
     attributes:
       label: Diagnostics
       description: >-
-        Filled in when you report from the extension's popup (on Firefox, paste what the popup copied):
-        version, browser, schedule, each store's
-        settings, login status and last error, this week's free games and whether each was claimed, and
-        what the extension did lately. No account names, passwords or codes.
+        Filled in when you report from the extension's popup on Chrome. On Firefox the popup copied them:
+        paste them here. They hold the version, browser, schedule, each store's settings, login status
+        and last error, this week's free games and whether each was claimed, and what the extension did
+        lately. No account names, passwords or codes.
         Reporting from GitHub directly? Use the popup's "Report a problem" link at the bottom instead,
-        or tell us your browser and the extension's version.
+        or write your browser and the extension's version here.
+      placeholder: The popup copied the details to your clipboard. Paste them here (Ctrl+V, or Cmd+V on a Mac).
       render: text
+    validations:
+      required: true

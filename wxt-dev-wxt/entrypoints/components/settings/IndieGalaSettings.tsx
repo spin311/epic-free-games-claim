@@ -8,6 +8,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { StoredWheelPrize } from "@/entrypoints/utils/indieGalaWheel.ts";
 import { LAST_STEAM_KEY_KEY, SteamKeyRecord } from "@/entrypoints/utils/steamKeyFlow.ts";
 import { formatLocale, t } from "@/entrypoints/utils/i18n.ts";
+import { INDIEGALA_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
 
 function IndieGalaSettings() {
     // Off by default (see spec: IndieGala and Prime Gaming both start disabled
@@ -39,7 +40,7 @@ function IndieGalaSettings() {
     return (
         <div className="platform-group">
             <Checkbox name="IndieGala" checked={isIndieGalaOn} onChange={e => handleIndieGalaCheckChange(e.target.checked)}
-                      trailing={isIndieGalaOn && <><HealthStatus platform={Platforms.IndieGala}/><LoginStatus state={indieGalaLoggedIn} loginUrl="https://www.indiegala.com/login" platform={Platforms.IndieGala}/></>}/>
+                      trailing={isIndieGalaOn && <><HealthStatus platform={Platforms.IndieGala}/><LoginStatus state={indieGalaLoggedIn} loginUrl={INDIEGALA_LOGIN_URL} platform={Platforms.IndieGala}/></>}/>
             {isIndieGalaOn && (
                 <div className="sub-options">
                     <Checkbox name={t("indieGalaWheel")} id="indiegala-wheel" checked={isWheelOn}

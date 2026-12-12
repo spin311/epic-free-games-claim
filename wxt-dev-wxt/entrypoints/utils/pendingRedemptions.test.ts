@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
+import { storage } from '#imports';
 import { getStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import {
     addPendingRedemption,
@@ -7,8 +8,11 @@ import {
     PENDING_REDEMPTIONS_STORAGE_KEY,
     PendingRedemption,
     recordMissingCode,
+    readPendingRedemption,
     recordRedeemFallback,
     removePendingRedemption,
+    savePendingRedemption,
+    dropPendingRedemption,
 } from './pendingRedemptions.ts';
 
 function makeEntry(overrides: Partial<PendingRedemption> = {}): PendingRedemption {
@@ -64,6 +68,85 @@ describe('addPendingRedemption / removePendingRedemption', () => {
 
     it('removing a code that was never added is a safe no-op', async () => {
         await expect(removePendingRedemption('NEVER-ADDED')).resolves.toBeUndefined();
+    });
+});
+
+// PR #109: content scripts and the popup each read and rewrote the list, so two
+// tabs saving at once kept only one code, and a dismiss could undo a save.
+describe('changes from several tabs at once', () => {
+    const stored = async () =>
+        (await getStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY))?.map((entry) => entry.code);
+
+    it('keeps both codes when two are saved at once', async () => {
+        await Promise.all([savePendingRedemption(makeEntry({ code: 'AAA' })), savePendingRedemption(makeEntry({ code: 'BBB' }))]);
+
+        expect(await stored()).toEqual(['AAA', 'BBB']);
+    });
+
+    it('keeps a code saved while another is removed', async () => {
+        await savePendingRedemption(makeEntry({ code: 'AAA' }));
+
+        await Promise.all([dropPendingRedemption('AAA'), savePendingRedemption(makeEntry({ code: 'BBB' }))]);
+
+        expect(await stored()).toEqual(['BBB']);
+    });
+
+    it('asks the background and writes nothing itself when the background has stored it', async () => {
+        const messages: unknown[] = [];
+        fakeBrowser.runtime.onMessage.addListener((message: unknown) => {
+            messages.push(message);
+            return Promise.resolve(true);
+        });
+        const entry = makeEntry();
+
+        await addPendingRedemption(entry);
+        await removePendingRedemption('OTHER');
+
+        expect(messages).toEqual([
+            { target: 'background', action: 'pendingRedemption', data: { add: entry } },
+            { target: 'background', action: 'pendingRedemption', data: { remove: 'OTHER' } },
+        ]);
+        expect(await stored()).toBeUndefined();
+    });
+
+    it('writes nothing when the removed code was never pending', async () => {
+        await savePendingRedemption(makeEntry({ code: 'AAA' }));
+        const write = vi.spyOn(storage, 'setItem');
+
+        await dropPendingRedemption('REDEEMED-AT-ONCE');
+
+        expect(write).not.toHaveBeenCalled();
+        write.mockRestore();
+    });
+
+    it("removes a code-less entry by its page, as the popup's dismiss does", async () => {
+        const page = 'https://luna.amazon.com/claims/warbreeds-gog/dp/amzn1.pg.item.886d/details';
+        await recordMissingCode('GOG', 'WarBreeds', page);
+        await addPendingRedemption(makeEntry({ code: 'AAA' }));
+
+        await removePendingRedemption(page);
+
+        expect(await stored()).toEqual(['AAA']);
+    });
+});
+
+describe('readPendingRedemption', () => {
+    it('reads an entry as stored', () => {
+        const entry = makeEntry({ reasonKey: 'pendingReasonSteamUsed' });
+        expect(readPendingRedemption(entry)).toEqual(entry);
+    });
+
+    it.each([
+        ['no object', 'ABC'],
+        ['an unknown store', makeEntry({ platform: 'Origin' as never })],
+        ['a missing title', { ...makeEntry(), title: undefined }],
+        ['neither a code nor a page', makeEntry({ code: '', redeemUrl: '' })],
+    ])('turns down %s', (_case, value) => {
+        expect(readPendingRedemption(value)).toBeNull();
+    });
+
+    it('drops a reason key no message has', () => {
+        expect(readPendingRedemption({ ...makeEntry(), reasonKey: 'madeUp' })).toEqual(makeEntry());
     });
 });
 

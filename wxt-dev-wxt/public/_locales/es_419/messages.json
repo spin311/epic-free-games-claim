@@ -32,6 +32,64 @@
   "headerClaimingStatus": {
     "message": "Reclamando…"
   },
+  "headerClaimingProgress": {
+    "message": "Reclamando $CURRENT$ de $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Revisado ahora mismo"
+  },
+  "lastCheckToday": {
+    "message": "Revisado a las $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Revisado el $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ juego nuevo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ juegos nuevos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "ningún juego nuevo"
+  },
+  "gameNewTag": {
+    "message": "Nuevo"
+  },
   "sponsorPill": {
     "message": "Donar"
   },
@@ -58,6 +116,18 @@
   },
   "claimNowButtonBusy": {
     "message": "Reclamando…"
+  },
+  "checkNowButton": {
+    "message": "Revisar ahora"
+  },
+  "checkNowButtonBusy": {
+    "message": "Revisando…"
+  },
+  "listOnlySwitch": {
+    "message": "Solo listar juegos"
+  },
+  "listOnlyHint": {
+    "message": "Revisa las tiendas y lista sus juegos gratis; reclama cada uno desde su tarjeta."
   },
   "scheduleCheckLabel": {
     "message": "Revisar"
@@ -97,6 +167,13 @@
   },
   "loginLogIn": {
     "message": "Entrar"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: no iniciaste sesión, así que no se pueden reclamar sus juegos gratis.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
   },
   "loginSignedOutTooltip": {
     "message": "No había sesión iniciada en la última revisión, así que no se pueden reclamar juegos gratis. Haz clic para entrar."
@@ -179,6 +256,24 @@
   },
   "healthUnfinishedHelp": {
     "message": "Un reclamo en $STORE$ se detuvo antes de agregar el juego. Presiona Reintentar, o se vuelve a intentar en la próxima comprobación.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ quiere que antes hagas algo en la página de un juego, como confirmar tu edad o pasar una verificación de seguridad. Hazlo en su pestaña abierta y el juego se terminará de reclamar solo, o presiona «Reclamar» en la tarjeta del juego cuando lo hayas hecho.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Un reclamo en $STORE$ se detuvo antes de agregar el juego. Presiona «Reclamar» en la tarjeta del juego para volver a intentarlo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -395,6 +490,18 @@
   "gameInLibrary": {
     "message": "En la biblioteca"
   },
+  "gameUnavailableRegion": {
+    "message": "No disponible en tu región"
+  },
+  "gameOpenButton": {
+    "message": "Abrir"
+  },
+  "gameClaimButton": {
+    "message": "Reclamar"
+  },
+  "gameClaimStarted": {
+    "message": "Iniciado"
+  },
   "gameFreeUntil": {
     "message": "Gratis hasta el $DATE$",
     "placeholders": {
@@ -573,33 +680,20 @@
       }
     }
   },
-  "whatsNewEpicSales": {
-    "message": "Ahora también se reclaman las ofertas de Epic del 100% por tiempo limitado."
-  },
-  "whatsNewEpicSalesFirefox": {
-    "message": "También se pueden reclamar las ofertas de Epic del 100%: activa \"$SWITCH$\".",
+  "whatsNewListOnly": {
+    "message": "Activa \"$SWITCH$\" para reclamar solo los juegos que elijas, cada uno desde su tarjeta.",
     "placeholders": {
       "switch": {
         "content": "$1",
-        "example": "Limited-time 100%-off sales"
+        "example": "Only list games"
       }
     }
   },
-  "whatsNewEpicMobile": {
-    "message": "Juegos móviles gratis de Epic: activa \"$ANDROID$\" o \"$IOS$\".",
-    "placeholders": {
-      "android": {
-        "content": "$1",
-        "example": "Free Android games"
-      },
-      "ios": {
-        "content": "$2",
-        "example": "Free iPhone and iPad games (EU only)"
-      }
-    }
+  "whatsNewEpicOneByOne": {
+    "message": "Los juegos de Epic se reclaman uno por uno, con una pausa entre ellos, para encontrar menos captchas."
   },
-  "whatsNewCaptcha": {
-    "message": "Si Epic pide un captcha, su pestaña pasa al frente y el reclamo termina en cuanto lo resuelvas."
+  "whatsNewSteamFixed": {
+    "message": "Los reclamos de Steam están corregidos: los juegos gratis ya se agregan a tu cuenta."
   },
   "whatsNewGotIt": {
     "message": "Entendido"

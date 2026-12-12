@@ -7,7 +7,7 @@ import {
   IndieGalaGift,
   isSteamKeyPrize,
 } from "@/entrypoints/utils/indieGalaGifts.ts";
-import { addPendingRedemption, PendingReasonKey, removePendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
+import { dropPendingRedemption, PendingReasonKey, savePendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 import {
   englishSteamActivationUrl,
   isSteamKeyDone,
@@ -91,11 +91,11 @@ export async function recordSteamKeyResult(report: SteamKeyReport): Promise<"don
   if (isSteamKeyDone(report.outcome)) {
     const record: SteamKeyRecord = { title, outcome: report.outcome, at: new Date().toISOString() };
     await setStorageItem(LAST_STEAM_KEY_KEY, record);
-    await removePendingRedemption(report.key);
+    await dropPendingRedemption(report.key);
     if (report.outcome === "activated") await incrementCounter();
     return "done";
   }
-  await addPendingRedemption({
+  await savePendingRedemption({
     code: report.key,
     platform: "Steam",
     title,
@@ -109,7 +109,7 @@ export async function recordSteamKeyResult(report: SteamKeyReport): Promise<"don
 // Not taken to Steam: the entry keeps the IndieGala page the key is on, and
 // the key itself when there is one (e.g. a key for another store).
 export async function recordUnreadGiftKey(title: string, pageUrl: string, reasonKey: PendingReasonKey, code: string = ""): Promise<void> {
-  await addPendingRedemption({
+  await savePendingRedemption({
     code,
     platform: "IndieGala",
     title,
@@ -199,7 +199,7 @@ export async function handleGiftKeys(giftUrl: string, keys: GiftKey[], deps: Key
     // Kept before Steam's page even opens: that tab can die before it reports
     // (closed, crashed, worker restart). Its report replaces this entry, or
     // clears it once the game is on the account.
-    await addPendingRedemption({
+    await savePendingRedemption({
       code: giftKey.key,
       platform: "Steam",
       title,

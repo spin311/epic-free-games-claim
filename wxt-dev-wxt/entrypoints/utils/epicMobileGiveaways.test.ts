@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   epicMobileDiscoverUrl,
   fetchEpicMobileGiveaways,
+  isEpicMobileSlug,
   parseEpicMobileGiveaways,
 } from './epicMobileGiveaways';
 import { StoreChangedError } from './network';
@@ -213,5 +214,40 @@ describe('fetchEpicMobileGiveaways', () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 400 }));
 
     await expect(fetchEpicMobileGiveaways(fetchImpl, 'ios', NOW)).rejects.toBeInstanceOf(StoreChangedError);
+  });
+});
+
+// How the store search tells a mobile product apart (see epicStoreSearch.ts).
+describe('isEpicMobileSlug', () => {
+  // Every mobile product page seen: A Tiny Sticker Tale and Firestone (Nov 30
+  // 2026), Hidden Around the World (issue #99, Dec 9 2026).
+  it.each([
+    'a-tiny-sticker-tale-android-7c58b7',
+    'a-tiny-sticker-tale-ios-3aad92',
+    'firestone-online-idle-rpg-android-fb0ce6',
+    'hidden-around-the-world-android-11f5f3',
+  ])('recognises %s', (slug) => {
+    expect(isEpicMobileSlug(slug)).toBe(true);
+  });
+
+  it.each([
+    'contractor-the-clean-up-part-ii-1b1b57',
+    'julai-03ca17',
+    'android-hunter-a-5c1e2f',
+    'cardpocalypse',
+    // Without the hash every mobile page has: an older PC page's slug.
+    'the-last-android',
+    '',
+  ])('leaves the PC slug "%s" alone', (slug) => {
+    expect(isEpicMobileSlug(slug)).toBe(false);
+  });
+
+  it('recognises every giveaway the mobile store lists', () => {
+    const slugs = (['android', 'ios'] as const)
+        .flatMap((platform) => parseEpicMobileGiveaways(discoverHome(platform), platform, NOW))
+        .map((game) => new URL(game.link).pathname.split('/').pop() ?? '');
+
+    expect(slugs).toHaveLength(4);
+    expect(slugs.filter((slug) => !isEpicMobileSlug(slug))).toEqual([]);
   });
 });

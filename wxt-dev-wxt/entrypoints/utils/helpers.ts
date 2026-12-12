@@ -164,15 +164,15 @@ function isDocumentReady() {
     return state === 'complete' || state === 'interactive';
 }
 
-// The claimed-games count. Read as a number whatever is stored: with nothing
+// The claimed-games count, read as a number whatever is stored: with nothing
 // stored yet, the old append-style write left [1] (and then [1, 1, ...]), so a
 // stored list is read as its sum.
+export function readCounter(stored: unknown): number {
+    if (typeof stored === "number") return stored;
+    if (!Array.isArray(stored)) return 0;
+    return stored.reduce((sum: number, item) => sum + (typeof item === "number" ? item : 0), 0);
+}
+
 export async function incrementCounter(value: number = 1) {
-    const stored = await getStorageItem<unknown>("counter");
-    const current = typeof stored === "number"
-        ? stored
-        : Array.isArray(stored)
-            ? stored.reduce((sum: number, item) => sum + (typeof item === "number" ? item : 0), 0)
-            : 0;
-    await setStorageItem("counter", current + value);
+    await setStorageItem("counter", readCounter(await getStorageItem<unknown>("counter")) + value);
 }
