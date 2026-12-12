@@ -2502,6 +2502,19 @@ describe('the toolbar badge after a run', () => {
     expect(badges.at(-1)).toBe('✓');
   });
 
+  it('shows "!" while Prime Gaming\'s own Luna site lacks access, as the popup asks for it', async () => {
+    const { runner, badges } = badgeRecorder();
+    withAccess(runner, ['primeGaming']);
+    await setStorageItem('primeGamingCheck', true);
+    await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+
+    await runner.getFreeGamesList();
+    withAccess(runner, ['primeGaming', 'luna.amazon.de']);
+    await runner.getFreeGamesList();
+
+    expect(badges.filter((text) => text !== '…')).toEqual(['!', '✓']);
+  });
+
   it('shows the games claimed since the popup was last opened', async () => {
     await setStorageItem('counter', 5);
     await setStorageItem('badgeSeenCounter', 3);
@@ -2617,6 +2630,20 @@ describe('Steam claim retries', () => {
     await runner.claimSteamGames([game(1), game(2)]);
 
     expect(opened).toEqual(['https://store.steampowered.com/app/1/']);
+  });
+
+  it('opens every claim tab on "Claim now" while Steam was recorded signed out before it', async () => {
+    await setStorageItem('steamLoggedIn', false);
+    const runner = Object.create(background);
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+    runner.wait = async () => {};
+    runner.filterByReviewThreshold = async (games: unknown[]) => games;
+    const game = (id: number) => ({ title: `Game ${id}`, link: `https://store.steampowered.com/app/${id}/`, img: '', platform: Platforms.Steam });
+
+    await runner.claimSteamGames([game(1), game(2)], true);
+
+    expect(opened).toHaveLength(2);
   });
 
   it('records the attempt and tries a game at most once a day', async () => {

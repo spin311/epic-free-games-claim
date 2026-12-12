@@ -129,6 +129,7 @@ import {
 import {
   BADGE_SEEN_COUNTER_KEY,
   claimedSince,
+  lacksRegionalAccess,
   PROBLEM_BADGE_COLOR,
   RunResult,
   runResultBadge,
@@ -233,9 +234,6 @@ export function isRunRequest(request: MessageRequest): boolean {
 }
 
 export const background = {
-  // Set during a run by a problem the popup shows that storage alone doesn't
-  // tell readRunResult (Prime Gaming's regional site without access).
-  storeFailedThisRun: false,
   // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
   // wait for it to end rather than start a second run, which would open a
   // second claim tab for every game the first is still claiming. Not the
@@ -485,7 +483,6 @@ export const background = {
       trigger: string = "scheduled"
   ) {
     this.isRunInProgress = true;
-    this.storeFailedThisRun = false;
     this.storeChecksThisRun = 0;
     this.unreachableStoresThisRun = 0;
     this.runOutcomes = [];
@@ -654,8 +651,7 @@ export const background = {
     this.storeChecksThisRun++;
     this.runOutcomes = [...this.runOutcomes, `${platform} ${problem}`];
     if (problem === "network") this.unreachableStoresThisRun++;
-    const health = await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
-    if (activeProblem(health)) this.storeFailedThisRun = true;
+    await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
   },
 
   async showProblemBadge() {
@@ -678,16 +674,17 @@ export const background = {
 
   // From storage, as the popup reads it, so the badge and the popup agree.
   async readRunResult(): Promise<RunResult> {
-    const enabled = enabledStores(await getStorageItems([...PLATFORM_FLAG_KEYS]), await this.readGrantedAccess());
+    const granted = await this.readGrantedAccess();
+    const enabled = enabledStores(await getStorageItems([...PLATFORM_FLAG_KEYS]), granted);
     const stored = await getStorageItems([
       ...enabled.flatMap((platform) => [healthKey(platform, "check"), healthKey(platform, "claim"), LOGIN_STATE_KEYS[platform]]),
-      "counter", BADGE_SEEN_COUNTER_KEY, LIST_ONLY_KEY,
+      "counter", BADGE_SEEN_COUNTER_KEY, LIST_ONLY_KEY, PRIME_REGIONAL_HOST_KEY,
     ]);
-    const needsYou = this.storeFailedThisRun || enabled.some((platform) => storeNeedsYou(
+    const needsYou = enabled.some((platform) => storeNeedsYou(
         stored[healthKey(platform, "check")] ?? null,
         stored[healthKey(platform, "claim")] ?? null,
         stored[LOGIN_STATE_KEYS[platform]] ?? null,
-    ));
+    )) || (enabled.includes(Platforms.PrimeGaming) && lacksRegionalAccess(stored[PRIME_REGIONAL_HOST_KEY], granted));
     const listOnly = isListOnly(stored[LIST_ONLY_KEY]);
     return {
       needsYou,
@@ -1515,7 +1512,8 @@ export const background = {
     const pending = listed.filter((game) => !game.claimed);
     if (pending.length === 0) return;
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false;
-    if (!force && await isSignedOut()) {
+    const wasSignedOut = await isSignedOut();
+    if (!force && wasSignedOut) {
       await logActivity(`${Platforms.Steam}: signed out, so no claim tab opened`);
       return;
     }
@@ -1532,8 +1530,10 @@ export const background = {
     if (waiting > 0) {
       await logActivity(`${Platforms.Steam}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    // A claim tab's header records a signed-out Steam (see steam.content.ts).
-    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
+    // Stops once a claim tab's header records Steam signed out (see
+    // steam.content.ts). A record from before a "Claim now" may be out of date,
+    // and its first tab takes a few seconds to correct it: not a reason to stop.
+    if (toClaim.length > 0) await this.claimGames(toClaim, async () => wasSignedOut || !(await isSignedOut()));
   },
 
   // Never throws: ownership only adds the in-library marks and spares a claim
@@ -1773,7 +1773,6 @@ export const background = {
         // also clears an older "can't reach" that would contradict the notice.
         await this.recordStoreOk(Platforms.PrimeGaming);
         await setStorageItem(PRIME_REGIONAL_HOST_KEY, regionalHost);
-        this.storeFailedThisRun = true;
         return;
       }
       // Recorded even though the claims page below may still work: the
@@ -1786,10 +1785,7 @@ export const background = {
     // (Amazon's redirect is inconsistent), so it's no verdict; signed in shows
     // the session works here (e.g. back from a VPN), so that site isn't needed.
     const ungrantedSite = lookup && lunaOrigin === LUNA_ORIGIN ? await this.ungrantedLunaSite() : null;
-    if (ungrantedSite && lookup?.status === "signed-out") {
-      this.storeFailedThisRun = true;
-      return;
-    }
+    if (ungrantedSite && lookup?.status === "signed-out") return;
     if (ungrantedSite) await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
     if (lookup?.status === "signed-out") {
       await recordLoginState(Platforms.PrimeGaming, false);

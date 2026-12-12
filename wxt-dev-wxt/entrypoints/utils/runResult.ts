@@ -5,6 +5,7 @@ import { withoutEnded } from "@/entrypoints/utils/gameDates.ts";
 import { activeProblem, PlatformHealth } from "@/entrypoints/utils/health.ts";
 import { readCounter } from "@/entrypoints/utils/helpers.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
+import { AccessGroup, isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
 
 // `counter` as it was when the popup was last opened: the badge shows the
 // claims since then.
@@ -48,6 +49,12 @@ export function waitingGames(games: readonly FreeGame[], now: Date = new Date())
 // (see activeProblem) or a recorded sign-out.
 export function storeNeedsYou(check: PlatformHealth | null, claim: PlatformHealth | null, loginState: LoginState): boolean {
     return activeProblem(check) !== null || activeProblem(claim) !== null || loginState === false;
+}
+
+// The user's own Luna site, found by a Prime Gaming check, that the popup asks
+// access for.
+export function lacksRegionalAccess(regionalHost: unknown, granted: ReadonlySet<AccessGroup>): boolean {
+    return isLunaRegionalHost(regionalHost) && !granted.has(regionalHost);
 }
 
 export async function markBadgeSeen(): Promise<void> {
