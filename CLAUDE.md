@@ -8,6 +8,13 @@ A cross-browser (Chrome + Firefox) **WebExtension** that automatically claims fr
 games from Epic Games Store, GOG, IndieGala, and Prime Gaming, and surfaces free Steam
 games. Built with **WXT** (Web Extension Toolkit), **React 19**, and **TypeScript**.
 
+Firefox for Android is supported from 4.2.0 (`gecko_android` in `wxt.config.ts`, min 120). There the popup
+opens as a full-screen page: `main.tsx` adds the `android` class and `style.css` drops the 360 px width and
+600 px cap. Checked Dec 12 2026 on an Android 16 emulator with Firefox 162 (`web-ext run -t firefox-android`):
+the popup, the Free Games list, GOG's permission prompt and "Claim now" signed out. Claims with signed-in
+store accounts were not tried on Android. Android stops Firefox in the background, so a scheduled claim runs
+when Firefox is open again. Test UI changes there too (narrow screen, no hover).
+
 ## Where the code lives
 
 ⚠️ The actual project is in the **`wxt-dev-wxt/`** subdirectory, not the repo root.

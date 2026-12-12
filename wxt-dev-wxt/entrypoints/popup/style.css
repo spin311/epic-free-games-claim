@@ -60,6 +60,15 @@ body {
   overflow-y: auto;
 }
 
+/* Firefox for Android (main.tsx sets the class): fill the screen, scroll the page. */
+.android body {
+  width: auto;
+}
+
+.android #root {
+  max-height: none;
+}
+
 h1,
 h2,
 p {
