@@ -44,8 +44,13 @@ SCROLL_TO = """
 const [selector, shownHeight] = arguments;
 const element = document.querySelector(selector);
 if (!element) return false;
-document.getElementById("root").style.maxHeight = `${shownHeight}px`;
+const root = document.getElementById("root");
+root.style.maxHeight = `${shownHeight}px`;
 element.scrollIntoView({ block: "end" });
+// A sliver of the tab bar left at the top edge reads as a glitch.
+const top = root.getBoundingClientRect().top;
+const tabs = document.querySelector(".tabs")?.getBoundingClientRect();
+if (tabs && tabs.top < top && tabs.bottom > top) root.scrollTop += Math.ceil(tabs.bottom - top);
 return true;
 """
 

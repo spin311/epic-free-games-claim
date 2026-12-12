@@ -5,7 +5,7 @@ Ready to upload, all 24-bit RGB PNGs with no alpha:
 - `chrome/`: Chrome Web Store. Five 1280×800 screenshots, the 440×280 small promo tile
   and the 1400×560 marquee.
 - `chrome/<locale>/`: the same screenshots per language (zh_CN, zh_TW, pt_BR, es,
-  es_419, fr, vi, pl, it), with translated captions and the popup as Chrome shows it in that
+  es_419, fr, vi, pl, it, sl), with translated captions and the popup as Chrome shows it in that
   language. zh_CN, zh_TW and vi have no `3-prime`. See "Localized screenshots" below.
 - `firefox/`: Firefox Add-ons. The same five screenshots with the popup as Firefox
   renders it (Add-ons has no promo tiles).

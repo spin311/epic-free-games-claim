@@ -54,7 +54,8 @@ export const VIEWS = {
         data: { activeTab: "main", primeGamingCheck: false, epicLoggedIn: false },
         targets: {
             switch: ".switch", schedule: ".schedule-row", rating: "#steam-review-threshold",
-            login: ".login-status.logged-out",
+            // The notice above the tabs: a store's own "Log in" falls below the image in longer languages.
+            login: ".sign-in-notice",
         },
     },
     "popup-prime": {
