@@ -110,6 +110,13 @@
   "loginLogIn": {
     "message": "登录"
   },
+  "signedOutNotice": {
+    "message": "$STORE$：未登录，无法领取该商店的免费游戏。",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "loginSignedOutTooltip": {
     "message": "上次领取时未登录，无法领取免费游戏。点击登录。"
   },

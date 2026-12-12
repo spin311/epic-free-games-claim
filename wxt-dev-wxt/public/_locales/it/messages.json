@@ -110,6 +110,13 @@
   "loginLogIn": {
     "message": "Accedi"
   },
+  "signedOutNotice": {
+    "message": "$STORE$: accesso non effettuato, quindi i suoi giochi gratuiti non si possono riscattare.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "loginSignedOutTooltip": {
     "message": "Accesso non rilevato all'ultimo controllo: i giochi gratuiti non si possono riscattare. Fai clic per accedere."
   },

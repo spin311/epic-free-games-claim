@@ -1,6 +1,6 @@
 import './App.css';
 import {useEffect} from "react";
-import {setBadgeText} from "@/entrypoints/utils/badge.ts";
+import {markBadgeSeen} from "@/entrypoints/utils/runResult.ts";
 import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import GamesList from "@/entrypoints/components/GamesList.tsx";
 import {ActiveTabs} from "@/entrypoints/enums/activeTabs.ts";
@@ -11,6 +11,7 @@ import ReviewPrompt from "@/entrypoints/components/ReviewPrompt.tsx";
 import SponsorMilestonePrompt from "@/entrypoints/components/SponsorMilestonePrompt.tsx";
 import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
+import SignInNotice from "@/entrypoints/components/SignInNotice.tsx";
 import {usePromptChoice} from "@/entrypoints/hooks/usePromptChoice.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
@@ -20,8 +21,9 @@ function App() {
 
     // In an effect, not the render body: a throw here used to take the whole
     // popup down with it, and clearing the badge is a side effect either way.
+    // The claims counted so far are seen now (see runResult.ts).
     useEffect(() => {
-        void setBadgeText("");
+        markBadgeSeen().catch((e: unknown) => console.error("Clearing the badge failed:", e));
     }, []);
 
     // Picks up sign-ins GOG, IndieGala and Prime Gaming can't report from their
@@ -40,6 +42,7 @@ function App() {
             {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'sponsor' && <SponsorMilestonePrompt claimedCount={claimedCount} onAnswered={answered}/>}
+            <SignInNotice/>
             <nav className="tabs" aria-label={t("tabsLabel")}>
                 <button type="button" onClick={() => setActiveTab(ActiveTabs.MAIN)}
                         className={activeTab === ActiveTabs.MAIN ? 'active' : ''}

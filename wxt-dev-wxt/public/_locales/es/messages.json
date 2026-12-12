@@ -110,6 +110,13 @@
   "loginLogIn": {
     "message": "Entrar"
   },
+  "signedOutNotice": {
+    "message": "$STORE$: no has iniciado sesión, así que no se pueden reclamar sus juegos gratis.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "loginSignedOutTooltip": {
     "message": "No había sesión iniciada en la última revisión, así que no se pueden reclamar juegos gratis. Haz clic para entrar."
   },

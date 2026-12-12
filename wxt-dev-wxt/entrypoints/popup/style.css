@@ -627,6 +627,39 @@ button.health-status:hover {
   gap: 8px;
 }
 
+/* ---------- Sign-in notice ---------- */
+
+/* An enabled store recorded signed out, one line each, above the tabs. */
+.sign-in-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 12px 0;
+  padding: 8px 12px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.sign-in-notice li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.sign-in-notice__icon {
+  flex: none;
+  align-self: center;
+}
+
+.sign-in-notice a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---------- Prompt cards ---------- */
 
 .prompt-card {

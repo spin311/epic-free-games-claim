@@ -110,6 +110,13 @@
   "loginLogIn": {
     "message": "Entrar"
   },
+  "signedOutNotice": {
+    "message": "$STORE$: você não está conectado, então os jogos grátis dessa loja não podem ser resgatados.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "loginSignedOutTooltip": {
     "message": "Não estava conectado na última verificação, então os jogos grátis não podem ser resgatados. Clique para entrar."
   },

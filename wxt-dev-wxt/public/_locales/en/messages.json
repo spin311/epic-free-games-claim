@@ -137,6 +137,13 @@
     "message": "Log in",
     "description": "Settings, at the right end of a store's row: link to the store's sign-in page. Shares the row with the store name and doesn't wrap: keep it short."
   },
+  "signedOutNotice": {
+    "message": "$STORE$: not logged in, so its free games can't be claimed.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "loginSignedOutTooltip": {
     "message": "Not signed in as of the last claim run — free games can't be claimed. Click to log in.",
     "description": "Tooltip on \"Log in\" when the last check found the user signed out."

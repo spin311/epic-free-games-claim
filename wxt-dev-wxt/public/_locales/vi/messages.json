@@ -110,6 +110,13 @@
   "loginLogIn": {
     "message": "Đăng nhập"
   },
+  "signedOutNotice": {
+    "message": "$STORE$: chưa đăng nhập nên không thể nhận game miễn phí của cửa hàng này.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "loginSignedOutTooltip": {
     "message": "Chưa đăng nhập ở lần nhận gần nhất nên không thể nhận game miễn phí. Bấm để đăng nhập."
   },
