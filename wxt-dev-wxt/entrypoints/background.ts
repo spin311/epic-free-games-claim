@@ -3,6 +3,7 @@ import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hoo
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {dropPendingRedemption, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
+import {readCounter} from "@/entrypoints/utils/helpers.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {ClaimFrequency, ClaimFrequencyMinutes} from "@/entrypoints/enums/claimFrequency.ts";
 import {
@@ -94,6 +95,7 @@ import {
   partitionEpicPromotions,
   pruneProductKeys,
   readProductKeys,
+  withEpicClaimStatus,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
 import {
@@ -117,7 +119,22 @@ import {
   readClaimHour,
   shouldCheckPrimeGamingToday,
 } from "@/entrypoints/utils/scheduling.ts";
-import {PLATFORM_ACCESS_TOGGLES, resolveEpicExtras, resolvePlatformToggles} from "@/entrypoints/utils/platformToggles.ts";
+import {
+  enabledStores,
+  PLATFORM_ACCESS_TOGGLES,
+  PLATFORM_FLAG_KEYS,
+  resolveEpicExtras,
+  resolvePlatformToggles,
+} from "@/entrypoints/utils/platformToggles.ts";
+import {
+  BADGE_SEEN_COUNTER_KEY,
+  claimedSince,
+  PROBLEM_BADGE_COLOR,
+  RunResult,
+  runResultBadge,
+  storeNeedsYou,
+  waitingGames,
+} from "@/entrypoints/utils/runResult.ts";
 import {
   AccessGroup,
   hasAccessFor,
@@ -191,12 +208,17 @@ const FIRST_CLAIM_MIN_DELAY_MS = 60_000;
 export const LOGIN_RECHECK_AT_KEY = "loginRecheckAt";
 export const LOGIN_RECHECK_MIN_GAP_MS = 120_000;
 
-// Distinct from the green claimed-count badge (see handleInstall) so "still
-// working" never reads as "N games claimed".
+// Distinct from the run result's green (see runResult.ts) so "still working"
+// never reads as "done".
 const CLAIMING_BADGE_COLOR = "#f0ad4e";
-// "!" on the toolbar: a store check failed with a problem the popup shows
-// (see health.ts's activeProblem); the popup says which.
-const PROBLEM_BADGE_COLOR = "#d9534f";
+// Each store's list, for the list-only badge's count of games left to claim.
+const GAME_LIST_KEYS: Record<Platforms, string> = {
+  [Platforms.Epic]: "epicGames",
+  [Platforms.Steam]: "steamGames",
+  [Platforms.GOG]: "gogGames",
+  [Platforms.IndieGala]: "indieGalaGames",
+  [Platforms.PrimeGaming]: "primeGamingGames",
+};
 // Chains every syncContentScripts call: main() and a permissions event can
 // start one at the same moment (a grant wakes the worker), and two overlapping
 // syncs would both try to register the same script id.
@@ -211,12 +233,8 @@ export function isRunRequest(request: MessageRequest): boolean {
 }
 
 export const background = {
-  // Set by claimGames() during a run so getFreeGamesList's finally block
-  // knows whether to leave the badge's claimed-count alone or clear it.
-  claimedSomethingThisRun: false,
-  // Set by recordStoreFailure during a run, for the same finally block: only
-  // for a problem the popup shows (a "can't reach" waits a day, see
-  // activeProblem).
+  // Set during a run by a problem the popup shows that storage alone doesn't
+  // tell readRunResult (Prime Gaming's regional site without access).
   storeFailedThisRun: false,
   // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
   // wait for it to end rather than start a second run, which would open a
@@ -248,6 +266,11 @@ export const background = {
     );
 
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
+
+    // Every confirmed claim raises the counter, from whichever tab made it.
+    browser.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === "local" && "counter" in changes) void this.handleCounterChange();
+    });
 
     browser.alarms.onAlarm.addListener((alarm: Browser.alarms.Alarm) => {
       if (alarm.name === ALARM_NAME || alarm.name === OFFLINE_RETRY_ALARM) {
@@ -462,7 +485,6 @@ export const background = {
       trigger: string = "scheduled"
   ) {
     this.isRunInProgress = true;
-    this.claimedSomethingThisRun = false;
     this.storeFailedThisRun = false;
     this.storeChecksThisRun = 0;
     this.unreachableStoresThisRun = 0;
@@ -481,12 +503,7 @@ export const background = {
     } finally {
       this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
-      // Leave the count claimGames() already set alone; otherwise replace the
-      // "in progress" placeholder with "!" if a store check failed.
-      if (!this.claimedSomethingThisRun) {
-        if (this.storeFailedThisRun) await this.showProblemBadge();
-        else await this.setBadgeText("");
-      }
+      await this.showRunResult();
       await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
     }
   },
@@ -646,6 +663,57 @@ export const background = {
     await this.setBadgeText("!");
   },
 
+  // The toolbar badge after a run, and after a claim that lands once its run
+  // is over (see runResultBadge). Never throws: the run's log line comes after it.
+  async showRunResult() {
+    try {
+      const badge = runResultBadge(await this.readRunResult());
+      await setActionBadgeBackgroundColor(badge.color);
+      await this.setBadgeText(badge.text);
+    } catch (e) {
+      console.error("showRunResult failed:", e);
+      await logError("showRunResult", e);
+    }
+  },
+
+  // From storage, as the popup reads it, so the badge and the popup agree.
+  async readRunResult(): Promise<RunResult> {
+    const enabled = enabledStores(await getStorageItems([...PLATFORM_FLAG_KEYS]), await this.readGrantedAccess());
+    const stored = await getStorageItems([
+      ...enabled.flatMap((platform) => [healthKey(platform, "check"), healthKey(platform, "claim"), LOGIN_STATE_KEYS[platform]]),
+      "counter", BADGE_SEEN_COUNTER_KEY, LIST_ONLY_KEY,
+    ]);
+    const needsYou = this.storeFailedThisRun || enabled.some((platform) => storeNeedsYou(
+        stored[healthKey(platform, "check")] ?? null,
+        stored[healthKey(platform, "claim")] ?? null,
+        stored[LOGIN_STATE_KEYS[platform]] ?? null,
+    ));
+    const listOnly = isListOnly(stored[LIST_ONLY_KEY]);
+    return {
+      needsYou,
+      claimedSinceSeen: claimedSince(stored.counter, stored[BADGE_SEEN_COUNTER_KEY]),
+      listOnly,
+      waitingCount: listOnly ? waitingGames(await this.readListedGames(enabled)).length : 0,
+    };
+  },
+
+  // The enabled stores' lists, Epic's with its claim records applied.
+  async readListedGames(enabled: readonly Platforms[]): Promise<FreeGame[]> {
+    const stored = await getStorageItems([...enabled.map((platform) => GAME_LIST_KEYS[platform]), EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY]);
+    return enabled.flatMap((platform) => {
+      const listed = Array.isArray(stored[GAME_LIST_KEYS[platform]]) ? stored[GAME_LIST_KEYS[platform]] as FreeGame[] : [];
+      return platform === Platforms.Epic
+          ? withEpicClaimStatus(listed, readProductKeys(stored[EPIC_CLAIMED_KEY]), readProductKeys(stored[EPIC_UNAVAILABLE_KEY]))
+          : listed;
+    });
+  },
+
+  // Only Epic's claim tabs are waited for: the others confirm after the run.
+  async handleCounterChange() {
+    if (this.isRunInProgress) return;
+    await this.showRunResult();
+  },
+
   // Every store request from the background goes through here: retried while
   // the network is down or the store is overloaded (see fetchWithRetry).
   // Separate so tests can skip the retry delays.
@@ -659,16 +727,15 @@ export const background = {
   // progress meanwhile.
   // `shouldContinue` is asked before each tab after the first: a store whose
   // first tab found the account signed out stops there (see claimEpicGames,
-  // claimIndieGalaFreebies). `pickedByUser` is a game the user picked from
-  // its card (see claimListedGame): Steam's minimum rating only chooses for
-  // runs, and the badge counts a run's claim tabs.
+  // claimIndieGalaFreebies, claimSteamGames). `pickedByUser` is a game the user
+  // picked from its card (see claimListedGame): Steam's minimum rating only
+  // chooses for runs, and the run's log counts only its own claim tabs.
   async claimGames(
       games: FreeGame[],
       shouldContinue: () => Promise<boolean> = async () => true,
       { pickedByUser = false }: { pickedByUser?: boolean } = {}
   ) {
-    // Filter BEFORE the badge and the tab loop: each game costs a tab plus a
-    // spacing wait, and the badge must count what we actually claim.
+    // Filter before the tab loop: each game costs a tab plus a spacing wait.
     const claimable = pickedByUser ? games : await this.filterByReviewThreshold(games);
     if (claimable.length === 0) return;
 
@@ -681,10 +748,6 @@ export const background = {
     // epic.content.ts's purchase-button lookup, which needs a real product page).
     const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
 
-    if (!pickedByUser) {
-      this.claimedSomethingThisRun = true;
-      void this.setBadgeText(claimable.length.toString());
-    }
     for (let i = 0; i < uniqueByLink.length; i++) {
       const game = uniqueByLink[i];
       if (i > 0 && !(await this.readyForNextClaim(uniqueByLink[i - 1], game, shouldContinue))) {
@@ -980,9 +1043,9 @@ export const background = {
       const detailKey = parseHealthDetailKey(request.data?.detailKey);
       const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
       await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
-      // Over a claimed count, if one is showing: a claim that needs the user
-      // matters more than how many tabs opened. Only what the popup shows:
-      // a "can't reach" waits a day (see activeProblem).
+      // At once, over the run's "…": a claim that needs the user shouldn't
+      // wait for the run to end. Only what the popup shows: a "can't reach"
+      // waits a day (see activeProblem).
       if (activeProblem(health)) await this.showProblemBadge();
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
@@ -994,6 +1057,7 @@ export const background = {
       await recordLoginState(Platforms.Epic, false);
       await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, sender?.url));
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
+      await this.showProblemBadge();
     } else if (request.action === "epicClaimUnavailable") {
       // A claim tab found Epic's region gate (see epicPageState.ts); the game
       // comes from the tab's own address, not the message.
@@ -1102,6 +1166,10 @@ export const background = {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
       void this.setBadgeText(t("badgeUpdated"));
+      // The claims made before this version don't count as new on the badge.
+      if (await getStorageItem(BADGE_SEEN_COUNTER_KEY) == null) {
+        await setStorageItem(BADGE_SEEN_COUNTER_KEY, readCounter(await getStorageItem("counter")));
+      }
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
       await setUninstallPage();
     } else if (r.reason === "install") {
@@ -1446,7 +1514,8 @@ export const background = {
   async claimSteamGames(listed: FreeGame[], force: boolean = false) {
     const pending = listed.filter((game) => !game.claimed);
     if (pending.length === 0) return;
-    if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false) {
+    const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false;
+    if (!force && await isSignedOut()) {
       await logActivity(`${Platforms.Steam}: signed out, so no claim tab opened`);
       return;
     }
@@ -1463,7 +1532,8 @@ export const background = {
     if (waiting > 0) {
       await logActivity(`${Platforms.Steam}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    if (toClaim.length > 0) await this.claimGames(toClaim);
+    // A claim tab's header records a signed-out Steam (see steam.content.ts).
+    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
   },
 
   // Never throws: ownership only adds the in-library marks and spares a claim
@@ -1637,6 +1707,7 @@ export const background = {
       await recordLoginState(Platforms.IndieGala, false);
       await updateStorageItem<ClaimAttempts>(INDIEGALA_CLAIM_ATTEMPTS_KEY, () => ({}));
       await logActivity(`${Platforms.IndieGala} claim ${page}: signed out, so not claimed`);
+      await this.showProblemBadge();
       return;
     }
     const reason = report === "unreadable" ? "failed, the page lacked what the claim needs" : report;

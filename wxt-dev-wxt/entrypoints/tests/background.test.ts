@@ -2137,7 +2137,8 @@ describe('claimGames resilience', () => {
     expect(opened[1]).toContain('/p/b');
   });
 
-  it('dedupes games sharing the same link into a single tab, but badges the pre-dedupe count', async () => {
+  // The run's badge comes at its end (see 'the toolbar badge after a run').
+  it('dedupes games sharing the same link into a single tab, and sets no badge', async () => {
     const opened: string[] = [];
     const badgeTexts: string[] = [];
     const runner = Object.create(background);
@@ -2150,8 +2151,7 @@ describe('claimGames resilience', () => {
     };
 
     // Simulates Prime Gaming's shared-URL model: every internal offer points
-    // at the same claim page, so the tab-open loop must collapse to one visit
-    // while the badge still reports how many games were actually claimable.
+    // at the same claim page, so the tab-open loop must collapse to one visit.
     const sharedLink = 'https://gaming.amazon.com/home';
     await runner.claimGames([
       { title: 'Offer A', platform: Platforms.PrimeGaming, link: sharedLink },
@@ -2159,7 +2159,7 @@ describe('claimGames resilience', () => {
     ] as any);
 
     expect(opened).toEqual([sharedLink]);
-    expect(badgeTexts).toEqual(['2']);
+    expect(badgeTexts).toEqual([]);
   });
 
   it('does not dedupe games with distinct links (existing one-link-per-game platforms are unaffected)', async () => {
@@ -2180,7 +2180,7 @@ describe('claimGames resilience', () => {
     ] as any);
 
     expect(opened).toHaveLength(2);
-    expect(badgeTexts).toEqual(['2']);
+    expect(badgeTexts).toEqual([]);
   });
 
   // Epic's tabs are paced apart (see 'Epic claims, one at a time').
@@ -2451,6 +2451,122 @@ describe('Steam ownership', () => {
 // Before 4.1.6 a game already in the stored list was never claimed again, so
 // one claim that didn't land (signed out, a closed tab) lost that giveaway
 // to every scheduled run; only "Claim now", which clears the lists, retried.
+describe('the toolbar badge after a run', () => {
+  const epicGame = (slug: string) =>
+    ({ title: slug, platform: Platforms.Epic, link: `https://store.epicgames.com/en-US/p/${slug}`, img: '' });
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function badgeRecorder() {
+    const runner = Object.create(background);
+    runner.runFreeGamesChecks = async () => {};
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+    return { runner, badges };
+  }
+
+  async function badgeAfterRun() {
+    const { runner, badges } = badgeRecorder();
+    await runner.getFreeGamesList();
+    return badges.at(-1);
+  }
+
+  it('shows a check mark when nothing is new', async () => {
+    expect(await badgeAfterRun()).toBe('✓');
+  });
+
+  it('shows "!" when a store that is on is recorded signed out', async () => {
+    await setStorageItem('steamLoggedIn', false);
+
+    expect(await badgeAfterRun()).toBe('!');
+  });
+
+  it('leaves out a signed-out store that is off', async () => {
+    await setStorageItem('steamCheck', false);
+    await setStorageItem('steamLoggedIn', false);
+    await setStorageItem('gogLoggedIn', false);
+
+    expect(await badgeAfterRun()).toBe('✓');
+  });
+
+  it('leaves out a store whose site access is not granted', async () => {
+    const { runner, badges } = badgeRecorder();
+    withAccess(runner, []);
+    await setStorageItem('gogCheck', true);
+    await setStorageItem('gogLoggedIn', false);
+
+    await runner.getFreeGamesList();
+
+    expect(badges.at(-1)).toBe('✓');
+  });
+
+  it('shows the games claimed since the popup was last opened', async () => {
+    await setStorageItem('counter', 5);
+    await setStorageItem('badgeSeenCounter', 3);
+
+    expect(await badgeAfterRun()).toBe('2');
+  });
+
+  it('shows how many games are left to claim after a list-only run', async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('epicGames', [epicGame('a'), epicGame('b'), { ...epicGame('c'), future: true }]);
+    await setStorageItem('epicClaimed', ['p/a']);
+    await setStorageItem('steamGames', [{ title: 'Owned', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', img: '', claimed: true }]);
+
+    expect(await badgeAfterRun()).toBe('1');
+  });
+
+  it('shows a claim confirmed after its run ended', async () => {
+    const { runner, badges } = badgeRecorder();
+    await setStorageItem('badgeSeenCounter', 0);
+    await setStorageItem('counter', 1);
+
+    await runner.handleCounterChange();
+
+    expect(badges).toEqual(['1']);
+  });
+
+  it('keeps the run\'s "…" while a claim lands during it', async () => {
+    const { runner, badges } = badgeRecorder();
+    runner.isRunInProgress = true;
+    await setStorageItem('counter', 1);
+
+    await runner.handleCounterChange();
+
+    expect(badges).toEqual([]);
+  });
+
+  it('shows "!" at once when a claim tab finds Epic signed out', async () => {
+    const { runner, badges } = badgeRecorder();
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimSignedOut' }, { url: 'https://store.epicgames.com/en-US/p/a' });
+
+    expect(badges).toEqual(['!']);
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  it('counts claims from an update on, not the ones before it', async () => {
+    const { runner } = badgeRecorder();
+    await setStorageItem('counter', 57);
+
+    await runner.handleInstall({ reason: 'update', previousVersion: '4.1.5' });
+
+    expect(await getStorageItem('badgeSeenCounter')).toBe(57);
+  });
+
+  it('keeps claims not seen yet across an update', async () => {
+    const { runner } = badgeRecorder();
+    await setStorageItem('counter', 57);
+    await setStorageItem('badgeSeenCounter', 55);
+
+    await runner.handleInstall({ reason: 'update', previousVersion: '4.2.0' });
+
+    expect(await getStorageItem('badgeSeenCounter')).toBe(55);
+  });
+});
+
 describe('Steam claim retries', () => {
   const NEW_GAME_LINK = 'https://store.steampowered.com/app/30/New_Game/';
   const searchPage = `<div id="search_result_container">
@@ -2485,6 +2601,22 @@ describe('Steam claim retries', () => {
     await runner.getSteamGamesList(true);
 
     expect(claimed).toEqual(['New Game']);
+  });
+
+  it('opens no more claim tabs once a tab records Steam signed out', async () => {
+    const runner = Object.create(background);
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      opened.push(url);
+      await setStorageItem('steamLoggedIn', false);
+    };
+    runner.wait = async () => {};
+    runner.filterByReviewThreshold = async (games: unknown[]) => games;
+    const game = (id: number) => ({ title: `Game ${id}`, link: `https://store.steampowered.com/app/${id}/`, img: '', platform: Platforms.Steam });
+
+    await runner.claimSteamGames([game(1), game(2)]);
+
+    expect(opened).toEqual(['https://store.steampowered.com/app/1/']);
   });
 
   it('records the attempt and tries a game at most once a day', async () => {
@@ -4223,7 +4355,7 @@ describe('store health', () => {
     it('is not shown for one failure after an OK', async () => {
       await recordHealthOk(Platforms.Epic, new Date(Date.now() - 24 * HOUR_MS));
 
-      expect(await badgeAfterRun(new NetworkError("Epic's store search: no answer within 15 s"))).toBe('');
+      expect(await badgeAfterRun(new NetworkError("Epic's store search: no answer within 15 s"))).toBe('✓');
     });
 
     it('is shown once the store has been failing for 20 hours', async () => {
