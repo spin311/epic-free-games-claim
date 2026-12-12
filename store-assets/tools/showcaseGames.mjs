@@ -1,10 +1,17 @@
 // The games the store images show: well-known titles that really were given away
 // through the store each card names (checked Nov 2026; sources below), so the
 // listing shows what the extension has claimed for people. The dates are
-// illustrative, around the time the images were made, not the original ones.
+// illustrative, not the original ones.
 // Art is each game's Steam header image (official key art, like what the stores show).
 
 const steamHeader = (appId) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+
+// Epic's offers run from 2 days before the capture, so the popup shows them as current
+// on any capture day (it hides an offer that has ended).
+const DAY_MS = 24 * 60 * 60 * 1000;
+const today = new Date();
+const captureDay = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), 16);
+const epicDay = (offset) => new Date(captureDay + offset * DAY_MS).toISOString();
 
 // Free on the Epic Games Store: GTA V May 14-21 2020, then Civilization VI May 21-28
 // 2020 (the week after, so it's the "upcoming" one); Death Stranding Dec 25 2022 and
@@ -16,8 +23,8 @@ export const epicGames = [
         link: "https://store.epicgames.com/en-US/p/grand-theft-auto-v",
         img: steamHeader(271590),
         description: "Three very different criminals, one city. Pull off heists across Los Santos and Blaine County, then take it online.",
-        startDate: "2026-11-12T16:00:00.000Z",
-        endDate: "2026-11-19T16:00:00.000Z",
+        startDate: epicDay(-2),
+        endDate: epicDay(5),
     },
     {
         title: "Death Stranding",
@@ -25,8 +32,8 @@ export const epicGames = [
         link: "https://store.epicgames.com/en-US/p/death-stranding",
         img: steamHeader(1190460),
         description: "Hideo Kojima's journey across a broken America: reconnect its last cities, one delivery at a time.",
-        startDate: "2026-11-12T16:00:00.000Z",
-        endDate: "2026-11-19T16:00:00.000Z",
+        startDate: epicDay(-2),
+        endDate: epicDay(5),
     },
 ];
 
@@ -37,8 +44,8 @@ export const futureGames = [
         link: "https://store.epicgames.com/en-US/p/sid-meiers-civilization-vi",
         img: steamHeader(289070),
         description: "Build an empire to stand the test of time, from the first city to the space race.",
-        startDate: "2026-11-19T16:00:00.000Z",
-        endDate: "2026-11-26T16:00:00.000Z",
+        startDate: epicDay(5),
+        endDate: epicDay(12),
         future: true,
     },
 ];
