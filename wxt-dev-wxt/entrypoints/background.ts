@@ -198,6 +198,9 @@ const OFFLINE_RETRY_MINUTES = 15;
 // so one page that never loads can't stall the rest of a claim run.
 const TAB_LOAD_TIMEOUT_MS = 60_000;
 const TAB_LOAD_POLL_MS = 100;
+// A whole store request, retries included, when its caller sets no limit of
+// its own: one that never answered held a run open for good (#134).
+const STORE_REQUEST_TIMEOUT_MS = 60_000;
 const HOURLY_CHECK_MINUTES = 60;
 let isChecking = false;
 
@@ -298,6 +301,8 @@ export const background = {
     });
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
+    void this.clearUnfinishedRun();
+
     // Runtime registrations don't outlive the browser session, so every start
     // re-syncs. Started before the alarm setup so a claim run, which waits for
     // it (see runFreeGamesChecks), can't get ahead of it.
@@ -306,6 +311,23 @@ export const background = {
     // Initialize alarms on startup
     await this.initializeAlarms();
     await contentScriptsSynced;
+  },
+
+  // A browser or worker stopped mid-run leaves isClaiming set, which keeps the
+  // popup's buttons disabled until the next run ends (#134). A background that
+  // just started has no run going, unless it started one itself meanwhile.
+  // Never throws.
+  async clearUnfinishedRun() {
+    try {
+      if ((await getStorageItem("isClaiming")) !== true || this.isRunInProgress) return;
+      await setStorageItem("isClaiming", false);
+      await setStorageItem(CLAIM_PROGRESS_KEY, null);
+      await logActivity("the last run stopped before it ended");
+      if (!this.isRunInProgress) await this.showRunResult();
+    } catch (e) {
+      console.error("clearUnfinishedRun failed:", e);
+      await logError("clearUnfinishedRun", e);
+    }
   },
 
   // An error nothing catches (a listener's, a start-up step's) goes to the
@@ -732,8 +754,12 @@ export const background = {
   // the network is down or the store is overloaded (see fetchWithRetry).
   // Separate so tests can skip the retry delays.
   fetchStore(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    return fetchWithRetry(input, init);
+    const signal = init?.signal ?? AbortSignal.timeout(this.storeRequestTimeoutMs);
+    return fetchWithRetry(input, { ...init, signal });
   },
+
+  // Separate so tests can shorten it.
+  storeRequestTimeoutMs: STORE_REQUEST_TIMEOUT_MS,
 
   // Epic's claim tabs open one at a time (see claimPacing.ts): each is waited
   // for until it closes, and the next Epic game opens after a random pause.
