@@ -347,7 +347,7 @@
     "message": "Min. ocena"
   },
   "steamMinRatingTooltip": {
-    "message": "Preskoči brezplačne igre na Steamu, katerih ocene so manj pozitivne od te."
+    "message": "Izpusti brezplačne igre na Steamu, katerih ocene so manj pozitivne od te."
   },
   "steamMinRatingAny": {
     "message": "Katera koli"
@@ -824,7 +824,7 @@
     "message": "Izklopljeno"
   },
   "skipRulesHint": {
-    "message": "Samo igre na Steamu. Preskočena igra ostane na seznamu in jo lahko prevzamete na njeni kartici."
+    "message": "Samo igre na Steamu. Izpuščena igra ostane na seznamu in jo lahko prevzamete na njeni kartici."
   },
   "skipAiDisclosed": {
     "message": "Z navedeno uporabo generativne UI"
@@ -878,7 +878,7 @@
     "message": "Massively Multiplayer igre"
   },
   "gameSkipped": {
-    "message": "Preskočeno: $REASON$",
+    "message": "Izpuščeno: $REASON$",
     "placeholders": {
       "reason": { "content": "$1", "example": "vsebina za odrasle" }
     }
