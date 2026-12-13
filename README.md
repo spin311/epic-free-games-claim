@@ -141,7 +141,7 @@ To load a build, open `chrome://extensions`, enable Developer mode and choose Lo
 
 ## Contributing
 
-Issues and pull requests are welcome. For a broken store, use Report a problem in the popup; it includes the details needed to fix it. Run `npm run compile` and `npm test` before opening a pull request. To add or update a translation, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests are welcome. For a broken store, use Report a problem in the popup; it includes the details needed to fix it. If a comment on your issue tells you to run a command or download a fix, don't: Free Game Claimer never needs you to run anything in PowerShell, Terminal or the Run box, so that comment is a scam. Run `npm run compile` and `npm test` before opening a pull request. To add or update a translation, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
