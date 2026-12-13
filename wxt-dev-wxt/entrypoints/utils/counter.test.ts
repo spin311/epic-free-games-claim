@@ -9,8 +9,7 @@ beforeEach(() => {
 });
 
 describe('incrementCounter', () => {
-  // Regression: with no counter stored yet (the popup writes 0 only once it
-  // has been opened), the first claim stored [1], and later ones [1, 1, ...].
+  // The popup writes 0 only once it has been opened, so a first claim can find no counter.
   it('starts from zero when no counter is stored yet', async () => {
     await incrementCounter();
 

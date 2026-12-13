@@ -8,9 +8,8 @@ export interface NewGames {
     count: number;
 }
 
-// The listed games this popup hadn't shown before it opened, or that a check
-// found while it's open. Upcoming games are never new: they're news once
-// they can be claimed. Until a record exists, none is, found while open or not.
+// New: not shown before the popup opened, or found by a check while it's open. Upcoming games
+// are never new (they're news once claimable), and until a record exists none is.
 export function useNewGames(games: readonly FreeGame[]): NewGames {
     // Read once, as the popup opens; null until then.
     const [seenBefore, setSeenBefore] = useState<ReadonlySet<string> | "all" | null>(null);

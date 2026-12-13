@@ -15,10 +15,8 @@ export function gameKey(game: FreeGame): string {
     return `${game.platform}|${game.link}|${game.title}`;
 }
 
-// The record with the given games added, or null when it already has them
-// all. Games are never dropped for leaving the list: "Claim now" empties the
-// lists while it runs, and a popup closed then would forget them. No record is
-// started from an empty list, which may just not have loaded yet.
+// Games are never dropped for leaving the list: "Claim now" empties the lists while it runs. Null
+// when nothing changes, so an empty list (maybe not loaded yet) starts no record.
 export function rememberSeen(seen: unknown, keys: readonly string[]): string[] | null {
     const known = Array.isArray(seen) ? seen.filter((key): key is string => typeof key === "string") : [];
     const added = [...new Set(keys)].filter((key) => !known.includes(key));

@@ -8,12 +8,10 @@ import {
 import {classifyFailure} from "@/entrypoints/utils/health.ts";
 import {NetworkError} from "@/entrypoints/utils/network.ts";
 
-// The free games Epic's check adds to its curated list (see background's
-// getEpicGamesList): publishers' -100% sales and Epic's mobile giveaways.
+// The free games Epic's check adds to its curated list: publishers' -100% sales and mobile giveaways.
 
-// How long one source may take, retries and every page included. Epic's
-// curated list is claimed only once the sources are in, so none may hold it
-// up for long, and a request that never answers must not hold it up at all.
+// One source's limit, retries and pages included: Epic's curated list is claimed only once the
+// sources are in, so none may hold it up for long.
 export const EPIC_EXTRA_TIMEOUT_MS = 15_000;
 
 export type EpicExtraSource = {
@@ -24,8 +22,8 @@ export type EpicExtraSource = {
 
 export type EpicExtras = { games: FreeGame[]; failures: unknown[] };
 
-// What resolveEpicExtras switched on. Each mobile platform is a source of
-// its own, so one failing (iOS is the likelier) still lists the other's.
+// Each mobile platform is a source of its own, so one failing (iOS is the likelier) still
+// lists the other's.
 export function epicExtraSources(
     extras: { searchSales: boolean; mobilePlatforms: readonly EpicMobilePlatform[] },
     now: Date
@@ -40,8 +38,7 @@ export function epicExtraSources(
   return [...sales, ...mobile];
 }
 
-// A failure to reach a source, named after it: "Failed to fetch" alone
-// wouldn't say which of Epic's requests it was. Other failures already
+// "Failed to fetch" alone wouldn't say which of Epic's requests failed; other failures already
 // name it ("Epic's iOS store answered 400").
 function namedFailure(error: unknown, name: string): unknown {
   if (classifyFailure(error) !== "network") return error;
@@ -49,9 +46,8 @@ function namedFailure(error: unknown, name: string): unknown {
   return new NetworkError(`${name}: ${message}`, { cause: error });
 }
 
-// Runs one source with its own deadline: its requests are cancelled then
-// (fetchWithRetry stops retrying on an aborted signal), and the race gives it
-// up even if something in it ignores the signal.
+// The deadline aborts the source's requests (fetchWithRetry stops retrying on an aborted signal),
+// and the race gives up on it even if something in it ignores the signal.
 function loadWithin(source: EpicExtraSource, fetchImpl: typeof fetch, timeoutMs: number): Promise<FreeGame[]> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -13,8 +13,7 @@ function claimedLabel(game: FreeGame): string {
     return t(game.platform === Platforms.PrimeGaming ? "gameClaimedPrime" : "gameInLibrary");
 }
 
-// The card-sized image first, then the store's own in case that is refused,
-// then the extension's icon. Pulses while it loads.
+// The store's own image backs up the card-sized one in case that is refused.
 function CardImage({img}: {img: string}) {
     const sources = img && img !== FALLBACK_IMAGE ? [...new Set([cardImageUrl(img), img]), FALLBACK_IMAGE] : [FALLBACK_IMAGE];
     const [attempt, setAttempt] = useState(0);
@@ -41,10 +40,9 @@ function CardImage({img}: {img: string}) {
 
 interface GameCardProps {
     game: FreeGame;
-    // Not shown in the popup before (see useNewGames).
+    // Not shown in the popup before.
     isNew?: boolean;
-    // List-only mode: an "Open" link to the store's page (see canOpenFromCard)
-    // and a "Claim" button for this game (see canClaimFromCard).
+    // Set in list-only mode.
     canOpen?: boolean;
     canClaim?: boolean;
     // A run is going, which the background's claim waits out.
@@ -55,10 +53,8 @@ interface GameCardProps {
 // the link would be invalid markup, and its click would open the page too.
 function GameCard({game, isNew = false, canOpen = false, canClaim = false, isRunning = false}: GameCardProps) {
     const titleId = useId();
-    // The background claims in a tab of its own and never answers when it's
-    // done, so the click is only shown as started. The card says "In
-    // library" once the store's record does (the button goes then). A
-    // message that never reached the background frees the button again.
+    // The background claims in its own tab and never answers when done, so the
+    // click only shows as started; a message that never arrived frees the button.
     const [isStarted, setIsStarted] = useState(false);
 
     function claim() {

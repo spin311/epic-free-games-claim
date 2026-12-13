@@ -3,11 +3,8 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {EPIC_PRODUCT_BASE} from "@/entrypoints/utils/epicGames.ts";
 import {assertStoreOk, StoreChangedError} from "@/entrypoints/utils/network.ts";
 
-// Epic gives away a mobile game every week (Android everywhere, iOS in the
-// EU), shown only in its mobile store, never in the curated free-games feed.
-// Each platform's copy is an offer of its own with its own web product page,
-// where signed in it's claimed like any other free game ("Get"; confirmed
-// live Nov 2026 with "A Tiny Sticker Tale").
+// Epic's weekly mobile giveaway (Android everywhere, iOS in the EU) is only in its mobile store. Each
+// platform's copy has its own web product page, where it's claimed like any free game ("Get").
 export const EPIC_MOBILE_PLATFORMS = ["android", "ios"] as const satisfies readonly NonNullable<FreeGame["mobilePlatform"]>[];
 export type EpicMobilePlatform = typeof EPIC_MOBILE_PLATFORMS[number];
 
@@ -18,15 +15,11 @@ export function epicMobileStoreName(platform: EpicMobilePlatform): string {
   return `Epic's ${PLATFORM_NAMES[platform]} store`;
 }
 
-// A mobile product page's slug: the title, the platform, then the 6-character
-// hash every newer Epic slug ends with. True of every one seen (A Tiny Sticker
-// Tale and Firestone on both platforms, Nov 30 2026; Hidden Around the World,
-// issue #99), and the canary checks it on each week's giveaways. A PC game
-// whose name ends in "Android" or "iOS" would match too: none is known.
+// The title, the platform, then the 6-hex hash newer Epic slugs end with (the canary checks it each
+// week). A PC game whose name ends in "Android" or "iOS" would match too: none is known.
 const MOBILE_SLUG = /-(?:android|ios)-[0-9a-f]{6}$/i;
 
-// Whether a product page is an Android or iOS game's. The store search drops
-// those (see epicStoreSearch.ts): mobile games come only from here.
+// The store search drops these: mobile games come only from here.
 export function isEpicMobileSlug(slug: string): boolean {
   return MOBILE_SLUG.test(slug);
 }
@@ -35,8 +28,7 @@ const DISCOVER_URL = "https://egs-platform-service.store.epicgames.com/api/v2/pu
 // The shelf holding the week's free games (topicId "mobile-<platform>-free-game").
 const FREE_GAME_MODULE = "freeGame";
 
-// country is required (400 without), and the US answer lists the iOS
-// giveaway too.
+// country is required (400 without), and the US answer lists the iOS giveaway too.
 export function epicMobileDiscoverUrl(platform: EpicMobilePlatform): string {
   const params = new URLSearchParams({ count: "10", country: "US", locale: "en", platform, start: "0", store: "EGS" });
   return `${DISCOVER_URL}?${params}`;
@@ -64,11 +56,8 @@ function effectiveAt(purchase: Purchase): number {
   return Number.isFinite(time) ? time : 0;
 }
 
-// An offer's purchase states are listed ahead of time, each from its
-// effective date on: the giveaway's Claim, then a Purchase once it ends.
-// The current one is the last that has started. The Claim's date is about
-// the time of the answer, so a clock running behind would see none started:
-// then it's the first.
+// Purchase states are listed ahead of time (the giveaway's Claim, then a Purchase once it ends); the
+// current one is the last started, or the first when a clock running behind sees none started.
 function currentPurchase(purchases: readonly Purchase[], now: Date): { current: Purchase; next?: Purchase } | null {
   const ordered = [...purchases].sort((a, b) => effectiveAt(a) - effectiveAt(b));
   if (ordered.length === 0) return null;
@@ -77,8 +66,7 @@ function currentPurchase(purchases: readonly Purchase[], now: Date): { current: 
   return { current: ordered[index], next: ordered[index + 1] };
 }
 
-// When the giveaway ends: the sale's end, else when the next state starts.
-// Free-to-play games have neither.
+// Free-to-play games have neither a sale end nor a next state.
 function claimEnd(current: Purchase, next: Purchase | undefined): string | undefined {
   const end = current.discount?.discountEndDate ?? next?.purchaseStateEffectiveDate;
   return end ? new Date(end).toISOString() : undefined;
@@ -121,8 +109,6 @@ export function parseEpicMobileGiveaways(data: unknown, platform: EpicMobilePlat
       .filter((game): game is FreeGame => game !== null);
 }
 
-// One platform's giveaways. Each platform is asked on its own (see
-// epicExtras.ts), so one failing still lists the other's.
 export async function fetchEpicMobileGiveaways(
     fetchImpl: typeof fetch,
     platform: EpicMobilePlatform,

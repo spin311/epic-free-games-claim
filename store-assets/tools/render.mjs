@@ -48,7 +48,6 @@ function localeArgument() {
     return name || null;
 }
 
-// Each locale's Chrome screenshots, then the locales copied from them.
 async function renderLocales(names) {
     for (const name of names) {
         const locale = I18N.locales[name];

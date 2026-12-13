@@ -3,8 +3,7 @@ import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {ManualClaimBtn} from "@/entrypoints/components/ManualClaimBtn.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
-// The extension's on/off: off pauses scheduled checks (Claim now still works,
-// so it sits on the same row).
+// Off pauses scheduled checks only; Claim now still works, so it sits on the same row.
 function AutoClaimSwitch() {
     const [active, setActive] = useStorage<boolean>("active", true);
 

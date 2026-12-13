@@ -45,40 +45,29 @@ import {defineContentScript} from "wxt/utils/define-content-script";
 // The store page hydrates its buy button client-side, which can take a while
 // in a background tab.
 const BUY_BUTTON_TIMEOUT_MS = 15_000;
-// A page still saying so ("Loading", a gate's spinner) gets longer: a
-// signed-in page loads what the account owns before it shows "Get".
+// A page still showing "Loading" (or a gate's spinner) gets longer: a signed-in page loads what the
+// account owns before it shows "Get".
 const LOADING_TIMEOUT_MS = 45_000;
-// How long the checkout gets after "Get" before the claim counts as
-// unfinished; each click on its buttons adds time (see epicPurchaseDone.ts).
-// Its frame has taken up to 40 s to show "Add to library".
+// Each click on the checkout's buttons adds time (see epicPurchaseDone.ts); its frame can take 40 s
+// to show "Add to library".
 const CHECKOUT_TIMEOUT_MS = 60_000;
-// How long a captcha, age gate or security check left for the user is
-// watched before the script gives up on finishing the order itself.
+// Also covers Epic's gates and Cloudflare's check, which are left to the user like a captcha.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
 
 export default defineContentScript({
-    // Must cover both hosts Epic uses for product pages: the store homepage/scrape
-    // path (store.epicgames.com) AND the canonical product links that the API-based
-    // claim opens (www.epicgames.com/store/...). Missing the www host meant the
-    // content script was never injected on claim pages → "Receiving end does not exist".
+    // Both hosts serve Epic's product pages; claim tabs open the API's www.epicgames.com/store/ links.
     matches: ['https://store.epicgames.com/*', 'https://www.epicgames.com/store/*'],
     main(_: any) {
         if (!oncePerPageRun('_myEpicContentScriptInjected')) {
             return;
         }
-        // On every Epic page, not just the extension's own tabs: signing in on
-        // the store is what lifts the background's "signed out" pause on
-        // claiming. Never awaited here, so it can't delay (or fail) a claim.
+        // On every Epic page: signing in on the store lifts the background's signed-out pause.
+        // Not awaited, so it can't delay or fail a claim.
         void detectAndRecordLoginState(Platforms.Epic);
-        // No getFreeGames here: the background lists Epic's games from its
-        // API, and the store-page scrape it once fell back to lost its
-        // selectors in Epic's 2026 redesign.
-        // One claim per page: a claim message arriving while a resumed claim
-        // runs must not click "Get" a second time. Declared before anything
-        // can start a claim.
+        // A claim message arriving while a resumed claim runs must not click "Get" a second time.
+        // Declared before anything can start a claim.
         let isClaimStarted = false;
-        // When Cloudflare's check was first handed to the user, if this page
-        // is that check reloading (see claimResume.ts).
+        // When Cloudflare's check was first shown, if this page is that check reloading.
         let securityCheckSince: number | null = null;
         const sessionStore = pageSessionStorage();
         onClaimMessage({ claimGames: claimCurrentFreeGame });
@@ -91,9 +80,7 @@ export default defineContentScript({
             void claimCurrentFreeGame();
         }
 
-        // What the claim did after clicking "Get" (see epicCheckoutTrace.ts),
-        // reported with its outcome; and whether that outcome is in, so the
-        // tab closing doesn't read as the page being left mid-checkout.
+        // With isClaimOver set, the tab closing doesn't read as the page being left mid-checkout.
         let checkoutTrace: CheckoutTrace | null = null;
         let isClaimOver = false;
         // How many buy buttons said "In Library" before "Get" (an owned
@@ -104,18 +91,15 @@ export default defineContentScript({
             if (checkoutTrace) checkoutTrace = addCheckoutStep(checkoutTrace, step, Date.now());
         }
 
-        // A checkout that navigates the tab away (to a sign-in page, say) ends
-        // this script with nothing reported. Sent as the page goes; best effort.
-        // Not while a captcha waits: its warning is the one that offers "Try
-        // again", and the user may just have closed the tab.
+        // A checkout that navigates the tab away ends this script with nothing reported. Not while a
+        // captcha waits: its warning offers "Try again", and the user may just have closed the tab.
         window.addEventListener('pagehide', () => {
             if (!checkoutTrace || isClaimOver || isCaptchaPending) return;
             traceStep('page left');
             void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckoutSteps(checkoutTrace));
         });
 
-        // A script error mid-claim is reported, and the tab still closes:
-        // left open, nothing in it would finish the claim.
+        // On a script error the tab still closes: left open, nothing in it would finish the claim.
         async function claimCurrentFreeGame() {
             if (isClaimStarted) return;
             isClaimStarted = true;
@@ -144,9 +128,8 @@ export default defineContentScript({
                 { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
             );
             if (page.kind === 'signedOut') {
-                // "Get" would only lead to Epic's sign-in page, which ends this
-                // script (see epicPageState.ts). Not marked claimed: the
-                // background claims it once Epic shows the session again.
+                // "Get" would only lead to Epic's sign-in page, which ends this script. Not marked
+                // claimed: the background claims it once Epic shows the session again.
                 console.warn('[claimer] Signed out of Epic; not claiming');
                 await reportSignedOut();
                 await closeCurrentTab();
@@ -186,21 +169,17 @@ export default defineContentScript({
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
 
-            // Whatever happens below, the captcha banner and title mark go:
-            // once the script stops, nothing would finish the claim "by itself".
+            // The captcha banner goes whatever happens: once the script stops, nothing finishes the claim.
             let claimed: boolean;
             try {
                 claimed = await completePurchase(CHECKOUT_TIMEOUT_MS);
                 if (!claimed && isCaptchaUp()) {
-                    // Only the user can pass this (see announceCaptcha), so the tab
-                    // waits for them, as GOG's redeem page does, and the order is
-                    // still completed and counted once they have.
+                    // Only the user can pass a captcha, so the tab waits and still completes the order after.
                     claimed = await completePurchase(CAPTCHA_WAIT_MS);
                 }
             } finally {
                 hideCaptchaNotice();
             }
-            // The tab closes whatever the outcome (see epicClaimEnd.ts).
             isClaimOver = true;
             await finishEpicClaim(claimed, isCaptchaUp(), {
                 recordClaimed: async () => {
@@ -219,15 +198,13 @@ export default defineContentScript({
             });
         }
 
-        // The checkout's steps, and how long it took in all.
         function describeCheckout(): string {
             if (!checkoutTrace) return 'no steps';
             const seconds = Math.round((Date.now() - checkoutTrace.start) / 1000);
             return `${describeCheckoutSteps(checkoutTrace)}; ${seconds}s in all`;
         }
 
-        // See isEpicIosGiveaway. Never throws: unreadable storage just means
-        // the usual report.
+        // Unreadable storage just means the usual report.
         async function isIosGiveawayPage(): Promise<boolean> {
             try {
                 return isEpicIosGiveaway(location.href, (await getStorageItem<FreeGame[]>('epicGames')) ?? []);
@@ -237,17 +214,12 @@ export default defineContentScript({
             }
         }
 
-        // An Epic gate (their date of birth, an age check) or Cloudflare's
-        // check: only the user can pass it. It's brought to them as a captcha
-        // is, and the claim goes on once "Get" (or "In Library") shows. Gives
-        // up after CAPTCHA_WAIT_MS; the "action" warning then offers "Try
-        // again". Cloudflare's reloads the page once passed, hence the mark.
+        // Only the user can pass an Epic gate or Cloudflare's check; the claim goes on once "Get" or
+        // "In Library" shows. Cloudflare's check reloads the page once passed, hence the resume mark.
         async function waitForUser(check: EpicUserCheck): Promise<EpicPageState> {
             const seen = describeEpicPage(check, document);
             console.warn(`[claimer] Epic wants the user first: ${seen}`);
-            // Cloudflare's check again after a reload: it was announced, and its
-            // wait runs on from then, so a check reloading itself can't hold
-            // the tab (and keep pulling it forward) for good.
+            // A check reloading itself keeps its first announcement and wait, so it can't hold the tab for good.
             const isRepeat = check.kind === 'securityCheck' && securityCheckSince !== null;
             const since = isRepeat ? securityCheckSince! : Date.now();
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
@@ -273,10 +245,7 @@ export default defineContentScript({
             }
         }
 
-        // Anything but "Get" or "In Library" in the end. A check the user left
-        // was reported when it showed, and an iOS giveaway is expected to have
-        // no "Get" outside the EU; anything else is reported with what the
-        // page showed, for a problem report to tell why.
+        // A check the user left was reported when it showed, and an iOS giveaway has no "Get" outside the EU.
         async function reportNoGetButton(page: EpicPageState) {
             if (isEpicUserCheck(page)) {
                 console.warn('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
@@ -292,10 +261,8 @@ export default defineContentScript({
             await reportHealth('changed', 'healthEpicGetButtonMissing', seen);
         }
 
-        // For the popup's health status (see health.ts); no problem means the
-        // claim worked. The explanation goes as a message key, translated when
-        // the popup shows it, and a note on what the page showed goes with it
-        // for problem reports. Never throws: the tab must still close after it.
+        // No problem means the claim worked; detailKey is translated when the popup shows it.
+        // Never throws: the tab must still close after it.
         async function reportHealth(problem?: HealthProblem, detailKey?: HealthDetailKey, note?: string) {
             try {
                 await browser.runtime.sendMessage({
@@ -308,8 +275,7 @@ export default defineContentScript({
             }
         }
 
-        // See the background's epicClaimSignedOut. Never throws: the tab must
-        // still close after it.
+        // Never throws: the tab must still close after it.
         async function reportSignedOut() {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimSignedOut' });
@@ -335,8 +301,7 @@ export default defineContentScript({
             }
         }
 
-        // See the background's epicClaimUnavailable. Never throws: the tab
-        // must still close after it.
+        // Never throws: the tab must still close after it.
         async function reportUnavailable() {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimUnavailable' });
@@ -345,8 +310,7 @@ export default defineContentScript({
             }
         }
 
-        // Selects this tab and flags its window (see the background's
-        // bringTabToFront). Never throws: the claim carries on either way.
+        // Never throws: the claim carries on either way.
         async function requestTabToFront() {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'bringTabToFront' });
@@ -355,7 +319,6 @@ export default defineContentScript({
             }
         }
 
-        // The banner and tab-title mark (see captchaNotice.ts). Never throws.
         function showNotice(message: string, titlePrefix: string): CaptchaNotice | null {
             try {
                 return showCaptchaNotice(document, message, titlePrefix);
@@ -365,7 +328,7 @@ export default defineContentScript({
             }
         }
 
-        // The page's per-tab storage, which a page can block.
+        // Reading sessionStorage throws where the page blocks storage.
         function pageSessionStorage(): Storage | null {
             try {
                 return window.sessionStorage;
@@ -374,10 +337,8 @@ export default defineContentScript({
             }
         }
 
-        // Tells the background to stop retrying this game (see
-        // EPIC_CLAIMED_KEY), which records it from this tab's address. A lost
-        // message only costs a retry, whose tab then finds the game "In Library".
-        // Never throws: the tab must still close after it.
+        // The background records the game from this tab's address. A lost message only costs a retry,
+        // whose tab then finds the game "In Library".
         async function markClaimed() {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimed' });
@@ -386,9 +347,8 @@ export default defineContentScript({
             }
         }
 
-        // The purchase flow renders partly in the top document and partly in
-        // a same-origin checkout iframe (confirmed live, Oct 2026: inside a
-        // dialog, no longer under #webPurchaseContainer), so search them all.
+        // Epic's purchase flow renders partly in the top document and partly in a same-origin checkout
+        // iframe inside a dialog, so search them all.
         function getSearchRoots(): Document[] {
             return [...sameOriginFrameDocuments(document), document];
         }
@@ -396,7 +356,6 @@ export default defineContentScript({
         // Set while a captcha waits for the user, across completePurchase
         // calls, so each one is announced once.
         let isCaptchaPending = false;
-        // The banner and tab-title mark shown meanwhile (see captchaNotice.ts).
         let captchaNotice: CaptchaNotice | null = null;
 
         function hideCaptchaNotice() {
@@ -404,9 +363,7 @@ export default defineContentScript({
             captchaNotice = null;
         }
 
-        // Only the user can pass a captcha: select its tab and flag the
-        // browser window (see the background's bringTabToFront), and say so in
-        // the popup. Never throws: the claim carries on either way.
+        // Only the user can pass a captcha, so its tab comes forward and the popup says so.
         async function announceCaptcha() {
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
@@ -419,44 +376,27 @@ export default defineContentScript({
             return getSearchRoots().some((root) => isCaptchaShown(root));
         }
 
-        // Drive the free-game claim to completion after "Get" is clicked by
-        // resolving whatever modal is in front of us each pass, until Epic
-        // shows the order is done (see epicPurchaseDone.ts). Epic shows a
-        // variable chain of blocking dialogs; the flow is NOT done just
-        // because we clicked the confirmation button:
-        //  - "Device not supported": platform-restriction modal → "Continue"
-        //  - "Add to library" / "Place Order": the free-purchase confirmation
-        //  - "I accept": the EU "Right of Withdrawal" consent shown AFTER the
-        //    confirmation for accounts in the EU (e.g. AT/DE). Without it the
-        //    order never completes and the flow hangs.
-        // All matched by text since Epic's hashed classes churn; locale is
-        // forced to en-US upstream so these English labels always apply.
+        // After "Get" Epic shows a variable chain of dialogs, matched by text (hashed classes; tabs open in
+        // en-US). EU accounts also get "I accept" (Right of Withdrawal); without it the order never completes.
         async function completePurchase(timeoutMs: number): Promise<boolean> {
-            // Checked in priority order so a newly-shown blocking consent
-            // ("I accept") wins over re-clicking an already-handled button.
+            // Priority order: a newly shown "I accept" wins over an already handled button.
             const CONFIRM_LABELS = ['i accept', 'add to library', 'place order'];
             let deadline = Date.now() + timeoutMs;
-            // Each confirmation/consent label is clicked at most once: Epic keeps
-            // the button in the DOM through the modal transition, so re-clicking
-            // it mid-transition cancels the purchase and wedges the flow. One
-            // click + a generous wait is what actually advances it.
+            // Each label is clicked at most once: Epic keeps the button in the DOM through the modal
+            // transition, and a second click mid-transition cancels the purchase.
             const clickedLabels = new Set<string>();
 
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
 
-                // Done once Epic shows so, in any reachable frame.
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet);
                 if (done) {
                     traceStep(done);
                     return true;
                 }
 
-                // A captcha blocks whatever is under it, so click nothing while
-                // it's up, and bring it to the user as soon as it shows. Once
-                // it's gone, Epic may move on by itself or want the interrupted
-                // step again: give it a moment, then let the confirmation
-                // labels be clicked once more.
+                // Click nothing under a captcha. Once it's gone Epic may move on by itself or want the
+                // interrupted step again: give it a moment, then allow the labels once more.
                 if (roots.some((root) => isCaptchaShown(root))) {
                     if (!isCaptchaPending) {
                         isCaptchaPending = true;
@@ -474,8 +414,7 @@ export default defineContentScript({
                     continue;
                 }
 
-                // Device-not-supported takes precedence; safe to re-dismiss since
-                // its Continue button vanishes once clicked.
+                // Safe to dismiss again: its Continue button vanishes once clicked.
                 const dismiss = findDeviceNotSupported(roots);
                 if (dismiss) {
                     console.log('[claimer] Dismissing "Device not supported" modal');
@@ -486,7 +425,6 @@ export default defineContentScript({
                     continue;
                 }
 
-                // Confirmation/consent: only try labels we haven't already clicked.
                 const pending = CONFIRM_LABELS.filter((label) => !clickedLabels.has(label));
                 const confirm = findConfirmButton(roots, pending);
                 if (confirm) {
@@ -524,9 +462,7 @@ export default defineContentScript({
             return null;
         }
 
-        // Diagnostic: dump the frame/iframe/modal picture so we can see WHERE the
-        // modal actually lives when the watcher can't reach it (e.g. a cross-origin
-        // purchase iframe our content script can't read or inject into).
+        // Shows where a modal lives when the watcher can't reach it, such as a cross-origin purchase iframe.
         function logClaimDiagnostics() {
             const iframes: Array<Record<string, unknown>> = [];
             document.querySelectorAll('iframe').forEach((f) => {

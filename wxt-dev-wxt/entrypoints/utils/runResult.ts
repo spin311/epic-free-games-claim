@@ -27,8 +27,6 @@ export interface BadgeLook {
     color: string;
 }
 
-// The toolbar badge once a run is over: what needs the user first, then what
-// was claimed, then (list only) what's left to claim, else a check mark.
 export function runResultBadge(result: RunResult): BadgeLook {
     if (result.needsYou) return { text: "!", color: PROBLEM_BADGE_COLOR };
     if (result.claimedSinceSeen > 0) return { text: String(result.claimedSinceSeen), color: DONE_BADGE_COLOR };
@@ -45,14 +43,11 @@ export function waitingGames(games: readonly FreeGame[], now: Date = new Date())
     return withoutEnded(games, now).filter((game) => !game.future && game.claimed !== true && game.unavailable !== true);
 }
 
-// What makes an enabled store's row in the popup ask for the user: a warning
-// (see activeProblem) or a recorded sign-out.
+// The same rule that makes the popup's store row ask for the user.
 export function storeNeedsYou(check: PlatformHealth | null, claim: PlatformHealth | null, loginState: LoginState): boolean {
     return activeProblem(check) !== null || activeProblem(claim) !== null || loginState === false;
 }
 
-// The user's own Luna site, found by a Prime Gaming check, that the popup asks
-// access for.
 export function lacksRegionalAccess(regionalHost: unknown, granted: ReadonlySet<AccessGroup>): boolean {
     return isLunaRegionalHost(regionalHost) && !granted.has(regionalHost);
 }

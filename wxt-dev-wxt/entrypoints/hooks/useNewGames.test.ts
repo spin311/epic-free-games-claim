@@ -12,7 +12,6 @@ import { FreeGame } from '../types/freeGame';
 
 let root: Root | null = null;
 
-// The hook with the games the popup lists; rerender() swaps them.
 function renderNewGames(initial: FreeGame[]) {
   const result = {} as { current: ReturnType<typeof useNewGames> };
   let games = initial;

@@ -1,11 +1,5 @@
-// Toolbar-button (badge) access that works on both build targets.
-//
-// The Chrome build is Manifest V3 and exposes `browser.action`; the Firefox
-// build is Manifest V2 and exposes `browser.browserAction` instead — there is
-// no `action` namespace at all. Touching `browser.action.setBadgeText` on
-// Firefox therefore threw a TypeError, and because the popup did it during
-// render, React tore the whole tree down and the popup opened as an empty,
-// zero-height strip.
+// The Chrome build (MV3) has `browser.action`, the Firefox build (MV2) only
+// `browser.browserAction`: touching `browser.action` there throws.
 
 interface BadgeTextDetails {
     text: string;
@@ -29,8 +23,8 @@ export function resolveActionApi(namespaces: ActionNamespaces): ActionApi | unde
     return namespaces.action ?? namespaces.browserAction;
 }
 
-// The badge is decoration: a browser that offers neither namespace must not be
-// able to break a claim run or blank the popup, so we warn and carry on.
+// The badge is decoration: a browser offering neither namespace must not break a claim run
+// or blank the popup.
 function getActionApi(): ActionApi | undefined {
     const api = resolveActionApi(browser as unknown as ActionNamespaces);
     if (!api) {

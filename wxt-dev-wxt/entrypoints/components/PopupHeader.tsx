@@ -10,16 +10,14 @@ import {CLAIM_PROGRESS_KEY, readClaimProgress} from "@/entrypoints/utils/claimPr
 const DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-popup";
 
 interface PopupHeaderProps {
-    // False until the popup's first storage read is back: the count stays
-    // blank until then, rather than opening on "0 games claimed".
+    // False until the first storage read is back, so the popup doesn't open on "0 games claimed".
     isReady: boolean;
     // Off while a review or donation card shows: one ask at a time.
     showSponsor: boolean;
 }
 
 function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
-    // Read-only and live: claim tabs count up while the popup is open. Unset
-    // until the first claim.
+    // Live: claim tabs count up while the popup is open.
     const counter = useStorageValue<number>("counter") ?? 0;
     // Shared with background.ts: also true during an alarm-triggered run.
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;

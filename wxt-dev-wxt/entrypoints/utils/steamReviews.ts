@@ -1,18 +1,5 @@
-// Optional Steam quality gate: when the user sets a minimum positive-review
-// percentage, a free Steam game is only claimed if it clears that bar.
-//
-// WHICH percentage, because a store page shows several that disagree. For
-// app 674750 the page carries all of these at once:
-//
-//   68% of 22        recent reviews (last 30 days)
-//   82% of 550       the viewer's language only
-//   84% of 2,555     ALL languages, off-topic review activity excluded  ← the gate
-//   82.2% of 3,484   the appreviews API (all languages AND all purchase types)
-//
-// The gate uses the all-languages lifetime score, because that is Steam's
-// headline number and the one a user comparing games actually sees. It is only
-// on the page, so the page is the primary source and the API is the fallback
-// for when the page can't be parsed (age-gate interstitial, markup change).
+// The gate uses the page's all-languages lifetime score, Steam's headline number; the recent,
+// own-language and appreviews API figures disagree with it. The API is only a fallback.
 import { parse } from 'node-html-parser';
 import { MessageKey, t } from '@/entrypoints/utils/i18n.ts';
 
@@ -23,17 +10,13 @@ export type SteamReviewSummary = {
 } | null | undefined;
 
 export interface ReviewTier {
-    // The minimum positive percentage this preset requires.
     threshold: number;
-    // Steam's name for the rating band that CONTAINS that percentage, as a
-    // message key. Several presets can share a label — 40/50/60 all sit inside
-    // "Mixed" (40-69%) — which is fine because the threshold, not the label,
-    // identifies a preset.
+    // Steam's rating band that contains the threshold. Presets can share one (40/50/60 are
+    // all "Mixed"): the threshold, not the label, identifies a preset.
     labelKey: MessageKey;
 }
 
-// Selectable presets, strictest first. Thresholds are unique, so the number
-// alone keys the dropdown.
+// Strictest first. Thresholds are unique, so the number alone keys the dropdown.
 export const STEAM_REVIEW_TIERS: readonly ReviewTier[] = [
     { threshold: 90, labelKey: 'steamRatingVeryPositive' },
     { threshold: 80, labelKey: 'steamRatingVeryPositive' },
@@ -55,8 +38,7 @@ export function findTierLabelForThreshold(threshold: number | null): string {
     return tier ? t(tier.labelKey) : '';
 }
 
-// A stored number no preset uses (the number field older versions had set
-// it), which the dropdown shows as "Custom" rather than silently as "Any".
+// A stored number can predate the presets; the dropdown shows it as "Custom", not "Any".
 export function isCustomThreshold(threshold: number | null): boolean {
     return threshold !== null && !STEAM_REVIEW_TIERS.some((tier) => tier.threshold === threshold);
 }
@@ -80,9 +62,8 @@ export function meetsPositiveThreshold(percent: number | null, threshold: number
     return percent >= threshold;
 }
 
-// Both selectors and the leading digits are locale-independent; the surrounding
-// tooltip prose ("...for this game are positive") is localized and deliberately
-// not matched on.
+// The selectors and leading digits are locale-independent; the tooltip's prose is localized,
+// so it isn't matched.
 function firstPercentIn(tooltip: string | undefined): number | null {
     const match = /(\d{1,3})\s*%/.exec(tooltip ?? '');
     if (!match) return null;
@@ -90,20 +71,18 @@ function firstPercentIn(tooltip: string | undefined): number | null {
     return percent >= MIN_PERCENT && percent <= MAX_PERCENT ? percent : null;
 }
 
-// Reads the all-languages lifetime score out of a store app page.
 export function parsePagePositivePercent(html: string): number | null {
     if (!html) return null;
     const root = parse(html);
 
-    // Multi-language games carry an explicit "Total reviews in all languages"
-    // box; its tooltip holds the figure the gate wants.
+    // Multi-language games have a "Total reviews in all languages" box with the figure in
+    // its tooltip.
     const total = root.querySelector('.outlier_totals.global .game_review_summary');
     const fromTotal = firstPercentIn(total?.getAttribute('data-tooltip-html'));
     if (fromTotal !== null) return fromTotal;
 
-    // Without that box there is no per-language split, so the single "All
-    // Reviews" row (marked `.all`, as opposed to the unmarked recent row) already
-    // IS the all-languages figure.
+    // Without that box there's no per-language split, so the "All Reviews" row (`.all`,
+    // unlike the recent row) is the all-languages figure.
     const allRow = root.querySelector('.user_reviews_summary_row:has(.subtitle.all)')
         ?? root.querySelectorAll('.user_reviews_summary_row')
             .find((row) => !!row.querySelector('.subtitle.all'));
@@ -124,8 +103,8 @@ export async function fetchPagePositivePercent(appId: number): Promise<number | 
     return parsePagePositivePercent(await response.text());
 }
 
-// Page first, API second. Only a page problem falls through to the API; an API
-// failure propagates, because at that point we have nothing left to try.
+// Only a page problem falls through to the API; an API failure propagates, since nothing is
+// left to try.
 export async function resolvePositivePercent(appId: number): Promise<number | null> {
     try {
         const fromPage = await fetchPagePositivePercent(appId);
@@ -142,8 +121,8 @@ function appReviewsUrl(appId: number): string {
         `?json=1&language=all&purchase_type=all&num_per_page=0`;
 }
 
-// Throws on any transport/protocol failure, so callers can distinguish "Steam
-// told us this game has no reviews" (resolves null) from "we couldn't ask".
+// Throws on any transport or protocol failure, so callers can tell "no reviews" (null) from
+// "couldn't ask".
 export async function fetchSteamPositivePercent(appId: number): Promise<number | null> {
     const response = await fetch(appReviewsUrl(appId));
     if (!response.ok) {
@@ -156,12 +135,8 @@ export async function fetchSteamPositivePercent(appId: number): Promise<number |
     return calculatePositivePercent(data.query_summary);
 }
 
-// The claim/skip verdict for one Steam game.
-//
-// Fails OPEN on our own failures (unreadable link, network error, Steam
-// outage): free promos are time-limited, so a lookup we couldn't perform must
-// not cost the user a game. Fails CLOSED only on a verdict Steam actually
-// gave us — a confirmed 0-review game cannot clear a bar the user set.
+// Fails open when the lookup fails (free promos are time-limited, so it must not cost a game),
+// and closed only on Steam's own verdict, such as a confirmed reviewless game.
 export async function shouldClaimSteamGame(link: string, threshold: number | null): Promise<boolean> {
     if (threshold === null) return true;
 

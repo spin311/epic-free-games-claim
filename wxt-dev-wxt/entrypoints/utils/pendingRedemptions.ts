@@ -6,9 +6,7 @@ import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 // key couldn't be read, kept as the IndieGala page it's on.
 export type RedeemPlatform = "GOG" | "Windows" | "Legacy" | "Steam" | "IndieGala";
 
-// Every reason that can be stored with a pending redemption, as message keys.
-// Entries outlive releases, so a key here must not be renamed: see
-// entrypoints/tests/storedMessageKeys.test.ts.
+// Stored entries outlive releases, so a key here must not be renamed (storedMessageKeys.test.ts).
 export const PENDING_REASON_KEYS = [
     "pendingReasonSteamInvalid",
     "pendingReasonSteamUsed",
@@ -33,10 +31,9 @@ export interface PendingRedemption {
     title: string;
     redeemUrl: string;
     addedAt: string;
-    // Why it wasn't redeemed, when known, as a message key: the popup
-    // translates it when it shows the list.
+    // A message key, so the popup shows the reason in its own language.
     reasonKey?: PendingReasonKey;
-    // The same in English, as versions before reasonKey stored it; shown as is.
+    // The same in English, as older versions stored it; shown as is.
     reason?: string;
 }
 
@@ -48,13 +45,8 @@ export function pendingRedemptionKey(entry: PendingRedemption): string {
     return entry.code || entry.redeemUrl;
 }
 
-// Best-effort, and shared with problemReport.ts's Firefox report: clipboard
-// access from a backgrounded/unfocused claim tab can
-// be denied by the browser regardless of permissions, so a failure here must
-// never be treated as the fallback itself failing — the storage record (and
-// the tab staying open) is what actually preserves the code either way.
-// Confirmed live: from a content script's isolated world the write can stay
-// pending forever instead of rejecting, so it's bounded by a timeout.
+// Clipboard access from an unfocused tab can be denied whatever the permissions, so the stored record
+// keeps the code; from a content script's isolated world the write can hang, hence the timeout.
 const CLIPBOARD_TIMEOUT_MS = 2000;
 
 export async function copyToClipboardBestEffort(text: string, timeoutMs = CLIPBOARD_TIMEOUT_MS): Promise<boolean> {
@@ -76,8 +68,7 @@ export async function copyToClipboardBestEffort(text: string, timeoutMs = CLIPBO
 export function withPendingRedemption(
     list: readonly PendingRedemption[], entry: PendingRedemption,
 ): PendingRedemption[] {
-    // Replace rather than duplicate if this exact code is already pending
-    // (e.g. a retried claim run hitting the same still-unredeemed code).
+    // A retried claim can hit the same unredeemed code: replace it, don't duplicate it.
     return [...list.filter((item) => pendingRedemptionKey(item) !== pendingRedemptionKey(entry)), entry];
 }
 
@@ -103,9 +94,8 @@ export function readPendingRedemption(value: unknown): PendingRedemption | null 
     };
 }
 
-// The background's own changes to the list, one at a time (see storageQueue.ts).
-// Never throw: a pending entry is itself the last resort for a code that
-// wasn't redeemed, so failing to keep it must not become a second failure.
+// Never throws: a pending entry is the last resort for an unredeemed code, so failing to keep it
+// must not become a second failure.
 export async function savePendingRedemption(entry: PendingRedemption): Promise<boolean> {
     try {
         await updateStorageItem<PendingRedemption[]>(PENDING_REDEMPTIONS_STORAGE_KEY, (list) => withPendingRedemption(list ?? [], entry));
@@ -153,26 +143,20 @@ export async function removePendingRedemption(key: string): Promise<void> {
     await askBackground({ remove: key });
 }
 
-// Single entry point gog.content.ts / microsoft.content.ts call whenever
-// auto-redeem doesn't complete, for any reason — composed entirely of
-// operations that already swallow their own errors, so this itself can never
-// throw and never needs its own try/catch at the call site.
+// Never throws: both steps swallow their own errors, so callers need no try/catch.
 export async function recordRedeemFallback(
     code: string,
     platform: RedeemPlatform,
     title: string,
     redeemUrl: string,
 ): Promise<void> {
-    // Stored first: the record is what actually preserves the code; the
-    // clipboard copy is a convenience that must never be able to block it.
+    // Stored first: the record keeps the code, and the clipboard copy must never block it.
     await addPendingRedemption({ code, platform, title, redeemUrl, addedAt: new Date().toISOString() });
     await copyToClipboardBestEffort(code);
 }
 
-// Amazon showed no code after "Get game" (slow render, changed markup, ...).
-// Amazon already counts the offer as claimed, so it's never reopened; its
-// /details page is the one place the code stays visible, so that's what gets
-// kept — with an empty code, which the popup renders as "open on Amazon".
+// Amazon showed no code after "Get game" but already counts the offer claimed, so only its /details
+// page still shows the code: that is kept, with an empty code the popup shows as "open on Amazon".
 export async function recordMissingCode(
     platform: RedeemPlatform,
     title: string,

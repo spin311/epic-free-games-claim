@@ -4,9 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Checks the store-screenshot captions in store-assets/source/i18n against the
-// pages they translate, so a translation's pull request is checked without
-// rendering the images (store-assets/README.md, "Localized screenshots").
+// Checks the screenshot captions against the pages they translate, so a translation's
+// pull request is checked without rendering the images.
 
 type Captions = Record<string, { h: string; s: string; c: string[] }>;
 type LocaleConfig = { tag: string; skip?: string[] };

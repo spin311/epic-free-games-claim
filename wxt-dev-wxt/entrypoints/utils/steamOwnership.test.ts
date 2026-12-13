@@ -17,7 +17,7 @@ describe('steamAppId', () => {
 });
 
 describe('parseSteamOwnedApps', () => {
-  // The shape of /dynamicstore/userdata/ (confirmed live, Nov 2026).
+  // The shape of /dynamicstore/userdata/.
   it('reads the owned app ids', () => {
     const owned = parseSteamOwnedApps({ rgOwnedApps: [10, 20], rgOwnedPackages: [5], rgWishlist: [] });
     expect(owned).toEqual(new Set([10, 20]));

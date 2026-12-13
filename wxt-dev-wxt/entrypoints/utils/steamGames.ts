@@ -3,7 +3,7 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
 
-// When a claim tab last tried each listed game, by link (see claimSteamGames).
+// When a claim tab last tried each listed game, by link.
 export const STEAM_CLAIM_ATTEMPTS_KEY = "steamClaimAttempts";
 
 export const STEAM_GAMES_URL =
@@ -15,22 +15,18 @@ export function parseSteamLoginState(html: string): LoginState {
   return readSteamLoginState(parse(html));
 }
 
-// The search page's result list, present whether or not anything is free.
-// Missing means the page changed (or isn't the search page at all).
+// Present whether or not anything is free: missing means the page changed.
 export function hasSteamResultList(html: string): boolean {
   return parse(html).querySelector('div#search_result_container') !== null;
 }
 
-// A search result's link carries a navigation token (?snr=…) that encodes
-// its position on the page; the link keys a game's claim attempts, so it's
-// kept without the query.
+// A result's link carries a position token (?snr=…), and the link keys a game's claim attempts.
 function withoutQuery(link: string): string {
   const url = new URL(link);
   return `${url.origin}${url.pathname}`;
 }
 
-// Parses the free-games search page; null when the result container has no rows
-// (the page layout changed or the search returned nothing).
+// Null when the result container has no rows: the layout changed or the search found nothing.
 export function parseSteamFreeGames(html: string): FreeGame[] | null {
   const root = parse(html);
 

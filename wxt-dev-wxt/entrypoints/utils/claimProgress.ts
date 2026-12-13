@@ -1,5 +1,4 @@
-// Which claim tab a run is on, of how many its store's claims open (see the
-// background's claimGames), for the popup's header: "Claiming 2 of 5".
+// Which claim tab of how many a store's claims are on, for the popup's "Claiming 2 of 5".
 // Written by the background only, and cleared when the claims end.
 export const CLAIM_PROGRESS_KEY = "claimProgress";
 
@@ -8,8 +7,7 @@ export interface ClaimProgress {
     total: number;
 }
 
-// The stored count, or null when there is none to show: one claim tab reads
-// plain "Claiming…".
+// Null when there is nothing to show: one claim tab reads plain "Claiming…".
 export function readClaimProgress(value: unknown): ClaimProgress | null {
     if (typeof value !== "object" || value === null) return null;
     const { current, total } = value as Record<string, unknown>;

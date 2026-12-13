@@ -9,10 +9,8 @@ type StorageItemKey = `local:${string}` | `session:${string}` | `sync:${string}`
 
 export type SetStorageValue<T> = (next: T | ((current: T) => T)) => void;
 
-// A setting the popup edits, live: it shows what is stored (the default when
-// nothing is) and follows changes made elsewhere. Only the setter writes, so
-// opening the popup never puts what it read back over a newer value, and a
-// read that finishes late never undoes a click or a change seen meanwhile.
+// Only the setter writes, so opening the popup never puts what it read back over a newer
+// value, and a read that finishes late never undoes a click or a change seen meanwhile.
 export function useStorage<T>(
     key: string, defaultValue: T, storageType: StorageValues = StorageValues.LOCAL
 ): readonly [T, SetStorageValue<T>] {
@@ -22,9 +20,8 @@ export function useStorage<T>(
     const defaultRef = useRef(defaultValue);
     // Moves on with every edit and every change seen, so an older read can tell.
     const versionRef = useRef(0);
-    // This hook's writes that storage hasn't reported back yet, as JSON. In a
-    // browser each report comes in its own task, so an older write's report can
-    // come after a newer edit (a field typed into fast) and must not show.
+    // Own writes not reported back yet, as JSON: each report comes in its own task, so an
+    // older write's report can arrive after a newer edit and must not show.
     const unreportedRef = useRef<string[]>([]);
 
     useEffect(() => {

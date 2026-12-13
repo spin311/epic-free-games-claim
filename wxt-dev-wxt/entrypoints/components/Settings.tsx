@@ -13,7 +13,6 @@ import { t } from "@/entrypoints/utils/i18n.ts";
 import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
 
 interface SettingsProps {
-    // Shown under Check now, where a list-only check is started.
     newGamesCount: number;
 }
 

@@ -4,8 +4,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { enabledStores, signedOutStores } from "@/entrypoints/utils/platformToggles.ts";
 
-// The enabled stores recorded signed out, live: a store page can record a
-// sign-in while the popup is open.
+// Live: a store page can record a sign-in while the popup is open.
 export function useSignedOutStores(): Platforms[] {
     const steamCheck = useStorageValue<boolean>("steamCheck");
     const epicCheck = useStorageValue<boolean>("epicCheck");

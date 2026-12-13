@@ -6,26 +6,20 @@ import type {ClaimAttempts} from "@/entrypoints/utils/primeGamingApi.ts";
 export const EPIC_API_URL = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US";
 export const EPIC_GAMES_URL =
     "https://store.epicgames.com/";
-// Product pages are built on store.epicgames.com rather than
-// www.epicgames.com/store/...: the www form is a redirect, and Epic bounces
-// some slugs onto /site/... paths that 404 *and* fall outside the Epic content
-// script's match patterns, so the claim tab ends up with no script injected.
+// Not www.epicgames.com/store/...: that redirects, and some slugs land on /site/... paths that 404
+// outside the content script's matches, so the claim tab gets no script.
 export const EPIC_PRODUCT_BASE = "https://store.epicgames.com/en-US";
 export const EPIC_FREE_GAMES_URL = "https://store.epicgames.com/en-US/free-games";
 
-// Product keys ("p/<slug>") of the free games a claim tab confirmed as claimed
-// or already owned. Written by epic.content.ts; read (and pruned to what's
-// still free) by the background, which retries every other listed game.
+// Product keys ("p/<slug>") a claim tab confirmed as claimed or already owned; every other listed
+// game is retried.
 export const EPIC_CLAIMED_KEY = "epicClaimed";
 
-// Product keys of the free games a claim tab found behind Epic's region gate
-// (#103, #106): runs don't open them again while they're listed. Written and
-// pruned by the background.
+// Product keys a claim tab found behind Epic's region gate: runs don't open them again while listed.
 export const EPIC_UNAVAILABLE_KEY = "epicUnavailable";
 
-// "p/<slug>" or "bundle/<slug>": what the link the background builds and the
-// page the claim tab lands on (locale dropped, ?lang added) have in common.
-// Null for anything else, e.g. the free-games hub fallback.
+// What the link the background builds and the page the claim tab lands on (locale dropped, ?lang
+// added) have in common. Null for anything else, e.g. the free-games hub fallback.
 export function epicProductKey(url: string): string | null {
   try {
     const match = new URL(url).pathname.match(/\/(p|bundle)\/([^/]+)/);
@@ -35,20 +29,15 @@ export function epicProductKey(url: string): string | null {
   }
 }
 
-// The claim attempts (epicClaimAttempts) without the one for the game at
-// `url`, a claim tab's page: a game its tab found signed out is tried on the
-// first run after the user signs in, not a day after it.
+// A game whose tab found Epic signed out is tried on the first run after sign-in, not a day later.
 export function forgetEpicClaimAttempt(attempts: Readonly<ClaimAttempts>, url: string | undefined): ClaimAttempts {
   const key = url ? epicProductKey(url) : null;
   if (!key) return { ...attempts };
   return Object.fromEntries(Object.entries(attempts).filter(([link]) => epicProductKey(link) !== key));
 }
 
-// The free games a claim tab confirmed (EPIC_CLAIMED_KEY): it records a game
-// once it's claimed or its page says "In Library", so these are on the
-// account. Epic offers no ownership lookup without a further host permission.
-// The ones it found behind the region gate (EPIC_UNAVAILABLE_KEY) are marked
-// unavailable, unless confirmed claimed.
+// Claim tabs' records stand in for ownership: Epic has no ownership lookup without a further host
+// permission. A confirmed claim wins over the region gate's mark.
 export function withEpicClaimStatus(
     games: FreeGame[], claimedKeys: readonly string[], unavailableKeys: readonly string[] = []
 ): FreeGame[] {
@@ -63,22 +52,18 @@ export function withEpicClaimStatus(
   });
 }
 
-// A stored list of product keys, or none when the value is anything else.
 export function readProductKeys(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : [];
 }
 
-// A product-key record without the keys `isKept` turns down; what was stored
-// when nothing goes, so it isn't written again.
+// Returns what was stored when nothing goes, so it isn't written again.
 export function pruneProductKeys(stored: unknown, isKept: (key: string) => boolean): unknown {
   if (stored == null) return stored;
   const kept = readProductKeys(stored).filter(isKept);
   return Array.isArray(stored) && kept.length === stored.length ? stored : kept;
 }
 
-// Force Epic claim pages into English (?lang=en-US) so the content script can match
-// confirmation buttons ("Add to library", etc.) by text regardless of the user's
-// account language. Non-Epic URLs (e.g. Steam) are returned unchanged.
+// The content script matches Epic's buttons by their English text, whatever the account's language.
 export function withEpicEnglishLocale(url: string): string {
   try {
     const parsed = new URL(url);
@@ -87,17 +72,13 @@ export function withEpicEnglishLocale(url: string): string {
       return parsed.toString();
     }
   } catch {
-    // Not an absolute URL — leave it as-is.
+    // Not an absolute URL: left as it is.
   }
   return url;
 }
 
-// Epic exposes the same product under several slug fields and they are not
-// interchangeable. `productSlug` is a legacy *path* that often carries a
-// "/home" suffix (e.g. "cardpocalypse/home"), which produces a 404 product URL;
-// the page-mapping tables carry the bare slug ("cardpocalypse"). Prefer those,
-// and normalise whatever we get so a stray path segment can never leak into the
-// URL again.
+// `productSlug` is a legacy path that often ends in "/home" ("cardpocalypse/home"), a 404 product
+// URL; the page mappings carry the bare slug, so they come first.
 export function resolveEpicSlug(game: EpicElement): string {
   const candidates = [
     ...(game.catalogNs?.mappings ?? []).map((m) => m?.pageSlug),
@@ -115,16 +96,12 @@ export function resolveEpicSlug(game: EpicElement): string {
 function normalizeEpicSlug(raw: string | undefined | null): string {
   const trimmed = (raw ?? "").trim().replace(/^\/+|\/+$/g, "");
   if (!trimmed) return "";
-  // "cardpocalypse/home" -> "cardpocalypse". Any other multi-segment slug is
-  // reduced to its first segment for the same reason: /p/ takes one segment.
+  // /p/ takes one segment: "cardpocalypse/home" -> "cardpocalypse".
   return trimmed.split("/")[0] ?? "";
 }
 
-// Splits an Epic search payload into the games that are free right now and the
-// ones announced as free next. A game must appear in exactly one bucket — Epic
-// can report both a current and an upcoming free offer for the same title
-// during the weekly changeover, and listing it twice made the popup show
-// duplicates.
+// During the weekly changeover Epic can report a current and an upcoming free offer for one title;
+// it goes in current only, or the popup lists it twice.
 export function partitionEpicPromotions(games: EpicElement[]): {
   current: EpicElement[];
   future: EpicElement[];
@@ -161,8 +138,7 @@ export function formatEpicFreeGame(game: EpicElement, future: boolean): FreeGame
   return {
     title: game.title ?? "",
     platform: Platforms.Epic,
-    // No resolvable slug would mean a bare "/p/" 404, so fall back to the
-    // free-games hub: still claimable, and the content script runs there.
+    // A bare "/p/" is a 404; the free-games hub is still claimable and runs the content script.
     link: slug ? `${EPIC_PRODUCT_BASE}/${path}/${slug}` : EPIC_FREE_GAMES_URL,
     // Wide first: the popup's game cards are landscape, the Thumbnail portrait.
     img:
@@ -177,18 +153,13 @@ export function formatEpicFreeGame(game: EpicElement, future: boolean): FreeGame
   };
 }
 
-// Whether the claim tab's page is an iOS giveaway the background listed (see
-// epicMobileGiveaways.ts). iOS is EU-only; unverified what non-EU accounts
-// see. A page with no "Get" there is expected for them, not a store change,
-// so the claim tab doesn't report it as one.
+// iOS giveaways are EU-only: a page with no "Get" is expected outside the EU, not a store change.
 export function isEpicIosGiveaway(url: string, listed: readonly FreeGame[]): boolean {
   const key = epicProductKey(url);
   return key !== null && listed.some((game) => game.mobilePlatform === "ios" && epicProductKey(game.link) === key);
 }
 
-// The curated list followed by what other sources found (see background's
-// getEpicGamesList), each game once. A game in both keeps its curated entry,
-// which has Epic's own giveaway dates.
+// A game in both keeps its curated entry, which has Epic's own giveaway dates.
 export function mergeEpicGames(curated: readonly FreeGame[], extra: readonly FreeGame[]): FreeGame[] {
   const identity = (game: FreeGame) => epicProductKey(game.link) ?? game.link;
   const seen = new Set<string>();

@@ -1,7 +1,5 @@
-// Text that goes into a problem report (see problemReport.ts), which the
-// user posts publicly on GitHub: one line, short, and with nothing that looks
-// like an e-mail address or a link. A link's query can carry a checkout's
-// purchase token, and Epic's age check shows a per-account short link.
+// Problem reports are posted publicly: no e-mail addresses or links, since a link's query can
+// carry a purchase token and Epic's age check shows a per-account short link.
 export function scrubText(text: string, maxLength: number): string {
     const plain = text
         .replace(/\S+@\S+/g, "…")
@@ -14,9 +12,7 @@ export function scrubText(text: string, maxLength: number): string {
 const MAX_ERROR_MESSAGE_LENGTH = 140;
 const MAX_ERROR_PLACE_LENGTH = 60;
 
-// An error as one line: its name and message, and where it was thrown in the
-// extension's own code (function, file, line), without the extension's id.
-// The message is cut, never the place.
+// Where it was thrown, without the extension's id. The message is cut, never the place.
 export function describeError(error: unknown): string {
     const message = scrubText(messageOf(error), MAX_ERROR_MESSAGE_LENGTH) || "unknown error";
     const where = error instanceof Error ? scrubText(thrownAt(error.stack), MAX_ERROR_PLACE_LENGTH) : "";

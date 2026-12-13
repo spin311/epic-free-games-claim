@@ -7,7 +7,6 @@ interface CheckboxProps {
     // Needed when another checkbox in the popup has the same name (Prime
     // Gaming's "GOG" next to the GOG store): ids must be unique for the label.
     id?: string;
-    // Optional content rendered after the label, flush to the row's right edge.
     trailing?: ReactNode;
 }
 

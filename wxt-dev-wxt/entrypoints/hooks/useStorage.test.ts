@@ -1,6 +1,5 @@
 // @vitest-environment node
-// Storage helpers need no DOM. Running under node avoids the esbuild/jsdom
-// TextEncoder invariant clash that WXT's `#imports` transform triggers in jsdom.
+// Node, not jsdom: WXT's `#imports` transform hits an esbuild/jsdom TextEncoder clash there.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import {
@@ -12,13 +11,11 @@ import {
 
 describe('useStorage helpers', () => {
   beforeEach(() => {
-    // Reset the in-memory extension storage between tests.
     fakeBrowser.reset();
   });
 
   describe('getStorageItem', () => {
-    // Regression anchor for the background.ts bug: a missing key returns null,
-    // so callers MUST guard (`... || []`) before calling array methods on it.
+    // Callers must guard this null (`... || []`) before calling array methods on it.
     it('returns null for a key that was never set', async () => {
       expect(await getStorageItem('epicGames')).toBeNull();
     });

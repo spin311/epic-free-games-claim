@@ -13,15 +13,12 @@ interface HealthStatusProps {
     platform: Platforms;
 }
 
-// Shown next to a store's login status only while its list check or its
-// latest claim failed (see health.ts), the newer problem first. Clicking it
-// opens a dialog: what the problem means, what to try, the diagnostic and
-// when it happened, and a prefilled report (see problemReport.ts). A hover
-// tooltip alone went unseen: reports came without the error.
+// A dialog rather than a hover tooltip: a tooltip alone went unseen, and
+// reports came without the error.
 function HealthStatus({ platform }: HealthStatusProps) {
     const check = useStorageValue<PlatformHealth>(healthKey(platform, "check"));
     const claim = useStorageValue<PlatformHealth>(healthKey(platform, "claim"));
-    // Live: a run started anywhere (alarm, "Claim now") disables "Try again".
+    // Live, so a run started anywhere (alarm, "Claim now") disables "Try again".
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;
     // List-only mode has no "Try again": the game's card claims it again.
     const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));

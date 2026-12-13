@@ -12,19 +12,16 @@ import { findPasscodeInput, findRevealButton, giftKeyContainers, GiftKey, readGi
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('indiegalaWheel');
 
-// Separate from indiegala.content.ts (freebies.indiegala.com): the daily wheel
-// lives on the main site, is a distinct mechanic (galasilver/coupons, not
-// games), and is driven by its own "spinWheel" message rather than the
-// getFreeGames/claimGames pair every other store content script answers.
+// The daily wheel lives on the main site, not freebies.indiegala.com, and answers its own "spinWheel"
+// message instead of the getFreeGames/claimGames pair.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
         if (!oncePerPageRun('_myIndieGalaWheelContentScriptInjected' as keyof Window)) {
             return;
         }
-        // This is the extension's only script on www.indiegala.com, where the
-        // popup's "Log in" link lands, so it also records the session there
-        // (see readIndieGalaLoginState). Never awaited: the spin doesn't wait.
+        // The extension's only script on www.indiegala.com, where the popup's "Log in" link lands, so it
+        // records the session too. Not awaited: the spin doesn't wait for it.
         void detectAndRecordLoginState(Platforms.IndieGala);
 
         browser.runtime.onMessage.addListener((request: MessageRequest) => {
@@ -39,14 +36,11 @@ export default defineContentScript({
         async function spinWheel() {
             await waitForPageLoad();
 
-            // The page injects the widget itself only when today's spin is
-            // still available, so the button's absence within this window
-            // means "already spun" or "nothing configured" — nothing to do.
+            // The page shows the widget only while today's spin is available, so no button means nothing to do.
             const button = await waitForSpinButton();
             if (!button) {
-                // No wheel for a signed-out visitor: the day's spin is still
-                // to come once signed in (the signed-in menu is filled in by
-                // the time this wait is over).
+                // No wheel for a signed-out visitor either: the spin is still to come once signed in (the
+                // signed-in menu is filled in by the time this wait is over).
                 if (readIndieGalaLoginState(document) !== true) await sendToBackground("wheelSignedOut", null);
                 await closeCurrentTab();
                 return;
@@ -66,18 +60,14 @@ export default defineContentScript({
 
             const storedPrize: StoredWheelPrize = { ...prize, wonAt: new Date().toISOString() };
             await setStorageItem("indieGalaWheelLastPrize", storedPrize);
-            // The page fills the prize in as Spin is clicked, while its redeem
-            // call is still on its way: closing now could cut that call off
-            // and lose the prize. The result card shows once it's well done.
+            // The prize shows while the page's redeem call is still on its way, so closing now could cut it
+            // off and lose the prize. The result card shows once it's done.
             await waitForResultShown();
             await sendToBackground("wheelSpun", { label: prize.label });
             await closeCurrentTab();
         }
 
-        // On a G. Giveaway gift page the background opened after a spin (see
-        // collectWonSteamKeys): shows any key IndieGala hasn't shown yet with
-        // its own button, then hands the keys over. The tab closes either way;
-        // the background keeps whatever couldn't be read.
+        // The tab closes either way; the background keeps whatever couldn't be read.
         async function revealGiftKeys(password: string | null) {
             await waitForPageLoad();
             for (const container of giftKeyContainers(document)) {

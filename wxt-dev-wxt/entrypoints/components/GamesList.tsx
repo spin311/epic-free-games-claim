@@ -21,8 +21,6 @@ interface GamesListProps {
 function GamesList({freeGames, newGames}: GamesListProps) {
     const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? []);
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
-    // Defaults to every platform so existing users see no change until they
-    // actually touch the filter.
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("visiblePlatforms", ALL_PLATFORMS);
     const isVisible = (game: FreeGame) => visiblePlatforms.includes(game.platform);
     const filteredGames = freeGames.filter(isVisible);

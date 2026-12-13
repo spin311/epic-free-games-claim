@@ -8,7 +8,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { GOG_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
 
 function GogSettings() {
-    // Off by default, and shows (and runs) only once gog.com access is granted.
+    // Shows and runs only once gog.com access is granted.
     const [gogCheck, setGogCheck] = useStorage<boolean>("gogCheck", false);
     // Live and read-only: a store visit can record it while the popup is open.
     const gogLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.GOG]);
