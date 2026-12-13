@@ -6,9 +6,11 @@ interface PlatformFilterProps {
     platforms: Platforms[];
     visiblePlatforms: Platforms[];
     onChange: (platforms: Platforms[]) => void;
+    // The Claimed tab's count per store, in the chip's text.
+    totals?: ReadonlyMap<Platforms, number>;
 }
 
-function PlatformFilter({ platforms, visiblePlatforms, onChange }: PlatformFilterProps) {
+function PlatformFilter({ platforms, visiblePlatforms, onChange, totals }: PlatformFilterProps) {
     function toggle(platform: Platforms) {
         const isVisible = visiblePlatforms.includes(platform);
         onChange(
@@ -31,6 +33,7 @@ function PlatformFilter({ platforms, visiblePlatforms, onChange }: PlatformFilte
                         onClick={() => toggle(platform)}
                     >
                         {shortStoreName(platform)}
+                        {totals?.has(platform) && <span className="chip-total"> {totals.get(platform)}</span>}
                     </button>
                 );
             })}

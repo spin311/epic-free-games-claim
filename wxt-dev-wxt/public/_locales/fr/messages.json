@@ -105,6 +105,18 @@
   "freeGamesTab": {
     "message": "Jeux gratuits"
   },
+  "claimedTab": {
+    "message": "Récupérés"
+  },
+  "claimedEmpty": {
+    "message": "Les jeux récupérés par l'extension s'affichent ici."
+  },
+  "claimedOlderNote": {
+    "message": "Des jeux récupérés avant la version 4.3 peuvent manquer."
+  },
+  "claimedExport": {
+    "message": "Exporter en CSV"
+  },
   "autoClaimSwitch": {
     "message": "Récupération auto"
   },

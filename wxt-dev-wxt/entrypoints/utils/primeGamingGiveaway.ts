@@ -23,6 +23,10 @@ function readOfferImage(card: Element, baseUrl: string): string {
   return raw ? new URL(raw, baseUrl).toString() : '/icon/128.png';
 }
 
+export function readOfferCardTitle(card: Element): string | undefined {
+  return card.querySelector('.item-card-details__body__primary')?.textContent?.trim() || undefined;
+}
+
 export function parseOfferCard(card: Element, baseUrl: string): FreeGame | null {
   const title = card.querySelector('.item-card-details__body__primary')?.textContent?.trim();
   const href = card.querySelector('a')?.getAttribute('href');

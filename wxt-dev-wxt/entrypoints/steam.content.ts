@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {browser} from "wxt/browser";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
@@ -18,7 +19,6 @@ import type {HealthProblem} from "@/entrypoints/utils/health.ts";
 import {readRowTraits} from "@/entrypoints/utils/steamGames.ts";
 import {readSteamCountry} from "@/entrypoints/utils/steamTraits.ts";
 import {
-    incrementCounter,
     waitForAllElements,
     waitForElement,
     waitForPageLoad
@@ -225,7 +225,7 @@ export default defineContentScript({
             }
             const outcome = parseSteamFreeLicenseOutcome(answer);
             if (outcome === "sent") {
-                await incrementCounter();
+                await reportClaimConfirmed({platform: Platforms.Steam});
                 await reportHealth();
             } else if (outcome === "no-form") {
                 await reportHealth("changed", "no free-license form for Add to Account");

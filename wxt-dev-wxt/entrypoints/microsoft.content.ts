@@ -1,3 +1,5 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
+import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
@@ -10,7 +12,7 @@ import {
     submitRedeemCode,
 } from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
-import {incrementCounter, realClick, wait, waitForMatch, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
+import {realClick, wait, waitForMatch, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const PENDING_CODE_STORAGE_KEY = "pendingMicrosoftRedeemCode";
@@ -85,7 +87,7 @@ export default defineContentScript({
                 );
 
                 if (outcome === "redeemed") {
-                    await incrementCounter();
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "Microsoft Store"});
                     // Clears an earlier failed attempt's entry for this code.
                     await removePendingRedemption(code);
                     await closeCurrentTab();

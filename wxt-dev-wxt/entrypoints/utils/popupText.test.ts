@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, cardDescription, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
+import { canRetryClaim, cardDescription, claimedMetaLine, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -52,6 +52,18 @@ describe('platformLabel', () => {
 
   it('names the store a Prime Gaming offer goes to', () => {
     expect(platformLabel(game({ platform: Platforms.PrimeGaming, store: 'GOG' }))).toBe('Prime → GOG');
+  });
+});
+
+describe('claimedMetaLine', () => {
+  it('names the store and the day of the claim', () => {
+    const record = { title: 'Horn', platform: Platforms.PrimeGaming, store: 'Epic Games Store', claimedAt: localNoon(2026, 12, 13) };
+    expect(claimedMetaLine(record, NOW, 'en-US')).toBe('Prime → Epic · Dec 13');
+  });
+
+  it('adds the year for another year\'s claim', () => {
+    const record = { title: 'Zi', platform: Platforms.Epic, claimedAt: localNoon(2025, 12, 13) };
+    expect(claimedMetaLine(record, NOW, 'en-US')).toBe('Epic · Dec 13, 2025');
   });
 });
 

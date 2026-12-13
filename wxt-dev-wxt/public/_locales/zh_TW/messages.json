@@ -105,6 +105,18 @@
   "freeGamesTab": {
     "message": "免費遊戲"
   },
+  "claimedTab": {
+    "message": "已領取"
+  },
+  "claimedEmpty": {
+    "message": "擴充功能領取的遊戲會顯示在這裡。"
+  },
+  "claimedOlderNote": {
+    "message": "4.3 版之前領取的遊戲可能不在清單中。"
+  },
+  "claimedExport": {
+    "message": "匯出 CSV"
+  },
   "autoClaimSwitch": {
     "message": "自動領取"
   },

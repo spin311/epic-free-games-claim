@@ -1,6 +1,8 @@
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
+import {readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
+import {parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
 import {dropPendingRedemption, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
@@ -226,13 +228,6 @@ export const LOGIN_RECHECK_MIN_GAP_MS = 120_000;
 
 // Distinct from the run result's green so "still working" never reads as "done".
 const CLAIMING_BADGE_COLOR = "#f0ad4e";
-const GAME_LIST_KEYS: Record<Platforms, string> = {
-  [Platforms.Epic]: "epicGames",
-  [Platforms.Steam]: "steamGames",
-  [Platforms.GOG]: "gogGames",
-  [Platforms.IndieGala]: "indieGalaGames",
-  [Platforms.PrimeGaming]: "primeGamingGames",
-};
 // main() and a permissions event can start a sync at the same moment (a grant
 // wakes the worker); two overlapping syncs would register the same script id.
 let contentScriptSync: Promise<void> = Promise.resolve();
@@ -697,17 +692,7 @@ export const background = {
   // A game the rules skip isn't one the user waits to claim.
   async countWaitingGames(enabled: readonly Platforms[]): Promise<number> {
     const rules = await this.readSkipRules();
-    return waitingGames(await this.readListedGames(enabled)).filter((game) => skipReason(game, rules) === null).length;
-  },
-
-  async readListedGames(enabled: readonly Platforms[]): Promise<FreeGame[]> {
-    const stored = await getStorageItems([...enabled.map((platform) => GAME_LIST_KEYS[platform]), EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY]);
-    return enabled.flatMap((platform) => {
-      const listed = Array.isArray(stored[GAME_LIST_KEYS[platform]]) ? stored[GAME_LIST_KEYS[platform]] as FreeGame[] : [];
-      return platform === Platforms.Epic
-          ? withEpicClaimStatus(listed, readProductKeys(stored[EPIC_CLAIMED_KEY]), readProductKeys(stored[EPIC_UNAVAILABLE_KEY]))
-          : listed;
-    });
+    return waitingGames(await readListedGames(enabled)).filter((game) => skipReason(game, rules) === null).length;
   },
 
   // Never throws: a notice is extra, and the run's log line comes after it.
@@ -743,7 +728,7 @@ export const background = {
   async readNoticeableGames(): Promise<FreeGame[]> {
     const enabled = enabledStores(await getStorageItems([...PLATFORM_FLAG_KEYS]), await this.readGrantedAccess());
     const rules = await this.readSkipRules();
-    return noticeableGames(await this.readListedGames(enabled), (game) => skipReason(game, rules) !== null);
+    return noticeableGames(await readListedGames(enabled), (game) => skipReason(game, rules) !== null);
   },
 
   // On, the games listed now are no news; off, the record goes, so switching on later never names
@@ -1145,6 +1130,11 @@ export const background = {
       if (!key) return;
       await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
       await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: not available in this account's region or platform, so not tried again while it's free`);
+    } else if (request.action === "claimConfirmed") {
+      const claim = parseClaimConfirmed(request.data);
+      if (!claim) return false;
+      await recordConfirmedClaim(claim, sender?.url);
+      return true;
     } else if (request.action === "epicClaimNoProductPage") {
       // Epic sent a claim tab to a /site/ page (see epicPageState.ts): logged
       // for problem reports; the game's attempt stands, so it's tried tomorrow.
@@ -1247,6 +1237,7 @@ export const background = {
         await setStorageItem(BADGE_SEEN_COUNTER_KEY, readCounter(await getStorageItem("counter")));
       }
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
+      await startClaimHistory().catch((e: unknown) => logError("startClaimHistory", e));
       await setUninstallPage();
     } else if (r.reason === "install") {
       // Before the listing, which can run for minutes with the popup opened

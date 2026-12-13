@@ -105,6 +105,18 @@
   "freeGamesTab": {
     "message": "免费游戏"
   },
+  "claimedTab": {
+    "message": "已领取"
+  },
+  "claimedEmpty": {
+    "message": "扩展领取的游戏会显示在这里。"
+  },
+  "claimedOlderNote": {
+    "message": "4.3 版之前领取的游戏可能不在列表中。"
+  },
+  "claimedExport": {
+    "message": "导出 CSV"
+  },
   "autoClaimSwitch": {
     "message": "自动领取"
   },

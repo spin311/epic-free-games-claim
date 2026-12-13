@@ -153,6 +153,22 @@ select {
   color: var(--warn);
 }
 
+/* The claimed count opens the Claimed tab: plain text until hovered. */
+.header-claimed {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.header-claimed:hover,
+.header-claimed:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .sponsor-button {
   flex: none;
   display: inline-flex;
@@ -1040,6 +1056,34 @@ button.health-status:hover {
   font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The Claimed tab: one section a month, smaller images than the free games. */
+.claimed-month .game-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claimed-month + .claimed-month {
+  margin-top: 8px;
+}
+
+.claimed-card img {
+  width: 72px;
+  height: 40px;
+}
+
+.claimed-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chip-total {
+  color: var(--muted);
 }
 
 /* Already on the account: still listed while live, dimmed so the rest stand out. */

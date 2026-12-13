@@ -105,6 +105,18 @@
   "freeGamesTab": {
     "message": "Giochi gratuiti"
   },
+  "claimedTab": {
+    "message": "Riscattati"
+  },
+  "claimedEmpty": {
+    "message": "Qui compaiono i giochi riscattati dall'estensione."
+  },
+  "claimedOlderNote": {
+    "message": "Potrebbero mancare giochi riscattati prima della versione 4.3."
+  },
+  "claimedExport": {
+    "message": "Esporta CSV"
+  },
   "autoClaimSwitch": {
     "message": "Riscatto automatico"
   },

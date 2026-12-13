@@ -14,9 +14,10 @@ interface PopupHeaderProps {
     isReady: boolean;
     // Off while a review or donation card shows: one ask at a time.
     showSponsor: boolean;
+    onOpenClaimed: () => void;
 }
 
-function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
+function PopupHeader({isReady, showSponsor, onOpenClaimed}: PopupHeaderProps) {
     // Live: claim tabs count up while the popup is open.
     const counter = useStorageValue<number>("counter") ?? 0;
     // Shared with background.ts: also true during an alarm-triggered run.
@@ -31,7 +32,9 @@ function PopupHeader({isReady, showSponsor}: PopupHeaderProps) {
             <div className="app-title">
                 <h1>Free Game Claimer</h1>
                 <p>
-                    {isReady && claimedCountLabel(counter)}
+                    {isReady && (
+                        <button type="button" className="header-claimed" onClick={onOpenClaimed}>{claimedCountLabel(counter)}</button>
+                    )}
                     {isClaiming && <span className="app-claiming"> · {runStatusLabel(listOnly, progress)}</span>}
                 </p>
             </div>

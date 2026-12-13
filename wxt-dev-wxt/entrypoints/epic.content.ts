@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import { browser } from 'wxt/browser';
 import {getStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
@@ -32,7 +33,6 @@ import {
     getRndInteger,
     wait,
     waitForPageLoad,
-    incrementCounter,
     realClick,
     findButtonByText,
     countEpicOwnedButtons,
@@ -183,7 +183,7 @@ export default defineContentScript({
             isClaimOver = true;
             await finishEpicClaim(claimed, isCaptchaUp(), {
                 recordClaimed: async () => {
-                    await incrementCounter();
+                    await reportClaimConfirmed({platform: Platforms.Epic});
                     await markClaimed();
                     await reportHealth(undefined, undefined, describeCheckout());
                     console.log('[claimer] Claim completed');

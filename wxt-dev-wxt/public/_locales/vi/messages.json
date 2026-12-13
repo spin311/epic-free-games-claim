@@ -105,6 +105,18 @@
   "freeGamesTab": {
     "message": "Game miễn phí"
   },
+  "claimedTab": {
+    "message": "Đã nhận"
+  },
+  "claimedEmpty": {
+    "message": "Game mà tiện ích đã nhận sẽ hiện ở đây."
+  },
+  "claimedOlderNote": {
+    "message": "Có thể thiếu các game đã nhận trước phiên bản 4.3."
+  },
+  "claimedExport": {
+    "message": "Xuất CSV"
+  },
   "autoClaimSwitch": {
     "message": "Tự động nhận"
   },

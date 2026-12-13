@@ -105,6 +105,18 @@
   "freeGamesTab": {
     "message": "Juegos gratis"
   },
+  "claimedTab": {
+    "message": "Reclamados"
+  },
+  "claimedEmpty": {
+    "message": "Aquí aparecen los juegos que reclama la extensión."
+  },
+  "claimedOlderNote": {
+    "message": "Pueden faltar juegos reclamados antes de la versión 4.3."
+  },
+  "claimedExport": {
+    "message": "Exportar CSV"
+  },
   "autoClaimSwitch": {
     "message": "Auto-reclamar"
   },

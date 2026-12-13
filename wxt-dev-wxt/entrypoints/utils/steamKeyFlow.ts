@@ -1,5 +1,6 @@
 import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
-import { incrementCounter } from "@/entrypoints/utils/helpers.ts";
+import { recordConfirmedClaim } from "@/entrypoints/utils/confirmedClaims.ts";
+import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import {
   fetchGameplayGifts,
   GiftKey,
@@ -86,7 +87,7 @@ export async function recordSteamKeyResult(report: SteamKeyReport): Promise<"don
     const record: SteamKeyRecord = { title, outcome: report.outcome, at: new Date().toISOString() };
     await setStorageItem(LAST_STEAM_KEY_KEY, record);
     await dropPendingRedemption(report.key);
-    if (report.outcome === "activated") await incrementCounter();
+    if (report.outcome === "activated") await recordConfirmedClaim({ platform: Platforms.IndieGala, title, store: "Steam" }, undefined);
     return "done";
   }
   await savePendingRedemption({

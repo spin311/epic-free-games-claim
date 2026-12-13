@@ -8,6 +8,7 @@ import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
 import { SKIP_TAGS, SkipReason } from "@/entrypoints/utils/skipRules.ts";
 import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
+import { ClaimRecord } from "@/entrypoints/utils/claimHistory.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
@@ -60,7 +61,7 @@ export function skipLabel(reason: SkipReason): string {
 }
 
 // "Prime → GOG" for a Prime offer that goes to another store.
-export function platformLabel(game: FreeGame): string {
+export function platformLabel(game: Pick<FreeGame, "platform" | "store">): string {
     const platform = shortStoreName(game.platform);
     return game.store ? `${platform} → ${shortStoreName(game.store)}` : platform;
 }
@@ -95,6 +96,11 @@ export function gameDateLabel(game: FreeGame, now: Date = new Date(), locale: st
             : t("gameFreeFrom", shortDate(start, now, locale));
     }
     return end ? t("gameFreeUntil", shortDate(end, now, locale)) : null;
+}
+
+// "Epic · Dec 13" on the Claimed tab.
+export function claimedMetaLine(record: ClaimRecord, now: Date = new Date(), locale: string = formatLocale()): string {
+    return `${platformLabel(record)} · ${shortDate(new Date(record.claimedAt), now, locale)}`;
 }
 
 export function gameMetaLine(game: FreeGame, now: Date = new Date(), locale: string = formatLocale()): string {

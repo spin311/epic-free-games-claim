@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun.ts";
 import { browser } from "wxt/browser";
 import { FreeGamesResponse } from "@/entrypoints/types/freeGamesResponse.ts";
@@ -24,12 +25,14 @@ import {
     pollFor,
     readAllowedExternalPlatforms,
     readOfferTitle,
+    readOfferCardTitle,
+    EXTERNAL_PLATFORM_STORE_NAMES,
 } from "@/entrypoints/utils/primeGamingGiveaway.ts";
 import { recordMissingCode, recordRedeemFallback } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { buildRedeemUrl } from "@/entrypoints/utils/gogGiveaway.ts";
 import { buildMicrosoftRedeemUrl } from "@/entrypoints/utils/microsoftRedeem.ts";
 import { buildLegacyRedeemUrl, findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
-import { getRndInteger, incrementCounter, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
+import { getRndInteger, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('primegaming');
@@ -156,8 +159,9 @@ export default defineContentScript({
 
             for (const card of cards) {
                 await wait(getRndInteger(300, 700));
+                const title = readOfferCardTitle(card);
                 const outcome = await claimOfferCard(card, realClick, wait);
-                if (outcome === "claimed") await incrementCounter();
+                if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.PrimeGaming, ...(title ? {title} : {})});
                 await wait(getRndInteger(800, 1500));
             }
             await closeCurrentTab();
@@ -217,7 +221,7 @@ export default defineContentScript({
             }
 
             if (platform === "Epic" || platform === "AmazonGames") {
-                await incrementCounter();
+                await reportClaimConfirmed({platform: Platforms.PrimeGaming, ...(title ? {title} : {}), store: EXTERNAL_PLATFORM_STORE_NAMES[platform]});
                 await closeCurrentTab();
                 return;
             }

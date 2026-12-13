@@ -22,11 +22,11 @@ export function shortStoreName(name: string): string {
     return SHORT_STORE_NAMES[name] ?? name;
 }
 
-export function platformsWithGames(games: readonly FreeGame[]): Platforms[] {
+export function platformsWithGames(games: readonly Pick<FreeGame, "platform">[]): Platforms[] {
     return ALL_PLATFORMS.filter((platform) => games.some((game) => game.platform === platform));
 }
 
 // With fewer than two stores there are no chips, so a store hidden earlier must not empty the list.
-export function isShownByFilter(game: FreeGame, chipPlatforms: readonly Platforms[], visiblePlatforms: readonly Platforms[]): boolean {
+export function isShownByFilter(game: Pick<FreeGame, "platform">, chipPlatforms: readonly Platforms[], visiblePlatforms: readonly Platforms[]): boolean {
     return chipPlatforms.length < 2 || visiblePlatforms.includes(game.platform);
 }

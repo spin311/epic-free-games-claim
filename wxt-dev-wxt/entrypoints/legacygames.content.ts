@@ -1,3 +1,5 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
+import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
@@ -15,7 +17,7 @@ import {
     readLegacyRedeemResult,
 } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
-import {incrementCounter, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
+import {waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 
 const DEFAULT_TITLE = "Legacy Games game";
 
@@ -98,7 +100,7 @@ export default defineContentScript({
                 const remaining = (await readSubmissions()).filter((pending) => pending.code !== submission.code);
                 await setStorageItem(LEGACY_SUBMISSION_STORAGE_KEY, remaining);
                 if (outcome.result === "redeemed") {
-                    await incrementCounter();
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title: submission.title, store: "Legacy Games"});
                     await removePendingRedemption(submission.code);
                     await closeCurrentTab();
                     return;

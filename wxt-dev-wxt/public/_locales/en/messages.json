@@ -119,6 +119,22 @@
     "message": "Free Games",
     "description": "Second of the two tabs at the top of the popup: the games that are free now. Each tab gets half of the popup's 360 px width."
   },
+  "claimedTab": {
+    "message": "Claimed",
+    "description": "Third tab: the games the extension has claimed, newest first."
+  },
+  "claimedEmpty": {
+    "message": "Games the extension claims show up here.",
+    "description": "Claimed tab, while no game is listed."
+  },
+  "claimedOlderNote": {
+    "message": "Games claimed before version 4.3 may be missing.",
+    "description": "Claimed tab, under the list: the list began with version 4.3, so the claimed count in the header can be higher than the list."
+  },
+  "claimedExport": {
+    "message": "Export CSV",
+    "description": "Claimed tab: button that downloads the list as a CSV file."
+  },
   "autoClaimSwitch": {
     "message": "Auto-claim",
     "description": "Settings: label of the on/off switch for scheduled checks. Shares a row with the Claim now button."

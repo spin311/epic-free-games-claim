@@ -5,6 +5,7 @@ import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import GamesList from "@/entrypoints/components/GamesList.tsx";
 import {ActiveTabs} from "@/entrypoints/enums/activeTabs.ts";
 import Settings from "@/entrypoints/components/Settings.tsx";
+import ClaimedList from "@/entrypoints/components/ClaimedList.tsx";
 import Footer from "@/entrypoints/components/Footer.tsx";
 import PopupHeader from "@/entrypoints/components/PopupHeader.tsx";
 import ReviewPrompt from "@/entrypoints/components/ReviewPrompt.tsx";
@@ -44,7 +45,8 @@ function App() {
         <div className="App">
             {/* One card at a time: no Donate button while a card shows or before the
                 choice is read. Above the tabs, so a card shows on either tab. */}
-            <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}/>
+            <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}
+                         onOpenClaimed={() => setActiveTab(ActiveTabs.CLAIMED)}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
             {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
@@ -62,9 +64,14 @@ function App() {
                     {t("freeGamesTab")}
                     {tabNewCount > 0 && <span className="tab-count">{tabNewCount}</span>}
                 </button>
+                <button type="button" onClick={() => setActiveTab(ActiveTabs.CLAIMED)}
+                        className={activeTab === ActiveTabs.CLAIMED ? 'active' : ''}
+                        aria-current={activeTab === ActiveTabs.CLAIMED ? 'page' : undefined}>{t("claimedTab")}
+                </button>
             </nav>
             {activeTab === ActiveTabs.MAIN && <Settings newGamesCount={newGames.count}/>}
             {activeTab === ActiveTabs.FREE_GAMES && <GamesList freeGames={freeGames} newGames={newGames}/>}
+            {activeTab === ActiveTabs.CLAIMED && <ClaimedList/>}
             <Footer/>
         </div>
     );

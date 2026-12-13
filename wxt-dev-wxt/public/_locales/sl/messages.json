@@ -141,6 +141,18 @@
   "freeGamesTab": {
     "message": "Brezplačne igre"
   },
+  "claimedTab": {
+    "message": "Prevzete"
+  },
+  "claimedEmpty": {
+    "message": "Tu se prikažejo igre, ki jih prevzame razširitev."
+  },
+  "claimedOlderNote": {
+    "message": "Igre, prevzete pred različico 4.3, morda manjkajo."
+  },
+  "claimedExport": {
+    "message": "Izvozi CSV"
+  },
   "autoClaimSwitch": {
     "message": "Samodejni prevzem"
   },

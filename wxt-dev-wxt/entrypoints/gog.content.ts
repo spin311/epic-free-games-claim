@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {browser} from "wxt/browser";
 import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
@@ -8,7 +9,7 @@ import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
 import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
-import {incrementCounter, realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
+import {realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 // Redeeming is two steps: "Continue" previews the code's product, "Redeem" adds it to the library.
@@ -84,7 +85,7 @@ export default defineContentScript({
                 );
 
                 if (isRedeemed) {
-                    await incrementCounter();
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "GOG"});
                     // Clears an earlier failed attempt's entry for this code.
                     await removePendingRedemption(code);
                     await closeCurrentTab();
@@ -154,7 +155,7 @@ export default defineContentScript({
 
             await recordLoginState(Platforms.GOG, true);
             // "already-claimed" is not a new game, so it doesn't raise the counter.
-            if (outcome === "claimed") await incrementCounter();
+            if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.GOG});
             await closeCurrentTab();
         }
     },

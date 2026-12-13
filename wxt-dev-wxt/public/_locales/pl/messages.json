@@ -141,6 +141,18 @@
   "freeGamesTab": {
     "message": "Darmowe gry"
   },
+  "claimedTab": {
+    "message": "Odebrane"
+  },
+  "claimedEmpty": {
+    "message": "Tutaj pojawią się gry odebrane przez rozszerzenie."
+  },
+  "claimedOlderNote": {
+    "message": "Może brakować gier odebranych przed wersją 4.3."
+  },
+  "claimedExport": {
+    "message": "Eksportuj CSV"
+  },
   "autoClaimSwitch": {
     "message": "Automatyczne odbieranie"
   },

@@ -1,42 +1,15 @@
-import {useEffect, useId, useRef, useState} from "react";
+import {useId, useState} from "react";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {cardDescription, gameMetaLine, skipLabel} from "@/entrypoints/utils/popupText.ts";
 import {SkipReason} from "@/entrypoints/utils/skipRules.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
-import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
-
-const FALLBACK_IMAGE = "/icon/128.png";
+import CardImage from "@/entrypoints/components/CardImage.tsx";
 
 // Prime Gaming's mark is Amazon's "collected" (a code may still need
 // redeeming); everywhere else it means the game is on the account.
 function claimedLabel(game: FreeGame): string {
     return t(game.platform === Platforms.PrimeGaming ? "gameClaimedPrime" : "gameInLibrary");
-}
-
-// The store's own image backs up the card-sized one in case that is refused.
-function CardImage({img}: {img: string}) {
-    const sources = img && img !== FALLBACK_IMAGE ? [...new Set([cardImageUrl(img), img]), FALLBACK_IMAGE] : [FALLBACK_IMAGE];
-    const [attempt, setAttempt] = useState(0);
-    const [isLoaded, setIsLoaded] = useState(false);
-    const imageRef = useRef<HTMLImageElement>(null);
-    const src = sources[Math.min(attempt, sources.length - 1)];
-    const isFallback = src === FALLBACK_IMAGE;
-
-    // A cached image can finish before its load listener is attached.
-    useEffect(() => {
-        const image = imageRef.current;
-        if (image?.complete && image.naturalWidth > 0) setIsLoaded(true);
-    }, [src]);
-
-    const classes = [isFallback && "is-fallback", !isLoaded && "is-loading"].filter(Boolean).join(" ");
-    return (
-        <img ref={imageRef} className={classes || undefined} src={src} alt="" decoding="async"
-             onLoad={() => setIsLoaded(true)}
-             onError={() => {
-                 if (!isFallback) setAttempt(attempt + 1);
-             }}/>
-    );
 }
 
 interface GameCardProps {

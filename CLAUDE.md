@@ -137,6 +137,19 @@ from the repo root (in `checks.yml`).
   (`platformsWithGames`; `isShownByFilter` then shows every game, so a store hidden earlier can't empty the list).
   Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
   Android has no hover), not hint lines: "Only list games" and the Legacy Games email have one.
+  **Claimed tab** (#148, 4.3; `ClaimedList.tsx`, `utils/claimHistory.ts`): every claim a tab confirmed, newest
+  first, by month, with store chips that carry each store's total and "Export CSV" (a blob link; a title a
+  spreadsheet would read as a formula is written as text). The header's "N games claimed" opens it. Claim tabs no
+  longer raise `counter` themselves: they send `claimConfirmed` (`utils/claimReport.ts`' `reportClaimConfirmed`,
+  with a title where the address can't name the game: Prime Gaming's claims page and redeemed codes), and the
+  background (`utils/confirmedClaims.ts`' `recordConfirmedClaim`; the Steam key flow calls it directly) finds the
+  game in that store's list (`findClaimedGame`: by title, else by `pageIdentity`, the address without locale,
+  query or what follows the game's id), adds it to `claimHistory` (a listed game once; a claim no listed game
+  matched, such as a redeem page's "GOG game", every time; capped at 2000) and then raises `counter` through
+  `updateStorageItem`: last, so a failed history write can't make the tab count it again, and queued, so two tabs
+  confirming at once no longer lose a count. Without the background's `true` the tab counts the claim itself. The
+  update to 4.3 seeds the list once from the games the lists mark claimed (`startClaimHistory`); older claims
+  aren't there, which the tab says when the count is higher.
   `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;

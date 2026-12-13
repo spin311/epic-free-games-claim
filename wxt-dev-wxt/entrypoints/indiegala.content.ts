@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun.ts";
 import { browser } from "wxt/browser";
 import { FreeGamesResponse } from "@/entrypoints/types/freeGamesResponse.ts";
@@ -10,7 +11,7 @@ import {
     extractProductId,
     fetchFreebies,
 } from "@/entrypoints/utils/indieGalaGiveaway.ts";
-import { findAdultCheckConfirm, getRndInteger, incrementCounter, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
+import { findAdultCheckConfirm, getRndInteger, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('indiegala');
@@ -87,7 +88,7 @@ export default defineContentScript({
             const outcome = await claimFreebie(productId, slug, csrfToken);
             // Reported before the counter, which can fail on its own.
             await reportClaim(outcome);
-            if (outcome === "claimed") await incrementCounter();
+            if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.IndieGala});
         }
 
         // Without this report the background claims the freebie again. Never throws: the tab must

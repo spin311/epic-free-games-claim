@@ -3365,6 +3365,30 @@ describe('getEpicGamesList claiming', () => {
     );
   });
 
+  it("counts a claim a tab confirmed, lists it in Claimed and answers the tab", async () => {
+    const { runner } = epicRunner();
+    await setStorageItem('epicGames', [{ title: 'Julai', platform: 'Epic Games', link: epicLink('julai-03ca17'), img: '' }]);
+
+    const answer = await runner.handleMessage(
+      { target: 'background', action: 'claimConfirmed', data: { platform: 'Epic Games' } },
+      { url: 'https://store.epicgames.com/p/julai-03ca17?lang=en-US' } as never,
+    );
+
+    expect(answer).toBe(true);
+    expect(await getStorageItem('counter')).toBe(1);
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((entry) => entry.title)).toEqual(['Julai']);
+  });
+
+  // The tab then counts the claim itself.
+  it('answers false to a claim report it cannot read', async () => {
+    const { runner } = epicRunner();
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'claimConfirmed', data: { platform: 'Origin' } }, {} as never);
+
+    expect(answer).toBe(false);
+    expect(await getStorageItem('counter')).toBeFalsy();
+  });
+
   // #159: one such page proves little, so the game is neither marked nor kept from tomorrow's retry.
   it('logs a claim tab Epic sent to no product page, and marks nothing', async () => {
     const { runner } = epicRunner();
