@@ -4444,6 +4444,87 @@ describe('overlapping runs', () => {
   });
 });
 
+// #134: a run that never ended kept the popup's buttons disabled, through a
+// browser restart too, until the next scheduled run.
+describe('a run left unfinished', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is cleared when the background starts, and logged', async () => {
+    await setStorageItem('isClaiming', true);
+    await setStorageItem(CLAIM_PROGRESS_KEY, { current: 2, total: 5 });
+    const runner = Object.create(background);
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('isClaiming')).toBe(false);
+    expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain('the last run stopped before it ended');
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalled();
+  });
+
+  it('leaves a run this background started alone', async () => {
+    await setStorageItem('isClaiming', true);
+    const runner = Object.create(background);
+    runner.isRunInProgress = true;
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('isClaiming')).toBe(true);
+    expect(await readActivityLog()).toEqual([]);
+  });
+
+  it('logs nothing when the last run ended', async () => {
+    await setStorageItem('isClaiming', false);
+    const runner = Object.create(background);
+
+    await runner.clearUnfinishedRun();
+
+    expect(await readActivityLog()).toEqual([]);
+  });
+
+  // A request that never settles: only its signal ends it.
+  const hangingFetch = (_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+  });
+
+  it('a store request gets a time limit when the caller set none', async () => {
+    vi.stubGlobal('fetch', vi.fn(hangingFetch));
+    const runner = Object.create(background);
+    runner.storeRequestTimeoutMs = 20;
+
+    await expect(runner.fetchStore('https://freebies.indiegala.com/')).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  it("a store request keeps the caller's own time limit", async () => {
+    const fetchMock = vi.fn(async () => new Response('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    const signal = new AbortController().signal;
+
+    await background.fetchStore('https://example.test/', { signal });
+
+    expect((fetchMock.mock.calls[0] as unknown[])[1]).toMatchObject({ signal });
+  });
+
+  it('a store that never answers no longer holds the run open', async () => {
+    vi.stubGlobal('fetch', vi.fn(hangingFetch));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.storeRequestTimeoutMs = 20;
+
+    await runner.getFreeGamesList(false, () =>
+        runner.runStoreCheck(Platforms.IndieGala, true, () => runner.getIndieGalaGamesList(false)));
+
+    expect(await getStorageItem('isClaiming')).toBe(false);
+    expect((await getStorageItem<PlatformHealth>(healthKey(Platforms.IndieGala)))?.lastError?.problem).toBe('network');
+  });
+});
+
 describe('store health', () => {
   beforeEach(() => {
     fakeBrowser.reset();

@@ -154,6 +154,15 @@ describe('parseEpicFreeSales', () => {
 
     expect(() => parseEpicFreeSales(rejected)).toThrow(/Cannot query field "offerType"/);
   });
+
+  // Seen once right after a browser start (#140, Dec 13 2026), with the
+  // search working before and after: Epic's own catalog service failing.
+  it("reports Epic's catalog service failing as unreachable, not as a store change", () => {
+    const failed = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 401' }], data: { Catalog: { searchStore: null } } };
+
+    expect(() => parseEpicFreeSales(failed)).toThrow(NetworkError);
+    expect(() => parseEpicFreeSales(failed)).toThrow(/status code 401/);
+  });
 });
 
 describe('fetchEpicFreeSales', () => {

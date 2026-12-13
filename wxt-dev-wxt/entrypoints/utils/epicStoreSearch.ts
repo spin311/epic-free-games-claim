@@ -2,7 +2,7 @@ import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {formatEpicFreeGame, resolveEpicSlug} from "@/entrypoints/utils/epicGames.ts";
 import {isEpicMobileSlug} from "@/entrypoints/utils/epicMobileGiveaways.ts";
-import {assertStoreOk, StoreChangedError} from "@/entrypoints/utils/network.ts";
+import {assertStoreOk, NetworkError, StoreChangedError} from "@/entrypoints/utils/network.ts";
 
 // Epic's curated free-games feed (EPIC_API_URL) lists only Epic's own weekly
 // picks. A publisher can also put a game on sale at -100% for a while (issue
@@ -79,10 +79,17 @@ function readSalesPage(data: unknown): { elements: EpicElement[]; total: number 
   const elements = answer?.data?.Catalog?.searchStore?.elements;
   if (!Array.isArray(elements)) {
     const reason = answer?.errors?.[0]?.message;
-    throw new StoreChangedError(`Epic's store search answered without a game list${reason ? `: ${reason}` : ""}`);
+    const message = `Epic's store search answered without a game list${reason ? `: ${reason}` : ""}`;
+    // Epic's catalog service failing behind the search, not a change (#140).
+    throw isCatalogServiceFailure(reason) ? new NetworkError(message) : new StoreChangedError(message);
   }
   const total = answer?.data?.Catalog?.searchStore?.paging?.total;
   return { elements, total: typeof total === "number" ? total : elements.length };
+}
+
+// "CatalogQuery/searchStore: Request failed with status code 401"
+function isCatalogServiceFailure(reason: string | undefined): boolean {
+  return typeof reason === "string" && /Request failed with status code \d{3}/.test(reason);
 }
 
 export function parseEpicFreeSales(data: unknown): FreeGame[] {
