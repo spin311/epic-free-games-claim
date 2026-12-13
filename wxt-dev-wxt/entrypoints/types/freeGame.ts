@@ -26,7 +26,8 @@ export type FreeGame = {
     // Whether this account already has it (unset when not known): the store's own record,
     // or for Epic and IndieGala a claim tab's confirmation.
     claimed?: boolean;
-    // Epic only: a claim tab found Epic's region gate, so this account can't claim it.
+    // Epic only: a claim tab found Epic's region gate, or the store search's list blocks the game in
+    // the visitor's country, so runs don't open it.
     unavailable?: boolean;
     // Prime Gaming only: the store the game goes to.
     store?: string;

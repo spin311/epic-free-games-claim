@@ -16,6 +16,7 @@ export const EPIC_FREE_GAMES_URL = "https://store.epicgames.com/en-US/free-games
 export const EPIC_CLAIMED_KEY = "epicClaimed";
 
 // Product keys a claim tab found behind Epic's region gate: runs don't open them again while listed.
+// A sale Epic's list blocks in the visitor's country carries `unavailable` in the stored list instead.
 export const EPIC_UNAVAILABLE_KEY = "epicUnavailable";
 
 // What the link the background builds and the page the claim tab lands on (locale dropped, ?lang
@@ -160,13 +161,15 @@ export function isEpicIosGiveaway(url: string, listed: readonly FreeGame[]): boo
 }
 
 // A game in both keeps its curated entry, which has Epic's own giveaway dates.
+// Only the store search knows where a game isn't sold, so its mark carries over to the curated entry.
 export function mergeEpicGames(curated: readonly FreeGame[], extra: readonly FreeGame[]): FreeGame[] {
   const identity = (game: FreeGame) => epicProductKey(game.link) ?? game.link;
+  const blocked = new Set(extra.filter((game) => game.unavailable === true).map(identity));
   const seen = new Set<string>();
   return [...curated, ...extra].filter((game) => {
     const id = identity(game);
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
-  });
+  }).map((game) => game.unavailable !== true && blocked.has(identity(game)) ? { ...game, unavailable: true } : game);
 }

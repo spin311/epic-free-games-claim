@@ -111,7 +111,7 @@ from the repo root (in `checks.yml`).
   game's link and, in list-only mode, "Open" (the store's page, a link styled as a button, for users who claim
   there themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) above its "Claim" button
   (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store; outside list-only mode
-  only on a game the skip rules skip); a click shows "Started" and never waits. A skipped game's meta line says
+  only on a game the skip rules skip or an Epic game not available in the region); a click shows "Started" and never waits. A skipped game's meta line says
   why in amber ("Skipped: mature content", `popupText.ts`'s `skipLabel`). In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
   points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
@@ -174,7 +174,11 @@ from the repo root (in `checks.yml`).
   -100% sales, issue #16: full games and bundles that normally cost something; never an Android or
   iOS product, told apart only by its page slug's `-android-`/`-ios-` + 6-hex ending
   (`isEpicMobileSlug`, which the canary checks on each week's giveaways), since mobile games come
-  only from the mobile source while their switch is on, #99) and
+  only from the mobile source while their switch is on, #99. It also asks each offer's `countriesBlacklist`; the
+  source fetches the visitor's country alongside (`epicRegion.ts`: a `HEAD` of the store's front page, whose
+  `x-egs-edge-ip-country` header Epic's edge sets from the IP address; at most 5 s, never rejects, null when
+  missing), and a sale blocked there is listed with `unavailable: true` (#153: Pinlody Midnight Gold, blocked in
+  BR, DE, RU, AU and KR). `mergeEpicGames` carries the mark to the curated entry of a game both list) and
   `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one
   offer per platform, titled "(Android)" / "(iOS)"; iOS is EU-only, so a claim tab finding no "Get"
   on an iOS giveaway logs it instead of reporting "changed") — both merged into Epic's list while
@@ -274,8 +278,10 @@ from the repo root (in `checks.yml`).
   tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
   adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed);
-  `claimEpicGames` skips those games, "Claim now" and "Try again" too, while a list-only card's "Claim"
-  still tries one. The popup card says "Not available in your region" and a problem report "not
+  `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
+  Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not
+  (`isEpicUnavailable`): Epic's list follows the IP address, and whether the gate follows it or the account's
+  country is unverified. The popup card says "Not available in your region" and a problem report "not
   available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
   (`isEpicSitePage`) is `notFound`: `readEpicLoginState` reads nothing there, since one such page said signed out
   between two claims that went through (#159), and the tab only sends `epicClaimNoProductPage` for the activity log,

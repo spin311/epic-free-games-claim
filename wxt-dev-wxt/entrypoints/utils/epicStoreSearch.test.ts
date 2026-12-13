@@ -192,6 +192,41 @@ describe('fetchEpicFreeSales', () => {
     expect(games.map((game) => game.title)).toEqual(['Contractor: The Clean Up Part II']);
   });
 
+  // Publishers block some sales by country (Pinlody Midnight Gold: BR, DE, RU, AU, KR, Dec 13 2026),
+  // and Epic's region gate then stops the claim tab.
+  it('asks for the countries each offer is blocked in', async () => {
+    const fetchImpl = okFetch();
+
+    await fetchEpicFreeSales(fetchImpl);
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).query).toContain('countriesBlacklist');
+  });
+
+  it("marks a sale blocked in the visitor's country as not available", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(searchAnswer([
+      saleElement({ countriesBlacklist: ['BR', 'DE', 'RU'] }),
+      saleElement({ title: 'Open everywhere', catalogNs: { mappings: [{ pageSlug: 'open-everywhere' }] }, offerMappings: [], countriesBlacklist: ['KR'] }),
+    ])), { status: 200 }));
+
+    const games = await fetchEpicFreeSales(fetchImpl, Promise.resolve('BR'));
+
+    expect(games.map((game) => [game.title, game.unavailable])).toEqual([
+      ['Contractor: The Clean Up Part II', true],
+      ['Open everywhere', undefined],
+    ]);
+  });
+
+  it('marks nothing while the country is not known', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(searchAnswer([
+      saleElement({ countriesBlacklist: ['BR'] }),
+    ])), { status: 200 }));
+
+    const games = await fetchEpicFreeSales(fetchImpl, Promise.resolve(null));
+
+    expect(games[0].unavailable).toBeUndefined();
+  });
+
   // Epic answers at most 40 a page, even when asked for 100.
   function pagedFetch(total: number) {
     return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {

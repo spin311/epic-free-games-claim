@@ -79,6 +79,12 @@ describe('canClaimFromCard', () => {
     expect(canClaimFromCard(game(Platforms.Steam, { claimed: true }), false, stores, true)).toBe(false);
   });
 
+  // No run opens it, and Epic's list can be wrong for the account (a VPN, an account from another country).
+  it('shows Claim on an Epic game not available in the region, list-only or not', () => {
+    expect(canClaimFromCard(game(Platforms.Epic, { unavailable: true }), false, stores)).toBe(true);
+    expect(canClaimFromCard(game(Platforms.Epic, { unavailable: true, claimed: true }), false, stores)).toBe(false);
+  });
+
   it('shows no Claim on Prime Gaming cards', () => {
     expect(canClaimFromCard(game(Platforms.PrimeGaming), true, stores)).toBe(false);
   });

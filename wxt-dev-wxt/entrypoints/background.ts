@@ -1219,7 +1219,8 @@ export const background = {
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
     const extras = await extrasLoading;
     const listed = mergeEpicGames(curated, extras.games);
-    if (listed.length > curated.length) await setStorageItem("epicGames", listed);
+    // Also when they add no game: the search may mark a curated one not available here.
+    if (extras.games.length > 0) await setStorageItem("epicGames", listed);
 
     if (shouldClaim) await this.claimEpicGames(listed, force, extras.failures.length === 0);
     // Last: a failed extra source costs neither the listing nor the claims
@@ -1268,11 +1269,15 @@ export const background = {
     const isKept = (key: string) => !isComplete || listedKeys.has(key);
     const claimedKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_CLAIMED_KEY, (stored) => pruneProductKeys(stored, isKept)));
     const unavailableKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => pruneProductKeys(stored, isKept)));
-    const isSettled = (game: FreeGame) => {
-      const key = epicProductKey(game.link) ?? "";
-      return claimedKeys.includes(key) || unavailableKeys.includes(key);
-    };
+    const isClaimed = (game: FreeGame) => claimedKeys.includes(epicProductKey(game.link) ?? "");
+    const isSettled = (game: FreeGame) =>
+        isClaimed(game) || game.unavailable === true || unavailableKeys.includes(epicProductKey(game.link) ?? "");
     if (isComplete && listed.every(isSettled)) await this.clearSettledEpicClaimWarning();
+    const blocked = listed.filter((game) => game.unavailable === true && !isClaimed(game));
+    if (blocked.length > 0) {
+      const addresses = blocked.map((game) => pageAddress(game.link)).join(", ");
+      await logActivityUnlessRecent(`${Platforms.Epic}: not sold in this region by Epic's list, so no claim tab opened: ${addresses}`, SKIP_LOG_REPEAT_MS);
+    }
 
     if (!force && await isSignedOut()) {
       await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
@@ -1357,7 +1362,7 @@ export const background = {
       await logActivity(`${pick.platform}: a game picked in the popup is not in its list, so not claimed`);
       return;
     }
-    if (rules && skipReason(game, rules) === null) {
+    if (rules && skipReason(game, rules) === null && !(await this.isEpicUnavailable(game))) {
       await logActivity(`${pick.platform}: a game picked in the popup was not claimed, list-only mode is off and no rule skips it`);
       return;
     }
@@ -1369,6 +1374,14 @@ export const background = {
     if (!(await this.recordListedClaim(pick.platform, game))) return;
     await logActivity(`${pick.platform}: claiming ${pageAddress(game.link)}, picked in the popup`);
     await this.claimGames([game], undefined, { pickedByUser: true });
+  },
+
+  // No run opens such a game, so outside list-only mode its card may: Epic's list or the gate can be
+  // wrong for the account.
+  async isEpicUnavailable(game: FreeGame): Promise<boolean> {
+    if (game.platform !== Platforms.Epic) return false;
+    const unavailableKeys = readProductKeys(await getStorageItem<unknown>(EPIC_UNAVAILABLE_KEY));
+    return withEpicClaimStatus([game], [], unavailableKeys)[0].unavailable === true;
   },
 
   // Not through claimEpicGames or claimIndieGalaFreebies: they prune their claimed

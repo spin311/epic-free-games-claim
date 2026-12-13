@@ -13,6 +13,7 @@ import {
   withEpicEnglishLocale,
 } from '@/entrypoints/utils/epicGames';
 import { fetchEpicFreeSales } from '@/entrypoints/utils/epicStoreSearch';
+import { fetchEpicVisitorCountry } from '@/entrypoints/utils/epicRegion';
 import {
   EPIC_MOBILE_PLATFORMS,
   epicMobileDiscoverUrl,
@@ -84,9 +85,9 @@ function fetchFromPage(page: Page) {
     const { signal: _signal, ...plainInit } = init ?? {};
     const result = await page.evaluate(async ([url, requestInit]) => {
       const response = await fetch(url, requestInit as RequestInit);
-      return { status: response.status, body: await response.text() };
+      return { status: response.status, headers: Array.from(response.headers.entries()), body: await response.text() };
     }, [String(input), plainInit] as const);
-    return new Response(result.body, { status: result.status });
+    return new Response(result.body || null, { status: result.status, headers: result.headers });
   };
 }
 
@@ -172,6 +173,13 @@ describe('Epic store search and mobile store', () => {
       const games = await fetchEpicFreeSales(fetchFromPage(page));
 
       for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
+    });
+  });
+
+  // Without it a sale blocked in the user's country is claimed anyway and meets Epic's region gate (#153).
+  it("store's front page names the visitor's country", async (ctx) => {
+    await onEpicStorePage(ctx.skip, async (page) => {
+      expect(await fetchEpicVisitorCountry(fetchFromPage(page)), 'x-egs-edge-ip-country').toMatch(/^[A-Z]{2}$/);
     });
   });
 

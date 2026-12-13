@@ -2,6 +2,7 @@ import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {formatEpicFreeGame, resolveEpicSlug} from "@/entrypoints/utils/epicGames.ts";
 import {isEpicMobileSlug} from "@/entrypoints/utils/epicMobileGiveaways.ts";
+import {isBlockedInCountry} from "@/entrypoints/utils/epicRegion.ts";
 import {assertStoreOk, NetworkError, StoreChangedError} from "@/entrypoints/utils/network.ts";
 
 // The curated feed lists only Epic's weekly picks; a publisher's -100% sale shows only in the store's
@@ -22,7 +23,7 @@ export const EPIC_FREE_SALES_QUERY = `query searchStoreQuery($count: Int, $start
   Catalog {
     searchStore(onSale: true, priceRange: "[0, 0]", count: $count, start: $start, sortBy: "currentPrice", sortDir: "ASC", country: $country) {
       elements {
-        title description offerType productSlug
+        title description offerType productSlug countriesBlacklist
         categories { path }
         offerMappings { pageSlug pageType }
         catalogNs { mappings(pageType: "productHome") { pageSlug } }
@@ -54,11 +55,13 @@ function priceRuleEnd(element: EpicElement): string | undefined {
   return element.price?.lineOffers?.[0]?.appliedRules?.[0]?.endDate;
 }
 
-function formatEpicSale(element: EpicElement): FreeGame {
+// A sale blocked in the visitor's country would only meet Epic's region gate in its claim tab.
+function formatEpicSale(element: EpicElement, country: string | null): FreeGame {
   const game = formatEpicFreeGame(element, false);
   const hasPromotion = (element.promotions?.promotionalOffers?.length ?? 0) > 0;
   const fallbackEnd = priceRuleEnd(element);
-  return hasPromotion || !fallbackEnd ? game : { ...game, endDate: new Date(fallbackEnd).toISOString() };
+  const dated = hasPromotion || !fallbackEnd ? game : { ...game, endDate: new Date(fallbackEnd).toISOString() };
+  return isBlockedInCountry(element.countriesBlacklist, country) ? { ...dated, unavailable: true } : dated;
 }
 
 type SalesAnswer = EpicSearchResponse & {
@@ -86,7 +89,7 @@ function isCatalogServiceFailure(reason: string | undefined): boolean {
 }
 
 export function parseEpicFreeSales(data: unknown): FreeGame[] {
-  return readSalesPage(data).elements.filter(isFreeSaleOfFullGame).map(formatEpicSale);
+  return readSalesPage(data).elements.filter(isFreeSaleOfFullGame).map((element) => formatEpicSale(element, null));
 }
 
 async function fetchSalesPage(fetchImpl: typeof fetch, start: number): Promise<{ elements: EpicElement[]; total: number }> {
@@ -101,7 +104,11 @@ async function fetchSalesPage(fetchImpl: typeof fetch, start: number): Promise<{
   return readSalesPage(await response.json());
 }
 
-export async function fetchEpicFreeSales(fetchImpl: typeof fetch): Promise<FreeGame[]> {
+// `visitorCountry` is asked alongside the search (fetchEpicVisitorCountry).
+export async function fetchEpicFreeSales(
+    fetchImpl: typeof fetch,
+    visitorCountry: PromiseLike<string | null> | string | null = null
+): Promise<FreeGame[]> {
   let elements: EpicElement[] = [];
   for (let page = 0; page < MAX_SALES_PAGES; page++) {
     const answer = await fetchSalesPage(fetchImpl, elements.length);
@@ -111,5 +118,6 @@ export async function fetchEpicFreeSales(fetchImpl: typeof fetch): Promise<FreeG
       console.warn(`Epic's store search lists ${answer.total} offers; only the first ${elements.length} were read`);
     }
   }
-  return elements.filter(isFreeSaleOfFullGame).map(formatEpicSale);
+  const country = await visitorCountry;
+  return elements.filter(isFreeSaleOfFullGame).map((element) => formatEpicSale(element, country));
 }

@@ -3804,6 +3804,12 @@ function saleElement(slug: string, title = slug) {
 const salesAnswer = (...slugs: string[]): EpicAnswer => () =>
   new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: slugs.map((slug) => saleElement(slug)) } } } }));
 
+// Each slug with the countries its offer isn't sold in.
+const blockedSalesAnswer = (blacklists: Record<string, string[]>): EpicAnswer => () =>
+  new Response(JSON.stringify({ data: { Catalog: { searchStore: {
+    elements: Object.entries(blacklists).map(([slug, countriesBlacklist]) => ({ ...saleElement(slug), countriesBlacklist })),
+  } } } }));
+
 // Each platform's copy has its own slug, e.g. a-tiny-sticker-tale-android-7c58b7.
 const mobileAnswer: EpicAnswer = (url) => new Response(JSON.stringify({
   data: [{
@@ -3819,9 +3825,13 @@ const mobileAnswer: EpicAnswer = (url) => new Response(JSON.stringify({
   }],
 }));
 
-function epicSources(answers: { curated: EpicAnswer; sales?: EpicAnswer; mobile?: EpicAnswer }) {
+// `country`: what Epic's edge names on the store's front page (x-egs-edge-ip-country).
+function epicSources(answers: { curated: EpicAnswer; sales?: EpicAnswer; mobile?: EpicAnswer; country?: string }) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url === 'https://store.epicgames.com/') {
+      return new Response(null, { headers: answers.country ? { 'x-egs-edge-ip-country': answers.country } : {} });
+    }
     if (url.startsWith('https://store.epicgames.com/graphql')) return (answers.sales ?? salesAnswer())(url);
     if (url.startsWith('https://egs-platform-service.store.epicgames.com/')) return (answers.mobile ?? mobileAnswer)(url);
     return answers.curated(url);
@@ -3875,6 +3885,75 @@ describe('Epic sales and mobile giveaways', () => {
     const expected = [epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')];
     expect(await listedLinks()).toEqual(expected);
     expect(claimed).toEqual([expected]);
+  });
+
+  // #153: publishers block some sales by country, and Epic's region gate stops their claim tab.
+  describe("a sale Epic's list blocks in the visitor's country", () => {
+    const sales = blockedSalesAnswer({ 'pinlody-midnight-gold-0befd9': ['BR', 'DE'], 'contractor-1b1b57': ['KR'] });
+
+    it('is listed as not available, and gets no claim tab', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales, country: 'BR' }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true, true);
+
+      const listed = await getStorageItem<{ link: string; unavailable?: boolean }[]>('epicGames');
+      expect(listed?.map((game) => [game.link, game.unavailable])).toEqual([
+        [epicLink('bread-and-fred-1db362'), undefined],
+        [epicLink('pinlody-midnight-gold-0befd9'), true],
+        [epicLink('contractor-1b1b57'), undefined],
+      ]);
+      expect(claimed).toEqual([[epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')]]);
+    });
+
+    it('marks the curated entry of a game both list', async () => {
+      vi.stubGlobal('fetch', epicSources({
+        curated: curatedAnswer('bread-and-fred-1db362'),
+        sales: blockedSalesAnswer({ 'bread-and-fred-1db362': ['RU'] }),
+        country: 'RU',
+      }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+
+      const listed = await getStorageItem<{ description?: string; unavailable?: boolean }[]>('epicGames');
+      expect(listed).toHaveLength(1);
+      expect(listed?.[0].description).not.toBe('from the store search');
+      expect(listed?.[0].unavailable).toBe(true);
+      expect(claimed).toEqual([]);
+    });
+
+    it('says so in the activity log, once a day', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales, country: 'DE' }));
+      const { runner } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+      await runner.getEpicGamesList(true);
+
+      const notes = (await readActivityLog()).filter((entry) => entry.text.includes('not sold in this region'));
+      expect(notes.map((entry) => entry.text)).toEqual([
+        'Epic Games: not sold in this region by Epic\'s list, so no claim tab opened: store.epicgames.com/en-US/p/pinlody-midnight-gold-0befd9',
+      ]);
+    });
+
+    it('is claimed like any other where the list allows it', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales, country: 'SI' }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+
+      expect(claimed[0]).toContain(epicLink('pinlody-midnight-gold-0befd9'));
+    });
+
+    it('is claimed like any other when the country is not known', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+
+      expect(claimed[0]).toContain(epicLink('pinlody-midnight-gold-0befd9'));
+    });
   });
 
   it('keeps the curated entry of a game both list', async () => {
@@ -5900,6 +5979,53 @@ describe('skip rules', () => {
 
       expect(claimed).toEqual([]);
       expect(await lastLogs(1)).toEqual(['Steam: a game picked in the popup was not claimed, a run is going']);
+    });
+  });
+
+  // Epic's list or a claim tab can be wrong for the account (a VPN, an account from another
+  // country), so its card lets the user try.
+  describe("a card's Claim on an Epic game not available in the region", () => {
+    const PINLODY = epicLink('pinlody-midnight-gold-0befd9');
+    const OPEN = epicLink('contractor-1b1b57');
+
+    function pickRunner() {
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { link: string }[]) => { claimed.push(...games.map((g) => g.link)); };
+      runner.openEpicProductKeys = async () => new Set();
+      return { runner, claimed };
+    }
+
+    const pick = (runner: typeof background, link: string) =>
+      runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Epic, link } });
+    const epicGame = (link: string, extra: object = {}) => ({ title: link, platform: Platforms.Epic, link, img: '', ...extra });
+
+    it("claims one Epic's list blocks here", async () => {
+      await setStorageItem('epicGames', [epicGame(PINLODY, { unavailable: true }), epicGame(OPEN)]);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, PINLODY);
+
+      expect(claimed).toEqual([PINLODY]);
+    });
+
+    it('claims one a claim tab found behind the region gate', async () => {
+      await setStorageItem('epicGames', [epicGame(PINLODY), epicGame(OPEN)]);
+      await setStorageItem('epicUnavailable', ['p/pinlody-midnight-gold-0befd9']);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, PINLODY);
+
+      expect(claimed).toEqual([PINLODY]);
+    });
+
+    it('still refuses an available one outside list-only mode: runs claim it', async () => {
+      await setStorageItem('epicGames', [epicGame(PINLODY, { unavailable: true }), epicGame(OPEN)]);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, OPEN);
+
+      expect(claimed).toEqual([]);
     });
   });
 

@@ -1,5 +1,6 @@
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {fetchEpicFreeSales} from "@/entrypoints/utils/epicStoreSearch.ts";
+import {fetchEpicVisitorCountry} from "@/entrypoints/utils/epicRegion.ts";
 import {
   EpicMobilePlatform,
   epicMobileStoreName,
@@ -29,7 +30,7 @@ export function epicExtraSources(
     now: Date
 ): EpicExtraSource[] {
   const sales: EpicExtraSource[] = extras.searchSales
-      ? [{ name: "Epic's store search", load: (fetchImpl) => fetchEpicFreeSales(fetchImpl) }]
+      ? [{ name: "Epic's store search", load: (fetchImpl) => fetchEpicFreeSales(fetchImpl, fetchEpicVisitorCountry(fetchImpl)) }]
       : [];
   const mobile: EpicExtraSource[] = extras.mobilePlatforms.map((platform) => ({
     name: epicMobileStoreName(platform),

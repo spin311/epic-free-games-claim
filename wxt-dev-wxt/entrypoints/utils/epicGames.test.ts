@@ -262,6 +262,13 @@ describe('mergeEpicGames', () => {
     expect(mergeEpicGames(curated, [fromSearch])).toEqual(curated);
   });
 
+  // Skull and Bones is in both, and Epic's search says where it isn't sold.
+  it("keeps the search's not-available mark on the curated entry", () => {
+    const fromSearch = { ...game('Bread and Fred (search)', 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362'), unavailable: true };
+
+    expect(mergeEpicGames(curated, [fromSearch])).toEqual([{ ...curated[0], unavailable: true }]);
+  });
+
   it('lists a game found twice outside the curated list once', () => {
     const twice = game('Contractor', 'https://store.epicgames.com/en-US/p/contractor');
 
