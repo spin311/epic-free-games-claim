@@ -16,10 +16,23 @@ function game(appId: number, traits?: GameTraits, extra: Partial<FreeGame> = {})
 const json = (body: unknown, status = 200) => ({ok: status < 400, status, json: async () => body} as unknown as Response);
 
 describe("withSteamTraits", () => {
+    const NOW = new Date("2026-12-13T12:00:00Z");
+    const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 60 * 60_000).toISOString();
+
     it("keeps what an earlier listing looked up, under the fresh row's ids", async () => {
-        const previous = [game(1, {tagIds: [9], positivePercent: 80, aiDisclosure: true})];
-        const result = await withSteamTraits([game(1, {tagIds: [19], contentDescriptorIds: []})], previous, {});
-        expect(result.games[0].traits).toEqual({tagIds: [19], contentDescriptorIds: [], positivePercent: 80, aiDisclosure: true});
+        const previous = [game(1, {tagIds: [9], positivePercent: 80, ratingAt: hoursAgo(2), aiDisclosure: true})];
+        const result = await withSteamTraits([game(1, {tagIds: [19], contentDescriptorIds: []})], previous, {}, NOW);
+        expect(result.games[0].traits).toEqual({tagIds: [19], contentDescriptorIds: [], positivePercent: 80, ratingAt: hoursAgo(2), aiDisclosure: true});
+    });
+
+    // As the rating gate did when it looked the score up at each day's claim.
+    it("asks again for a rating a day old, no reviews included", async () => {
+        const rating = vi.fn(async (_appId: number) => 75);
+        const previous = [game(1, {positivePercent: 40, ratingAt: hoursAgo(25)}), game(2, {positivePercent: null, ratingAt: hoursAgo(24)}), game(3, {positivePercent: 50})];
+        const result = await withSteamTraits([game(1, {}), game(2, {}), game(3, {})], previous, {rating}, NOW);
+        expect(rating.mock.calls.map(([appId]) => appId)).toEqual([1, 2, 3]);
+        expect(result.games.map((entry) => entry.traits?.positivePercent)).toEqual([75, 75, 75]);
+        expect(result.games[0].traits?.ratingAt).toBe(NOW.toISOString());
     });
 
     it("looks up the rating of each game not on the account that lacks one", async () => {

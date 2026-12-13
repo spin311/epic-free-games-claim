@@ -47,8 +47,13 @@ export function logError(where: string, error: unknown, now: Date = new Date()):
         if (loggedErrorObjects.has(error)) return writes;
         loggedErrorObjects.add(error);
     }
-    return append(`error in ${where}: ${describeError(error)}`, now, (log, entry) =>
-        log.some((logged) => logged.text === entry.text && now.getTime() - Date.parse(logged.at) < ERROR_REPEAT_MS)
+    return logActivityUnlessRecent(`error in ${where}: ${describeError(error)}`, ERROR_REPEAT_MS, now);
+}
+
+// For a line every run would repeat. Never rejects.
+export function logActivityUnlessRecent(text: string, windowMs: number, now: Date = new Date()): Promise<void> {
+    return append(text, now, (log, entry) =>
+        log.some((logged) => logged.text === entry.text && now.getTime() - Date.parse(logged.at) < windowMs)
     );
 }
 

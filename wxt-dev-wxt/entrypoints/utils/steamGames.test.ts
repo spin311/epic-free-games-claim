@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSteamFreeGames, parseSteamLoginState } from './steamGames';
+import { parseSteamFreeGames, parseSteamLoginState, readRowTraits } from './steamGames';
 
 // The search page's header around an empty result list: Steam usually has no
 // free-to-keep game, and the header must still be read then.
@@ -74,5 +74,16 @@ describe('parseSteamFreeGames', () => {
       { tagIds: [1, 2], contentDescriptorIds: [] },
       { tagIds: [4] },
     ]);
+  });
+});
+
+// A store tab reads its rows from the live page, whose getAttribute answers null.
+describe('readRowTraits', () => {
+  const row = (attributes: Record<string, string>) => ({ getAttribute: (name: string) => attributes[name] ?? null });
+
+  it('reads a live row like a parsed one', () => {
+    expect(readRowTraits(row({ 'data-ds-tagids': '[19,1667]', 'data-ds-descids': '[2]' }))).toEqual({ tagIds: [19, 1667], contentDescriptorIds: [2] });
+    expect(readRowTraits(row({ 'data-ds-tagids': '[19]' }))).toEqual({ tagIds: [19], contentDescriptorIds: [] });
+    expect(readRowTraits(row({}))).toEqual({});
   });
 });

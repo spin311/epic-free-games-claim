@@ -1,4 +1,4 @@
-import {HTMLElement, parse} from 'node-html-parser';
+import {parse} from 'node-html-parser';
 import {FreeGame, GameTraits} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
@@ -26,7 +26,7 @@ function withoutQuery(link: string): string {
   return `${url.origin}${url.pathname}`;
 }
 
-function readIdList(value: string | undefined): number[] | null {
+function readIdList(value: string | null | undefined): number[] | null {
   if (!value) return null;
   try {
     const parsed: unknown = JSON.parse(value);
@@ -38,11 +38,12 @@ function readIdList(value: string | undefined): number[] | null {
 
 // Steam leaves data-ds-descids out of a game without content descriptors, so a row whose tags
 // read fine and has none has no mature content; a row whose ids can't be read tells nothing.
-function readRowTraits(node: HTMLElement): GameTraits {
-  const tagIds = readIdList(node.getAttribute('data-ds-tagids'));
+// A parsed row or a live one: the store tab reads its rows from the page.
+export function readRowTraits(row: {getAttribute(name: string): string | null | undefined}): GameTraits {
+  const tagIds = readIdList(row.getAttribute('data-ds-tagids'));
   if (tagIds === null) return {};
-  const descriptors = node.getAttribute('data-ds-descids');
-  const contentDescriptorIds = descriptors === undefined ? [] : readIdList(descriptors);
+  const descriptors = row.getAttribute('data-ds-descids');
+  const contentDescriptorIds = descriptors == null ? [] : readIdList(descriptors);
   return contentDescriptorIds === null ? {tagIds} : {tagIds, contentDescriptorIds};
 }
 

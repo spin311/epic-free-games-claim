@@ -8,6 +8,7 @@ import {
   ERROR_REPEAT_MS,
   formatActivity,
   logActivity,
+  logActivityUnlessRecent,
   logError,
   MAX_ACTIVITY_ENTRIES,
   MAX_ACTIVITY_TEXT,
@@ -61,6 +62,27 @@ describe('logActivity', () => {
     await setStorageItem(ACTIVITY_LOG_KEY, 'not a list');
     await logActivity('fresh', at(0));
     expect(await getStorageItem(ACTIVITY_LOG_KEY)).toEqual([{ at: '2026-11-30T12:00:00.000Z', text: 'fresh' }]);
+  });
+});
+
+describe('logActivityUnlessRecent', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('logs the same line once within the window, and again after it', async () => {
+    const day = 24 * 60 * 60_000;
+    const start = new Date('2026-12-13T10:00:00Z');
+    await logActivityUnlessRecent('Steam: 1 game skipped by your rules (rating)', day, start);
+    await logActivityUnlessRecent('Steam: 1 game skipped by your rules (rating)', day, new Date(start.getTime() + day - 1));
+    await logActivityUnlessRecent('Steam: 2 games skipped by your rules (rating)', day, new Date(start.getTime() + 1));
+    await logActivityUnlessRecent('Steam: 1 game skipped by your rules (rating)', day, new Date(start.getTime() + day));
+
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual([
+      'Steam: 1 game skipped by your rules (rating)',
+      'Steam: 2 games skipped by your rules (rating)',
+      'Steam: 1 game skipped by your rules (rating)',
+    ]);
   });
 });
 

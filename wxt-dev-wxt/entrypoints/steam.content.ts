@@ -3,7 +3,6 @@ import {browser} from "wxt/browser";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
-import {setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
@@ -16,6 +15,8 @@ import {
     takeAgeCheckMark
 } from "@/entrypoints/utils/steamAgeCheck.ts";
 import type {HealthProblem} from "@/entrypoints/utils/health.ts";
+import {readRowTraits} from "@/entrypoints/utils/steamGames.ts";
+import {readSteamCountry} from "@/entrypoints/utils/steamTraits.ts";
 import {
     incrementCounter,
     waitForAllElements,
@@ -115,7 +116,8 @@ export default defineContentScript({
                     link: freeGame.href ?? '',
                     img: freeGame.getElementsByTagName('img')[0]?.src ?? '',
                     title: freeGame.querySelector('span.title')?.innerHTML ?? '',
-                    platform: Platforms.Steam
+                    platform: Platforms.Steam,
+                    traits: readRowTraits(freeGame)
                 };
                 gamesArr.push(newFreeGame);
             });
@@ -123,12 +125,13 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
-            await setStorageItem("steamGames", gamesArr);
+            // The background stores the list, with what it looks up for the skip rules.
             // An inconclusive read must not block claiming, so only a definite
             // "signed out" reports loggedIn: false upstream.
             const freeGamesResponse: FreeGamesResponse = {
                 freeGames: gamesArr,
-                loggedIn: loginState !== false
+                loggedIn: loginState !== false,
+                country: readSteamCountry(document.querySelector('#application_config')?.getAttribute('data-config'))
             };
             await browser.runtime.sendMessage({
                 target: 'background',

@@ -16,7 +16,10 @@ export function steamItemsUrl(appIds: readonly number[], country: string): strin
 
 // The search page's config names the visitor's country.
 export function parseSteamCountry(html: string): string | null {
-    const config = parse(html).querySelector("#application_config")?.getAttribute("data-config");
+    return readSteamCountry(parse(html).querySelector("#application_config")?.getAttribute("data-config"));
+}
+
+export function readSteamCountry(config: string | null | undefined): string | null {
     if (!config) return null;
     try {
         const country: unknown = (JSON.parse(config) as Record<string, unknown>)?.COUNTRY;
@@ -64,13 +67,20 @@ function withTraits(game: FreeGame, traits: GameTraits): FreeGame {
     return {...game, traits: {...game.traits, ...traits}};
 }
 
-// A lookup is kept for as long as the game is listed: ratings and disclosures rarely change
-// during a giveaway, and each costs a request.
-function carriedOver(game: FreeGame, previous: readonly FreeGame[]): FreeGame {
+const RATING_MAX_AGE_MS = 24 * 60 * 60_000;
+
+function isFreshRating(traits: GameTraits, now: Date): boolean {
+    const at = Date.parse(traits.ratingAt ?? "");
+    return traits.positivePercent !== undefined && now.getTime() - at < RATING_MAX_AGE_MS;
+}
+
+// Each lookup costs a request, so it is kept while the game is listed: a disclosure for good,
+// a rating for a day, since a new game's reviews come in during its giveaway.
+function carriedOver(game: FreeGame, previous: readonly FreeGame[], now: Date): FreeGame {
     const earlier = previous.find((entry) => entry?.link === game.link)?.traits;
     if (!earlier) return game;
     const kept: GameTraits = {
-        ...(earlier.positivePercent !== undefined && {positivePercent: earlier.positivePercent}),
+        ...(isFreshRating(earlier, now) && {positivePercent: earlier.positivePercent, ratingAt: earlier.ratingAt}),
         ...(earlier.aiDisclosure !== undefined && {aiDisclosure: earlier.aiDisclosure}),
     };
     return {...game, traits: {...kept, ...game.traits}};
@@ -85,7 +95,7 @@ function needing(games: readonly FreeGame[], has: (traits: GameTraits) => boolea
     return wanted;
 }
 
-async function lookUpRatings(games: FreeGame[], rating: NonNullable<SteamTraitLookups["rating"]>, failures: string[]): Promise<FreeGame[]> {
+async function lookUpRatings(games: FreeGame[], rating: NonNullable<SteamTraitLookups["rating"]>, failures: string[], now: Date): Promise<FreeGame[]> {
     const wanted = needing(games, (traits) => traits.positivePercent !== undefined);
     const answers = new Map<string, number | null>();
     let failed = 0;
@@ -98,7 +108,8 @@ async function lookUpRatings(games: FreeGame[], rating: NonNullable<SteamTraitLo
         }
     }));
     if (failed > 0) failures.push(`the rating lookup failed for ${failed} ${failed === 1 ? "game" : "games"}`);
-    return games.map((game) => answers.has(game.link) ? withTraits(game, {positivePercent: answers.get(game.link)}) : game);
+    const ratingAt = now.toISOString();
+    return games.map((game) => answers.has(game.link) ? withTraits(game, {positivePercent: answers.get(game.link), ratingAt}) : game);
 }
 
 async function lookUpAiDisclosures(games: FreeGame[], aiDisclosures: NonNullable<SteamTraitLookups["aiDisclosures"]>, failures: string[]): Promise<FreeGame[]> {
@@ -119,10 +130,10 @@ async function lookUpAiDisclosures(games: FreeGame[], aiDisclosures: NonNullable
 }
 
 // Never throws: a failed lookup leaves that trait unknown, which skips nothing.
-export async function withSteamTraits(games: readonly FreeGame[], previous: readonly FreeGame[], lookups: SteamTraitLookups): Promise<SteamTraitsResult> {
+export async function withSteamTraits(games: readonly FreeGame[], previous: readonly FreeGame[], lookups: SteamTraitLookups, now: Date = new Date()): Promise<SteamTraitsResult> {
     const failures: string[] = [];
-    let result = games.map((game) => carriedOver(game, previous));
-    if (lookups.rating) result = await lookUpRatings(result, lookups.rating, failures);
+    let result = games.map((game) => carriedOver(game, previous, now));
+    if (lookups.rating) result = await lookUpRatings(result, lookups.rating, failures, now);
     if (lookups.aiDisclosures) result = await lookUpAiDisclosures(result, lookups.aiDisclosures, failures);
     return {games: result, failures};
 }

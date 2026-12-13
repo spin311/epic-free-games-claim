@@ -8,6 +8,8 @@ export type GameTraits = {
     contentDescriptorIds?: number[];
     // Share of positive reviews; null for a game Steam lists with no reviews.
     positivePercent?: number | null;
+    // When positivePercent was looked up: a day later it is asked again, as reviews come in.
+    ratingAt?: string;
     // The developer wrote a generative AI disclosure for the store page.
     aiDisclosure?: boolean;
 };

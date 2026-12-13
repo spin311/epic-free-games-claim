@@ -5806,6 +5806,56 @@ describe('skip rules', () => {
     expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/appreviews/'))).toHaveLength(2);
   });
 
+  it('logs the same skipped games once a day', async () => {
+    await setStorageItem('skipMature', true);
+    stubSteam();
+    const { runner } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+    await runner.getSteamGamesList(true);
+
+    const skipLines = (await readActivityLog()).filter((entry) => entry.text.includes('skipped by your rules'));
+    expect(skipLines).toHaveLength(1);
+  });
+
+  describe("a Steam store tab's listing, when the background couldn't read the page", () => {
+    const tabGames = [
+      { title: 'Clean Game', platform: Platforms.Steam, link: CLEAN, img: '', traits: { tagIds: [19], contentDescriptorIds: [] } },
+      { title: 'Mature Game', platform: Platforms.Steam, link: MATURE, img: '', traits: { tagIds: [19], contentDescriptorIds: [2, 5] } },
+    ];
+    const listedByTab = (runner: typeof background) =>
+      runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames: tabGames } });
+
+    it('claims only the games no rule skips, and keeps what it learned for the popup', async () => {
+      await setStorageItem('skipMature', true);
+      const { runner, claimed } = claimRecorder();
+      withAccess(runner, []);
+
+      await listedByTab(runner);
+
+      expect(claimed).toEqual(['Clean Game']);
+      expect((await storedSteam()).map((game) => game.traits)).toEqual([tabGames[0].traits, tabGames[1].traits]);
+      expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (mature content)']);
+    });
+
+    // As the rating gate did on this path before the skip rules.
+    it('looks up the ratings while a minimum rating is on', async () => {
+      await setStorageItem('steamMinPositivePercent', 70);
+      stubSteam((url) => {
+        if (url.includes('/app/')) return new Response('<html></html>', { status: 200 });
+        if (url.includes('/appreviews/30')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 90, total_reviews: 100 } }), { status: 200 });
+        if (url.includes('/appreviews/40')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 50, total_reviews: 100 } }), { status: 200 });
+        return undefined;
+      });
+      const { runner, claimed } = claimRecorder();
+      withAccess(runner, []);
+
+      await listedByTab(runner);
+
+      expect(claimed).toEqual(['Clean Game']);
+    });
+  });
+
   describe("a card's Claim outside list-only mode", () => {
     const steamGame = (link: string, traits: object) => ({ title: link.split('/').at(-2), platform: Platforms.Steam, link, img: '', traits });
 

@@ -167,7 +167,7 @@ import {
   recordHealthError,
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
-import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
@@ -202,6 +202,7 @@ const TAB_LOAD_POLL_MS = 100;
 // a request that never answers would hold the run open for good.
 const STORE_REQUEST_TIMEOUT_MS = 60_000;
 const HOURLY_CHECK_MINUTES = 60;
+const SKIP_LOG_REPEAT_MS = 24 * 60 * 60_000;
 let isChecking = false;
 
 const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
@@ -825,11 +826,31 @@ export const background = {
     };
   },
 
-  async logSkippedGames(platform: Platforms, games: readonly FreeGame[], rules: SkipRules) {
+  // Logs the skipped ones once a day while they stay the same: every run would repeat the
+  // line, and the log keeps only 30 entries.
+  async withoutSkipped(platform: Platforms, games: readonly FreeGame[], rules: SkipRules): Promise<FreeGame[]> {
     const reasons = games.map((game) => skipReason(game, rules)).filter((reason) => reason !== null);
-    if (reasons.length === 0) return;
-    const named = [...new Set(reasons.map(describeSkipReason))].join(", ");
-    await logActivity(`${platform}: ${reasons.length} ${reasons.length === 1 ? "game" : "games"} skipped by your rules (${named})`);
+    if (reasons.length > 0) {
+      const named = [...new Set(reasons.map(describeSkipReason))].join(", ");
+      const text = `${platform}: ${reasons.length} ${reasons.length === 1 ? "game" : "games"} skipped by your rules (${named})`;
+      await logActivityUnlessRecent(text, SKIP_LOG_REPEAT_MS);
+    }
+    return games.filter((game) => skipReason(game, rules) === null);
+  },
+
+  async withSteamTraitsLogged(games: readonly FreeGame[], previous: readonly FreeGame[], country: string | null): Promise<FreeGame[]> {
+    const lookups = this.steamTraitLookups(await this.readSkipRules(), country ?? "US");
+    const { games: result, failures } = await withSteamTraits(games, previous, lookups);
+    for (const failure of failures) await logActivity(`${Platforms.Steam}: ${failure}, so no game was skipped for it`);
+    return result;
+  },
+
+  // A Steam search tab's listing, when the background couldn't read the page itself.
+  async storeSteamPageList(listed: FreeGame[], country: string | null): Promise<FreeGame[]> {
+    const previous: FreeGame[] = await getStorageItem("steamGames") || [];
+    const games = await this.withSteamTraitsLogged(listed, previous, country);
+    await setStorageItem("steamGames", games);
+    return games;
   },
 
   // For a Steam key won on IndieGala's wheel.
@@ -969,17 +990,21 @@ export const background = {
       const listed: FreeGame[] = Array.isArray(request.data?.freeGames) ? request.data.freeGames : [];
       const indieGalaListed = listed.filter((game) => game.platform === Platforms.IndieGala);
       if (indieGalaListed.length > 0) await this.storeIndieGalaList(indieGalaListed);
+      const steamListed = listed.filter((game) => game.platform === Platforms.Steam);
+      const country = typeof request.data?.country === "string" ? request.data.country : null;
+      const steamGames = steamListed.length > 0 ? await this.storeSteamPageList(steamListed, country) : [];
       if (request.data?.loggedIn === false) return;
       if (await this.readListOnly()) {
         const count = Array.isArray(request.data?.freeGames) ? request.data.freeGames.length : 0;
         await logActivity(`list only: ${count} ${count === 1 ? "game a store page listed was" : "games a store page listed were"} not claimed`);
         return;
       }
-      const games: FreeGame[] = await this.filterAccessibleGames(request.data.freeGames);
+      const games: FreeGame[] = await this.filterAccessibleGames(listed.filter((game) => game.platform !== Platforms.Steam));
       // IndieGala's fallback listing tab sends every listed freebie: the same
       // records decide which still need a claim.
       const freebies = games.filter((game) => game.platform === Platforms.IndieGala);
-      const others = games.filter((game) => game.platform !== Platforms.IndieGala);
+      const steam = await this.withoutSkipped(Platforms.Steam, steamGames, await this.readSkipRules());
+      const others = [...steam, ...games.filter((game) => game.platform !== Platforms.IndieGala)];
       if (freebies.length > 0) await this.claimIndieGalaFreebies(freebies);
       if (others.length > 0) await this.claimGames(others);
     } else if (request.action === "indieGalaClaimResult") {
@@ -1431,9 +1456,7 @@ export const background = {
         ? markSteamOwned(parsed, owned)
         : parsed.map((game) => currFreeGames.some((g) => g?.link === game.link && g.claimed) ? { ...game, claimed: true } : game);
     // Looked up in list-only mode too: the popup tags the games the rules skip.
-    const lookups = this.steamTraitLookups(await this.readSkipRules(), parseSteamCountry(html) ?? "US");
-    const { games: gamesArr, failures } = await withSteamTraits(marked, currFreeGames, lookups);
-    for (const failure of failures) await logActivity(`${Platforms.Steam}: ${failure}, so no game was skipped for it`);
+    const gamesArr = await this.withSteamTraitsLogged(marked, currFreeGames, parseSteamCountry(html));
 
     // The whole current list, so the popup's in-library marks stay current
     // on runs that find nothing new.
@@ -1443,10 +1466,8 @@ export const background = {
 
   // `force` ("Claim now") skips the once-a-day limit and the signed-out gate.
   async claimSteamGames(listed: FreeGame[], force: boolean = false) {
-    const rules = await this.readSkipRules();
     const unclaimed = listed.filter((game) => !game.claimed);
-    await this.logSkippedGames(Platforms.Steam, unclaimed, rules);
-    const pending = unclaimed.filter((game) => skipReason(game, rules) === null);
+    const pending = await this.withoutSkipped(Platforms.Steam, unclaimed, await this.readSkipRules());
     if (pending.length === 0) return;
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false;
     const wasSignedOut = await isSignedOut();
