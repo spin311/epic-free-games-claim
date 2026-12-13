@@ -32,9 +32,16 @@ const DETECT_TIMEOUT_MS = 5_000;
 // `isloggedin` once that component hydrates, so the element's presence alone
 // proves nothing — the attribute has to exist before we can read a state.
 export function readEpicLoginState(doc: Document): LoginState {
+    if (isEpicSitePage(doc)) return null;
     const attribute = doc.querySelector('egs-navigation')?.getAttribute('isloggedin');
     if (attribute == null) return null;
     return attribute === 'true';
+}
+
+// Epic's /site/ pages aren't store pages: a claim tab Epic sent to one read
+// its header as signed out between two claims that went through (#159).
+export function isEpicSitePage(doc: Document): boolean {
+    return /^\/site\//.test(doc.location?.pathname ?? '');
 }
 
 // What readSteamLoginState needs from its input: a live Document, or the

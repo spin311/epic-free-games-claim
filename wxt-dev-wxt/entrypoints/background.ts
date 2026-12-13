@@ -1129,6 +1129,10 @@ export const background = {
       if (!key) return;
       await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
       await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: not available in this account's region or platform, so not tried again while it's free`);
+    } else if (request.action === "epicClaimNoProductPage") {
+      // Epic sent a claim tab to a /site/ page (see epicPageState.ts): logged
+      // for problem reports; the game's attempt stands, so it's tried tomorrow.
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: no product page, so tried again tomorrow`);
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);

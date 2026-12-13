@@ -255,7 +255,10 @@ from the repo root (in `checks.yml`).
   adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed);
   `claimEpicGames` skips those games, "Claim now" and "Try again" too, while a list-only card's "Claim"
   still tries one. The popup card says "Not available in your region" and a problem report "not
-  available here" (`withEpicClaimStatus`; a confirmed claim wins)), `epicCheckoutTrace.ts` (the steps a claim
+  available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
+  (`isEpicSitePage`) is `notFound`: `readEpicLoginState` reads nothing there, since one such page said signed out
+  between two claims that went through (#159), and the tab only sends `epicClaimNoProductPage` for the activity log,
+  so the game keeps its attempt and is tried again tomorrow, not marked unavailable on one sighting), `epicCheckoutTrace.ts` (the steps a claim
   took after "Get" — dialogs dismissed, buttons clicked, captcha, with seconds — and, when it stalls,
   what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
   of Epic's alerts (never their text: it could name the account); sent as the

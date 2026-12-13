@@ -1,6 +1,6 @@
 import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.ts";
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
-import { readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
+import { isEpicSitePage, readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 
 // What an Epic claim tab is looking at, read from its markup (verified on
 // Epic's live pages and in its store bundle, Nov 30 2026; issue #54):
@@ -15,6 +15,9 @@ import { readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 // - "unavailable": the region gate ("This content is currently unavailable in
 //   your platform or region.", #103, #106), which no one can pass from this
 //   account, so the claim ends without the user.
+// - "notFound": a /site/ page instead of the product (isEpicSitePage). Nothing
+//   to claim there now, but one such page proves little (#159), so the game is
+//   tried again tomorrow.
 // - "securityCheck": Cloudflare's "Just a moment..." page instead of the
 //   store. Also the user's to pass; the page reloads once they have.
 // - "loading": still deciding (a gate's spinner, a "Loading" buy button)
@@ -26,6 +29,7 @@ export type EpicPageState =
     | { kind: "signedOut" }
     | { kind: "gate"; heading: string }
     | { kind: "unavailable" }
+    | { kind: "notFound" }
     | { kind: "securityCheck" }
     | { kind: "loading" }
     | { kind: "otherButton"; label: string }
@@ -47,6 +51,7 @@ const MIN_HEADING_LENGTH = 12;
 
 export function readEpicPage(doc: Document): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
+    if (isEpicSitePage(doc)) return { kind: "notFound" };
     if (readEpicLoginState(doc) === false) return { kind: "signedOut" };
     return readEpicPageContent(doc);
 }
@@ -72,7 +77,7 @@ export function readEpicPageContent(doc: Document): EpicPageState {
 // label or no button may still be the page loading, so it's waited out.
 export function isEpicPageSettled(state: EpicPageState): boolean {
     return state.kind === "get" || state.kind === "owned" || state.kind === "signedOut" || state.kind === "unavailable"
-        || isEpicUserCheck(state);
+        || state.kind === "notFound" || isEpicUserCheck(state);
 }
 
 export function isEpicUserCheck(state: EpicPageState): state is EpicUserCheck {
@@ -95,6 +100,8 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
             return `Epic gate "${state.heading}"`;
         case "unavailable":
             return "not available in this region or platform";
+        case "notFound":
+            return `no product page, at ${pageAddress(doc)}`;
         case "securityCheck":
             return "Cloudflare security check";
         case "loading":

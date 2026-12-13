@@ -160,6 +160,13 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'notFound') {
+                // Neither claimed nor unavailable: the background tries it again tomorrow.
+                console.warn('[claimer] Epic showed no product page; not claiming');
+                await reportNoProductPage();
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
@@ -257,7 +264,8 @@ export default defineContentScript({
                     state = readEpicPage(document);
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
-                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable') return state;
+                    if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
+                        || state.kind === 'notFound') return state;
                 }
                 return state;
             } finally {
@@ -316,6 +324,15 @@ export default defineContentScript({
             browser.runtime.sendMessage({ target: 'background', action: 'epicCheckoutStarted' }).catch((error: unknown) => {
                 console.error('[claimer] Could not report the checkout:', error);
             });
+        }
+
+        // For the activity log only. Never throws: the tab must still close after it.
+        async function reportNoProductPage() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimNoProductPage' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the missing product page:', error);
+            }
         }
 
         // See the background's epicClaimUnavailable. Never throws: the tab

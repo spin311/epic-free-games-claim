@@ -3397,6 +3397,22 @@ describe('getEpicGamesList claiming', () => {
     );
   });
 
+  // #159: one such page proves little, so the game is neither marked nor kept from tomorrow's retry.
+  it('logs a claim tab Epic sent to no product page, and marks nothing', async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3';
+    await setStorageItem('epicClaimAttempts', { [epicLink('horn-android-5df7e3')]: '2026-12-13T16:19:00.000Z' });
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNoProductPage' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [epicLink('horn-android-5df7e3')]: '2026-12-13T16:19:00.000Z' });
+    expect(await getStorageItem('epicLoggedIn')).toBeFalsy();
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Epic Games claim store.epicgames.com/site/en-US/p/horn-android-5df7e3: no product page, so tried again tomorrow',
+    );
+  });
+
   it('records nothing for a page that is no product page', async () => {
     const { runner } = epicRunner();
 

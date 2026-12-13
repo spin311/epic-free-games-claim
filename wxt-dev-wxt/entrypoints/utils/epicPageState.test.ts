@@ -66,6 +66,14 @@ describe('readEpicPage', () => {
     expect(readEpicPage(page(gate)).kind).toBe('unavailable');
   });
 
+  // #159: a mobile giveaway's claim tab ended on /site/en-US/p/<slug> minutes
+  // after two claims went through, and its header was read as signed out.
+  it("reads a /site/ page as no product page, whatever that page's header says", () => {
+    const sitePage = 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3';
+    expect(readEpicPage(page(header(false) + '<h1>Page not found</h1>', 'Epic Games Store', sitePage))).toEqual({ kind: 'notFound' });
+    expect(readEpicPage(page(header(true), 'Epic Games Store', sitePage))).toEqual({ kind: 'notFound' });
+  });
+
   it('still reads a signed-out store before the region gate', () => {
     expect(readEpicPage(page(header(false) + regionGate)).kind).toBe('signedOut');
   });
@@ -132,6 +140,7 @@ describe('isEpicPageSettled', () => {
     expect(isEpicPageSettled({ kind: 'securityCheck' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'signedOut' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'unavailable' })).toBe(true);
+    expect(isEpicPageSettled({ kind: 'notFound' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'otherButton', label: 'Unavailable' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'loading' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'unknown' })).toBe(false);
@@ -147,6 +156,11 @@ describe('isEpicUserCheck', () => {
 });
 
 describe('describeEpicPage', () => {
+  it("says where a /site/ page was, without its query", () => {
+    const doc = page('', 'Epic Games Store', 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3?lang=en-US');
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('no product page, at store.epicgames.com/site/en-US/p/horn-android-5df7e3');
+  });
+
   it('says a region gate is one', () => {
     const doc = page(regionGate);
     expect(describeEpicPage(readEpicPage(doc), doc)).toBe('not available in this region or platform');

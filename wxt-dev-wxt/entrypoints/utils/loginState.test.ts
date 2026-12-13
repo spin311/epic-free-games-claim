@@ -38,6 +38,13 @@ describe('readEpicLoginState', () => {
     const doc = docFrom('<div>no nav here</div>');
     expect(readEpicLoginState(doc)).toBeNull();
   });
+
+  // #159: the /site/ page a claim tab ended on said signed out between two claims.
+  it("is null on a /site/ page, whatever its nav says", () => {
+    const doc = docFrom('<egs-navigation isloggedin="false"></egs-navigation>');
+    Object.defineProperty(doc, 'location', { value: new URL('https://store.epicgames.com/site/en-US/p/horn-android-5df7e3') });
+    expect(readEpicLoginState(doc)).toBeNull();
+  });
 });
 
 describe('readSteamLoginState', () => {
