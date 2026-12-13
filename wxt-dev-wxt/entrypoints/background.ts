@@ -1192,7 +1192,20 @@ export const background = {
     void logActivity("browser started");
     // Firefox forgets the uninstall address when it restarts. Never rejects.
     await setUninstallPage();
+    await this.recoverInterruptedRun();
     return this.checkIfActiveAndDue();
+  },
+
+  // A browser shutdown can stop a run before getFreeGamesList's finally block
+  // clears its persisted progress. The popup would then stay disabled until
+  // another run happened to start. No run from the previous browser session is
+  // still being orchestrated when onStartup fires, so clear that stale state.
+  async recoverInterruptedRun() {
+    if (await getStorageItem<boolean>("isClaiming") !== true) return;
+    await setStorageItem(CLAIM_PROGRESS_KEY, null);
+    await setStorageItem("isClaiming", false);
+    await this.showRunResult();
+    await logActivity("previous claim run was interrupted; stale progress cleared");
   },
 
   // A fresh install claims nothing: the user first logs in to the stores (the
