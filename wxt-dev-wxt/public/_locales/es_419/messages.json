@@ -132,9 +132,6 @@
   "notifyNewGamesSwitch": {
     "message": "Avisarme de juegos nuevos"
   },
-  "notifyNewGamesHint": {
-    "message": "Muestra una notificación cuando una revisión encuentra un juego gratis que no estaba en la lista."
-  },
   "notificationsRequestFailed": {
     "message": "El navegador no permitió que esta extensión muestre notificaciones. Permítelas desde la configuración de extensiones del navegador y vuelve a intentarlo."
   },
@@ -376,13 +373,13 @@
     "message": "Mayormente negativas"
   },
   "epicSales": {
-    "message": "Ofertas del 100% por tiempo limitado"
+    "message": "Ofertas del 100%"
   },
   "epicAndroid": {
-    "message": "Juegos gratis para Android"
+    "message": "Juegos para Android"
   },
   "epicIos": {
-    "message": "Juegos gratis para iPhone y iPad (solo en la UE)"
+    "message": "Juegos para iOS (solo en la UE)"
   },
   "accessRequestFailed": {
     "message": "El navegador no permitió que esta extensión use $SITE$. Permite la extensión en ese sitio desde la configuración de extensiones del navegador y vuelve a intentarlo.",
@@ -786,16 +783,16 @@
     "message": "Desactivado"
   },
   "skipRulesHint": {
-    "message": "Solo juegos de Steam. Un juego omitido sigue en la lista y puedes reclamarlo desde su tarjeta."
+    "message": "Solo juegos de Steam."
   },
   "skipAiDisclosed": {
-    "message": "Con declaración de IA generativa"
+    "message": "Declaración de IA generativa"
   },
   "skipMature": {
-    "message": "Con contenido para adultos"
+    "message": "Contenido para adultos"
   },
   "skipTagsLabel": {
-    "message": "Con alguna de estas etiquetas:"
+    "message": "Etiquetas:"
   },
   "skipTagHorror": {
     "message": "Terror"

@@ -132,9 +132,6 @@
   "notifyNewGamesSwitch": {
     "message": "有新游戏时通知我"
   },
-  "notifyNewGamesHint": {
-    "message": "检查发现之前未列出的免费游戏时，显示通知。"
-  },
   "notificationsRequestFailed": {
     "message": "浏览器不允许此扩展显示通知。请在浏览器的扩展设置中允许，然后重试。"
   },
@@ -376,13 +373,13 @@
     "message": "多半差评"
   },
   "epicSales": {
-    "message": "限时 100% 折扣"
+    "message": "100% 折扣"
   },
   "epicAndroid": {
-    "message": "免费 Android 游戏"
+    "message": "Android 游戏"
   },
   "epicIos": {
-    "message": "免费 iPhone 和 iPad 游戏（仅限欧盟）"
+    "message": "iOS 游戏（仅限欧盟）"
   },
   "accessRequestFailed": {
     "message": "浏览器不允许此扩展访问 $SITE$。请在浏览器的扩展设置中允许此扩展访问该网站，然后重试。",
@@ -786,16 +783,16 @@
     "message": "已关闭"
   },
   "skipRulesHint": {
-    "message": "仅限 Steam 游戏。跳过的游戏仍留在列表中，可在其卡片上领取。"
+    "message": "仅限 Steam 游戏。"
   },
   "skipAiDisclosed": {
     "message": "已披露使用生成式 AI"
   },
   "skipMature": {
-    "message": "含成人内容"
+    "message": "成人内容"
   },
   "skipTagsLabel": {
-    "message": "带有以下任一标签："
+    "message": "标签："
   },
   "skipTagHorror": {
     "message": "恐怖"

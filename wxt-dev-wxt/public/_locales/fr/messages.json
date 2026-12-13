@@ -132,9 +132,6 @@
   "notifyNewGamesSwitch": {
     "message": "M'avertir des nouveaux jeux"
   },
-  "notifyNewGamesHint": {
-    "message": "Affiche une notification quand une vérification trouve un jeu gratuit qui n'était pas encore listé."
-  },
   "notificationsRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension à afficher des notifications. Autorisez-les dans les paramètres des extensions du navigateur, puis réessayez."
   },
@@ -376,13 +373,13 @@
     "message": "Plutôt négatives"
   },
   "epicSales": {
-    "message": "Promos à -100 % pour une durée limitée"
+    "message": "Promos à -100 %"
   },
   "epicAndroid": {
-    "message": "Jeux Android offerts"
+    "message": "Jeux Android"
   },
   "epicIos": {
-    "message": "Jeux iPhone et iPad offerts (UE uniquement)"
+    "message": "Jeux iOS (UE uniquement)"
   },
   "accessRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension sur $SITE$. Autorisez l'extension sur ce site dans les paramètres des extensions du navigateur, puis réessayez.",
@@ -786,16 +783,16 @@
     "message": "Désactivé"
   },
   "skipRulesHint": {
-    "message": "Jeux Steam uniquement. Un jeu ignoré reste dans la liste, où vous pouvez le récupérer depuis sa carte."
+    "message": "Jeux Steam uniquement."
   },
   "skipAiDisclosed": {
-    "message": "Avec une déclaration d’IA générative"
+    "message": "Déclaration d’IA générative"
   },
   "skipMature": {
-    "message": "Avec du contenu pour adultes"
+    "message": "Contenu pour adultes"
   },
   "skipTagsLabel": {
-    "message": "Avec l’un de ces tags :"
+    "message": "Tags :"
   },
   "skipTagHorror": {
     "message": "Horreur"

@@ -132,9 +132,6 @@
   "notifyNewGamesSwitch": {
     "message": "Avvisami dei nuovi giochi"
   },
-  "notifyNewGamesHint": {
-    "message": "Mostra una notifica quando un controllo trova un gioco gratuito che non era ancora in elenco."
-  },
   "notificationsRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di mostrare notifiche. Consentile nelle impostazioni delle estensioni del browser, poi riprova."
   },
@@ -376,13 +373,13 @@
     "message": "Perlopiù negative"
   },
   "epicSales": {
-    "message": "Sconti del 100% a tempo limitato"
+    "message": "Sconti del 100%"
   },
   "epicAndroid": {
-    "message": "Giochi Android gratuiti"
+    "message": "Giochi Android"
   },
   "epicIos": {
-    "message": "Giochi iPhone e iPad gratuiti (solo UE)"
+    "message": "Giochi iOS (solo UE)"
   },
   "accessRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di usare $SITE$. Consenti l'estensione su quel sito nelle impostazioni delle estensioni del browser, poi riprova.",
@@ -777,16 +774,16 @@
     "message": "Disattivato"
   },
   "skipRulesHint": {
-    "message": "Solo giochi Steam. Un gioco saltato resta nell'elenco e puoi riscattarlo dal suo riquadro."
+    "message": "Solo giochi Steam."
   },
   "skipAiDisclosed": {
-    "message": "Con dichiarazione di IA generativa"
+    "message": "Dichiarazione di IA generativa"
   },
   "skipMature": {
-    "message": "Con contenuti per adulti"
+    "message": "Contenuti per adulti"
   },
   "skipTagsLabel": {
-    "message": "Con uno di questi tag:"
+    "message": "Tag:"
   },
   "skipTagHorror": {
     "message": "Horror"

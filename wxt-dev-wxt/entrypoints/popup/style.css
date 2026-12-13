@@ -352,11 +352,55 @@ select {
   height: 28px;
 }
 
-/* "Only list games" and "Notify me about new games" with their hints, which line up with the switch's label. */
-.list-only {
+/* "Only list games" and "Notify me about new games": the row is the info tip's anchor, and a
+   failed permission request's warning wraps under the label. */
+.switch-row {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.switch-row .hint {
+  flex-basis: 100%;
+}
+
+/* The tip spans its row, under it, so it never runs past the popup's edge. */
+.info-tip__button {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--faint);
+  cursor: help;
+}
+
+.info-tip__button:hover,
+.info-tip__button:focus-visible {
+  color: var(--text);
+}
+
+.info-tip__text {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--header);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.info-tip:hover .info-tip__text,
+.info-tip__button:focus + .info-tip__text {
+  display: block;
 }
 
 .switch-hint {
@@ -555,7 +599,11 @@ select {
   font-size: 12px;
 }
 
-.legacy-email label {
+.legacy-email-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
 }
 

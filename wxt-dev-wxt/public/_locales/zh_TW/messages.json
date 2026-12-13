@@ -132,9 +132,6 @@
   "notifyNewGamesSwitch": {
     "message": "有新遊戲時通知我"
   },
-  "notifyNewGamesHint": {
-    "message": "檢查發現先前未列出的免費遊戲時，顯示通知。"
-  },
   "notificationsRequestFailed": {
     "message": "瀏覽器不允許此擴充功能顯示通知。請在瀏覽器的擴充功能設定中允許，然後再試一次。"
   },
@@ -376,13 +373,13 @@
     "message": "大多負評"
   },
   "epicSales": {
-    "message": "限時 100% 折扣"
+    "message": "100% 折扣"
   },
   "epicAndroid": {
-    "message": "免費 Android 遊戲"
+    "message": "Android 遊戲"
   },
   "epicIos": {
-    "message": "免費 iPhone 與 iPad 遊戲（僅限歐盟）"
+    "message": "iOS 遊戲（僅限歐盟）"
   },
   "accessRequestFailed": {
     "message": "瀏覽器不允許此擴充功能存取 $SITE$。請在瀏覽器的擴充功能設定中允許此擴充功能存取該網站，然後再試一次。",
@@ -786,16 +783,16 @@
     "message": "已關閉"
   },
   "skipRulesHint": {
-    "message": "僅限 Steam 遊戲。略過的遊戲仍留在清單中，可在其卡片上領取。"
+    "message": "僅限 Steam 遊戲。"
   },
   "skipAiDisclosed": {
     "message": "已揭露使用生成式 AI"
   },
   "skipMature": {
-    "message": "含成人內容"
+    "message": "成人內容"
   },
   "skipTagsLabel": {
-    "message": "含有以下任一標籤："
+    "message": "標籤："
   },
   "skipTagHorror": {
     "message": "恐怖"

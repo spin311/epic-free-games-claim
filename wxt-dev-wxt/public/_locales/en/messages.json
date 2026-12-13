@@ -149,15 +149,11 @@
   },
   "listOnlyHint": {
     "message": "Checks the stores and lists their free games; claim each one from its card.",
-    "description": "Settings: hint under the \"Only list games\" switch. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
+    "description": "Settings: info tip next to the \"Only list games\" switch, shown on hover or tap. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
   },
   "notifyNewGamesSwitch": {
     "message": "Notify me about new games",
     "description": "Settings: label of the on/off switch under \"Only list games\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."
-  },
-  "notifyNewGamesHint": {
-    "message": "Shows a notification when a check finds a free game that wasn't listed before.",
-    "description": "Settings: hint under the \"Notify me about new games\" switch."
   },
   "notificationsRequestFailed": {
     "message": "The browser didn't let this extension show notifications. Allow them in the browser's extension settings, then try again.",
@@ -415,16 +411,16 @@
     "description": "Steam's name for a review score, in the Min. rating dropdown. Use the wording Steam's store shows in your language."
   },
   "epicSales": {
-    "message": "Limited-time 100%-off sales",
-    "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games)."
+    "message": "100%-off sales",
+    "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games). Kept short: \"limited-time\" is left out."
   },
   "epicAndroid": {
-    "message": "Free Android games",
-    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free Android games. Keep the name Android."
+    "message": "Android games",
+    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free Android games. Keep the name Android. \"Free\" is left out: everything under Epic Games is free."
   },
   "epicIos": {
-    "message": "Free iPhone and iPad games (EU only)",
-    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU."
+    "message": "iOS games (EU only)",
+    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU. Keep the name iOS; \"free\" is left out: everything under Epic Games is free."
   },
   "accessRequestFailed": {
     "message": "The browser didn't let this extension use $SITE$. Allow the extension on that site in the browser's extension settings, then try again.",
@@ -519,7 +515,7 @@
   },
   "legacyEmailHint": {
     "message": "Codes go to this email (no newsletter). Leave empty to finish each one yourself.",
-    "description": "Under the Legacy Games email field: what the address is used for."
+    "description": "Settings: info tip next to the Legacy Games email field, shown on hover or tap: what the address is used for."
   },
   "gamesEmpty": {
     "message": "No free games right now.",
@@ -844,20 +840,20 @@
     "description": "Settings: shown after \"Skip games\" while no rule is on."
   },
   "skipRulesHint": {
-    "message": "Steam games only. A skipped game stays in the list, where you can claim it from its card.",
-    "description": "Settings, in Skip games: what the rules cover and what happens to a skipped game."
+    "message": "Steam games only.",
+    "description": "Settings, first line in Skip games: what the rules cover."
   },
   "skipAiDisclosed": {
-    "message": "With a generative AI disclosure",
-    "description": "Settings, in Skip games: checkbox to skip games whose developer disclosed on Steam that generative AI was used to make them. Turning it on asks for access to api.steampowered.com."
+    "message": "Generative AI disclosure",
+    "description": "Settings, in Skip games: checkbox to skip games whose developer disclosed on Steam that generative AI was used to make them. Turning it on asks for access to api.steampowered.com. No \"With\": it follows the group's title, Skip games."
   },
   "skipMature": {
-    "message": "With mature content",
-    "description": "Settings, in Skip games: checkbox to skip games Steam marks with mature content (nudity, sexual content, violence, gore)."
+    "message": "Mature content",
+    "description": "Settings, in Skip games: checkbox to skip games Steam marks with mature content (nudity, sexual content, violence, gore). No \"With\": it follows the group's title, Skip games."
   },
   "skipTagsLabel": {
-    "message": "With any of these tags:",
-    "description": "Settings, in Skip games: label above the store tags a user can tick."
+    "message": "Tags:",
+    "description": "Settings, in Skip games: label above the store tags a user can tick. A game with any of the checked tags is skipped."
   },
   "skipTagHorror": {
     "message": "Horror",

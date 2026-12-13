@@ -131,7 +131,12 @@ from the repo root (in `checks.yml`).
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
   current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
-  card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic Games · Free until Nov 13").
+  card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic · Free until Nov 13", short store names from
+  `utils/platformFilter.ts`' `shortStoreName`), and its description is left out when it only repeats the title
+  (`cardDescription`). The store chips show only stores with a listed game, and none for one store
+  (`platformsWithGames`; `isShownByFilter` then shows every game, so a store hidden earlier can't empty the list).
+  Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
+  Android has no hover), not hint lines: "Only list games" and the Legacy Games email have one.
   `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;

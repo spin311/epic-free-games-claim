@@ -11,6 +11,7 @@ import { isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
 import { LEGACY_EMAIL_STORAGE_KEY, normalizeEmail } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { SLOT, splitAtSlot, t } from "@/entrypoints/utils/i18n.ts";
 import { primeGamingLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
+import InfoTip from "@/entrypoints/components/InfoTip.tsx";
 
 function PrimeGamingSettings() {
     const [primeGamingCheck, setPrimeGamingCheck] = useStorage<boolean>("primeGamingCheck", false);
@@ -84,7 +85,10 @@ function PrimeGamingSettings() {
                     )}
                     {isLegacyOn && (
                         <div className="legacy-email">
-                            <label htmlFor="legacy-games-email">{t("legacyEmailLabel")}</label>
+                            <span className="legacy-email-label">
+                                <label htmlFor="legacy-games-email">{t("legacyEmailLabel")}</label>
+                                <InfoTip text={t("legacyEmailHint")}/>
+                            </span>
                             <input
                                 id="legacy-games-email"
                                 type="email"
@@ -94,11 +98,7 @@ function PrimeGamingSettings() {
                                 aria-invalid={isLegacyEmailInvalid}
                                 onChange={e => setLegacyEmail(e.target.value)}
                             />
-                            <p className="hint">
-                                {isLegacyEmailInvalid
-                                    ? t("legacyEmailInvalid")
-                                    : t("legacyEmailHint")}
-                            </p>
+                            {isLegacyEmailInvalid && <p className="hint">{t("legacyEmailInvalid")}</p>}
                         </div>
                     )}
                 </div>

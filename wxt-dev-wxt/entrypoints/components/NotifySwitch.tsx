@@ -19,13 +19,12 @@ function NotifySwitch() {
     }
 
     return (
-        <div className="list-only">
+        <div className="switch-row">
             <label className="setting-label">
                 <input type="checkbox" role="switch" className="switch" checked={notify && mayNotify === true}
-                       aria-describedby="notify-new-games-hint" onChange={e => handleChange(e.target.checked)}/>
+                       onChange={e => handleChange(e.target.checked)}/>
                 {t("notifyNewGamesSwitch")}
             </label>
-            <p className="hint switch-hint" id="notify-new-games-hint">{t("notifyNewGamesHint")}</p>
             {hasFailed && <p className="hint hint-warn switch-hint" role="alert">{t("notificationsRequestFailed")}</p>}
         </div>
     );

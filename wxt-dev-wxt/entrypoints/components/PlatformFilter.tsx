@@ -1,30 +1,14 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
-// Matches the Free Games tab's own list order.
-const ALL_PLATFORMS: Platforms[] = [
-    Platforms.Epic,
-    Platforms.PrimeGaming,
-    Platforms.Steam,
-    Platforms.GOG,
-    Platforms.IndieGala,
-];
-
-// Labels only: the Platforms values are stored and matched against game.platform.
-const CHIP_LABELS: Record<Platforms, string> = {
-    [Platforms.Steam]: "Steam",
-    [Platforms.Epic]: "Epic",
-    [Platforms.GOG]: "GOG",
-    [Platforms.IndieGala]: "IndieGala",
-    [Platforms.PrimeGaming]: "Prime",
-};
-
 interface PlatformFilterProps {
+    platforms: Platforms[];
     visiblePlatforms: Platforms[];
     onChange: (platforms: Platforms[]) => void;
 }
 
-function PlatformFilter({ visiblePlatforms, onChange }: PlatformFilterProps) {
+function PlatformFilter({ platforms, visiblePlatforms, onChange }: PlatformFilterProps) {
     function toggle(platform: Platforms) {
         const isVisible = visiblePlatforms.includes(platform);
         onChange(
@@ -36,7 +20,7 @@ function PlatformFilter({ visiblePlatforms, onChange }: PlatformFilterProps) {
 
     return (
         <div className="platform-filter" role="group" aria-label={t("platformFilterLabel")}>
-            {ALL_PLATFORMS.map(platform => {
+            {platforms.map(platform => {
                 const isActive = visiblePlatforms.includes(platform);
                 return (
                     <button
@@ -46,7 +30,7 @@ function PlatformFilter({ visiblePlatforms, onChange }: PlatformFilterProps) {
                         aria-pressed={isActive}
                         onClick={() => toggle(platform)}
                     >
-                        {CHIP_LABELS[platform]}
+                        {shortStoreName(platform)}
                     </button>
                 );
             })}
@@ -55,4 +39,3 @@ function PlatformFilter({ visiblePlatforms, onChange }: PlatformFilterProps) {
 }
 
 export default PlatformFilter;
-export { ALL_PLATFORMS };

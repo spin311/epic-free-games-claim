@@ -168,9 +168,6 @@
   "notifyNewGamesSwitch": {
     "message": "Obvesti me o novih igrah"
   },
-  "notifyNewGamesHint": {
-    "message": "Pokaže obvestilo, ko preverjanje najde brezplačno igro, ki je prej ni bilo na seznamu."
-  },
   "notificationsRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil prikazovanja obvestil. Dovolite jih v nastavitvah razširitev v brskalniku in poskusite znova."
   },
@@ -432,13 +429,13 @@
     "message": "Večinoma negativne"
   },
   "epicSales": {
-    "message": "Časovno omejeni 100-odstotni popusti"
+    "message": "100-odstotni popusti"
   },
   "epicAndroid": {
-    "message": "Brezplačne igre za Android"
+    "message": "Igre za Android"
   },
   "epicIos": {
-    "message": "Brezplačne igre za iPhone in iPad (samo EU)"
+    "message": "Igre za iOS (samo EU)"
   },
   "accessRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil uporabe strani $SITE$. V nastavitvah razširitev v brskalniku dovolite razširitev na tej strani in poskusite znova.",
@@ -869,16 +866,16 @@
     "message": "Izklopljeno"
   },
   "skipRulesHint": {
-    "message": "Samo igre na Steamu. Izpuščena igra ostane na seznamu in jo lahko prevzamete na njeni kartici."
+    "message": "Samo igre na Steamu."
   },
   "skipAiDisclosed": {
-    "message": "Z navedeno uporabo generativne UI"
+    "message": "Navedena uporaba generativne UI"
   },
   "skipMature": {
-    "message": "Z vsebino za odrasle"
+    "message": "Vsebina za odrasle"
   },
   "skipTagsLabel": {
-    "message": "Z vsaj eno od teh oznak:"
+    "message": "Oznake:"
   },
   "skipTagHorror": {
     "message": "Grozljivke"

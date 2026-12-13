@@ -168,9 +168,6 @@
   "notifyNewGamesSwitch": {
     "message": "Powiadamiaj o nowych grach"
   },
-  "notifyNewGamesHint": {
-    "message": "Pokazuje powiadomienie, gdy sprawdzanie znajdzie darmową grę, której wcześniej nie było na liście."
-  },
   "notificationsRequestFailed": {
     "message": "Przeglądarka nie zezwoliła rozszerzeniu na wyświetlanie powiadomień. Włącz je w ustawieniach rozszerzenia i spróbuj ponownie."
   },
@@ -430,13 +427,13 @@
     "message": "W większości negatywne"
   },
   "epicSales": {
-    "message": "Czasowe przeceny o 100%"
+    "message": "Przeceny o 100%"
   },
   "epicAndroid": {
-    "message": "Darmowe gry na Androida"
+    "message": "Gry na Androida"
   },
   "epicIos": {
-    "message": "Darmowe gry na iPhone'a i iPada (tylko UE)"
+    "message": "Gry na iOS (tylko UE)"
   },
   "accessRequestFailed": {
     "message": "Przeglądarka nie zezwoliła rozszerzeniu na dostęp do $SITE$. Włącz dostęp do tej witryny w ustawieniach rozszerzenia i spróbuj ponownie.",
@@ -867,16 +864,16 @@
     "message": "Wyłączone"
   },
   "skipRulesHint": {
-    "message": "Tylko gry ze Steam. Pominięta gra zostaje na liście i możesz ją odebrać na jej kafelku."
+    "message": "Tylko gry ze Steam."
   },
   "skipAiDisclosed": {
-    "message": "Z deklaracją użycia generatywnej AI"
+    "message": "Deklaracja użycia generatywnej AI"
   },
   "skipMature": {
-    "message": "Z treściami dla dorosłych"
+    "message": "Treści dla dorosłych"
   },
   "skipTagsLabel": {
-    "message": "Z dowolnym z tych tagów:"
+    "message": "Tagi:"
   },
   "skipTagHorror": {
     "message": "Horror"

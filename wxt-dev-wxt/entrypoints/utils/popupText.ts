@@ -7,6 +7,7 @@ import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
 import { SKIP_TAGS, SkipReason } from "@/entrypoints/utils/skipRules.ts";
+import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
@@ -58,9 +59,21 @@ export function skipLabel(reason: SkipReason): string {
     return t("gameSkipped", skipReasonText(reason));
 }
 
-// "Prime Gaming → GOG" for a Prime offer that goes to another store.
+// "Prime → GOG" for a Prime offer that goes to another store.
 export function platformLabel(game: FreeGame): string {
-    return game.store ? `${game.platform} → ${game.store}` : game.platform;
+    const platform = shortStoreName(game.platform);
+    return game.store ? `${platform} → ${shortStoreName(game.store)}` : platform;
+}
+
+// Epic's mystery games and some bundles repeat the title as the description.
+export function cardDescription(game: FreeGame): string | null {
+    const description = game.description?.trim();
+    if (!description) return null;
+    return comparable(description) === comparable(game.title) ? null : description;
+}
+
+function comparable(text: string): string {
+    return text.toLocaleLowerCase().replace(/\s+/g, " ").replace(/[.!\s]+$/, "").trim();
 }
 
 function shortDate(date: Date, now: Date, locale: string): string {

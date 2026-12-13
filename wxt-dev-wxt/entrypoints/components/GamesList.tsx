@@ -3,7 +3,8 @@ import {ManualClaimBtn} from "@/entrypoints/components/ManualClaimBtn.tsx";
 import PendingRedemptions from "@/entrypoints/components/PendingRedemptions.tsx";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
-import PlatformFilter, {ALL_PLATFORMS} from "@/entrypoints/components/PlatformFilter.tsx";
+import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
+import {ALL_PLATFORMS, isShownByFilter, platformsWithGames} from "@/entrypoints/utils/platformFilter.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {useCardClaims} from "@/entrypoints/hooks/useCardClaims.ts";
 import {NewGames} from "@/entrypoints/hooks/useNewGames.ts";
@@ -24,7 +25,8 @@ function GamesList({freeGames, newGames}: GamesListProps) {
     const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? []);
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("visiblePlatforms", ALL_PLATFORMS);
-    const isVisible = (game: FreeGame) => visiblePlatforms.includes(game.platform);
+    const chipPlatforms = platformsWithGames([...freeGames, ...futureGames]);
+    const isVisible = (game: FreeGame) => isShownByFilter(game, chipPlatforms, visiblePlatforms);
     const filteredGames = freeGames.filter(isVisible);
     const filteredFutureGames = futureGames.filter(isVisible);
     const skipRules = useSkipRules();
@@ -47,9 +49,11 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                 </div>
             ) : (
                 <>
-                    <div className="filter-bar">
-                        <PlatformFilter visiblePlatforms={visiblePlatforms} onChange={setVisiblePlatforms}/>
-                    </div>
+                    {chipPlatforms.length > 1 && (
+                        <div className="filter-bar">
+                            <PlatformFilter platforms={chipPlatforms} visiblePlatforms={visiblePlatforms} onChange={setVisiblePlatforms}/>
+                        </div>
+                    )}
                     {filteredGames.length === 0 && filteredFutureGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
                     )}

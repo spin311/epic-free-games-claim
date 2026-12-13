@@ -1,7 +1,7 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {gameMetaLine, skipLabel} from "@/entrypoints/utils/popupText.ts";
+import {cardDescription, gameMetaLine, skipLabel} from "@/entrypoints/utils/popupText.ts";
 import {SkipReason} from "@/entrypoints/utils/skipRules.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
@@ -56,6 +56,7 @@ interface GameCardProps {
 // the link would be invalid markup, and its click would open the page too.
 function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false}: GameCardProps) {
     const titleId = useId();
+    const description = cardDescription(game);
     // The background claims in its own tab and never answers when done, so the
     // click only shows as started; a message that never arrived frees the button.
     const [isStarted, setIsStarted] = useState(false);
@@ -84,7 +85,7 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                         {game.unavailable && !game.claimed && <> · {t("gameUnavailableRegion")}</>}
                         {skipped && <> · <span className="game-skipped">{skipLabel(skipped)}</span></>}
                     </p>
-                    {game.description && <p className="game-description">{game.description}</p>}
+                    {description && <p className="game-description">{description}</p>}
                 </div>
             </a>
             {(canOpen || canClaim) && (
