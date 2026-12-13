@@ -1,5 +1,5 @@
-import {parse} from 'node-html-parser';
-import {FreeGame} from "@/entrypoints/types/freeGame.ts";
+import {HTMLElement, parse} from 'node-html-parser';
+import {FreeGame, GameTraits} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
 
@@ -24,6 +24,26 @@ export function hasSteamResultList(html: string): boolean {
 function withoutQuery(link: string): string {
   const url = new URL(link);
   return `${url.origin}${url.pathname}`;
+}
+
+function readIdList(value: string | undefined): number[] | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((id): id is number => Number.isInteger(id)) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Steam leaves data-ds-descids out of a game without content descriptors, so a row whose tags
+// read fine and has none has no mature content; a row whose ids can't be read tells nothing.
+function readRowTraits(node: HTMLElement): GameTraits {
+  const tagIds = readIdList(node.getAttribute('data-ds-tagids'));
+  if (tagIds === null) return {};
+  const descriptors = node.getAttribute('data-ds-descids');
+  const contentDescriptorIds = descriptors === undefined ? [] : readIdList(descriptors);
+  return contentDescriptorIds === null ? {tagIds} : {tagIds, contentDescriptorIds};
 }
 
 // Null when the result container has no rows: the layout changed or the search found nothing.
@@ -58,6 +78,7 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
         img: imgRaw ? resolveUrl(imgRaw) : '',
         title,
         platform: Platforms.Steam,
+        traits: readRowTraits(node),
       });
     }
     }

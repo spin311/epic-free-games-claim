@@ -323,6 +323,32 @@ describe('collectDiagnostics', () => {
     expect(text).toContain('Prime Gaming: off');
   });
 
+  it('says which rule skips a game', async () => {
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('skipMature', true);
+    await setStorageItem('steamGames', [
+      { title: 'Dying Light - Hellraid', link: 'https://store.steampowered.com/app/1300710/', traits: { contentDescriptorIds: [2, 5] } },
+      { title: 'Starter Pack', link: 'https://store.steampowered.com/app/844890/', traits: { contentDescriptorIds: [] } },
+    ]);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      '  games: Dying Light - Hellraid: skipped: mature content; Starter Pack: not tried',
+    );
+  });
+
+  it('lists the skip rules, and the AI one without its site access', async () => {
+    expect(await collectDiagnostics(grantedNothing)).toContain('Skip rules: none');
+
+    await setStorageItem('skipAiDisclosed', true);
+    await setStorageItem('skipMature', true);
+    await setStorageItem('steamMinPositivePercent', 70);
+    await setStorageItem('skipTags', ['horror', 'anime']);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain(
+      'Skip rules: AI disclosure (no site access); mature content; min rating 70%; tags horror, anime',
+    );
+  });
+
   it('says when a Steam game was last tried', async () => {
     const link = 'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/';
     await setStorageItem('steamCheck', true);

@@ -748,5 +748,83 @@
   "welcomeHowItWorks": {
     "message": "Cómo funciona",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Omitir juegos"
+  },
+  "skipRulesOn": {
+    "message": "Activado"
+  },
+  "skipRulesOff": {
+    "message": "Desactivado"
+  },
+  "skipRulesHint": {
+    "message": "Solo juegos de Steam. Un juego omitido sigue en la lista y puedes reclamarlo desde su tarjeta."
+  },
+  "skipAiDisclosed": {
+    "message": "Con declaración de IA generativa"
+  },
+  "skipMature": {
+    "message": "Con contenido para adultos"
+  },
+  "skipTagsLabel": {
+    "message": "Con alguna de estas etiquetas:"
+  },
+  "skipTagHorror": {
+    "message": "Terror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Novelas visuales"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulador de citas"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Acceso anticipado"
+  },
+  "skipTagCasual": {
+    "message": "Casuales"
+  },
+  "skipTagPuzzle": {
+    "message": "Puzles"
+  },
+  "skipTagSimulation": {
+    "message": "Simulación"
+  },
+  "skipTagStrategy": {
+    "message": "Estrategia"
+  },
+  "skipTagSports": {
+    "message": "Deportes"
+  },
+  "skipTagRacing": {
+    "message": "Carreras"
+  },
+  "skipTagShooter": {
+    "message": "Disparos"
+  },
+  "skipTagSurvival": {
+    "message": "Supervivencia"
+  },
+  "skipTagMmo": {
+    "message": "Multijugador masivo"
+  },
+  "gameSkipped": {
+    "message": "Omitido: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "contenido para adultos" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "declaración de IA"
+  },
+  "skipReasonMature": {
+    "message": "contenido para adultos"
+  },
+  "skipReasonRating": {
+    "message": "valoración"
   }
 }

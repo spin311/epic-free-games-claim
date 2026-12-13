@@ -748,5 +748,83 @@
   "welcomeHowItWorks": {
     "message": "Comment ça marche",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Jeux à ignorer"
+  },
+  "skipRulesOn": {
+    "message": "Activé"
+  },
+  "skipRulesOff": {
+    "message": "Désactivé"
+  },
+  "skipRulesHint": {
+    "message": "Jeux Steam uniquement. Un jeu ignoré reste dans la liste, où vous pouvez le récupérer depuis sa carte."
+  },
+  "skipAiDisclosed": {
+    "message": "Avec une déclaration d’IA générative"
+  },
+  "skipMature": {
+    "message": "Avec du contenu pour adultes"
+  },
+  "skipTagsLabel": {
+    "message": "Avec l’un de ces tags :"
+  },
+  "skipTagHorror": {
+    "message": "Horreur"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Roman graphique"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulation de rencontres"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Accès anticipé"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Casse-tête"
+  },
+  "skipTagSimulation": {
+    "message": "Simulation"
+  },
+  "skipTagStrategy": {
+    "message": "Stratégie"
+  },
+  "skipTagSports": {
+    "message": "Sport"
+  },
+  "skipTagRacing": {
+    "message": "Course"
+  },
+  "skipTagShooter": {
+    "message": "Tir"
+  },
+  "skipTagSurvival": {
+    "message": "Survie"
+  },
+  "skipTagMmo": {
+    "message": "Massivement multijoueur"
+  },
+  "gameSkipped": {
+    "message": "Ignoré : $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "contenu pour adultes" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "déclaration d’IA"
+  },
+  "skipReasonMature": {
+    "message": "contenu pour adultes"
+  },
+  "skipReasonRating": {
+    "message": "note"
   }
 }

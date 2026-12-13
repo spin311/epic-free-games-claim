@@ -39,8 +39,9 @@ export function canOpenFromCard(game: FreeGame, listOnly: boolean): boolean {
     return listOnly && !game.future && game.claimed !== true;
 }
 
-export function canClaimFromCard(game: FreeGame, listOnly: boolean, platforms: ReadonlySet<PickablePlatform>): boolean {
-    return listOnly && !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
+// Outside list-only mode runs claim every game except those the rules skip.
+export function canClaimFromCard(game: FreeGame, listOnly: boolean, platforms: ReadonlySet<PickablePlatform>, isSkipped: boolean = false): boolean {
+    return (listOnly || isSkipped) && !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
 }
 
 export type GamePick = { platform: PickablePlatform; link: string };

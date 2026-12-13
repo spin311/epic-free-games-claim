@@ -12,6 +12,7 @@ import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
 import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
+import { describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules } from "@/entrypoints/utils/skipRules.ts";
 import {
     AccessGroup,
     AccessToggle,
@@ -140,7 +141,7 @@ function describeLogin(state: LoginState): string {
     return "login unknown";
 }
 
-async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGroup>): Promise<string> {
+async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGroup>, rules: SkipRules): Promise<string> {
     const toggle = STORE_TOGGLES[platform];
     const [flags, login, check, claim] = await Promise.all([
         getStorageItems([...PLATFORM_FLAG_KEYS]),
@@ -157,7 +158,7 @@ async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGro
         `${platform}: ${state}, ${describeLogin(login)}${extras}`,
         `  check: ${describeHealth(check)}`,
         `  claim: ${describeHealth(claim)}`,
-        `  games: ${await describeGames(platform)}`,
+        `  games: ${await describeGames(platform, rules)}`,
     ].join("\n");
 }
 
@@ -172,7 +173,7 @@ async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<st
 }
 
 // Public titles only; the attempt time tells "never tried" from "tried and failed".
-async function describeGames(platform: Platforms): Promise<string> {
+async function describeGames(platform: Platforms, rules: SkipRules): Promise<string> {
     const keys = STORE_GAMES[platform];
     const [games, attempts] = await Promise.all([
         getStorageItem<unknown>(keys.games),
@@ -184,8 +185,10 @@ async function describeGames(platform: Platforms): Promise<string> {
     const tried = (attempts && typeof attempts === "object" ? attempts : {}) as Record<string, unknown>;
     const listed = current.slice(0, MAX_GAMES_LISTED).map((game) => {
         const triedAt = tried[game.link];
+        const skipped = skipReason(game, rules);
         const status = game.claimed ? "claimed"
             : game.unavailable ? "not available here"
+            : skipped ? `skipped: ${describeSkipReason(skipped)}`
             : typeof triedAt === "string" ? `tried ${triedAt}` : "not tried";
         return `${truncate(game.title, MAX_TITLE_LENGTH)}: ${status}`;
     });
@@ -205,6 +208,18 @@ async function withClaimMarks(platform: Platforms, games: FreeGame[]): Promise<F
 function isListedGame(value: unknown): value is FreeGame {
     const game = value as Partial<FreeGame> | null;
     return typeof game?.title === "string" && typeof game.link === "string";
+}
+
+// The AI rule's flag is listed even without its site access, which then keeps it off.
+function describeSkipRules(stored: Partial<Record<string, unknown>>, granted: ReadonlySet<AccessGroup>): string {
+    const rules = readSkipRules(stored, true);
+    const parts = [
+        ...(rules.aiDisclosed ? [`AI disclosure${hasAccessFor(SKIP_AI_KEY, granted) ? "" : " (no site access)"}`] : []),
+        ...(rules.mature ? ["mature content"] : []),
+        ...(rules.minPositivePercent !== null ? [`min rating ${rules.minPositivePercent}%`] : []),
+        ...(rules.tags.length > 0 ? [`tags ${rules.tags.join(", ")}`] : []),
+    ];
+    return `Skip rules: ${parts.join("; ") || "none"}`;
 }
 
 // For "doesn't run by itself" reports.
@@ -240,13 +255,16 @@ export async function collectDiagnostics(
     permissions: Pick<PermissionsApi, "contains"> = browser.permissions
 ): Promise<string> {
     const granted = await readGrantedAccessGroups(permissions);
-    const stores = await Promise.all(Object.values(Platforms).map((platform) => describeStore(platform, granted)));
+    const skipStored = await getStorageItems([...SKIP_RULE_KEYS]);
+    const rules = readSkipRules(skipStored, hasAccessFor(SKIP_AI_KEY, granted));
+    const stores = await Promise.all(Object.values(Platforms).map((platform) => describeStore(platform, granted, rules)));
     const base = [
         `Extension: ${browser.runtime.getManifest().version}`,
         `Browser: ${navigator.userAgent}`,
         `Language: ${browser.i18n.getUILanguage()}`,
         await describeSchedule(),
         `Site access: ${[...granted].sort().join(", ") || "none"}`,
+        describeSkipRules(skipStored, granted),
         ...stores,
     ].join("\n");
     const budget = MAX_DIAGNOSTICS_LENGTH - base.length - ACTIVITY_HEADER.length - 2;

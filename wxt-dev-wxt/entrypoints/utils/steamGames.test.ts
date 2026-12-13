@@ -42,4 +42,37 @@ describe('parseSteamFreeGames', () => {
       'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/',
     ]);
   });
+
+  // Attributes copied from Steam's search page, Dec 13 2026.
+  it("reads each row's tag and content descriptor ids", () => {
+    const html = `<div id="search_result_container">
+      <a href="https://store.steampowered.com/app/1300710/Dying_Light__Hellraid/?snr=1" data-ds-appid="1300710"
+         data-ds-tagids="[19,122,4667,4345,3839,1685]" data-ds-descids="[2,5]" data-ds-crtrids="[33025758]"
+         class="search_result_row ds_collapse_flag "><span class="title">Dying Light - Hellraid</span></a>
+      <a href="https://store.steampowered.com/app/844890/Starter_Pack/?snr=1" data-ds-appid="844890"
+         data-ds-tagids="[113,128,599]" class="search_result_row"><span class="title">Starter Pack</span></a>
+    </div>`;
+
+    expect(parseSteamFreeGames(html)?.map((game) => game.traits)).toEqual([
+      { tagIds: [19, 122, 4667, 4345, 3839, 1685], contentDescriptorIds: [2, 5] },
+      { tagIds: [113, 128, 599], contentDescriptorIds: [] },
+    ]);
+  });
+
+  it('leaves out ids it cannot read', () => {
+    const html = `<div id="search_result_container">
+      <a class="search_result_row" href="https://store.steampowered.com/app/1/A/" data-ds-tagids="not json">
+        <span class="title">A</span></a>
+      <a class="search_result_row" href="https://store.steampowered.com/app/2/B/" data-ds-tagids='[1,"x",2]'>
+        <span class="title">B</span></a>
+      <a class="search_result_row" href="https://store.steampowered.com/app/3/C/" data-ds-tagids="[4]" data-ds-descids="{">
+        <span class="title">C</span></a>
+    </div>`;
+
+    expect(parseSteamFreeGames(html)?.map((game) => game.traits)).toEqual([
+      {},
+      { tagIds: [1, 2], contentDescriptorIds: [] },
+      { tagIds: [4] },
+    ]);
+  });
 });

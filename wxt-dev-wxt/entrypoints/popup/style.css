@@ -492,6 +492,41 @@ select {
   color: var(--warn);
 }
 
+/* Skip games: folded until opened, so it costs the settings one line. */
+.group.skip-rules {
+  display: block;
+}
+
+.skip-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.skip-rules-state {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.skip-rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.skip-tags {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.skip-tags legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--muted);
+}
+
 /* Prime Gaming's request for the user's regional Luna site. */
 .hint.regional-access {
   padding-left: 23px;
@@ -922,6 +957,12 @@ button.health-status:hover {
   color: var(--brand);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* A game the user's rules keep runs from claiming. */
+.game-skipped {
+  color: var(--warn);
+  font-weight: 600;
 }
 
 /* The Coming next section: the heading and its hide/show toggle share a row,

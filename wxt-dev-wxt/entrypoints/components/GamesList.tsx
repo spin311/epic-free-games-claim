@@ -11,6 +11,8 @@ import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
 import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {canOpenFromCard, isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
+import {useSkipRules} from "@/entrypoints/hooks/useSkipRules.ts";
+import {skipReason, SkipReason} from "@/entrypoints/utils/skipRules.ts";
 
 interface GamesListProps {
     // From useCurrentGames, which the popup reads once for both tabs.
@@ -25,6 +27,8 @@ function GamesList({freeGames, newGames}: GamesListProps) {
     const isVisible = (game: FreeGame) => visiblePlatforms.includes(game.platform);
     const filteredGames = freeGames.filter(isVisible);
     const filteredFutureGames = futureGames.filter(isVisible);
+    const skipRules = useSkipRules();
+    const skipOf = (game: FreeGame) => skipReason(game, skipRules);
     const canClaim = useCardClaims();
     const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
     const canOpen = (game: FreeGame) => canOpenFromCard(game, listOnly);
@@ -49,7 +53,7 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                     {filteredGames.length === 0 && filteredFutureGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
                     )}
-                    {filteredGames.length > 0 && <GameList games={filteredGames} isNew={newGames.isNew} canOpen={canOpen} canClaim={canClaim} isRunning={isClaiming}/>}
+                    {filteredGames.length > 0 && <GameList games={filteredGames} isNew={newGames.isNew} canOpen={canOpen} canClaim={canClaim} skipOf={skipOf} isRunning={isClaiming}/>}
                     {filteredFutureGames.length > 0 && (
                         <section className="upcoming-section">
                             <h2 className="section-heading">{t("comingNextTitle", String(filteredFutureGames.length))}</h2>
@@ -57,7 +61,7 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                                     onClick={() => setShowFutureGames(!showFutureGames)}>
                                 {t(showFutureGames ? "comingNextHide" : "comingNextShow")}
                             </button>
-                            {showFutureGames && <GameList games={filteredFutureGames} isNew={newGames.isNew} canOpen={canOpen} canClaim={canClaim} isRunning={isClaiming}/>}
+                            {showFutureGames && <GameList games={filteredFutureGames} isNew={newGames.isNew} canOpen={canOpen} canClaim={canClaim} skipOf={skipOf} isRunning={isClaiming}/>}
                         </section>
                     )}
                 </>
@@ -70,17 +74,22 @@ interface GameListProps {
     games: FreeGame[];
     isNew: (game: FreeGame) => boolean;
     canOpen: (game: FreeGame) => boolean;
-    canClaim: (game: FreeGame) => boolean;
+    canClaim: (game: FreeGame, skipped: SkipReason | null) => boolean;
+    skipOf: (game: FreeGame) => SkipReason | null;
     isRunning: boolean;
 }
 
-function GameList({games, isNew, canOpen, canClaim, isRunning}: GameListProps) {
+function GameList({games, isNew, canOpen, canClaim, skipOf, isRunning}: GameListProps) {
     return (
         <div className="game-list">
-            {games.map((game) => (
-                <GameCard game={game} isNew={isNew(game)} canOpen={canOpen(game)} canClaim={canClaim(game)} isRunning={isRunning}
-                          key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
-            ))}
+            {games.map((game) => {
+                const skipped = skipOf(game);
+                return (
+                    <GameCard game={game} isNew={isNew(game)} canOpen={canOpen(game)} canClaim={canClaim(game, skipped)}
+                              skipped={skipped} isRunning={isRunning}
+                              key={`${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`}/>
+                );
+            })}
         </div>
     );
 }

@@ -739,5 +739,83 @@
   },
   "welcomeHowItWorks": {
     "message": "Come funziona"
+  },
+  "skipRulesTitle": {
+    "message": "Giochi da saltare"
+  },
+  "skipRulesOn": {
+    "message": "Attivato"
+  },
+  "skipRulesOff": {
+    "message": "Disattivato"
+  },
+  "skipRulesHint": {
+    "message": "Solo giochi Steam. Un gioco saltato resta nell'elenco e puoi riscattarlo dal suo riquadro."
+  },
+  "skipAiDisclosed": {
+    "message": "Con dichiarazione di IA generativa"
+  },
+  "skipMature": {
+    "message": "Con contenuti per adulti"
+  },
+  "skipTagsLabel": {
+    "message": "Con uno di questi tag:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Racconti visivi"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulatori di appuntamenti"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Accesso anticipato"
+  },
+  "skipTagCasual": {
+    "message": "Passatempo"
+  },
+  "skipTagPuzzle": {
+    "message": "Rompicapo"
+  },
+  "skipTagSimulation": {
+    "message": "Simulazione"
+  },
+  "skipTagStrategy": {
+    "message": "Strategia"
+  },
+  "skipTagSports": {
+    "message": "Sport"
+  },
+  "skipTagRacing": {
+    "message": "Corse"
+  },
+  "skipTagShooter": {
+    "message": "Sparatutto"
+  },
+  "skipTagSurvival": {
+    "message": "Sopravvivenza"
+  },
+  "skipTagMmo": {
+    "message": "Multigiocatore di massa"
+  },
+  "gameSkipped": {
+    "message": "Saltato: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "contenuti per adulti" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "dichiarazione di IA"
+  },
+  "skipReasonMature": {
+    "message": "contenuti per adulti"
+  },
+  "skipReasonRating": {
+    "message": "voto"
   }
 }

@@ -6,6 +6,7 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
+import { SKIP_TAGS, SkipReason } from "@/entrypoints/utils/skipRules.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
@@ -39,6 +40,22 @@ export function loginDisplay(state: LoginState, hasAccountWarning: boolean): Log
 
 export function claimedCountLabel(count: number): string {
     return tPlural("headerClaimedCount", count);
+}
+
+function skipReasonText(reason: SkipReason): string {
+    switch (reason.rule) {
+        case "ai": return t("skipReasonAi");
+        case "mature": return t("skipReasonMature");
+        case "rating": return t("skipReasonRating");
+        case "tag": {
+            const tag = SKIP_TAGS.find((entry) => entry.key === reason.tag);
+            return tag ? t(tag.labelKey) : reason.tag;
+        }
+    }
+}
+
+export function skipLabel(reason: SkipReason): string {
+    return t("gameSkipped", skipReasonText(reason));
 }
 
 // "Prime Gaming → GOG" for a Prime offer that goes to another store.

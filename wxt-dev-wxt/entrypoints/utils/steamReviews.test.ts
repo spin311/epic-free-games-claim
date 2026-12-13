@@ -4,7 +4,6 @@ import {
   calculatePositivePercent,
   meetsPositiveThreshold,
   fetchSteamPositivePercent,
-  shouldClaimSteamGame,
   STEAM_REVIEW_TIERS,
   findTierLabelForThreshold,
   isCustomThreshold,
@@ -313,56 +312,16 @@ describe('resolvePositivePercent', () => {
     expect(await resolvePositivePercent(674750)).toBe(75);
   });
 
+  it('asks through the fetch it is given', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('global fetch used'); }));
+    const fetcher = vi.fn(async () => ({ ok: true, status: 200, text: async () => PAGE_WITH_BREAKDOWN } as unknown as Response));
+    expect(await resolvePositivePercent(674750, fetcher)).toBe(84);
+    expect(fetcher).toHaveBeenCalledWith('https://store.steampowered.com/app/674750/');
+  });
+
   it('propagates the API failure when both sources fail', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     stubSteam({ page: new TypeError('page down'), api: new TypeError('api down') });
     await expect(resolvePositivePercent(674750)).rejects.toThrow(/api down/);
-  });
-});
-
-describe('shouldClaimSteamGame', () => {
-  const LINK = 'https://store.steampowered.com/app/674750/Yet_Another_Zombie_Defense_HD/';
-
-  it('claims without any lookup when no threshold is set', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    expect(await shouldClaimSteamGame(LINK, null)).toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  // The page shows 84% all-languages and 68% recent: a 70 bar passes, a 90 bar does not.
-  it('claims when the page score clears the threshold', async () => {
-    stubSteam({ page: PAGE_WITH_BREAKDOWN });
-    expect(await shouldClaimSteamGame(LINK, 70)).toBe(true);
-  });
-
-  it('skips when the page score is below the threshold', async () => {
-    stubSteam({ page: PAGE_WITH_BREAKDOWN });
-    expect(await shouldClaimSteamGame(LINK, 90)).toBe(false);
-  });
-
-  it('skips a game Steam confirms has no reviews', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    stubSteam({
-      page: '<div>no reviews yet</div>',
-      api: summaryResponse({ total_positive: 0, total_reviews: 0 }),
-    });
-    expect(await shouldClaimSteamGame(LINK, 70)).toBe(false);
-  });
-
-  // Fail open: a Steam outage is our failure, and free promos are time-limited.
-  it('claims anyway when both lookups error out', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    stubSteam({ page: new TypeError('page down'), api: new TypeError('api down') });
-    expect(await shouldClaimSteamGame(LINK, 70)).toBe(true);
-  });
-
-  it('claims anyway when the link has no recognizable appid', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(await shouldClaimSteamGame('https://store.steampowered.com/sale/winter', 70)).toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

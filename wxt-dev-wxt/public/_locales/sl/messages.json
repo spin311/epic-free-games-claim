@@ -813,5 +813,83 @@
   },
   "welcomeHowItWorks": {
     "message": "Kako deluje"
+  },
+  "skipRulesTitle": {
+    "message": "Preskakovanje iger"
+  },
+  "skipRulesOn": {
+    "message": "Vklopljeno"
+  },
+  "skipRulesOff": {
+    "message": "Izklopljeno"
+  },
+  "skipRulesHint": {
+    "message": "Samo igre na Steamu. Preskočena igra ostane na seznamu in jo lahko prevzamete na njeni kartici."
+  },
+  "skipAiDisclosed": {
+    "message": "Z navedeno uporabo generativne UI"
+  },
+  "skipMature": {
+    "message": "Z vsebino za odrasle"
+  },
+  "skipTagsLabel": {
+    "message": "Z vsaj eno od teh oznak:"
+  },
+  "skipTagHorror": {
+    "message": "Grozljivka"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Vizualni roman"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulator zmenkov"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Zgodnji dostop"
+  },
+  "skipTagCasual": {
+    "message": "Priložnostne igre"
+  },
+  "skipTagPuzzle": {
+    "message": "Uganke"
+  },
+  "skipTagSimulation": {
+    "message": "Simulacija"
+  },
+  "skipTagStrategy": {
+    "message": "Strategija"
+  },
+  "skipTagSports": {
+    "message": "Šport"
+  },
+  "skipTagRacing": {
+    "message": "Dirke"
+  },
+  "skipTagShooter": {
+    "message": "Streljanje"
+  },
+  "skipTagSurvival": {
+    "message": "Preživetje"
+  },
+  "skipTagMmo": {
+    "message": "Množične večigralske igre"
+  },
+  "gameSkipped": {
+    "message": "Preskočeno: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "vsebina za odrasle" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "uporaba UI"
+  },
+  "skipReasonMature": {
+    "message": "vsebina za odrasle"
+  },
+  "skipReasonRating": {
+    "message": "ocena"
   }
 }

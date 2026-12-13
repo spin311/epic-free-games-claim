@@ -90,11 +90,12 @@ from the repo root (in `checks.yml`).
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
   every offer at once), from a store that's on with its access (`pickablePlatforms`), and only while
   list-only mode is on: runs then open no claim tab, so a pick takes no run lock and "Check now" can
-  list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Picks queue
+  list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Outside list-only
+  mode a pick is taken only for a game the skip rules skip (no run claims it) and not while a run is going. Picks queue
   (`pickQueue`), one tab after another, and are answered at once (`answerMessage`);
   `recordListedClaim` holds each store's rules (already claimed, Epic's open tab) and stamps its
   attempt record (Epic, Steam, IndieGala, GOG), then `claimGames([game], …, { pickedByUser: true })`
-  opens the run's claim tab (no once-a-day limit, signed-out pause, Steam rating gate or run
+  opens the run's claim tab (no once-a-day limit, signed-out pause, skip rules or run
   tab count). Never via
   `claimEpicGames` / `claimIndieGalaFreebies`: they prune the claimed records to the games given.
 - `epic.content.ts` / `steam.content.ts` / `gog.content.ts` / `indiegala.content.ts` /
@@ -108,8 +109,9 @@ from the repo root (in `checks.yml`).
   `popupText.ts`'s `manualRunLabel`) and `ListOnlySwitch` under it. `GameCard` is a div holding the
   game's link and, in list-only mode, "Open" (the store's page, a link styled as a button, for users who claim
   there themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) above its "Claim" button
-  (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store); a click shows
-  "Started" and never waits. In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
+  (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store; outside list-only mode
+  only on a game the skip rules skip); a click shows "Started" and never waits. A skipped game's meta line says
+  why in amber ("Skipped: mature content", `popupText.ts`'s `skipLabel`). In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
   points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
@@ -148,7 +150,21 @@ from the repo root (in `checks.yml`).
   `badgeSeenCounter`; an update stores it when unset, so claims from before don't count. A claim tab
   reporting a problem, or Epic or IndieGala signed out, shows "!" at once. Until 4.2.0 the badge kept
   the last store's count of claim tabs, which read as claimed),
-  `loginState.ts`, `steamReviews.ts`, `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out during it (its page header). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  `loginState.ts`, `steamReviews.ts`, `skipRules.ts` (#152: the Settings group "Skip games",
+  `SkipRulesSettings.tsx`, folded by default and shown after the stores. Rules: a generative AI disclosure
+  (`skipAiDisclosed`, effective only with the `steamApi` group), mature content (`skipMature`: any of
+  Steam's content descriptors 1 to 5), the minimum rating (`steamMinPositivePercent`, moved here from Steam's
+  settings) and a short list of Steam tags (`skipTags`, `SKIP_TAGS` with Steam's ids). `skipReason` reads a
+  game's `traits`, what the store told: none or unknown never skips. Only Steam games carry traits so far:
+  `parseSteamFreeGames` reads each search row's `data-ds-tagids` and `data-ds-descids` (missing descids means
+  none), and `steamTraits.ts`' `withSteamTraits` adds, while a rule needs it, the rating (the store page's
+  score, as before, now at listing time and through `fetchStore`) and the AI disclosure (one batched
+  `IStoreBrowseService/GetItems` request with `include_extra_details`; `content_survey_ai_notes` is the
+  developer's text; it needs `country_code`, read from the search page's `#application_config`, or it
+  answers empty). Each lookup is kept while the game stays listed; a failed one is logged and skips nothing.
+  `claimSteamGames` leaves skipped games out before stamping attempts and logs them ("1 game skipped by your
+  rules (mature content)"), "Claim now" too; the badge's list-only count leaves them out; problem reports
+  have a `Skip rules:` line and "skipped: <rule>" per game), `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out during it (its page header). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
   -100% sales, issue #16: full games and bundles that normally cost something; never an Android or
   iOS product, told apart only by its page slug's `-android-`/`-ios-` + 6-hex ending
@@ -326,7 +342,8 @@ from the repo root (in `checks.yml`).
   `epicSalesCheck` (default on) needs `epicStore` (`https://store.epicgames.com/*`, the `/graphql`
   search) and `epicAndroidCheck` / `epicIosCheck` (one per platform, default off; only the platforms
   switched on are fetched) need `epicMobile`
-  (`https://egs-platform-service.store.epicgames.com/*`). **Chrome counts a static content-script
+  (`https://egs-platform-service.store.epicgames.com/*`). The AI skip rule (`skipAiDisclosed`) needs
+  `steamApi` (`https://api.steampowered.com/*`, Steam's GetItems; it sends no CORS header). **Chrome counts a static content-script
   match as a granted host only while that origin is NOT also declared optional** (verified live,
   Nov 30 2026: `permissions.contains` turned false once it was), so `epicStore` is declared optional
   on MV2 only (`MV2_ONLY_GROUPS`): in Chrome epic.content.ts's match grants it, in Firefox the user

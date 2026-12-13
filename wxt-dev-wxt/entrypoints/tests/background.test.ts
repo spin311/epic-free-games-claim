@@ -5651,3 +5651,221 @@ describe("a Steam claim tab on Steam's age check", () => {
     expect(tabs).toEqual([]);
   });
 });
+
+describe('skip rules', () => {
+  const CLEAN = 'https://store.steampowered.com/app/30/Clean_Game/';
+  const MATURE = 'https://store.steampowered.com/app/40/Mature_Game/';
+  const searchPage = `<div id="application_config" data-config="{&quot;COUNTRY&quot;:&quot;SI&quot;}"></div>
+    <div id="search_result_container">
+    <a class="search_result_row" href="${CLEAN}?snr=1" data-ds-tagids="[19]"><span class="title">Clean Game</span></a>
+    <a class="search_result_row" href="${MATURE}?snr=1" data-ds-tagids="[19]" data-ds-descids="[2,5]"><span class="title">Mature Game</span></a>
+  </div>`;
+
+  type Route = (url: string) => Response | undefined;
+  function stubSteam(route: Route = () => undefined) {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      const routed = route(url);
+      if (routed) return routed;
+      if (url.includes('/dynamicstore/userdata/')) return new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 });
+      if (url.includes('/search/')) return new Response(searchPage, { status: 200 });
+      throw new Error(`unexpected request ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  function claimRecorder() {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    return { runner, claimed };
+  }
+
+  const lastLogs = async (count: number) => (await readActivityLog()).slice(-count).map((entry) => entry.text);
+  const storedSteam = async () => (await getStorageItem<{ title: string; traits?: object }[]>('steamGames')) ?? [];
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("stores what Steam's search page says about each game, with no rule on", async () => {
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect((await storedSteam()).map((game) => game.traits)).toEqual([
+      { tagIds: [19], contentDescriptorIds: [] },
+      { tagIds: [19], contentDescriptorIds: [2, 5] },
+    ]);
+    expect(claimed).toEqual(['Clean Game', 'Mature Game']);
+  });
+
+  it('claims only the games no rule skips, and logs the others without trying them', async () => {
+    await setStorageItem('skipMature', true);
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game']);
+    expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([CLEAN]);
+    expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (mature content)']);
+  });
+
+  it('skips games on "Claim now" too', async () => {
+    await setStorageItem('skipMature', true);
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true, true);
+
+    expect(claimed).toEqual(['Clean Game']);
+  });
+
+  it('looks up the ratings while a minimum rating is on, through the time-limited store fetch', async () => {
+    await setStorageItem('steamMinPositivePercent', 70);
+    const fetchMock = stubSteam((url) => {
+      if (url.includes('/app/')) return new Response('<html></html>', { status: 200 });
+      if (url.includes('/appreviews/30')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 90, total_reviews: 100 } }), { status: 200 });
+      if (url.includes('/appreviews/40')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 50, total_reviews: 100 } }), { status: 200 });
+      return undefined;
+    });
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game']);
+    expect((await storedSteam()).map((game) => (game.traits as { positivePercent?: number }).positivePercent)).toEqual([90, 50]);
+    const pageCall = fetchMock.mock.calls.find(([input]) => String(input) === 'https://store.steampowered.com/app/30/');
+    expect(pageCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("asks Steam's API about AI disclosures in the visitor's country, while that rule is on and granted", async () => {
+    await setStorageItem('skipAiDisclosed', true);
+    const fetchMock = stubSteam((url) => url.includes('api.steampowered.com')
+        ? new Response(JSON.stringify({ response: { store_items: [
+            { appid: 30, success: 1, extra_details: { content_survey_ai_notes: 'We used AI-generated art.' } },
+            { appid: 40, success: 1, extra_details: {} },
+          ] } }), { status: 200 })
+        : undefined);
+    const { runner, claimed } = claimRecorder();
+    withAccess(runner, ['steamApi']);
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Mature Game']);
+    const apiCall = fetchMock.mock.calls.find(([input]) => String(input).includes('api.steampowered.com'));
+    const input = JSON.parse(new URL(String(apiCall?.[0])).searchParams.get('input_json') ?? '{}');
+    expect(input.context).toEqual({ language: 'english', country_code: 'SI' });
+    expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (AI disclosure)']);
+  });
+
+  it("doesn't ask about AI disclosures without access to Steam's API", async () => {
+    await setStorageItem('skipAiDisclosed', true);
+    const fetchMock = stubSteam();
+    const { runner, claimed } = claimRecorder();
+    withAccess(runner, []);
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game', 'Mature Game']);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('api.steampowered.com'))).toBe(false);
+  });
+
+  it('claims the games and says so when a lookup fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setStorageItem('skipAiDisclosed', true);
+    stubSteam((url) => url.includes('api.steampowered.com') ? new Response('', { status: 403 }) : undefined);
+    const { runner, claimed } = claimRecorder();
+    withAccess(runner, ['steamApi']);
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game', 'Mature Game']);
+    expect(await lastLogs(1)).toEqual(['Steam: the AI disclosure lookup failed, so no game was skipped for it']);
+  });
+
+  it('looks each game up once while it stays listed', async () => {
+    await setStorageItem('steamMinPositivePercent', 70);
+    const fetchMock = stubSteam((url) => {
+      if (url.includes('/app/')) return new Response('<html></html>', { status: 200 });
+      if (url.includes('/appreviews/')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 90, total_reviews: 100 } }), { status: 200 });
+      return undefined;
+    });
+    const { runner } = claimRecorder();
+
+    await runner.getSteamGamesList(false);
+    await runner.getSteamGamesList(false);
+
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/appreviews/'))).toHaveLength(2);
+  });
+
+  describe("a card's Claim outside list-only mode", () => {
+    const steamGame = (link: string, traits: object) => ({ title: link.split('/').at(-2), platform: Platforms.Steam, link, img: '', traits });
+
+    function pickRunner() {
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { link: string }[]) => { claimed.push(...games.map((g) => g.link)); };
+      return { runner, claimed };
+    }
+
+    const pick = (runner: typeof background, link: string) =>
+      runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Steam, link } });
+
+    beforeEach(async () => {
+      await setStorageItem('skipMature', true);
+      await setStorageItem('steamGames', [steamGame(CLEAN, { contentDescriptorIds: [] }), steamGame(MATURE, { contentDescriptorIds: [2] })]);
+    });
+
+    it('claims a game the rules skip', async () => {
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, MATURE);
+
+      expect(claimed).toEqual([MATURE]);
+      expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([MATURE]);
+    });
+
+    it('refuses a game no rule skips: runs claim it', async () => {
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, CLEAN);
+
+      expect(claimed).toEqual([]);
+      expect(await lastLogs(1)).toEqual(['Steam: a game picked in the popup was not claimed, list-only mode is off and no rule skips it']);
+    });
+
+    it('refuses while a run is going', async () => {
+      const { runner, claimed } = pickRunner();
+      runner.isRunInProgress = true;
+
+      await pick(runner, MATURE);
+
+      expect(claimed).toEqual([]);
+      expect(await lastLogs(1)).toEqual(['Steam: a game picked in the popup was not claimed, a run is going']);
+    });
+  });
+
+  it("leaves skipped games out of list-only mode's waiting count", async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('skipMature', true);
+    await setStorageItem('steamGames', [
+      { title: 'Clean', platform: Platforms.Steam, link: CLEAN, img: '', traits: { contentDescriptorIds: [] } },
+      { title: 'Mature', platform: Platforms.Steam, link: MATURE, img: '', traits: { contentDescriptorIds: [2] } },
+    ]);
+    await setStorageItem('steamCheck', true);
+    const runner = Object.create(background);
+    withAccess(runner, []);
+
+    const result = await runner.readRunResult();
+
+    expect(result.waitingCount).toBe(1);
+  });
+});

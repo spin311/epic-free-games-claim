@@ -748,5 +748,83 @@
   "welcomeHowItWorks": {
     "message": "Como funciona",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Pular jogos"
+  },
+  "skipRulesOn": {
+    "message": "Ativado"
+  },
+  "skipRulesOff": {
+    "message": "Desativado"
+  },
+  "skipRulesHint": {
+    "message": "Só jogos da Steam. Um jogo pulado continua na lista e você pode resgatá-lo no card dele."
+  },
+  "skipAiDisclosed": {
+    "message": "Com declaração de IA generativa"
+  },
+  "skipMature": {
+    "message": "Com conteúdo adulto"
+  },
+  "skipTagsLabel": {
+    "message": "Com algum destes marcadores:"
+  },
+  "skipTagHorror": {
+    "message": "Terror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Romance Visual"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulador de Encontros"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Acesso Antecipado"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Quebra-Cabeça"
+  },
+  "skipTagSimulation": {
+    "message": "Simulação"
+  },
+  "skipTagStrategy": {
+    "message": "Estratégia"
+  },
+  "skipTagSports": {
+    "message": "Esportes"
+  },
+  "skipTagRacing": {
+    "message": "Corrida"
+  },
+  "skipTagShooter": {
+    "message": "Tiro"
+  },
+  "skipTagSurvival": {
+    "message": "Sobrevivência"
+  },
+  "skipTagMmo": {
+    "message": "Multijogador Massivo"
+  },
+  "gameSkipped": {
+    "message": "Pulado: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "conteúdo adulto" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "declaração de IA"
+  },
+  "skipReasonMature": {
+    "message": "conteúdo adulto"
+  },
+  "skipReasonRating": {
+    "message": "nota"
   }
 }

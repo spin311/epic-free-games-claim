@@ -748,5 +748,83 @@
   "welcomeHowItWorks": {
     "message": "Cách hoạt động",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Bỏ qua game"
+  },
+  "skipRulesOn": {
+    "message": "Bật"
+  },
+  "skipRulesOff": {
+    "message": "Tắt"
+  },
+  "skipRulesHint": {
+    "message": "Chỉ áp dụng cho game Steam. Game bị bỏ qua vẫn ở trong danh sách và bạn có thể bấm Nhận ở game đó để nhận."
+  },
+  "skipAiDisclosed": {
+    "message": "Có công bố dùng AI tạo sinh"
+  },
+  "skipMature": {
+    "message": "Có nội dung người lớn"
+  },
+  "skipTagsLabel": {
+    "message": "Có một trong các thẻ sau:"
+  },
+  "skipTagHorror": {
+    "message": "Kinh dị"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel"
+  },
+  "skipTagDatingSim": {
+    "message": "Mô phỏng hẹn hò"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Truy cập sớm"
+  },
+  "skipTagCasual": {
+    "message": "Đơn giản"
+  },
+  "skipTagPuzzle": {
+    "message": "Giải đố"
+  },
+  "skipTagSimulation": {
+    "message": "Mô phỏng"
+  },
+  "skipTagStrategy": {
+    "message": "Chiến thuật"
+  },
+  "skipTagSports": {
+    "message": "Thể thao"
+  },
+  "skipTagRacing": {
+    "message": "Đua tốc độ"
+  },
+  "skipTagShooter": {
+    "message": "Bắn súng"
+  },
+  "skipTagSurvival": {
+    "message": "Sinh tồn"
+  },
+  "skipTagMmo": {
+    "message": "Trực tuyến nhiều người chơi"
+  },
+  "gameSkipped": {
+    "message": "Đã bỏ qua: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "nội dung người lớn" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "công bố dùng AI"
+  },
+  "skipReasonMature": {
+    "message": "nội dung người lớn"
+  },
+  "skipReasonRating": {
+    "message": "đánh giá"
   }
 }

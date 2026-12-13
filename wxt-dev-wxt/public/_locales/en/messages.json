@@ -341,7 +341,7 @@
   },
   "steamMinRatingLabel": {
     "message": "Min. rating",
-    "description": "Settings, under Steam: label before the dropdown for the lowest review score a free Steam game needs to be claimed."
+    "description": "Settings, in Skip games: label before the dropdown for the lowest review score a free Steam game needs to be claimed."
   },
   "steamMinRatingTooltip": {
     "message": "Skip free Steam games whose reviews are less positive than this.",
@@ -534,7 +534,7 @@
   },
   "gameClaimButton": {
     "message": "Claim",
-    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on: claims that one game. Keep it short."
+    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on, and on a game the Skip games rules skip: claims that one game. Keep it short."
   },
   "gameClaimStarted": {
     "message": "Started",
@@ -798,5 +798,108 @@
   "welcomeHowItWorks": {
     "message": "How it works",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Skip games",
+    "description": "Settings: title of a folded group of rules that keep a free game from being claimed automatically."
+  },
+  "skipRulesOn": {
+    "message": "On",
+    "description": "Settings: shown after \"Skip games\" while at least one rule is on."
+  },
+  "skipRulesOff": {
+    "message": "Off",
+    "description": "Settings: shown after \"Skip games\" while no rule is on."
+  },
+  "skipRulesHint": {
+    "message": "Steam games only. A skipped game stays in the list, where you can claim it from its card.",
+    "description": "Settings, in Skip games: what the rules cover and what happens to a skipped game."
+  },
+  "skipAiDisclosed": {
+    "message": "With a generative AI disclosure",
+    "description": "Settings, in Skip games: checkbox to skip games whose developer disclosed on Steam that generative AI was used to make them. Turning it on asks for access to api.steampowered.com."
+  },
+  "skipMature": {
+    "message": "With mature content",
+    "description": "Settings, in Skip games: checkbox to skip games Steam marks with mature content (nudity, sexual content, violence, gore)."
+  },
+  "skipTagsLabel": {
+    "message": "With any of these tags:",
+    "description": "Settings, in Skip games: label above the store tags a user can tick."
+  },
+  "skipTagHorror": {
+    "message": "Horror",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagAnime": {
+    "message": "Anime",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagDatingSim": {
+    "message": "Dating Sim",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagEarlyAccess": {
+    "message": "Early Access",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagCasual": {
+    "message": "Casual",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagPuzzle": {
+    "message": "Puzzle",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagSimulation": {
+    "message": "Simulation",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagStrategy": {
+    "message": "Strategy",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagSports": {
+    "message": "Sports",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagRacing": {
+    "message": "Racing",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagShooter": {
+    "message": "Shooter",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagSurvival": {
+    "message": "Survival",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "skipTagMmo": {
+    "message": "Massively Multiplayer",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+  },
+  "gameSkipped": {
+    "message": "Skipped: $REASON$",
+    "description": "On a game in the Free Games tab, in its meta line: the user's Skip games rules keep this game from being claimed automatically, and why.",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "mature content" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI disclosure",
+    "description": "Why a game is skipped, after \"Skipped:\": its developer disclosed the use of generative AI."
+  },
+  "skipReasonMature": {
+    "message": "mature content",
+    "description": "Why a game is skipped, after \"Skipped:\": Steam marks it with mature content."
+  },
+  "skipReasonRating": {
+    "message": "rating",
+    "description": "Why a game is skipped, after \"Skipped:\": its reviews are below the minimum rating set."
   }
 }

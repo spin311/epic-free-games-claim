@@ -1,5 +1,17 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 
+// What a store tells about a game, for the skip rules. Missing means the store didn't say.
+export type GameTraits = {
+    // The store's own tag ids.
+    tagIds?: number[];
+    // Steam's content descriptors: nudity, sexual content, violence, gore, general mature content.
+    contentDescriptorIds?: number[];
+    // Share of positive reviews; null for a game Steam lists with no reviews.
+    positivePercent?: number | null;
+    // The developer wrote a generative AI disclosure for the store page.
+    aiDisclosure?: boolean;
+};
+
 export type FreeGame = {
     title: string;
     platform: Platforms;
@@ -18,4 +30,5 @@ export type FreeGame = {
     store?: string;
     // Epic's mobile giveaways only: the platform this copy is for.
     mobilePlatform?: "android" | "ios";
+    traits?: GameTraits;
 }

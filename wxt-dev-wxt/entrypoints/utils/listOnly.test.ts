@@ -74,6 +74,11 @@ describe('canClaimFromCard', () => {
     expect(canClaimFromCard(game(Platforms.Epic), false, stores)).toBe(false);
   });
 
+  it('shows Claim on a game the rules skip, list-only or not', () => {
+    expect(canClaimFromCard(game(Platforms.Steam), false, stores, true)).toBe(true);
+    expect(canClaimFromCard(game(Platforms.Steam, { claimed: true }), false, stores, true)).toBe(false);
+  });
+
   it('shows no Claim on Prime Gaming cards', () => {
     expect(canClaimFromCard(game(Platforms.PrimeGaming), true, stores)).toBe(false);
   });

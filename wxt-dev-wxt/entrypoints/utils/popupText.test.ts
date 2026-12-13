@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel } from './popupText';
+import { canRetryClaim, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -30,6 +30,18 @@ describe('claimedCountLabel', () => {
   it('uses the plural otherwise, zero included', () => {
     expect(claimedCountLabel(0)).toBe('0 games claimed');
     expect(claimedCountLabel(47)).toBe('47 games claimed');
+  });
+});
+
+describe('skipLabel', () => {
+  it('names the rule that skips a game', () => {
+    expect(skipLabel({ rule: 'ai' })).toBe('Skipped: AI disclosure');
+    expect(skipLabel({ rule: 'mature' })).toBe('Skipped: mature content');
+    expect(skipLabel({ rule: 'rating' })).toBe('Skipped: rating');
+  });
+
+  it("names a tag as the store's tag", () => {
+    expect(skipLabel({ rule: 'tag', tag: 'visualNovel' })).toBe('Skipped: Visual Novel');
   });
 });
 

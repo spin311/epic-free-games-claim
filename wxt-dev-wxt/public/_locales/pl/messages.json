@@ -811,5 +811,83 @@
   },
   "welcomeHowItWorks": {
     "message": "Jak to działa"
+  },
+  "skipRulesTitle": {
+    "message": "Pomijanie gier"
+  },
+  "skipRulesOn": {
+    "message": "Włączone"
+  },
+  "skipRulesOff": {
+    "message": "Wyłączone"
+  },
+  "skipRulesHint": {
+    "message": "Tylko gry ze Steam. Pominięta gra zostaje na liście i możesz ją odebrać na jej kafelku."
+  },
+  "skipAiDisclosed": {
+    "message": "Z deklaracją użycia generatywnej AI"
+  },
+  "skipMature": {
+    "message": "Z treściami dla dorosłych"
+  },
+  "skipTagsLabel": {
+    "message": "Z dowolnym z tych tagów:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Powieść wizualna"
+  },
+  "skipTagDatingSim": {
+    "message": "Symulator randkowania"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Wczesny dostęp"
+  },
+  "skipTagCasual": {
+    "message": "Rekreacyjne"
+  },
+  "skipTagPuzzle": {
+    "message": "Łamigłówki"
+  },
+  "skipTagSimulation": {
+    "message": "Symulatory"
+  },
+  "skipTagStrategy": {
+    "message": "Strategiczne"
+  },
+  "skipTagSports": {
+    "message": "Sportowe"
+  },
+  "skipTagRacing": {
+    "message": "Wyścigowe"
+  },
+  "skipTagShooter": {
+    "message": "Strzelanka"
+  },
+  "skipTagSurvival": {
+    "message": "Survival"
+  },
+  "skipTagMmo": {
+    "message": "MMO"
+  },
+  "gameSkipped": {
+    "message": "Pominięta: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "treści dla dorosłych" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "deklaracja AI"
+  },
+  "skipReasonMature": {
+    "message": "treści dla dorosłych"
+  },
+  "skipReasonRating": {
+    "message": "ocena"
   }
 }

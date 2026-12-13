@@ -1,7 +1,8 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {gameMetaLine} from "@/entrypoints/utils/popupText.ts";
+import {gameMetaLine, skipLabel} from "@/entrypoints/utils/popupText.ts";
+import {SkipReason} from "@/entrypoints/utils/skipRules.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
 
@@ -45,13 +46,15 @@ interface GameCardProps {
     // Set in list-only mode.
     canOpen?: boolean;
     canClaim?: boolean;
+    // A rule keeps runs from claiming it.
+    skipped?: SkipReason | null;
     // A run is going, which the background's claim waits out.
     isRunning?: boolean;
 }
 
 // The link and the Open and Claim buttons sit side by side: a button inside
 // the link would be invalid markup, and its click would open the page too.
-function GameCard({game, isNew = false, canOpen = false, canClaim = false, isRunning = false}: GameCardProps) {
+function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false}: GameCardProps) {
     const titleId = useId();
     // The background claims in its own tab and never answers when done, so the
     // click only shows as started; a message that never arrived frees the button.
@@ -79,6 +82,7 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, isRun
                         {gameMetaLine(game)}
                         {game.claimed && <> · <span className="game-claimed">{claimedLabel(game)}</span></>}
                         {game.unavailable && !game.claimed && <> · {t("gameUnavailableRegion")}</>}
+                        {skipped && <> · <span className="game-skipped">{skipLabel(skipped)}</span></>}
                     </p>
                     {game.description && <p className="game-description">{game.description}</p>}
                 </div>

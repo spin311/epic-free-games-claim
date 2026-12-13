@@ -748,5 +748,83 @@
   "welcomeHowItWorks": {
     "message": "運作方式",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "略過遊戲"
+  },
+  "skipRulesOn": {
+    "message": "已開啟"
+  },
+  "skipRulesOff": {
+    "message": "已關閉"
+  },
+  "skipRulesHint": {
+    "message": "僅限 Steam 遊戲。略過的遊戲仍留在清單中，可在其卡片上領取。"
+  },
+  "skipAiDisclosed": {
+    "message": "已揭露使用生成式 AI"
+  },
+  "skipMature": {
+    "message": "含成人內容"
+  },
+  "skipTagsLabel": {
+    "message": "含有以下任一標籤："
+  },
+  "skipTagHorror": {
+    "message": "恐怖"
+  },
+  "skipTagAnime": {
+    "message": "日本動畫"
+  },
+  "skipTagVisualNovel": {
+    "message": "視覺小說"
+  },
+  "skipTagDatingSim": {
+    "message": "戀愛模擬"
+  },
+  "skipTagEarlyAccess": {
+    "message": "搶先體驗"
+  },
+  "skipTagCasual": {
+    "message": "休閒"
+  },
+  "skipTagPuzzle": {
+    "message": "解謎"
+  },
+  "skipTagSimulation": {
+    "message": "模擬"
+  },
+  "skipTagStrategy": {
+    "message": "策略"
+  },
+  "skipTagSports": {
+    "message": "運動"
+  },
+  "skipTagRacing": {
+    "message": "競速"
+  },
+  "skipTagShooter": {
+    "message": "射擊"
+  },
+  "skipTagSurvival": {
+    "message": "生存"
+  },
+  "skipTagMmo": {
+    "message": "大型多人"
+  },
+  "gameSkipped": {
+    "message": "已略過：$REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "成人內容" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI 揭露"
+  },
+  "skipReasonMature": {
+    "message": "成人內容"
+  },
+  "skipReasonRating": {
+    "message": "評價"
   }
 }

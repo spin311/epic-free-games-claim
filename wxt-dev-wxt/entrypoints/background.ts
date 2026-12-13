@@ -80,7 +80,9 @@ import {
   setBadgeBackgroundColor as setActionBadgeBackgroundColor,
   setBadgeText as setActionBadgeText,
 } from "@/entrypoints/utils/badge.ts";
-import {shouldClaimSteamGame} from "@/entrypoints/utils/steamReviews.ts";
+import {resolvePositivePercent} from "@/entrypoints/utils/steamReviews.ts";
+import {fetchSteamAiDisclosures, parseSteamCountry, SteamTraitLookups, withSteamTraits} from "@/entrypoints/utils/steamTraits.ts";
+import {describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules} from "@/entrypoints/utils/skipRules.ts";
 import {browser, type Browser} from "wxt/browser";
 import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {
@@ -671,8 +673,14 @@ export const background = {
       needsYou,
       claimedSinceSeen: claimedSince(stored.counter, stored[BADGE_SEEN_COUNTER_KEY]),
       listOnly,
-      waitingCount: listOnly ? waitingGames(await this.readListedGames(enabled)).length : 0,
+      waitingCount: listOnly ? await this.countWaitingGames(enabled) : 0,
     };
+  },
+
+  // A game the rules skip isn't one the user waits to claim.
+  async countWaitingGames(enabled: readonly Platforms[]): Promise<number> {
+    const rules = await this.readSkipRules();
+    return waitingGames(await this.readListedGames(enabled)).filter((game) => skipReason(game, rules) === null).length;
   },
 
   async readListedGames(enabled: readonly Platforms[]): Promise<FreeGame[]> {
@@ -700,20 +708,17 @@ export const background = {
   // Separate so tests can shorten it.
   storeRequestTimeoutMs: STORE_REQUEST_TIMEOUT_MS,
 
-  // A game the user picked skips Steam's minimum rating, which chooses only for
-  // runs, and isn't counted among the run's claim tabs.
+  // A game the user picked isn't counted among the run's claim tabs.
   async claimGames(
       games: FreeGame[],
       shouldContinue: () => Promise<boolean> = async () => true,
       { pickedByUser = false }: { pickedByUser?: boolean } = {}
   ) {
-    // Filter before the tab loop: each game costs a tab plus a spacing wait.
-    const claimable = pickedByUser ? games : await this.filterByReviewThreshold(games);
-    if (claimable.length === 0) return;
+    if (games.length === 0) return;
 
     // Prime Gaming's offers share one claims page, whose script claims them all in
     // one visit. Epic's slug-less fallback link can't claim anyway: one visit is enough.
-    const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
+    const uniqueByLink = Array.from(new Map(games.map((g) => [g.link, g])).values());
 
     // A game the user picked is claimed in list-only mode; a run's claims stop
     // once it is on.
@@ -805,18 +810,26 @@ export const background = {
     }
   },
 
-  async filterByReviewThreshold(games: FreeGame[]): Promise<FreeGame[]> {
-    const threshold = await getStorageItem<number>("steamMinPositivePercent");
-    if (threshold == null) return games;
+  async readSkipRules(): Promise<SkipRules> {
+    const [stored, granted] = await Promise.all([getStorageItems([...SKIP_RULE_KEYS]), this.readGrantedAccess()]);
+    return readSkipRules(stored, hasAccessFor(SKIP_AI_KEY, granted));
+  },
 
-    const verdicts = await Promise.all(
-        games.map((game) =>
-            game.platform === Platforms.Steam
-                ? shouldClaimSteamGame(game.link, threshold)
-                : Promise.resolve(true)
-        )
-    );
-    return games.filter((_, index) => verdicts[index]);
+  // Only the lookups a rule on needs. Through fetchStore, so a lookup that never answers can't
+  // hold the run open.
+  steamTraitLookups(rules: SkipRules, country: string): SteamTraitLookups {
+    const fetcher = (url: string) => this.fetchStore(url);
+    return {
+      ...(rules.minPositivePercent !== null && { rating: (appId: number) => resolvePositivePercent(appId, fetcher) }),
+      ...(rules.aiDisclosed && { aiDisclosures: (appIds: number[]) => fetchSteamAiDisclosures(appIds, country, fetcher) }),
+    };
+  },
+
+  async logSkippedGames(platform: Platforms, games: readonly FreeGame[], rules: SkipRules) {
+    const reasons = games.map((game) => skipReason(game, rules)).filter((reason) => reason !== null);
+    if (reasons.length === 0) return;
+    const named = [...new Set(reasons.map(describeSkipReason))].join(", ");
+    await logActivity(`${platform}: ${reasons.length} ${reasons.length === 1 ? "game" : "games"} skipped by your rules (${named})`);
   },
 
   // For a Steam key won on IndieGala's wheel.
@@ -1288,29 +1301,39 @@ export const background = {
     return isListOnly(await getStorageItem(LIST_ONLY_KEY));
   },
 
-  // Only in list-only mode, where no run opens a claim tab, so a pick needs no run
-  // lock. Picks wait for each other, so two quick clicks both claim.
+  // In list-only mode no run opens a claim tab, so a pick needs no run lock. Outside it only a game
+  // the rules skip can be picked, which no run claims, and not during a run. Picks wait for each
+  // other, so two quick clicks both claim.
   claimListedGame(data: unknown): Promise<void> {
-    const claim = this.pickQueue.then(() => this.claimPickInListOnlyMode(data));
+    const claim = this.pickQueue.then(() => this.claimPickedGame(data));
     this.pickQueue = claim.catch(() => undefined);
     return claim;
   },
 
-  async claimPickInListOnlyMode(data: unknown) {
+  async claimPickedGame(data: unknown) {
     const pick = parseGamePick(data);
     if (!pick) return;
-    if (!(await this.readListOnly())) {
-      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, list-only mode is off`);
+    if (await this.readListOnly()) {
+      await this.claimPick(pick);
       return;
     }
-    await this.claimPick(pick);
+    if (this.isRunInProgress) {
+      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, a run is going`);
+      return;
+    }
+    await this.claimPick(pick, await this.readSkipRules());
   },
 
-  async claimPick(pick: GamePick) {
+  // Given rules only outside list-only mode.
+  async claimPick(pick: GamePick, rules?: SkipRules) {
     const listed = await getStorageItem<FreeGame[]>(PICKABLE_GAME_LISTS[pick.platform]);
     const game = Array.isArray(listed) ? listed.find((entry) => entry?.link === pick.link && !entry.future) : undefined;
     if (!game) {
       await logActivity(`${pick.platform}: a game picked in the popup is not in its list, so not claimed`);
+      return;
+    }
+    if (rules && skipReason(game, rules) === null) {
+      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, list-only mode is off and no rule skips it`);
       return;
     }
     const flags = await getStorageItems(["steamCheck", "epicCheck", "gogCheck", "indieGalaCheck"]);
@@ -1404,9 +1427,13 @@ export const background = {
     const owned = await this.loadSteamOwnedApps();
     // Without an answer the last known marks stand, rather than every game
     // reading as not owned until the next run.
-    const gamesArr = owned
+    const marked = owned
         ? markSteamOwned(parsed, owned)
         : parsed.map((game) => currFreeGames.some((g) => g?.link === game.link && g.claimed) ? { ...game, claimed: true } : game);
+    // Looked up in list-only mode too: the popup tags the games the rules skip.
+    const lookups = this.steamTraitLookups(await this.readSkipRules(), parseSteamCountry(html) ?? "US");
+    const { games: gamesArr, failures } = await withSteamTraits(marked, currFreeGames, lookups);
+    for (const failure of failures) await logActivity(`${Platforms.Steam}: ${failure}, so no game was skipped for it`);
 
     // The whole current list, so the popup's in-library marks stay current
     // on runs that find nothing new.
@@ -1416,7 +1443,10 @@ export const background = {
 
   // `force` ("Claim now") skips the once-a-day limit and the signed-out gate.
   async claimSteamGames(listed: FreeGame[], force: boolean = false) {
-    const pending = listed.filter((game) => !game.claimed);
+    const rules = await this.readSkipRules();
+    const unclaimed = listed.filter((game) => !game.claimed);
+    await this.logSkippedGames(Platforms.Steam, unclaimed, rules);
+    const pending = unclaimed.filter((game) => skipReason(game, rules) === null);
     if (pending.length === 0) return;
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false;
     const wasSignedOut = await isSignedOut();

@@ -748,5 +748,83 @@
   "welcomeHowItWorks": {
     "message": "运作方式",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "跳过游戏"
+  },
+  "skipRulesOn": {
+    "message": "已开启"
+  },
+  "skipRulesOff": {
+    "message": "已关闭"
+  },
+  "skipRulesHint": {
+    "message": "仅限 Steam 游戏。跳过的游戏仍留在列表中，可在其卡片上领取。"
+  },
+  "skipAiDisclosed": {
+    "message": "已披露使用生成式 AI"
+  },
+  "skipMature": {
+    "message": "含成人内容"
+  },
+  "skipTagsLabel": {
+    "message": "带有以下任一标签："
+  },
+  "skipTagHorror": {
+    "message": "恐怖"
+  },
+  "skipTagAnime": {
+    "message": "动漫"
+  },
+  "skipTagVisualNovel": {
+    "message": "视觉小说"
+  },
+  "skipTagDatingSim": {
+    "message": "恋爱模拟"
+  },
+  "skipTagEarlyAccess": {
+    "message": "抢先体验"
+  },
+  "skipTagCasual": {
+    "message": "休闲"
+  },
+  "skipTagPuzzle": {
+    "message": "解谜"
+  },
+  "skipTagSimulation": {
+    "message": "模拟"
+  },
+  "skipTagStrategy": {
+    "message": "策略"
+  },
+  "skipTagSports": {
+    "message": "体育"
+  },
+  "skipTagRacing": {
+    "message": "竞速"
+  },
+  "skipTagShooter": {
+    "message": "射击"
+  },
+  "skipTagSurvival": {
+    "message": "生存"
+  },
+  "skipTagMmo": {
+    "message": "大型多人在线"
+  },
+  "gameSkipped": {
+    "message": "已跳过：$REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "成人内容" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI 披露"
+  },
+  "skipReasonMature": {
+    "message": "成人内容"
+  },
+  "skipReasonRating": {
+    "message": "评价"
   }
 }

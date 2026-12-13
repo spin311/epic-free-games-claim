@@ -9,6 +9,8 @@ export type SteamReviewSummary = {
     total_reviews?: number;
 } | null | undefined;
 
+export type Fetcher = (url: string) => Promise<Response>;
+
 export interface ReviewTier {
     threshold: number;
     // Steam's rating band that contains the threshold. Presets can share one (40/50/60 are
@@ -95,8 +97,8 @@ function appPageUrl(appId: number): string {
 
 // Throws on transport/protocol failure; resolves null when the page loaded but
 // carried no parsable score.
-export async function fetchPagePositivePercent(appId: number): Promise<number | null> {
-    const response = await fetch(appPageUrl(appId));
+export async function fetchPagePositivePercent(appId: number, fetcher: Fetcher = fetch): Promise<number | null> {
+    const response = await fetcher(appPageUrl(appId));
     if (!response.ok) {
         throw new Error(`Steam app page HTTP ${response.status} for app ${appId}`);
     }
@@ -105,15 +107,15 @@ export async function fetchPagePositivePercent(appId: number): Promise<number | 
 
 // Only a page problem falls through to the API; an API failure propagates, since nothing is
 // left to try.
-export async function resolvePositivePercent(appId: number): Promise<number | null> {
+export async function resolvePositivePercent(appId: number, fetcher: Fetcher = fetch): Promise<number | null> {
     try {
-        const fromPage = await fetchPagePositivePercent(appId);
+        const fromPage = await fetchPagePositivePercent(appId, fetcher);
         if (fromPage !== null) return fromPage;
         console.warn(`[reviews] app ${appId}: no score on the store page — trying the API`);
     } catch (error: unknown) {
         console.warn(`[reviews] app ${appId}: store page unreadable — trying the API:`, error);
     }
-    return fetchSteamPositivePercent(appId);
+    return fetchSteamPositivePercent(appId, fetcher);
 }
 
 function appReviewsUrl(appId: number): string {
@@ -123,8 +125,8 @@ function appReviewsUrl(appId: number): string {
 
 // Throws on any transport or protocol failure, so callers can tell "no reviews" (null) from
 // "couldn't ask".
-export async function fetchSteamPositivePercent(appId: number): Promise<number | null> {
-    const response = await fetch(appReviewsUrl(appId));
+export async function fetchSteamPositivePercent(appId: number, fetcher: Fetcher = fetch): Promise<number | null> {
+    const response = await fetcher(appReviewsUrl(appId));
     if (!response.ok) {
         throw new Error(`Steam appreviews HTTP ${response.status} for app ${appId}`);
     }
@@ -133,27 +135,4 @@ export async function fetchSteamPositivePercent(appId: number): Promise<number |
         throw new Error(`Steam appreviews reported success=${data?.success} for app ${appId}`);
     }
     return calculatePositivePercent(data.query_summary);
-}
-
-// Fails open when the lookup fails (free promos are time-limited, so it must not cost a game),
-// and closed only on Steam's own verdict, such as a confirmed reviewless game.
-export async function shouldClaimSteamGame(link: string, threshold: number | null): Promise<boolean> {
-    if (threshold === null) return true;
-
-    const appId = parseSteamAppId(link);
-    if (appId === null) {
-        console.warn(`[reviews] no appid in "${link}" — claiming without a review check`);
-        return true;
-    }
-
-    try {
-        const percent = await resolvePositivePercent(appId);
-        const allowed = meetsPositiveThreshold(percent, threshold);
-        const shown = percent === null ? 'no reviews' : `${percent.toFixed(1)}% positive`;
-        console.log(`[reviews] app ${appId}: ${shown} vs ${threshold}% → ${allowed ? 'claim' : 'skip'}`);
-        return allowed;
-    } catch (error: unknown) {
-        console.error(`[reviews] lookup failed for app ${appId} — claiming anyway:`, error);
-        return true;
-    }
 }
