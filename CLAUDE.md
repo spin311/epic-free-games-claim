@@ -41,6 +41,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
+| Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 
 **Verification gates (all must stay green):** `npm run compile` (type-check), `npm test`
 (Vitest), and `npm run build` (`wxt build`). No linter is configured. `.github/workflows/checks.yml`

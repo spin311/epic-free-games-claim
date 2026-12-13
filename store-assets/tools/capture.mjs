@@ -1,8 +1,14 @@
-// Captures the Chrome popup at 2x in each view of views.mjs, and where the callout targets are
-// (rects.js). Run from wxt-dev-wxt/ after `npm run build`: node ../store-assets/tools/capture.mjs
-// --locale <name> (or STORE_LOCALE) runs Chrome itself in that UI language, so dates and hours
-// are formatted as a user there sees them.
-// The extension loads without its background (nothing is claimed) and with every optional host granted.
+// Captures the real Chrome popup at 2x in each view of views.mjs for the store images,
+// plus where the elements a screenshot can focus on are (raw-ui/chrome/rects.js).
+// Run from wxt-dev-wxt/ after `npm run build`: node ../store-assets/tools/capture.mjs
+// With --locale <name> (a key of source/i18n/locales.json, e.g. pt_BR; or
+// STORE_LOCALE=pt_BR) Chrome itself runs in that UI language, so the popup shows
+// the catalogue and the date and hour formats a user there gets; the captures go
+// to raw-ui/chrome/<name>/. macOS: through tools/chrome-applelanguages.sh (Chrome
+// ignores --lang on macOS). Linux and Windows: --lang=<tag> (LANGUAGE too on Linux).
+// The run fails if chrome.i18n.getUILanguage() doesn't report the language asked for.
+// The extension is loaded from a copy without its background (nothing is checked or
+// claimed) and with its optional hosts granted, as a user who turned every store on.
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -36,7 +42,7 @@ function localeTag(name) {
     return locale.tag;
 }
 
-// Chrome ignores --lang on macOS, so there it is started through the AppleLanguages wrapper.
+// How Chrome is started in LOCALE_TAG: see the header.
 function localeLaunchOptions() {
     if (!LOCALE_TAG) return { channel: "chromium", locale: "en-US", args: [] };
     if (process.platform === "darwin") {
@@ -117,7 +123,8 @@ try {
         const height = await page.evaluate(() => Math.ceil(document.querySelector(".App").getBoundingClientRect().height));
         await page.setViewportSize({ width: POPUP_WIDTH, height: Math.min(height, POPUP_MAX_HEIGHT) });
         await page.waitForTimeout(300);
-        // A capture right after a resize can come back as a tiled copy of the old surface.
+        // Wait for a frame at the new size: a capture right after a resize can come
+        // back as a tiled copy of the old surface.
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         if (view.scrollTo) {
             await page.evaluate(([selector, shownHeight]) => {
