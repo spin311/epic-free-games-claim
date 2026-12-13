@@ -313,6 +313,19 @@ describe('collectDiagnostics', () => {
     expect(await collectDiagnostics(grantedNothing)).toContain('  games: Pinlody Midnight Gold: not available here; Julai: not tried');
   });
 
+  // Nothing stores a switch's default, and runs read an untouched Steam or Epic switch as on.
+  it('reads untouched store switches as runs do: Steam and Epic on, the others off', async () => {
+    await setStorageItem('steamGames', [{ title: 'Starter Pack', link: 'https://store.steampowered.com/app/844890/' }]);
+
+    const text = await collectDiagnostics(grantedNothing);
+
+    expect(text).toContain('Steam: on, login unknown');
+    expect(text).toContain('  games: Starter Pack: not tried');
+    expect(text).toContain('Epic Games: on, login unknown');
+    expect(text).toContain('GOG: off');
+    expect(text).toContain('Prime Gaming: off');
+  });
+
   it('says when a Steam game was last tried', async () => {
     const link = 'https://store.steampowered.com/app/204450/Call_of_Juarez_Gunslinger/';
     await setStorageItem('steamCheck', true);
