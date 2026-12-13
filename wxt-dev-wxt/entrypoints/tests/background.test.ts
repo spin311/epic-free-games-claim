@@ -4455,10 +4455,27 @@ describe('a run left unfinished', () => {
     vi.unstubAllGlobals();
   });
 
+  it('is looked for whenever the background starts', async () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = vi.fn(async () => {});
+    // fake-browser has no permissions events.
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    await runner.main();
+
+    expect(runner.clearUnfinishedRun).toHaveBeenCalledOnce();
+  });
+
   it('is cleared when the background starts, and logged', async () => {
     await setStorageItem('isClaiming', true);
     await setStorageItem(CLAIM_PROGRESS_KEY, { current: 2, total: 5 });
     const runner = Object.create(background);
+    vi.mocked(fakeBrowser.action.setBadgeText).mockClear();
 
     await runner.clearUnfinishedRun();
 
