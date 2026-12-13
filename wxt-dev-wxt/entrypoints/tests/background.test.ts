@@ -192,6 +192,22 @@ describe('handleInstall', () => {
       expect(create).not.toHaveBeenCalled();
     });
 
+    it('clears a claim run left behind when the browser restarts', async () => {
+      await setStorageItem('isClaiming', true);
+      await setStorageItem(CLAIM_PROGRESS_KEY, { current: 2, total: 5 });
+      const runner = Object.create(background);
+      runner.showRunResult = async () => {};
+      runner.checkIfActiveAndDue = async () => {
+        expect(await getStorageItem('isClaiming')).toBe(false);
+        expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+      };
+
+      await runner.handleStartup();
+
+      expect(await getStorageItem('isClaiming')).toBe(false);
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
     it('still lists, schedules and opens the tab when the browser refuses the address', async () => {
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockRejectedValue(new Error('not supported') as never);
