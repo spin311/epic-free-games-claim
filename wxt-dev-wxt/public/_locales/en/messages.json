@@ -829,59 +829,59 @@
   },
   "skipTagHorror": {
     "message": "Horror",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagAnime": {
     "message": "Anime",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagVisualNovel": {
     "message": "Visual Novel",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagDatingSim": {
     "message": "Dating Sim",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagEarlyAccess": {
     "message": "Early Access",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagCasual": {
     "message": "Casual",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagPuzzle": {
     "message": "Puzzle",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagSimulation": {
     "message": "Simulation",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagStrategy": {
     "message": "Strategy",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagSports": {
     "message": "Sports",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagRacing": {
     "message": "Racing",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagShooter": {
     "message": "Shooter",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagSurvival": {
     "message": "Survival",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "skipTagMmo": {
     "message": "Massively Multiplayer",
-    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language."
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
   },
   "gameSkipped": {
     "message": "Skipped: $REASON$",

@@ -815,7 +815,7 @@
     "message": "Kako deluje"
   },
   "skipRulesTitle": {
-    "message": "Preskakovanje iger"
+    "message": "Izpusti igre"
   },
   "skipRulesOn": {
     "message": "Vklopljeno"
@@ -836,46 +836,46 @@
     "message": "Z vsaj eno od teh oznak:"
   },
   "skipTagHorror": {
-    "message": "Grozljivka"
+    "message": "Grozljivke"
   },
   "skipTagAnime": {
     "message": "Anime"
   },
   "skipTagVisualNovel": {
-    "message": "Vizualni roman"
+    "message": "Visual Novel igre"
   },
   "skipTagDatingSim": {
-    "message": "Simulator zmenkov"
+    "message": "Dating Sim igre"
   },
   "skipTagEarlyAccess": {
     "message": "Zgodnji dostop"
   },
   "skipTagCasual": {
-    "message": "Priložnostne igre"
+    "message": "Casual igre"
   },
   "skipTagPuzzle": {
-    "message": "Uganke"
+    "message": "Miselne igre"
   },
   "skipTagSimulation": {
-    "message": "Simulacija"
+    "message": "Simulacijske igre"
   },
   "skipTagStrategy": {
-    "message": "Strategija"
+    "message": "Strateške igre"
   },
   "skipTagSports": {
-    "message": "Šport"
+    "message": "Športne igre"
   },
   "skipTagRacing": {
-    "message": "Dirke"
+    "message": "Dirkalne igre"
   },
   "skipTagShooter": {
-    "message": "Streljanje"
+    "message": "Strelske igre"
   },
   "skipTagSurvival": {
-    "message": "Preživetje"
+    "message": "Igre preživetja"
   },
   "skipTagMmo": {
-    "message": "Množične večigralske igre"
+    "message": "Massively Multiplayer igre"
   },
   "gameSkipped": {
     "message": "Preskočeno: $REASON$",
