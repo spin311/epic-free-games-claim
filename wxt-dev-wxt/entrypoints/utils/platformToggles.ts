@@ -52,16 +52,20 @@ export function resolvePlatformToggles(flags: PlatformFlags): {
   };
 }
 
-// The stores a run checks: switched on, with their site access granted.
-export function enabledStores(flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): Platforms[] {
+export function switchedOnStores(flags: PlatformFlags): Record<Platforms, boolean> {
   const toggles = resolvePlatformToggles(flags);
-  const isOn: Record<Platforms, boolean> = {
+  return {
     [Platforms.Steam]: toggles.claimSteam,
     [Platforms.Epic]: toggles.claimEpic,
     [Platforms.GOG]: toggles.claimGog,
     [Platforms.IndieGala]: toggles.claimIndieGala,
     [Platforms.PrimeGaming]: toggles.claimPrimeGaming,
   };
+}
+
+// The stores a run checks: switched on, with their site access granted.
+export function enabledStores(flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): Platforms[] {
+  const isOn = switchedOnStores(flags);
   return (Object.keys(isOn) as Platforms[]).filter((platform) => {
     const toggle = PLATFORM_ACCESS_TOGGLES[platform];
     return isOn[platform] && (!toggle || hasAccessFor(toggle, granted));

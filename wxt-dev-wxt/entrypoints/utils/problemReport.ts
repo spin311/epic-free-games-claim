@@ -11,6 +11,7 @@ import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts"
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
+import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
 import {
     AccessGroup,
     AccessToggle,
@@ -152,13 +153,13 @@ function describeLogin(state: LoginState): string {
 
 async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGroup>): Promise<string> {
     const toggle = STORE_TOGGLES[platform];
-    const [isOn, login, check, claim] = await Promise.all([
-        getStorageItem<boolean>(toggle),
+    const [flags, login, check, claim] = await Promise.all([
+        getStorageItems([...PLATFORM_FLAG_KEYS]),
         getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform]),
         getStorageItem<PlatformHealth>(healthKey(platform, "check")),
         getStorageItem<PlatformHealth>(healthKey(platform, "claim")),
     ]);
-    const state = describeToggle(toggle, isOn, granted);
+    const state = describeToggle(toggle, switchedOnStores(flags)[platform], granted);
     if (state === "off") {
         return [`${platform}: off`, `  check: ${describeHealth(check)}`, `  claim: ${describeHealth(claim)}`].join("\n");
     }
