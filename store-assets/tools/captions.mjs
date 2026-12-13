@@ -16,7 +16,7 @@ const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;
 
 const plainText = (html) => html.replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]).trim();
 
-// Each screenshot page's headline (h), subline (s) and callouts (c, in the page's order).
+// Each screenshot page's headline (h) and subline (s).
 function englishCaptions() {
     const pages = fs.readdirSync(SOURCE_DIR).filter((file) => /^screenshot-.*\.html$/.test(file)).sort();
     return Object.fromEntries(pages.map((file) => {
@@ -25,8 +25,7 @@ function englishCaptions() {
         const headline = caption.match(/<h1>([\s\S]*?)<\/h1>/)?.[1];
         const subline = caption.match(/<p>([\s\S]*?)<\/p>/)?.[1];
         if (headline === undefined || subline === undefined) throw new Error(`${file}: its caption has no <h1> or <p>`);
-        const callouts = [...html.matchAll(/<div class="callout"[^>]*>([\s\S]*?)<\/div>/g)].map((match) => plainText(match[1]));
-        return [file.replace(/\.html$/, ""), { h: plainText(headline), s: plainText(subline), c: callouts }];
+        return [file.replace(/\.html$/, ""), { h: plainText(headline), s: plainText(subline) }];
     }));
 }
 
@@ -52,12 +51,12 @@ function main() {
     fs.writeFileSync(LOCALES_FILE, `${JSON.stringify(updated, null, 2)}\n`);
 
     console.log(`Wrote store-assets/source/i18n/${locale}.json with the English captions, and added ${locale} (Chrome language ${tag}) to locales.json.`);
-    console.log("Translate each h (headline), s (subline) and c (callouts, in order). Keep them short: each headline and subline stays on one line.");
+    console.log("Translate each h (headline) and s (subline), with the words the popup uses in that language. Keep them short: a headline that needs more than three lines fails the render.");
     console.log("If a screenshot doesn't apply to the language's countries, add it to the locale's \"skip\" list in locales.json and delete it from the file.");
     if (!fs.existsSync(path.join(EXTENSION_LOCALES_DIR, locale))) {
         console.log(`wxt-dev-wxt/public/_locales/${locale}/messages.json doesn't exist yet: the screenshots show the popup in that language, so it's needed too.`);
     }
-    console.log("Then run npm test in wxt-dev-wxt. Rendering the images is optional: the maintainer does it before a release.");
+    console.log(`Then run npm test in wxt-dev-wxt, and npm run store-images -- ${locale} to see the images (the maintainer does it before a release if you can't).`);
 }
 
 try {

@@ -1,5 +1,5 @@
 """Captures the real Firefox popup at 2x in each view of views.mjs, plus where the elements
-the callouts point at are (raw-ui/firefox/rects.js). The Chrome twin is capture.mjs.
+a screenshot can focus on are (raw-ui/firefox/rects.js). The Chrome twin is capture.mjs.
 
 Needs selenium (its Selenium Manager fetches geckodriver), Pillow, Firefox, and
 MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 (to read the add-on's moz-extension host).
