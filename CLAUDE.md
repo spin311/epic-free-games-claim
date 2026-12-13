@@ -178,7 +178,7 @@ from the repo root (in `checks.yml`).
   is only a fallback. A signed-out answer still carries the offers, without claim state, and they are
   listed, so list-only mode shows them; the canary checks that), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
-  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`),
+  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134),
   `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared
   list changes only through it, in the background: `epicClaimed` (an Epic claim tab sends `epicClaimed`),
   `epicUnavailable`, the claim attempts, `indieGalaClaimed`, `indieGalaGames`' marks and `pendingRedemptions`
@@ -289,7 +289,9 @@ from the repo root (in `checks.yml`).
   `tabs.get` while waiting for a tab, `runtime.getPlatformInfo` during the pause. The popup's
   "Claim now", "Try again" and a card's "Claim" are answered at once (`answerMessage`), and their
   claims go on, so no message is held open for claims that can take many minutes).
-  "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`),
+  "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`). The stored `isClaiming` flag
+  that disables the popup's buttons outlives a browser or worker stopped mid-run, so `clearUnfinishedRun` clears it
+  (with `claimProgress`) whenever the background starts without a run of its own, and logs it (#134),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with nothing
   in the address, because the Firefox manifest declares `data_collection_permissions: none`. The form's
