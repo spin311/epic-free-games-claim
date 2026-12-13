@@ -85,7 +85,7 @@ describe('waitForClaimablePage', () => {
     expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('signedOut');
   });
 
-  // Epic's region gate (#103, #106): nothing the user could pass.
+  // Epic's region gate: nothing the user could pass.
   it('stops on a page Epic does not offer in this region, handing nothing to the user', async () => {
     const { deps, handedToUser, elapsed } = fakePage([LOADING, UNAVAILABLE]);
 

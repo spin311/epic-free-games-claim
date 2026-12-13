@@ -11,8 +11,7 @@ interface LastCheckLineProps {
     className?: string;
 }
 
-// "Checked just now · 2 new games": a check's result, which a list-only run
-// otherwise shows nowhere. A status, so a screen reader says when it changes.
+// The only place a list-only run's result shows; a status, so a screen reader announces changes.
 function LastCheckLine({newCount, className}: LastCheckLineProps) {
     const lastCheckAt = useStorageValue<string>(LAST_CHECK_AT_KEY);
     const [now, setNow] = useState(() => new Date());

@@ -18,27 +18,15 @@ const PENDING_CODE_STORAGE_KEY = "pendingMicrosoftRedeemCode";
 interface StashedRedeemCode {
     code: string;
     title: string;
-    // The top frame's own URL (account.microsoft.com/billing/redeem?...) —
-    // the iframe has no access to it (cross-origin), but it's what the
-    // pending-redemption fallback UI needs as a "try again" link, since
-    // re-opening it re-triggers this whole flow.
+    // The top frame's URL, which the cross-origin iframe can't read: reopening it is the fallback's
+    // "try again" link.
     redeemUrl: string;
 }
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('microsoft');
 
-// A Windows/Xbox-linked Prime Gaming claim (see primegaming.content.ts) lands
-// on account.microsoft.com/billing/redeem with the code appended as our own
-// extCode param. Confirmed live: the actual redeem form isn't on that page at
-// all — it's rendered inside a cross-origin iframe
-// (www.microsoft.com/store/purchase/buynowui/redeemnow), which can't read the
-// parent frame's URL (or vice versa) due to the browser's same-origin policy.
-// So this one script plays two different roles depending on which of the two
-// matched origins it's actually running in: the account.microsoft.com
-// instance (top frame) just stashes the code in extension storage — shared
-// across frames, unlike page state — and the www.microsoft.com instance
-// (inside the iframe, hence allFrames in its RUNTIME_CONTENT_SCRIPTS entry)
-// polls for it and does the actual fill-and-submit.
+// The code arrives on account.microsoft.com, but the redeem form is in a cross-origin
+// www.microsoft.com iframe: the top frame stashes the code in extension storage, the iframe redeems it.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
@@ -60,9 +48,7 @@ export default defineContentScript({
             await setStorageItem(PENDING_CODE_STORAGE_KEY, stashed);
         }
 
-        // The two frames load independently, so the iframe's script can easily
-        // start (and finish checking) before the top frame has stashed
-        // anything — polls rather than reading storage once.
+        // The frames load independently, so the iframe can look before the top frame has stashed the code.
         async function waitForStashedCode(timeoutMs = 10000, pollIntervalMs = 250): Promise<StashedRedeemCode | null> {
             const deadline = Date.now() + timeoutMs;
             while (Date.now() < deadline) {
@@ -77,17 +63,14 @@ export default defineContentScript({
             const stashed = await waitForStashedCode();
             if (!stashed) return;
             const { code, title, redeemUrl } = stashed;
-            // Consumed immediately so a later, unrelated visit to this same
-            // Microsoft Store checkout frame never picks up a stale code.
+            // Consumed at once so a later visit to this checkout frame never picks up a stale code.
             await setStorageItem(PENDING_CODE_STORAGE_KEY, null);
 
             try {
                 await waitForPageLoad();
                 const input = await waitForMatch(() => findInputByHint(document, /code/i));
                 if (!input) {
-                    // No signal either way on WHY (signed out, a slow load, the
-                    // iframe's markup having changed, ...) — whatever the
-                    // cause, the code itself must not be lost.
+                    // Signed out, a slow load or changed markup all look alike here; the code must not be lost.
                     await recordRedeemFallback(code, "Windows", title, redeemUrl);
                     return;
                 }
@@ -103,15 +86,13 @@ export default defineContentScript({
 
                 if (outcome === "redeemed") {
                     await incrementCounter();
-                    // Clears any earlier failed attempt's leftover entry for
-                    // this same code, now that it's actually been redeemed.
+                    // Clears an earlier failed attempt's entry for this code.
                     await removePendingRedemption(code);
                     await closeCurrentTab();
                     return;
                 }
 
-                // "not-redeemed": leave the tab open so the user can finish it
-                // themselves — same fallback as the GOG redeem flow.
+                // The tab stays open so the user can finish it.
                 await recordRedeemFallback(code, "Windows", title, redeemUrl);
             } catch (error: unknown) {
                 console.error("[microsoft] redeem attempt failed:", error);

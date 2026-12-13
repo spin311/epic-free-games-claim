@@ -31,8 +31,8 @@ describe('takeNewGifts', () => {
     expect(await takeNewGifts([gift('old'), gift('new')])).toEqual([]);
   });
 
-  // Nothing to compare with: everything there may be years old (a 2021
-  // giveaway's gift sits in the list), so none of it is taken as won now.
+  // Nothing to compare with: everything there may be years old, so none of it
+  // is taken as won now.
   it('takes nothing, and remembers everything, when nothing was remembered before', async () => {
     expect(await takeNewGifts([gift('old')])).toEqual([]);
     expect(await getStorageItem(KNOWN_GIFTS_KEY)).toEqual([gift('old').url]);

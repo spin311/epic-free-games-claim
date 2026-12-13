@@ -8,9 +8,8 @@ import {
 import { NetworkError, StoreChangedError } from './network';
 import { Platforms } from '../enums/platforms';
 
-// One element of Epic's store search, shaped like the live answer for
-// "Contractor: The Clean Up Part II" (free in a publisher's -100% sale,
-// Nov 17 - Dec 2 2026; confirmed live Nov 30 2026).
+// Shaped like Epic's live answer for "Contractor: The Clean Up Part II", free in a
+// publisher's -100% sale.
 function saleElement(overrides: Record<string, unknown> = {}) {
   return {
     title: 'Contractor: The Clean Up Part II',
@@ -104,9 +103,7 @@ describe('parseEpicFreeSales', () => {
     expect(parseEpicFreeSales(searchAnswer([noSlug]))).toEqual([]);
   });
 
-  // Issue #99: a claim tab opened for an Android game while the Android
-  // switch was off. Mobile games come only from the mobile store, and only
-  // for the platforms switched on (see epicMobileGiveaways.ts).
+  // Otherwise a claim tab opens for an Android game while the Android switch is off.
   it('skips Android and iOS products: those come only through their own switches', () => {
     const android = saleElement({
       title: 'Hidden Around the World',
@@ -155,8 +152,8 @@ describe('parseEpicFreeSales', () => {
     expect(() => parseEpicFreeSales(rejected)).toThrow(/Cannot query field "offerType"/);
   });
 
-  // Seen once right after a browser start (#140, Dec 13 2026), with the
-  // search working before and after: Epic's own catalog service failing.
+  // Epic's own catalog service failing for a moment (seen right after a browser start, the
+  // search working before and after).
   it("reports Epic's catalog service failing as unreachable, not as a store change", () => {
     const failed = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 401' }], data: { Catalog: { searchStore: null } } };
 
@@ -195,7 +192,7 @@ describe('fetchEpicFreeSales', () => {
     expect(games.map((game) => game.title)).toEqual(['Contractor: The Clean Up Part II']);
   });
 
-  // Epic answers at most 40 a page (asked for 100, Nov 2026).
+  // Epic answers at most 40 a page, even when asked for 100.
   function pagedFetch(total: number) {
     return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const { start } = JSON.parse(String(init?.body)).variables;

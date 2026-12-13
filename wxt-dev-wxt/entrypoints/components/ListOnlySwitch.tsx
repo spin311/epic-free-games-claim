@@ -2,9 +2,7 @@ import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import {LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 
-// List-only mode (see listOnly.ts): checks list the stores' free games and
-// claim nothing, and the user claims each game from its card. Under
-// Auto-claim, which still decides whether scheduled checks run at all.
+// Auto-claim still decides whether scheduled checks run; this only stops them claiming.
 function ListOnlySwitch() {
     const [listOnly, setListOnly] = useStorage<boolean>(LIST_ONLY_KEY, false);
 

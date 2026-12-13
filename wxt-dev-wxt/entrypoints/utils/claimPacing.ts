@@ -1,22 +1,16 @@
-// Epic's claim tabs open one at a time (see the background's claimGames).
-// Several checkouts at once in background tabs met an hCaptcha on nearly every
-// claim; whether one at a time, with a pause between, asks for fewer is an
-// experiment (hCaptcha is risk-based).
+// Epic's claim tabs open one at a time, with a pause between: several checkouts at once met an
+// hCaptcha on nearly every claim. hCaptcha is risk-based, so whether this helps is an experiment.
 
-// How long an Epic claim tab is waited for. Every one closes itself at the
-// end (see epicClaimEnd.ts), an unsolved captcha or Epic gate after its
-// 10-minute wait, a Cloudflare check that keeps reloading after 10 minutes
-// (claimResume.ts); the rest is for the checkout around them.
+// A claim tab closes itself after at most 10 minutes of captcha, gate or Cloudflare check;
+// the rest is for the checkout around them.
 export const EPIC_CLAIM_TAB_MAX_WAIT_MS = 12 * 60_000;
 
-// Between one Epic claim tab closing and the next one opening: a random time
-// in this range.
+// The random pause between one Epic claim tab closing and the next one opening.
 export const EPIC_CLAIM_PAUSE_MIN_MS = 30_000;
 export const EPIC_CLAIM_PAUSE_MAX_MS = 90_000;
 
-// Chrome ends an MV3 service worker after about 30 s without an event or an
-// extension API call; a pending timer doesn't count. Every long wait makes a
-// cheap API call at least this often, or the run would end in the middle.
+// Chrome ends an MV3 worker after ~30 s without an event or extension API call (a pending timer
+// doesn't count), so every long wait makes a cheap API call at least this often.
 export const KEEP_ALIVE_INTERVAL_MS = 3_000;
 
 // Other stores' claim tabs open this far apart and aren't waited for.
@@ -32,10 +26,8 @@ export function randomEpicPauseMs(random: () => number = Math.random): number {
   return EPIC_CLAIM_PAUSE_MIN_MS + Math.floor(random() * (span + 1));
 }
 
-// Asks `isTabOpen` every `pollMs` until it says no, or `maxWaitMs` has passed.
-// `isTabOpen` must be an extension API call (tabs.get): it is also what keeps
-// Chrome's worker awake meanwhile. Time is the sum of the sleeps, not the
-// clock's, so a stand-in sleep (tests) can't spin on it.
+// `isTabOpen` must be an extension API call (tabs.get): it also keeps Chrome's worker awake.
+// Time is the sum of the sleeps, not the clock's, so a stand-in sleep in tests can't spin on it.
 export async function waitForTabToClose(
     isTabOpen: () => Promise<boolean>,
     sleep: Sleep,
@@ -52,8 +44,7 @@ export async function waitForTabToClose(
   return "closed";
 }
 
-// Sleeps `ms` in steps of at most `stepMs`, with `keepAlive` (an extension API
-// call) before each step.
+// `keepAlive` must be an extension API call, for the same reason.
 export async function pauseWithKeepAlive(
     ms: number,
     keepAlive: () => Promise<unknown>,

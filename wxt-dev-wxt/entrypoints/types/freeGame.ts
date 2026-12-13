@@ -9,13 +9,10 @@ export type FreeGame = {
     startDate?: string;
     endDate?: string;
     future?: boolean;
-    // Whether this account already has it (unset when not known): Amazon's
-    // own per-user state for Prime Gaming, Steam's ownership list for Steam,
-    // and a claim tab's confirmation for Epic and IndieGala (see
-    // withEpicClaimStatus, withIndieGalaClaimStatus).
+    // Whether this account already has it (unset when not known): the store's own record,
+    // or for Epic and IndieGala a claim tab's confirmation.
     claimed?: boolean;
-    // Epic only: a claim tab found Epic's region gate on it, so this account
-    // can't claim it (see EPIC_UNAVAILABLE_KEY).
+    // Epic only: a claim tab found Epic's region gate, so this account can't claim it.
     unavailable?: boolean;
     // Prime Gaming only: the store the game goes to.
     store?: string;

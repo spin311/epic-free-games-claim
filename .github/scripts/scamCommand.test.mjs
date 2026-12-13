@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findScamCommand } from "./scamCommand.mjs";
 
-// The shape of the Dec 13 2026 comments, with a placeholder address.
+// The shape of the real scam comments, with a placeholder address.
 const POWERSHELL_FIX = [
   "I hit the exact same thing on my Win10 box. Open PowerShell (Win+X → Windows PowerShell) and paste this:",
   "",

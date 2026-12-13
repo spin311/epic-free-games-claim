@@ -1,7 +1,7 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
-// Matches the Free Games tab's own list order (see GamesList.tsx).
+// Matches the Free Games tab's own list order.
 const ALL_PLATFORMS: Platforms[] = [
     Platforms.Epic,
     Platforms.PrimeGaming,
@@ -10,8 +10,7 @@ const ALL_PLATFORMS: Platforms[] = [
     Platforms.IndieGala,
 ];
 
-// Short chip labels only — the underlying Platforms values (used for storage
-// and matching game.platform) are left untouched.
+// Labels only: the Platforms values are stored and matched against game.platform.
 const CHIP_LABELS: Record<Platforms, string> = {
     [Platforms.Steam]: "Steam",
     [Platforms.Epic]: "Epic",

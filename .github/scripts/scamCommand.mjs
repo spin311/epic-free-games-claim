@@ -1,6 +1,5 @@
-// Commands that download something and run it, as fake "fix" comments ask readers
-// to paste into PowerShell, the Run box or a terminal. Matched on the command, not
-// the wording: the Dec 13 2026 comments were written to fit each report.
+// Download-and-run commands that fake "fix" comments ask readers to paste. Matched on
+// the command, not the wording, since the scam text is rewritten to fit each report.
 const RULES = [
   ["powershell-run", /\b(iex|invoke-expression)\b/i],
   ["powershell-scriptblock", /\[scriptblock\]\s*::\s*create/i],

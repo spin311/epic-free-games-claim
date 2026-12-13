@@ -1,8 +1,5 @@
-// Steam's "Activate a Product" page (account/registerkey), confirmed live in
-// Nov 2026: ?key= fills the key in, and the page's own RegisterProductKey()
-// posts it once the subscriber agreement box is ticked. Success shows
-// #receipt_form; a refusal shows a message in #error_display, one per
-// purchase result code (texts from Steam's registerkey.js).
+// Steam's "Activate a Product" page: ?key= fills the key in, and the page's RegisterProductKey() posts it
+// once the subscriber agreement is ticked. Success shows #receipt_form, a refusal a message in #error_display.
 
 import type { PendingReasonKey } from "@/entrypoints/utils/pendingRedemptions.ts";
 
@@ -12,11 +9,8 @@ export function steamActivationUrl(key: string): string {
   return `${STEAM_ACTIVATION_PAGE}?key=${encodeURIComponent(key)}`;
 }
 
-// The page the extension submits and reads itself. Steam's refusal messages
-// come from registerkey.js in the page's language, and ERROR_OUTCOMES knows
-// them in English. Confirmed live (Nov 2026): ?l=english serves a store page
-// in English over a Steam_Language cookie (schinese, tchinese, brazilian,
-// spanish, latam, french, vietnamese) and sets no cookie of its own.
+// ERROR_OUTCOMES knows Steam's refusal messages only in English. ?l=english serves the page
+// in English over a Steam_Language cookie and sets no cookie of its own.
 export function englishSteamActivationUrl(key: string): string {
   return `${steamActivationUrl(key)}&l=english`;
 }
@@ -78,8 +72,7 @@ export function isSteamKeyDone(outcome: SteamKeyOutcome): outcome is DoneSteamKe
   return outcome === "activated" || outcome === "owned";
 }
 
-// Why a key is still pending, as a message key: the popup translates it
-// when it shows the pending list.
+// Message keys: the popup translates them when it shows the pending list.
 const OUTCOME_REASON_KEYS: Record<PendingSteamKeyOutcome, PendingReasonKey> = {
   invalid: "pendingReasonSteamInvalid",
   used: "pendingReasonSteamUsed",

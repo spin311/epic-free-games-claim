@@ -12,9 +12,6 @@ export async function waitForElement(document: Document | HTMLElement, selector:
     return waitForMatch(() => document.querySelector(selector) as HTMLElement | null, timeout, maxRetry);
 }
 
-// Same polling shape as waitForElement, but for callers that can't express
-// what they're looking for as a single CSS selector (e.g. matching an input
-// by a hint across several attributes rather than one fixed id).
 export async function waitForMatch<T extends HTMLElement>(find: () => T | null, timeout = 500, maxRetry = 10): Promise<T | null> {
     for (let retry = 0; retry < maxRetry; retry++) {
         const el = find();
@@ -60,21 +57,16 @@ export function realClick(el: HTMLElement | null) {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 }
 
-// Find a <button> by its visible text (case-insensitive, trimmed). More robust
-// than positional or hashed-class selectors on Epic's frequently-churning DOM.
+// Visible text outlasts positional or hashed-class selectors on Epic's often-changing markup.
 export function findButtonByText(root: Document | HTMLElement, text: string): HTMLButtonElement | null {
     const target = text.trim().toLowerCase();
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
     return buttons.find((btn) => (btn.textContent ?? '').trim().toLowerCase() === target) ?? null;
 }
 
-// Epic's store redesign (confirmed live, Oct 2026) dropped the buy button's
-// data-testid="purchase-cta-button": it's now a hashed-class <button> whose
-// CSS-module name still reads _sidebarBuyButton_<hash>. Both forms are matched
-// (the old one in case a page still renders it). Only a "Get" label means a
-// free, unowned game — an owned one reads "In Library", which must never be
-// clicked (it hands off to the Epic launcher) — and other "Get" buttons on the
-// page (free add-ons) are not the game's own.
+// Epic's buy button is a hashed-class _sidebarBuyButton_<hash>; the older data-testid form is matched
+// too. Only "Get" means a free, unowned game: "In Library" must never be clicked (it hands off to the
+// Epic launcher), and other "Get" buttons on the page are add-ons'.
 const EPIC_BUY_BUTTON_SELECTOR = '[data-testid="purchase-cta-button"], button[class*="_sidebarBuyButton_"]';
 
 function findEpicBuyButtonsByLabel(root: Document | HTMLElement, label: string): HTMLButtonElement[] {
@@ -96,16 +88,13 @@ export function isEpicGameOwned(root: Document | HTMLElement): boolean {
     return findEpicBuyButtonByLabel(root, 'in library') !== null;
 }
 
-// How many buy buttons on the page say "In Library" (an owned add-on's too).
+// An owned add-on's button counts too.
 export function countEpicOwnedButtons(root: Document | HTMLElement): number {
     return findEpicBuyButtonsByLabel(root, 'in library').length;
 }
 
-// Confirmed live (Oct 2026): Epic can put up an interactive hCaptcha after
-// "Get" → "Continue" (on the store page) and again after "I accept" (inside
-// the checkout frame). Its pages always carry a 0x0 hCaptcha frame, and a
-// solved challenge's frame keeps its size but is hidden, so only a sized,
-// visible frame means a challenge is waiting for a person.
+// Epic's pages always carry a 0x0 hCaptcha frame, and a solved challenge's frame keeps its size but
+// is hidden, so only a sized, visible frame means a challenge is waiting for a person.
 export function isCaptchaShown(root: Document | HTMLElement): boolean {
     return Array.from(root.querySelectorAll<HTMLIFrameElement>('iframe[src*="hcaptcha.com"]')).some((frame) => {
         const rect = frame.getBoundingClientRect();
@@ -115,9 +104,8 @@ export function isCaptchaShown(root: Document | HTMLElement): boolean {
     });
 }
 
-// Documents of the iframes this page can reach (same-origin ones); others,
-// like hCaptcha's, are skipped. Confirmed live: Epic's checkout is now a
-// same-origin iframe inside a dialog, with no stable container around it.
+// Epic's checkout is a same-origin iframe inside a dialog with no stable container around it;
+// cross-origin frames such as hCaptcha's are skipped.
 export function sameOriginFrameDocuments(root: Document): Document[] {
     return Array.from(root.querySelectorAll('iframe')).flatMap((frame) => {
         try {
@@ -128,9 +116,7 @@ export function sameOriginFrameDocuments(root: Document): Document[] {
     });
 }
 
-// Epic's page can have MULTIPLE role="dialog" elements at once, so we must scan
-// them all (not just the first) to find the "Device not supported" modal — matched
-// by its text — and return its "Continue" button.
+// Epic's page can have several role="dialog" elements at once, so all are scanned.
 export function findDeviceNotSupportedContinue(root: Document | HTMLElement): HTMLButtonElement | null {
     const dialogs = Array.from(root.querySelectorAll<HTMLElement>('[role="dialog"]'));
     for (const dialog of dialogs) {
@@ -142,11 +128,8 @@ export function findDeviceNotSupportedContinue(root: Document | HTMLElement): HT
     return null;
 }
 
-// freebies.indiegala.com's own inline script (initAdultCheckDialog) injects
-// this dialog for mature-content freebies, gated by a client-side cookie
-// rather than a server redirect — the underlying page (CSRF token, product
-// id) is already fully present in the DOM either way, but the overlay covers
-// it, so it's dismissed the same way a human visitor would.
+// IndieGala's own script covers mature-content freebies with this dialog (a client-side cookie gate);
+// the page under it is complete, so the dialog is dismissed as a visitor would.
 export function findAdultCheckConfirm(root: Document | HTMLElement): HTMLAnchorElement | null {
     return root.querySelector<HTMLAnchorElement>('a.adult-check-confirm');
 }
@@ -164,9 +147,7 @@ function isDocumentReady() {
     return state === 'complete' || state === 'interactive';
 }
 
-// The claimed-games count, read as a number whatever is stored: with nothing
-// stored yet, the old append-style write left [1] (and then [1, 1, ...]), so a
-// stored list is read as its sum.
+// An old append-style write stored [1, 1, ...] instead of a number, so a stored list is read as its sum.
 export function readCounter(stored: unknown): number {
     if (typeof stored === "number") return stored;
     if (!Array.isArray(stored)) return 0;

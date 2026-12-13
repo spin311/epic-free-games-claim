@@ -4,8 +4,7 @@ import { formatLocale, t } from "@/entrypoints/utils/i18n.ts";
 interface FrequencySelectProps {
     value: ClaimFrequency;
     onChange: (value: ClaimFrequency) => void;
-    // Once a day only: the hour (0-23, local time) the day's check waits for,
-    // or null for whenever the browser first gets to it.
+    // Once a day only: the local hour (0-23) the check waits for, or null for any time.
     claimHour: number | null;
     onClaimHourChange: (hour: number | null) => void;
 }
@@ -18,9 +17,8 @@ function hourLabel(hour: number): string {
     return new Date(2000, 0, 1, hour).toLocaleTimeString(formatLocale(), { hour: "numeric", minute: "2-digit" });
 }
 
-// One row: "Check [Once a day] at [Any time]". Each label and its dropdown
-// form a pair, which moves to a line of its own when a translation is too
-// long for one row (see .schedule-pair).
+// Each label and its dropdown form a pair that moves to its own line when a
+// translation is too long for one row.
 function FrequencySelect({ value, onChange, claimHour, onClaimHourChange }: FrequencySelectProps) {
     return (
         <div className="schedule-row">

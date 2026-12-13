@@ -2,10 +2,8 @@ import { appendFile, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { findScamCommand } from "./scamCommand.mjs";
 
-// Run by .github/workflows/scam-comments.yml on every new or edited issue or pull
-// request comment. GitHub has already emailed the comment to the issue's author, so
-// deleting it isn't enough: the warning goes out right after it. Blocking the
-// account stays manual (it needs a personal token, not the workflow's).
+// GitHub has already emailed the comment to the issue's author, so deleting it isn't
+// enough: a warning follows. Blocking the account stays manual (it needs a personal token).
 
 const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const CHECKED_ACTIONS = new Set(["created", "edited"]);
@@ -48,9 +46,8 @@ async function deleteUnlessGone(api, commentId) {
   }
 }
 
-// Bots post several comments at once, and their runs overlap: each run warns only if
-// it sees no warning, and of two that raced, the later takes its own back. (A
-// concurrency group would cancel pending runs, and with them their deletes.)
+// Bots post several comments at once and the runs overlap: of two warnings that raced, the
+// later is deleted. A concurrency group would cancel pending runs, and with them their deletes.
 async function warnOnce(api, issueNumber) {
   const before = await api.listComments(issueNumber);
   if (before.some(isWarning)) return false;

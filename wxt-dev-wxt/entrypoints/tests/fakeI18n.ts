@@ -1,6 +1,5 @@
-// WXT's fake browser leaves browser.i18n unimplemented (every call throws).
-// This stands in for it with the browsers' own messages.json rules, so code
-// under test gets the real English text and tests can assert on it.
+// WXT's fake browser leaves browser.i18n unimplemented (every call throws); this applies the
+// browsers' messages.json rules so code under test gets the real English text.
 
 export interface CatalogMessage {
     message: string;
@@ -13,9 +12,8 @@ export type Catalog = Record<string, CatalogMessage>;
 const NAMED_PLACEHOLDER = /\$([A-Za-z0-9_@]+)\$/g;
 const DOLLAR_OR_POSITIONAL = /\$(\$|[1-9])/g;
 
-// As Chrome and Firefox do it: `$NAME$` becomes its placeholder's content
-// (names are case-insensitive), then `$1`-`$9` take the substitutions and `$$`
-// is a literal dollar sign. An unknown key gives "".
+// As Chrome and Firefox do: `$NAME$` becomes its placeholder's content (names are case-insensitive),
+// then `$1`-`$9` take the substitutions and `$$` is a dollar sign. An unknown key gives "".
 export function fakeGetMessage(catalog: Catalog) {
     const byLowerName = new Map(Object.entries(catalog).map(([name, entry]) => [name.toLowerCase(), entry]));
     return (name: string, substitutions?: string | string[]): string => {

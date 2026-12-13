@@ -29,9 +29,7 @@ function App() {
     // On the Settings tab, how many games wait on the other one.
     const tabNewCount = activeTab === ActiveTabs.MAIN ? newGames.count : 0;
 
-    // In an effect, not the render body: a throw here used to take the whole
-    // popup down with it, and clearing the badge is a side effect either way.
-    // The claims counted so far are seen now (see runResult.ts).
+    // In an effect, not the render body, so a throw can't take the whole popup down.
     useEffect(() => {
         markBadgeSeen().catch((e: unknown) => console.error("Clearing the badge failed:", e));
     }, []);
@@ -44,9 +42,8 @@ function App() {
 
     return (
         <div className="App">
-            {/* choice is undefined until storage is read. One card at a time: no
-                Donate button while a card shows or before the choice is known.
-                Above the tabs, so a card shows on whichever tab opens. */}
+            {/* One card at a time: no Donate button while a card shows or before the
+                choice is read. Above the tabs, so a card shows on either tab. */}
             <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
             {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}

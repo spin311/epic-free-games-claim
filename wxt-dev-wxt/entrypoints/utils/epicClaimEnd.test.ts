@@ -29,10 +29,8 @@ describe('finishEpicClaim', () => {
     expect(calls).toEqual(['reportUnfinished', 'closeTab']);
   });
 
-  // Left open, nothing in it would finish the claim any more, and the
-  // background opens no other tab for a game whose tab is open. The
-  // "captcha" warning it reported stays, with the popup's "Try again",
-  // which opens a fresh tab.
+  // Left open, nothing would finish the claim, and no other tab opens for a game
+  // whose tab is open; the "captcha" warning stays, and its "Try again" opens a fresh tab.
   it('closes the tab when the captcha wait runs out, reporting nothing new', async () => {
     const { calls, deps: d } = deps();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -42,7 +40,6 @@ describe('finishEpicClaim', () => {
     warn.mockRestore();
   });
 
-  // A page that shows the order done is done, captcha frame or not.
   it('counts a claim as finished even if a captcha frame is still up', async () => {
     const { calls, deps: d } = deps();
 

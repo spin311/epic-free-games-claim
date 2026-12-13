@@ -4,11 +4,9 @@ import {isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 import {manualRunLabel} from "@/entrypoints/utils/popupText.ts";
 
 export function ManualClaimBtn() {
-    // Live and read-only: only background.ts writes it, for automatic
-    // (alarm-triggered) runs too. useStorage never saw the run start while the
-    // popup was open, so the button stayed clickable during it.
+    // Live and read-only: background.ts sets it for alarm-triggered runs too, which a
+    // useStorage copy would miss while the popup is open.
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;
-    // "Check now" in list-only mode, where the run it starts only lists.
     const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
 
     return (

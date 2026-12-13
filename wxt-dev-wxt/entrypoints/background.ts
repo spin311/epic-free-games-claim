@@ -21,7 +21,6 @@ import {
 import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
 import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 
-// When getGogGamesList last opened a claim tab, and for which giveaway.
 type GogClaimAttempt = { title: string; at: string };
 import {markSteamOwned, parseSteamOwnedApps, STEAM_USERDATA_URL} from "@/entrypoints/utils/steamOwnership.ts";
 import {
@@ -191,33 +190,28 @@ import {
   pickablePlatforms,
 } from "@/entrypoints/utils/listOnly.ts";
 
-// One-off: a run where no store could be reached (offline, e.g. right after
-// browser start) is tried again this soon instead of at the next due check.
+// A run that reached no store (offline, e.g. right after browser start) is
+// tried again this soon instead of at the next due check.
 const OFFLINE_RETRY_MINUTES = 15;
-// How long a claim tab may take to load its page before it's given up on,
-// so one page that never loads can't stall the rest of a claim run.
+// So one claim tab whose page never loads can't stall the rest of the run.
 const TAB_LOAD_TIMEOUT_MS = 60_000;
 const TAB_LOAD_POLL_MS = 100;
-// A whole store request, retries included, when its caller sets no limit of
-// its own: one that never answered held a run open for good (#134).
+// A whole store request, retries included, when its caller sets no limit:
+// a request that never answers would hold the run open for good.
 const STORE_REQUEST_TIMEOUT_MS = 60_000;
 const HOURLY_CHECK_MINUTES = 60;
 let isChecking = false;
 
-// The first-claim alarm fired while another run was going: ask again shortly.
 const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
 // A first-claim alarm re-created after its time passed fires this soon.
 const FIRST_CLAIM_MIN_DELAY_MS = 60_000;
 
-// recheckLogins: when it last ran, and the least time between two rechecks
-// (every popup opening asks).
+// Every popup opening asks for a login recheck, hence the throttle.
 export const LOGIN_RECHECK_AT_KEY = "loginRecheckAt";
 export const LOGIN_RECHECK_MIN_GAP_MS = 120_000;
 
-// Distinct from the run result's green (see runResult.ts) so "still working"
-// never reads as "done".
+// Distinct from the run result's green so "still working" never reads as "done".
 const CLAIMING_BADGE_COLOR = "#f0ad4e";
-// Each store's list, for the list-only badge's count of games left to claim.
 const GAME_LIST_KEYS: Record<Platforms, string> = {
   [Platforms.Epic]: "epicGames",
   [Platforms.Steam]: "steamGames",
@@ -225,20 +219,16 @@ const GAME_LIST_KEYS: Record<Platforms, string> = {
   [Platforms.IndieGala]: "indieGalaGames",
   [Platforms.PrimeGaming]: "primeGamingGames",
 };
-// Chains every syncContentScripts call: main() and a permissions event can
-// start one at the same moment (a grant wakes the worker), and two overlapping
-// syncs would both try to register the same script id.
+// main() and a permissions event can start a sync at the same moment (a grant
+// wakes the worker); two overlapping syncs would register the same script id.
 let contentScriptSync: Promise<void> = Promise.resolve();
 
-// The popup's messages that start claim tabs, a run or a card's pick: answered
-// at once (see answerMessage).
 const RUN_REQUEST_ACTIONS: ReadonlySet<string> = new Set(["claim", "retryEpicClaim", "claimListedGame"]);
 
 export function isRunRequest(request: MessageRequest): boolean {
   return request?.target === "background" && RUN_REQUEST_ACTIONS.has(String(request.action));
 }
 
-// Why claimGames stopped opening claim tabs, for the activity log.
 type ClaimStop = "signed out" | "list only";
 const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
   "signed out": "stopped after a claim tab found the account signed out",
@@ -246,26 +236,16 @@ const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
 };
 
 export const background = {
-  // While getFreeGamesList runs, in this worker. "Claim now" and "Try again"
-  // wait for it to end rather than start a second run, which would open a
-  // second claim tab for every game the first is still claiming. Not the
-  // stored isClaiming: a worker stopped mid-run leaves that one set.
+  // A second run would open a second claim tab for every game the first is
+  // still claiming. Not the stored isClaiming: a worker stopped mid-run leaves it set.
   isRunInProgress: false,
-  // How many store checks ran this run, and how many couldn't reach their
-  // store (see getFreeGamesAndSetOpenedFlag).
   storeChecksThisRun: 0,
-  // For the run's line in the activity log (see logActivity): each store's
-  // outcome, and how many claim tabs it opened.
   runOutcomes: [] as string[],
   claimTabsThisRun: 0,
   unreachableStoresThisRun: 0,
-  // Whether this run only listed (list-only mode, see runFreeGamesChecks),
-  // for its line in the activity log.
   listOnlyThisRun: false,
-  // The card picks still to claim, one after another (see claimListedGame).
   pickQueue: Promise.resolve() as Promise<void>,
-  // Epic claim tabs that clicked "Get" (epicCheckoutStarted), until claimGames
-  // sees them close: only those are followed by the pause between checkouts.
+  // Only Epic tabs that clicked "Get" are followed by the pause between checkouts.
   epicCheckoutTabs: new Set<number>(),
 
   async main() {
@@ -304,19 +284,15 @@ export const background = {
     void this.clearUnfinishedRun();
 
     // Runtime registrations don't outlive the browser session, so every start
-    // re-syncs. Started before the alarm setup so a claim run, which waits for
-    // it (see runFreeGamesChecks), can't get ahead of it.
+    // re-syncs, before the alarm setup so a claim run can't get ahead of it.
     const contentScriptsSynced = this.syncContentScripts();
 
-    // Initialize alarms on startup
     await this.initializeAlarms();
     await contentScriptsSynced;
   },
 
   // A browser or worker stopped mid-run leaves isClaiming set, which keeps the
-  // popup's buttons disabled until the next run ends (#134). A background that
-  // just started has no run going, unless it started one itself meanwhile.
-  // Never throws.
+  // popup's buttons disabled until the next run ends.
   async clearUnfinishedRun() {
     try {
       if ((await getStorageItem("isClaiming")) !== true || this.isRunInProgress) return;
@@ -330,9 +306,8 @@ export const background = {
     }
   },
 
-  // An error nothing catches (a listener's, a start-up step's) goes to the
-  // activity log, so a problem report shows it. A service worker and a
-  // background page both fire these on their global scope.
+  // Uncaught errors go to the activity log so a problem report shows them. A
+  // service worker and a background page both fire these on their global scope.
   watchErrors() {
     const scope = globalThis as Partial<Pick<EventTarget, "addEventListener">>;
     scope.addEventListener?.("error", (event) => {
@@ -361,9 +336,8 @@ export const background = {
     return contentScriptSync;
   },
 
-  // The popup turns a toggle on itself once its request is granted, but it
-  // may have closed while the prompt was open (Firefox closes it), leaving
-  // nobody to — see toggleWithAccess.
+  // The popup may have closed while the permission prompt was open (Firefox
+  // closes it), leaving nobody to turn the toggle on.
   async completePendingAccessRequest() {
     try {
       const pending = await getStorageItem(PENDING_ACCESS_REQUEST_KEY);
@@ -379,10 +353,6 @@ export const background = {
     }
   },
 
-  // Browser start, the alarm and switching the power button on all ask the
-  // same thing: if active, check now when claimFrequency says a check is due
-  // (checkAndClaimIfDue). A fresh install waits for the first-claim alarm
-  // instead (see handleInstall).
   async checkIfActiveAndDue() {
     const result = await getStorageItems(["active", "claimFrequency", "claimHour"]);
     if (!isActive(result?.active)) return;
@@ -434,8 +404,6 @@ export const background = {
     await setStorageItem("lastOpened", opened);
   },
 
-  // The one-shot first claim, 30 minutes after install. Alarms can be lost
-  // across a browser restart, so a start re-creates it while the wait lasts.
   async handleFirstClaimAlarm() {
     if (this.isRunInProgress || isChecking) {
       await browser.alarms.create(FIRST_CLAIM_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
@@ -447,9 +415,8 @@ export const background = {
   },
 
   async initializeAlarms() {
-    // Kept while no run has happened since install (lastOpened unset). A time
-    // that already passed, with the alarm lost (Firefox keeps none), fires a
-    // minute from now instead of waiting for the next daily tick.
+    // Firefox keeps no alarms across a restart: re-create the first-claim alarm
+    // while no run has happened, a minute from now if its time already passed.
     const waiting = await getStorageItems(["lastOpened", FIRST_CLAIM_AT_KEY]);
     const storedTime = waiting?.[FIRST_CLAIM_AT_KEY];
     const dueAt = typeof storedTime === "string" ? Date.parse(storedTime) : NaN;
@@ -483,34 +450,24 @@ export const background = {
     const hasClaimHour = frequency === ClaimFrequency.DAILY && readClaimHour(result.claimHour) !== null;
     const minutes = hasClaimHour ? HOURLY_CHECK_MINUTES : ClaimFrequencyMinutes[frequency as ClaimFrequency];
     if (minutes > 0) {
-      // Check if alarm already exists with correct period
       try {
         const existingAlarm = await browser.alarms.get(ALARM_NAME);
         const isOnTheHour = !hasClaimHour || (existingAlarm && new Date(existingAlarm.scheduledTime).getMinutes() === 0);
         if (existingAlarm && existingAlarm.periodInMinutes === minutes && isOnTheHour) {
-          // Alarm already set correctly, no need to update
           return;
         }
       } catch (e) {
         // Alarm doesn't exist, will create it
       }
 
-      // Create or update alarm
       await browser.alarms.create(ALARM_NAME, hasClaimHour
           ? { when: nextHourStart(new Date()).getTime(), periodInMinutes: minutes }
           : { periodInMinutes: minutes });
     }
   },
 
-  // Wraps the whole check/claim run with a visible "in progress" signal — the
-  // popup (via the isClaiming storage flag) and the toolbar badge both need
-  // to know a run that can open many tabs and take a while is happening,
-  // rather than giving no feedback until (or unless) it finishes.
-  // `force` is set only for the popup's manual "Claim now" (see handleMessage):
-  // an explicit request to check now should skip Prime Gaming's automatic
-  // throttles (the fallback's day gate and the per-offer retry cooldown).
-  // `checks` narrows the run to some stores (see retryEpicClaim).
-  // `trigger` names what started the run, for the activity log.
+  // `force` (only the popup's "Claim now") skips Prime Gaming's automatic
+  // throttles: the fallback's day gate and the per-offer retry cooldown.
   async getFreeGamesList(
       force: boolean = false,
       checks: () => Promise<void> = () => this.runFreeGamesChecks(force),
@@ -542,13 +499,8 @@ export const background = {
     }
   },
 
-  // Any run that reached a store ("Claim now", "Try again", scheduled) ends
-  // the wait after install: the welcome page stops waiting for it and the
-  // alarm goes. lastOpened is stamped only if unset so a run never moves it.
-  // Only while a wait is on (firstClaimAt set, or welcomePending still true
-  // after the alarm cleared firstClaimAt): any other run belongs to an
-  // existing user and changes nothing.
-  // Never throws: a failed write must not break the run's bookkeeping.
+  // Only while a wait is on: an existing user's run changes nothing. Never
+  // throws: a failed write must not break the run's bookkeeping.
   async endFirstClaimWait() {
     try {
       const { firstClaimAt, welcomePending } = await getStorageItems([FIRST_CLAIM_AT_KEY, WELCOME_PENDING_KEY]);
@@ -572,9 +524,8 @@ export const background = {
     return tabs > 0 ? `${stores}; ${tabs} claim ${tabs === 1 ? "tab" : "tabs"}` : stores;
   },
 
-  // Each store that's switched on is checked and listed. In list-only mode
-  // (see listOnly.ts) none claims: no claim tab, no wheel spin, no Prime
-  // Gaming claim or code; login state, health and the log are as on any run.
+  // In list-only mode no store claims (no claim tab, wheel spin or Prime Gaming
+  // code); login state, health and the log are as on any run.
   async runFreeGamesChecks(force: boolean = false) {
     const { steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck, indieGalaWheelCheck, [LIST_ONLY_KEY]: listOnly } =
         await getStorageItems([
@@ -585,8 +536,8 @@ export const background = {
     // Asked before each store: switched on during the run (Epic's claims can
     // take minutes), list-only mode stops the claims still to come.
     const shouldClaim = async () => !this.listOnlyThisRun && !(await this.readListOnly());
-    // Flag AND granted hosts (see hasAccessFor): a flag left on while its
-    // hosts aren't granted (e.g. revoked, or set before an update) is off.
+    // A flag left on while its hosts aren't granted (revoked, or set before an
+    // update) counts as off.
     const granted = await this.readGrantedAccess();
     const { claimSteam, claimEpic } = toggles;
     const claimGog = toggles.claimGog && hasAccessFor("gogCheck", granted);
@@ -597,15 +548,12 @@ export const background = {
     // A claim tab opened before its content script is registered would just
     // sit there unclaimed.
     await contentScriptSync;
-    // No fallback tab for Epic: the store page it used to scrape lost those
-    // selectors in Epic's 2026 redesign, and the API rarely fails for long.
-    // Its extras are listed whenever Epic is on, claiming or not.
+    // No fallback tab for Epic: its store page lacks the selectors a scrape needs,
+    // and the API rarely fails for long. Extras are listed whenever Epic is on.
     await this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic));
     await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
-    // Skipped entirely (not just un-claimed) when disabled — unlike the other
-    // platforms' public/no-auth APIs, GOG's status endpoint needs the user's
-    // session and has genuine failure modes (signed out, transport errors)
-    // worth avoiding altogether when the user doesn't want GOG at all.
+    // Skipped entirely when off: unlike the other stores' public APIs, GOG's
+    // needs the user's session and can fail (signed out, transport errors).
     if (claimGog) {
       try {
         await this.checkGog(force, await shouldClaim());
@@ -614,9 +562,7 @@ export const background = {
         await logError("checkGog", e);
       }
     }
-    // Wheel spun before the regular freebie claim, per spec — the two are
-    // independent (different storage keys, different tab targets), so the
-    // order is purely a preference, not a correctness requirement.
+    // The wheel and the freebie claim are independent: their order is only a preference.
     try {
       await this.checkIndieGalaWheel(spinWheel && await shouldClaim());
     } catch (e) {
@@ -638,10 +584,8 @@ export const background = {
     }
   },
 
-  // One store's check, recorded for the popup's health status (see
-  // health.ts), but only while the store is switched on: the popup shows
-  // nothing for one that's off. A fallback tab, if any, is a last attempt
-  // through a real page and must not abort the other stores' checks.
+  // Health is recorded only while the store is on: the popup shows nothing for
+  // one that's off. A failed fallback tab must not abort the other stores' checks.
   async runStoreCheck(platform: Platforms, isEnabled: boolean, check: () => Promise<void>, fallbackUrl?: string) {
     try {
       await check();
@@ -663,9 +607,8 @@ export const background = {
     }
   },
 
-  // Runs a user's request ("Claim now", "Try again") unless a run is going
-  // (see isRunInProgress). The flag is taken before anything awaits, so two
-  // requests a moment apart (a double click) can't both start one.
+  // The flag is taken before anything awaits, so two requests a moment apart
+  // (a double click) can't both start a run.
   async unlessRunning(run: () => Promise<void>) {
     if (this.isRunInProgress) return;
     this.isRunInProgress = true;
@@ -698,8 +641,7 @@ export const background = {
     await this.setBadgeText("!");
   },
 
-  // The toolbar badge after a run, and after a claim that lands once its run
-  // is over (see runResultBadge). Never throws: the run's log line comes after it.
+  // Never throws: the run's log line comes after it.
   async showRunResult() {
     try {
       const badge = runResultBadge(await this.readRunResult());
@@ -733,7 +675,6 @@ export const background = {
     };
   },
 
-  // The enabled stores' lists, Epic's with its claim records applied.
   async readListedGames(enabled: readonly Platforms[]): Promise<FreeGame[]> {
     const stored = await getStorageItems([...enabled.map((platform) => GAME_LIST_KEYS[platform]), EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY]);
     return enabled.flatMap((platform) => {
@@ -750,8 +691,6 @@ export const background = {
     await this.showRunResult();
   },
 
-  // Every store request from the background goes through here: retried while
-  // the network is down or the store is overloaded (see fetchWithRetry).
   // Separate so tests can skip the retry delays.
   fetchStore(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const signal = init?.signal ?? AbortSignal.timeout(this.storeRequestTimeoutMs);
@@ -761,15 +700,8 @@ export const background = {
   // Separate so tests can shorten it.
   storeRequestTimeoutMs: STORE_REQUEST_TIMEOUT_MS,
 
-  // Epic's claim tabs open one at a time (see claimPacing.ts): each is waited
-  // for until it closes, and the next Epic game opens after a random pause.
-  // Other stores' tabs open 3 s apart and aren't waited for. The run stays in
-  // progress meanwhile.
-  // `shouldContinue` is asked before each tab after the first: a store whose
-  // first tab found the account signed out stops there (see claimEpicGames,
-  // claimIndieGalaFreebies, claimSteamGames). `pickedByUser` is a game the user
-  // picked from its card (see claimListedGame): Steam's minimum rating only
-  // chooses for runs, and the run's log counts only its own claim tabs.
+  // A game the user picked skips Steam's minimum rating, which chooses only for
+  // runs, and isn't counted among the run's claim tabs.
   async claimGames(
       games: FreeGame[],
       shouldContinue: () => Promise<boolean> = async () => true,
@@ -779,13 +711,8 @@ export const background = {
     const claimable = pickedByUser ? games : await this.filterByReviewThreshold(games);
     if (claimable.length === 0) return;
 
-    // Prime Gaming's internal offers all share one claim page — the content
-    // script claims every unclaimed offer it finds in a single visit, so opening
-    // a separate tab per game (all pointing at the same URL) would just be
-    // wasted spacing waits. Epic's slug-less fallback link is the one other case
-    // where links can collide; collapsing those to one hub visit is also correct
-    // (that fallback was already non-functional for claiming — see
-    // epic.content.ts's purchase-button lookup, which needs a real product page).
+    // Prime Gaming's offers share one claims page, whose script claims them all in
+    // one visit. Epic's slug-less fallback link can't claim anyway: one visit is enough.
     const uniqueByLink = Array.from(new Map(claimable.map((g) => [g.link, g])).values());
 
     // A game the user picked is claimed in list-only mode; a run's claims stop
@@ -818,10 +745,8 @@ export const background = {
     }
   },
 
-  // The claim tab's id once its content script has the message; undefined
-  // when it couldn't open or never answered. One unreachable tab (404 product
-  // page, content script never injected, navigation error) must not cancel
-  // the remaining claims.
+  // One unreachable tab (404 product page, content script never injected,
+  // navigation error) must not cancel the remaining claims.
   async openClaimTab(game: FreeGame): Promise<number | undefined> {
     try {
       return await this.openTabAndSendActionToContent(withEpicEnglishLocale(game.link), "claimGames");
@@ -831,11 +756,8 @@ export const background = {
     }
   },
 
-  // Before each claim tab after the first: a random pause between two Epic
-  // games when the tab before started a checkout (it has closed by then), 3 s
-  // otherwise. The reason to stop, if any, asked before the spacing (an Epic
-  // tab reports a signed-out store before it closes, so no pause is spent on
-  // a stop) and after it.
+  // The stop reason is asked before the spacing (an Epic tab reports a signed-out
+  // store before it closes, so no pause is spent on a stop) and after it.
   async readyForNextClaim(
       previous: FreeGame,
       next: FreeGame,
@@ -849,8 +771,8 @@ export const background = {
     return stopReason();
   },
 
-  // Every Epic claim tab closes itself at the end (see epicClaimEnd.ts); one
-  // still open after the cap is left to the user, and the run goes on.
+  // Every Epic claim tab closes itself at the end; one still open after the cap
+  // is left to the user, and the run goes on.
   async waitForClaimTabToClose(tabId: number, link: string): Promise<void> {
     const outcome = await waitForTabToClose(() => this.isTabOpen(tabId), (ms) => this.wait(ms));
     if (outcome === "timed out") {
@@ -863,8 +785,8 @@ export const background = {
     await pauseWithKeepAlive(randomEpicPauseMs(), () => this.keepWorkerAlive(), (ms) => this.wait(ms));
   },
 
-  // An extension API call, so polling it also keeps Chrome's worker awake
-  // (see claimPacing.ts). Chrome and Firefox reject for a closed tab.
+  // An extension API call, so polling it also keeps Chrome's worker awake.
+  // Chrome and Firefox reject for a closed tab.
   async isTabOpen(tabId: number): Promise<boolean> {
     try {
       return (await browser.tabs.get(tabId)) != null;
@@ -874,8 +796,7 @@ export const background = {
   },
 
   // The cheapest extension API call: each one resets Chrome's 30 s idle timer
-  // for an MV3 worker, which a pending timer doesn't (see claimPacing.ts).
-  // Firefox's background page needs none, and gets it anyway. Never throws.
+  // for an MV3 worker, which a pending timer doesn't.
   async keepWorkerAlive(): Promise<void> {
     try {
       await browser.runtime.getPlatformInfo();
@@ -884,8 +805,6 @@ export const background = {
     }
   },
 
-  // Applies the optional Steam positive-review gate. Epic games are never
-  // filtered — the setting is Steam-only — and a blank setting is a no-op.
   async filterByReviewThreshold(games: FreeGame[]): Promise<FreeGame[]> {
     const threshold = await getStorageItem<number>("steamMinPositivePercent");
     if (threshold == null) return games;
@@ -900,7 +819,7 @@ export const background = {
     return games.filter((_, index) => verdicts[index]);
   },
 
-  // A Steam key won on IndieGala's wheel (see steamKeyFlow.ts).
+  // For a Steam key won on IndieGala's wheel.
   keyFlowDeps(): KeyFlowDeps {
     return {
       openTab: async (url, action, data) => {
@@ -920,8 +839,7 @@ export const background = {
     return injection?.result === true;
   },
 
-  // Answers once Steam has: the claim tab closes after this (see
-  // steamFreeLicense.ts).
+  // Answers once Steam has: the claim tab closes after this.
   async steamAddFreeLicense(tabId: number, subId: number): Promise<SteamFreeLicenseOutcome> {
     const [injection] = await browser.scripting.executeScript({
       target: { tabId },
@@ -932,8 +850,7 @@ export const background = {
     return parseSteamFreeLicenseOutcome(injection?.result);
   },
 
-  // Steam's age check in a claim tab (see steamAgeCheck.ts): answered with the
-  // page's own button, as the user would.
+  // Answered with the page's own button, as the user would.
   async steamPassAgeCheck(tabId: number): Promise<SteamAgeCheckOutcome> {
     const [injection] = await browser.scripting.executeScript({
       target: { tabId },
@@ -943,12 +860,8 @@ export const background = {
     return parseSteamAgeCheckOutcome(injection?.result);
   },
 
-  // Background tabs so a claim run never steals focus from whatever the user
-  // is actually doing — content scripts don't need the tab visible to work.
-  // A tab whose page never loads, or whose script never takes the message,
-  // has nothing driving it, so it's closed rather than left sitting there.
-  // Gives back the tab's id once its script has the message (claimGames waits
-  // for an Epic claim tab to close).
+  // Inactive tabs, so a claim run never steals focus. A tab whose script never
+  // takes the message has nothing driving it, so it's closed.
   async openTabAndSendActionToContent(url: string, action: string, data?: unknown): Promise<number | undefined> {
     const tab = await browser.tabs.create({ url, active: false });
     if (!tab || !tab.id) return undefined;
@@ -966,9 +879,8 @@ export const background = {
     }
   },
 
-  // A tab whose page never answered: often one that ended up somewhere else
-  // (a sign-in page, an error page) where no content script runs, and
-  // otherwise silent. Never throws.
+  // Such a tab often ended up somewhere else (a sign-in or error page) where no
+  // content script runs, and would otherwise go unseen.
   async logUnansweredTab(url: string, action: string, tabId: number, error: unknown) {
     const landed = await browser.tabs.get(tabId).then((tab) => tab?.url, () => undefined);
     const requested = pageAddress(url);
@@ -978,7 +890,7 @@ export const background = {
   },
 
   // Any tab that lands on a regional Luna site (a claims page Amazon
-  // redirected) tells which site is the user's, for free. Never throws.
+  // redirected) tells which site is the user's, for free.
   async noteLunaSite(tabId: number) {
     try {
       const host = lunaRegionalHostOf((await browser.tabs.get(tabId)).url);
@@ -988,10 +900,8 @@ export const background = {
     }
   },
 
-  // The content script registers its onMessage listener at document_idle, which
-  // can land slightly after tab status reaches "complete". Retry until the
-  // receiver is ready rather than losing the claim on the first
-  // "Could not establish connection" rejection.
+  // The content script listens from document_idle, which can land slightly after
+  // the tab reports "complete": retry rather than lose the claim.
   async sendMessageWithRetry(
       tabId: number,
       message: MessageRequest,
@@ -1011,11 +921,8 @@ export const background = {
     }
   },
 
-  // "Claim now", "Try again" and a card's "Claim" are answered at once and
-  // their claims go on: with Epic's claims paced (see claimGames) they can take
-  // many minutes, and nothing in the popup reads the answer. Holding the popup's message open
-  // that long would depend on how Chrome treats an event that takes over five
-  // minutes. receiveMessage has logged a failed run.
+  // Run requests are answered at once and their claims go on: paced Epic claims
+  // can take many minutes, and Chrome may not hold a message open that long.
   answerMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender): Promise<unknown> {
     const handling = this.receiveMessage(request, sender);
     if (!isRunRequest(request)) return handling;
@@ -1023,7 +930,6 @@ export const background = {
     return Promise.resolve(undefined);
   },
 
-  // A message's error is logged; it still goes back to the sender, as before.
   async receiveMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
     try {
       return await this.handleMessage(request, sender);
@@ -1046,9 +952,7 @@ export const background = {
     } else if (request.action === "claimListedGame") {
       await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
-      // A store page's listing (see runStoreCheck's fallback tab). IndieGala's
-      // is stored here, through the queue (see storeIndieGalaList); list-only
-      // mode claims nothing from it.
+      // A store page's listing, from runStoreCheck's fallback tab.
       const listed: FreeGame[] = Array.isArray(request.data?.freeGames) ? request.data.freeGames : [];
       const indieGalaListed = listed.filter((game) => game.platform === Platforms.IndieGala);
       if (indieGalaListed.length > 0) await this.storeIndieGalaList(indieGalaListed);
@@ -1090,11 +994,10 @@ export const background = {
     } else if (request.action === "recheckLogins") {
       await this.recheckLogins();
     } else if (request.action === "reportHealth") {
-      // A claim tab's outcome (see epic.content.ts); no problem means it worked.
+      // A claim tab's outcome; no problem means it worked.
       const platform = request.data?.platform as Platforms | undefined;
       if (!platform) return;
       const page = pageAddress(sender?.url);
-      // A claim's note: what the page showed, or the checkout's steps.
       const note = parseHealthNote(request.data?.note);
       if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
@@ -1106,24 +1009,21 @@ export const background = {
       const detailKey = parseHealthDetailKey(request.data?.detailKey);
       const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
       await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
-      // At once, over the run's "…": a claim that needs the user shouldn't
-      // wait for the run to end. Only what the popup shows: a "can't reach"
-      // waits a day (see activeProblem).
+      // At once, over the run's "…": a claim that needs the user shouldn't wait
+      // for the run to end. Only what the popup shows.
       if (activeProblem(health)) await this.showProblemBadge();
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
     } else if (request.action === "epicClaimSignedOut") {
-      // A claim tab found the store signed out (see epicPageState.ts): no claim
-      // tab opens until an Epic page shows the session again, and that game is
-      // tried on the first run after it.
+      // No claim tab opens until an Epic page shows the session again, and this
+      // game is tried on the first run after it.
       await recordLoginState(Platforms.Epic, false);
       await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, sender?.url));
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
       await this.showProblemBadge();
     } else if (request.action === "epicClaimUnavailable") {
-      // A claim tab found Epic's region gate (see epicPageState.ts); the game
-      // comes from the tab's own address, not the message.
+      // The game comes from the tab's own address, not the message.
       const url = sender?.url;
       const key = url ? epicProductKey(url) : null;
       if (!key) return;
@@ -1133,15 +1033,14 @@ export const background = {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);
     } else if (request.action === "epicClaimed") {
-      // A claim tab confirmed its game, claimed or already in the library;
-      // the game comes from the tab's own address, as above.
+      // Claimed or already in the library; the game comes from the tab's own address.
       const key = sender?.url ? epicProductKey(sender.url) : null;
       if (key) await this.addEpicProductKey(EPIC_CLAIMED_KEY, key);
     } else if (request.action === "pendingRedemption") {
       return await this.changePendingRedemptions(request.data);
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
-      // sees the session again (see checkIndieGalaWheel).
+      // sees the session again.
       await setStorageItem("indieGalaWheelLastCheck", null);
       await recordLoginState(Platforms.IndieGala, false);
     } else if (request.action === "wheelSpun") {
@@ -1170,10 +1069,8 @@ export const background = {
     }
   },
 
-  // For a tab only the user can finish (a captcha), opened in the background:
-  // selected in its window, and the window flagged (dock bounce, taskbar
-  // flash) rather than raised over whatever the user is doing. Needs no
-  // permission, unlike a desktop notification.
+  // The window is flagged (dock bounce, taskbar flash), not raised over what the
+  // user is doing. Needs no permission, unlike a desktop notification.
   async bringTabToFront(tabId: number, windowId?: number) {
     try {
       await browser.tabs.update(tabId, { active: true });
@@ -1185,8 +1082,7 @@ export const background = {
   },
 
   // Content scripts can't read permissions, so the claims-page fallback reports
-  // every offer the toggles allow; one whose redeem store lacks access is
-  // dropped here, for the same reason as in claimPrimeOffers.
+  // every offer the toggles allow; one whose redeem store lacks access is dropped.
   async filterAccessibleGames(games: FreeGame[]): Promise<FreeGame[]> {
     const granted = await this.readGrantedAccess();
     return games.filter((game) =>
@@ -1198,9 +1094,8 @@ export const background = {
     return new Promise((r) => setTimeout(r, ms));
   },
 
-  // A new tab starts on about:blank, and Firefox reports that as "complete"
-  // before the real page has even started loading (confirmed live), so only
-  // a complete page of the tab's own counts as loaded.
+  // A new tab starts on about:blank, which Firefox reports as "complete" before
+  // the real page has even started loading.
   async waitForTabToLoad(tabId: number, timeoutMs: number = TAB_LOAD_TIMEOUT_MS): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
@@ -1221,13 +1116,8 @@ export const background = {
     return this.checkIfActiveAndDue();
   },
 
-  // A fresh install claims nothing: the user first logs in to the stores (the
-  // website's setup page opens for that), the games are only listed, and the
-  // first automatic claim is a one-shot alarm 30 minutes later, kept in
-  // storage too so a browser restart can re-create it (initializeAlarms). An
-  // update badges and sets the uninstall address again, and leaves the popup's "What's new" unseen; a fresh
-  // install has nothing to compare with, so it starts with this release's
-  // notes seen.
+  // A fresh install claims nothing for 30 minutes, so the user can sign in to the
+  // stores first. It has nothing to compare with, so "What's new" starts seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
       void setActionBadgeBackgroundColor("#50ca26");
@@ -1266,10 +1156,8 @@ export const background = {
       await this.listGamesAfterInstall();
     }
   },
-  // listExtras: whether the extras (sales, mobile giveaways) are listed; a
-  // listing without claiming (see listGamesAfterInstall) still wants them.
+  // `listExtras`: a listing without claiming (after install) still wants the extras.
   async getEpicGamesList(shouldClaim: boolean = true, force: boolean = false, listExtras: boolean = shouldClaim) {
-    // Asked alongside the curated feed, each within EPIC_EXTRA_TIMEOUT_MS.
     // Never rejects, so it's safe to leave running if the feed fails.
     const extrasLoading = this.loadEpicExtras(listExtras);
     const response = assertStoreOk(await this.fetchStore(EPIC_API_URL), "Epic's free-games API");
@@ -1283,12 +1171,8 @@ export const background = {
     const { current: freeGames, future: futureFreeGames } = partitionEpicPromotions(games);
     const curated = freeGames.map(g => formatEpicFreeGame(g, false));
 
-    // Both lists are persisted before any claiming happens, and both are written
-    // unconditionally. Claiming used to sit between the two writes, so a failed
-    // claim aborted the futureGames refresh and left last week's "upcoming"
-    // entry next to this week's free entry in the popup. The curated list
-    // doesn't wait for the extras either: a worker stopped while they're slow
-    // must still leave this week's games listed.
+    // Both lists are written before claiming and before the extras, so a failed
+    // claim or a worker stopped while the extras are slow still leaves them current.
     await setStorageItem("epicGames", curated);
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
     const extras = await extrasLoading;
@@ -1301,10 +1185,6 @@ export const background = {
     if (extras.failures.length > 0) throw extras.failures[0];
   },
 
-  // Right after install: fills the popup with Epic's free games, extras
-  // included, and claims nothing. Only Epic: Steam claims just the games
-  // missing from its stored list, so listing them now would make the first
-  // claim skip them. Never throws.
   async listGamesAfterInstall(): Promise<void> {
     try {
       const { epicCheck } = await getStorageItems(["epicCheck"]);
@@ -1319,9 +1199,7 @@ export const background = {
   // Separate so tests can shorten it.
   epicExtraTimeoutMs: EPIC_EXTRA_TIMEOUT_MS,
 
-  // Free games beyond Epic's curated feed: publishers' -100% sales and Epic's
-  // mobile giveaways, each when effective (see resolveEpicExtras). Never
-  // rejects: what failed comes back for getEpicGamesList to report.
+  // Never rejects: what failed comes back for getEpicGamesList to report.
   async loadEpicExtras(isEpicOn: boolean): Promise<EpicExtras> {
     try {
       const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
@@ -1337,20 +1215,11 @@ export const background = {
     }
   },
 
-  // A game is done only once its claim tab confirmed it, as claimed or already
-  // owned (EPIC_CLAIMED_KEY), or found Epic's region gate on it
-  // (EPIC_UNAVAILABLE_KEY), which "Claim now" doesn't retry either: only a
-  // list-only card's Claim does. It used to be done as soon as it was listed, so
-  // one failed tab meant no retry that week. Any other listed game is retried
-  // at most once a day (the same throttle as Prime Gaming's offers) and not
-  // while Epic reports the account signed out, since every tab would only land
-  // on Epic's login page. `force` (manual claim) skips both.
-  // `isComplete` is false when a source failed this run (see
-  // getEpicGamesList): its games aren't listed, yet their records stand, or
-  // a game already claimed would get a claim tab again once it's back.
+  // `isComplete` is false when a source failed: its games aren't listed, yet their
+  // records stand, or a game already claimed would get a claim tab again once it's back.
   async claimEpicGames(listed: FreeGame[], force: boolean, isComplete: boolean = true) {
     // Every Epic page records what its header shows, and a claim tab finding
-    // the store signed out records it too (epicClaimSignedOut).
+    // the store signed out records it too.
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false;
     const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
     // Pruned to what's still free, so the records can't grow forever.
@@ -1391,14 +1260,8 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
   },
 
-  // A claim tab's warning ("unfinished", "captcha", ...) clears only when a
-  // later claim tab reports OK. Called once every listed game is claimed or
-  // behind Epic's region gate, from a run whose sources all answered: no claim tab will open again, so the
-  // warning and its "Try again" have nothing left to act on (issue #99: an
-  // Android game's tab ended unfinished, and the game was no longer listed).
-  // Kept while any Epic product tab is open, since a captcha may be waiting
-  // there. Only a warning that is up is cleared and logged, so a run with
-  // nothing to clear adds no line to the activity log.
+  // A claim warning otherwise clears only when a later claim tab reports OK, and
+  // none opens once every game is settled. Kept while a captcha may wait in an open tab.
   async clearSettledEpicClaimWarning() {
     const problem = activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, "claim")));
     if (!problem || (await this.openEpicProductKeys()).size > 0) return;
@@ -1406,12 +1269,8 @@ export const background = {
     await logActivity(`${Platforms.Epic}: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
   },
 
-  // The captcha warning's "Try again" (see HealthStatus): "Claim now" for Epic
-  // alone, forced past the once-a-day retry limit, shown in progress and
-  // recorded in Epic's health like any run. A game whose claim tab is still
-  // open (on its captcha) gets no second tab: that one is still the user's.
-  // In list-only mode it only lists, like every run: it would claim every
-  // game Epic lists. The popup offers it there no more (canRetryClaim).
+  // "Claim now" for Epic alone. In list-only mode it only lists, like every run:
+  // it would otherwise claim every game Epic lists.
   async retryEpicClaim() {
     const { epicCheck, [LIST_ONLY_KEY]: listOnly } = await getStorageItems(["epicCheck", LIST_ONLY_KEY]);
     if (!resolvePlatformToggles({ epicCheck }).claimEpic) return;
@@ -1425,18 +1284,8 @@ export const background = {
     return isListOnly(await getStorageItem(LIST_ONLY_KEY));
   },
 
-  // A card's "Claim" in list-only mode (see GameCard): the one game the user
-  // picked, with the claim tab a run opens for it, at once (no once-a-day
-  // limit, no signed-out pause: the user asked, as with "Claim now"). Only a
-  // game in that store's stored list, at that list's address: the message's
-  // link only finds it. Not through claimEpicGames or claimIndieGalaFreebies:
-  // they prune their claimed records to the games they're given, which would
-  // wipe every other game's.
-  // Only in list-only mode, where no run opens a claim tab: so a pick needs no
-  // run lock, and a run ("Check now" included) can list alongside it. An Epic
-  // pick holds its place until its tab closes (see claimGames), which can be
-  // minutes. Picks wait for each other, so two quick clicks both claim, one
-  // tab after the other.
+  // Only in list-only mode, where no run opens a claim tab, so a pick needs no run
+  // lock. Picks wait for each other, so two quick clicks both claim.
   claimListedGame(data: unknown): Promise<void> {
     const claim = this.pickQueue.then(() => this.claimPickInListOnlyMode(data));
     this.pickQueue = claim.catch(() => undefined);
@@ -1470,11 +1319,8 @@ export const background = {
     await this.claimGames([game], undefined, { pickedByUser: true });
   },
 
-  // Each store's own rules for one picked game (see claimListedGame), kept
-  // together so another store's can be added. False when no claim tab is
-  // needed: the game is on the account already, or (Epic) its claim tab is
-  // still open. Otherwise the attempt is stamped where that store's runs
-  // record theirs, so a run after list-only mode doesn't reopen it that day.
+  // Not through claimEpicGames or claimIndieGalaFreebies: they prune their claimed
+  // records to the games given. The stamp keeps a later run from reopening it that day.
   async recordListedClaim(platform: PickablePlatform, game: FreeGame): Promise<boolean> {
     const now = new Date().toISOString();
     switch (platform) {
@@ -1506,12 +1352,10 @@ export const background = {
     }
   },
 
-  // One game's attempt, stamped; every other game's stays as it was.
   async stampClaimAttempt(key: string, link: string, at: string) {
     await updateStorageItem<ClaimAttempts>(key, (attempts) => ({ ...(attempts ?? {}), [link]: at }));
   },
 
-  // Epic's claimed or region-locked record (see claimEpicGames), one more game.
   async addEpicProductKey(storageKey: string, key: string) {
     await updateStorageItem<unknown>(storageKey, (stored) => {
       const keys = readProductKeys(stored);
@@ -1519,8 +1363,6 @@ export const background = {
     });
   },
 
-  // A content script's or the popup's change to the pending codes (see
-  // pendingRedemptions.ts); true once it's stored.
   async changePendingRedemptions(change: unknown): Promise<boolean> {
     if (typeof change !== "object" || change === null) return false;
     if ("remove" in change) return typeof change.remove === "string" && await dropPendingRedemption(change.remove);
@@ -1534,9 +1376,8 @@ export const background = {
     return new Set(tabs.map((tab) => epicProductKey(tab.url ?? "")).filter((key): key is string => key !== null));
   },
 
-  // `force` is "Claim now" (see claimSteamGames).
   async getSteamGamesList(shouldClaim: boolean = true, force: boolean = false) {
-    // Credentialed so the page carries the user's own header — an anonymous
+    // Credentialed so the page carries the user's own header: an anonymous
     // request could never show a session.
     const response = assertStoreOk(await this.fetchStore(STEAM_GAMES_URL, { credentials: "include" }), "Steam's search page");
     const html = await response.text();
@@ -1544,11 +1385,8 @@ export const background = {
     // only the second means the page changed.
     if (!hasSteamResultList(html)) throw new StoreChangedError("Steam's search page has no result list");
 
-    // Read before the games: Steam rarely lists a free one, and no claim tab
-    // (the only other place this gets recorded) opens without one. Only a
-    // signed-in header counts — same reasoning as GOG's 401: the worker's
-    // request is the one that may lack the cookie, so a signed-out page from
-    // here isn't proof. A real Steam tab records that.
+    // Only a signed-in header counts: the worker's request may lack the cookie. Read
+    // before the games, since without a free game no claim tab records it.
     if (parseSteamLoginState(html) === true) await recordLoginState(Platforms.Steam, true);
 
     const parsed = parseSteamFreeGames(html);
@@ -1572,11 +1410,7 @@ export const background = {
     if (shouldClaim) await this.claimSteamGames(gamesArr, force);
   },
 
-  // A game is done once the account owns it (the in-library mark). Any other
-  // listed game is claimed again at most once a day, and not while Steam is
-  // recorded signed out, as with Epic and IndieGala. It used to be done as
-  // soon as it was listed, so a claim that didn't land was never retried by a
-  // scheduled run. `force` ("Claim now") skips the day and the signed-out gate.
+  // `force` ("Claim now") skips the once-a-day limit and the signed-out gate.
   async claimSteamGames(listed: FreeGame[], force: boolean = false) {
     const pending = listed.filter((game) => !game.claimed);
     if (pending.length === 0) return;
@@ -1599,9 +1433,8 @@ export const background = {
     if (waiting > 0) {
       await logActivity(`${Platforms.Steam}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
-    // Stops once a claim tab's header records Steam signed out (see
-    // steam.content.ts). A record from before a "Claim now" may be out of date,
-    // and its first tab takes a few seconds to correct it: not a reason to stop.
+    // A record from before a "Claim now" may be out of date, and its first tab
+    // takes a few seconds to correct it: not a reason to stop.
     if (toClaim.length > 0) await this.claimGames(toClaim, async () => wasSignedOut || !(await isSignedOut()));
   },
 
@@ -1622,27 +1455,22 @@ export const background = {
     }
   },
 
-  // GOG runs one giveaway at a time. Its game comes from the public homepage,
-  // so it's listed signed in or not; only claiming needs the session. A 401
-  // from the status is ambiguous here — the service worker may simply not
-  // have attached the cookie — so it is thrown rather than recorded as
-  // "signed out", letting checkGog retry from a real gog.com tab.
+  // A 401 is ambiguous here (the worker may not have attached the cookie), so it's
+  // thrown, not recorded as signed out, and checkGog retries from a real gog.com tab.
   async getGogGamesList(shouldClaim: boolean = true, force: boolean = false) {
     const lookup = await fetchGiveaway((input, init) => this.fetchStore(input, init));
-    // No giveaway running clears the last one from the popup.
     await setStorageItem("gogGames", lookup.game ? [lookup.game] : []);
     if (lookup.unauthorized) {
       throw new SignedOutError("GOG giveaway status requires a signed-in session");
     }
-    // Confirmed live: a signed-out request gets a 401 whether or not a
-    // giveaway is running, so any other answer means the session went along.
+    // A signed-out request gets a 401 whether or not a giveaway is running, so
+    // any other answer means the session went along.
     await recordLoginState(Platforms.GOG, true);
     const game = lookup.game;
     if (!game || lookup.isClaimed || !shouldClaim) return;
 
     // At most one claim tab per giveaway a day: the status only flips once
-    // GOG has the claim, so a failing claim would otherwise reopen it every
-    // run. `force` (manual claim) skips that.
+    // GOG has the claim, so a failing claim would otherwise reopen it every run.
     const now = new Date().toISOString();
     const lastAttempt = await getStorageItem<GogClaimAttempt>("gogClaimAttempt");
     if (!force && lastAttempt?.title === game.title && !areDatesDifferent(lastAttempt.at, now)) return;
@@ -1650,12 +1478,8 @@ export const background = {
     await this.claimGames([game]);
   },
 
-  // getGogGamesList's ambiguous 401 is settled by a real gog.com tab, but not
-  // on every run (hourly at the shortest setting): at most once a day, and not
-  // at all once a gog.com page has already said "signed out" — reopening it
-  // would only repeat that. Signing in ends it either way: the worker's own
-  // check then gets through. `force` (manual claim) skips both.
-  // `shouldClaim` is false in list-only mode: the giveaway is only listed.
+  // The ambiguous 401 is settled by a real gog.com tab at most once a day, and not
+  // once a gog.com page said "signed out": reopening it would only repeat that.
   async checkGog(force: boolean = false, shouldClaim: boolean = true) {
     try {
       await this.getGogGamesList(shouldClaim, force);
@@ -1672,40 +1496,27 @@ export const background = {
       if (lastCheck && !areDatesDifferent(lastCheck, now)) return;
     }
 
-    // Flag set only after the tab/message actually goes out (mirrors
-    // checkIndieGalaWheel), so a failed attempt is retried on the next run.
+    // Stamped only after the message goes out, so a failed attempt is retried on
+    // the next run.
     await this.openTabAndSendActionToContent(GOG_HOME_URL, "getFreeGames");
     await setStorageItem("gogLastTabCheck", now);
   },
 
-  // Freebies listing is public, so unlike GOG this practically never throws for
-  // an auth reason — only network/HTTP failures reach the catch block in
-  // getFreeGamesList, which falls back to a real tab.
-  // `force` is "Claim now" (see claimIndieGalaFreebies).
   async getIndieGalaGamesList(shouldClaim: boolean = true, force: boolean = false) {
     const { freebies, loginState } = await fetchFreebiesPage((input, init) => this.fetchStore(input, init));
-    // Read before the claim gate below: no claim tab (the only other place a
-    // session showed up) opens once "signed out" is stored, so signing in
-    // never cleared it. Only a signed-in header counts, for the same reason
-    // as Steam's: the worker's request may be the one lacking the cookie. A
-    // real IndieGala page records "signed out".
+    // Read before the claim gate: no claim tab opens once "signed out" is stored, so
+    // only this can clear it. Only a signed-in header counts, as with Steam's.
     if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
     if (freebies.length === 0) return;
 
-    // The popup's list only: what's claimed is the claim tabs' record, which
-    // also marks the confirmed freebies "In Library" there.
+    // The popup's list only: what's claimed is the claim tabs' record.
     const listed: FreeGame[] = freebies.map((f) => f.game);
     await this.storeIndieGalaList(listed);
     if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
   },
 
-  // A freebie is done only once its claim tab confirmed it, claimed or
-  // already on the account (INDIEGALA_CLAIMED_KEY), as with Epic. Any other
-  // listed freebie is claimed again at most once a day, and not while
-  // IndieGala is recorded signed out: every tab would get "login". The first
-  // tab to get "login" stops the rest and clears the attempts, so the first
-  // run after signing in claims them all. `force` ("Claim now") skips the
-  // day and the signed-out gate, not the stop.
+  // Not while IndieGala is recorded signed out: every tab would get "login".
+  // `force` ("Claim now") skips the day and the signed-out gate, not the stop.
   async claimIndieGalaFreebies(listed: FreeGame[], force: boolean = false) {
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala])) === false;
     const listedSlugs = new Set(listed.map((game) => indieGalaFreebieSlug(game.link)));
@@ -1744,7 +1555,6 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
   },
 
-  // The popup's IndieGala list, marked "In Library" from the claimed record.
   // The marks are read in the list's turn, so a claim tab's report that marks
   // the list meanwhile isn't overwritten by an older read.
   async storeIndieGalaList(listed: FreeGame[]) {
@@ -1752,8 +1562,8 @@ export const background = {
       withIndieGalaClaimStatus(listed, (await getStorageItem<string[]>(INDIEGALA_CLAIMED_KEY)) ?? []));
   },
 
-  // A claim tab's outcome (see indiegala.content.ts). The freebie comes from
-  // the tab's address, which the browser supplies, not from the message.
+  // The freebie comes from the tab's address, which the browser supplies, not
+  // from the message.
   async recordIndieGalaClaimReport(report: ClaimReport, url: string | undefined) {
     const slug = indieGalaFreebieSlug(url);
     if (!slug) return;
@@ -1783,13 +1593,8 @@ export const background = {
     await logActivity(`${Platforms.IndieGala} claim ${page}: ${reason}, tried again in a day`);
   },
 
-  // The daily wheel resets once per calendar day server-side regardless of how
-  // often getFreeGamesList runs, so this self-gates on its own last-check date
-  // instead of reusing claimFrequency — an hourly game-claim cadence must not
-  // reopen an IndieGala tab every hour just to find no spin available.
-  // Unlike the other platforms, the wheel has no fast background-fetch path:
-  // reading it requires a CSRF cookie only a real page can supply, so this
-  // always opens a tab when due, same as Prime Gaming.
+  // Gated on its own date, not claimFrequency: the wheel resets once a day. Always
+  // a tab, since reading the wheel needs a CSRF cookie only a real page has.
   async checkIndieGalaWheel(shouldSpin: boolean) {
     if (!shouldSpin) return;
 
@@ -1800,29 +1605,16 @@ export const background = {
     // session again (the freebies check right after this one does).
     if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala])) === false) return;
 
-    // The gifts there before the spin, so a Steam key it wins can be told
-    // apart afterwards (see collectWonSteamKeys).
+    // So a Steam key the spin wins can be told apart from the gifts there before.
     await snapshotGifts((input, init) => this.fetchStore(input, init));
-    // Flag set only after the tab/message actually goes out (mirrors
-    // getFreeGamesAndSetOpenedFlag): if this throws, today's attempt never
-    // happened, so the next check must still retry rather than silently
-    // skipping the wheel for the rest of the day.
+    // Stamped only after the message goes out, so a failed attempt is retried on
+    // the next check rather than skipping the wheel for the day.
     await this.openTabAndSendActionToContent(INDIEGALA_WHEEL_URL, "spinWheel");
     await setStorageItem("indieGalaWheelLastCheck", today);
   },
 
-  // Fetch-first, like Epic/Steam: the background lookup (loadPrimeLookup)
-  // opens no tab unless something is actually claimable, so it isn't
-  // day-gated. A signed-out or non-Prime account is a definitive answer too
-  // (recorded, no tab). Only if the lookup itself fails (no
-  // declarativeNetRequest, API change, ...) does this fall back to opening
-  // the claims page, which is gated by shouldCheckPrimeGamingToday.
-  // `force` skips the automatic throttles (that day gate and the per-offer
-  // retry cooldown). It is used only by an explicit user action (the popup's
-  // manual "Claim now", see getFreeGamesList), never by the automatic
-  // startup/alarm path. `shouldClaim` is false in list-only mode: the offers
-  // are only listed, and the claims-page fallback's listing claims nothing
-  // either (see the "claimFreeGames" message).
+  // The background lookup opens no tab unless something is claimable, so it isn't
+  // day-gated; only the claims-page fallback, for a failed lookup, is.
   async checkPrimeGaming(shouldCheck: boolean, force: boolean = false, shouldClaim: boolean = true) {
     if (!shouldCheck) return;
 
@@ -1832,9 +1624,8 @@ export const background = {
       lookup = await this.loadPrimeLookup(lunaOrigin);
       await this.recordStoreOk(Platforms.PrimeGaming);
     } catch (e) {
-      // Not the store failing: the user's own access is missing, and the
-      // claims page would land on that same regional site, where no script
-      // of ours runs. The popup asks for that site instead.
+      // Not the store failing: the user's own access is missing, and the claims
+      // page would land on that regional site, where no script of ours runs.
       const regionalHost = await this.missingLunaRegionalHost(e);
       if (regionalHost) {
         console.warn(`Prime Gaming: Amazon redirects to ${regionalHost}, which this extension has no access to`);
@@ -1849,10 +1640,8 @@ export const background = {
       console.warn("Prime Gaming background lookup failed; falling back to the claims page");
       await this.recordStoreFailure(Platforms.PrimeGaming, e);
     }
-    // Answered by luna.amazon.com while the user's own site is known but not
-    // granted. Signed out is .com not seeing a session on e.g. amazon.de
-    // (Amazon's redirect is inconsistent), so it's no verdict; signed in shows
-    // the session works here (e.g. back from a VPN), so that site isn't needed.
+    // A .com answer while the user's own site isn't granted: signed out proves nothing
+    // (.com may not see an amazon.de session); signed in means that site isn't needed.
     const ungrantedSite = lookup && lunaOrigin === LUNA_ORIGIN ? await this.ungrantedLunaSite() : null;
     if (ungrantedSite && lookup?.status === "signed-out") return;
     if (ungrantedSite) await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
@@ -1862,9 +1651,8 @@ export const background = {
       await setStorageItem(PRIME_MEMBERSHIP_KEY, null);
       // Listed as the other stores' are, so list-only mode shows what's free.
       await setStorageItem("primeGamingGames", onLunaSiteOffers(lookup.offers, lunaOrigin).map((offer) => offer.game));
-      // An explicit user action still gets the page's own verdict below: the
-      // worker's cookie jar can differ from the tabs' (e.g. first-party
-      // isolation), and this way that never locks Prime Gaming out for good.
+      // "Claim now" still gets the page's own verdict below: the worker's cookie
+      // jar can differ from the tabs' (e.g. first-party isolation).
       if (!force) return;
     }
     if (lookup?.status === "no-prime") {
@@ -1884,32 +1672,27 @@ export const background = {
     const lastCheck = await getStorageItem<string>("primeGamingLastCheck");
     if (!force && !shouldCheckPrimeGamingToday(lastCheck, now)) return;
 
-    // Flag set only after the tab/message actually goes out (mirrors
-    // checkIndieGalaWheel): if this throws, today's attempt never happened, so
-    // the next due check must still retry rather than silently skipping ahead.
+    // Stamped only after the message goes out, so a failed attempt is retried on
+    // the next due check.
     const claimsPage = lunaOrigin === LUNA_ORIGIN ? PRIME_GAMING_HOME_URL : `${lunaOrigin}/claims/home`;
     await this.openTabAndSendActionToContent(claimsPage, "getFreeGames");
     await setStorageItem("primeGamingLastCheck", now.toISOString());
   },
 
-  // The user's own regional Luna site once it's known and granted, else
-  // luna.amazon.com. Amazon's redirect from .com to it is inconsistent, and a
-  // .com answer can't see a session on e.g. amazon.de, so a known site is
-  // used directly for the lookup, the claim pages and the claims tab.
   async ungrantedLunaSite(): Promise<LunaRegionalHost | null> {
     const host = await getStorageItem<string>(PRIME_REGIONAL_HOST_KEY);
     return isLunaRegionalHost(host) && !(await this.readGrantedAccess()).has(host) ? host : null;
   },
 
+  // Amazon's redirect from .com is inconsistent, and a .com answer can't see a
+  // session on e.g. amazon.de, so a known, granted site is used directly.
   async lunaSiteOrigin(): Promise<string> {
     const host = await getStorageItem<string>(PRIME_REGIONAL_HOST_KEY);
     return isLunaRegionalHost(host) && (await this.readGrantedAccess()).has(host) ? `https://${host}` : LUNA_ORIGIN;
   },
 
-  // The regional Luna site a failed lookup was redirected to, while the
-  // extension has no access to it (null otherwise). Such a redirect fails like
-  // a dropped connection, so only that kind of failure is worth checking.
-  // Never throws: it only decides what the popup offers.
+  // A redirect to a site without access fails like a dropped connection, so only
+  // that kind of failure is checked. Never throws: it only decides what the popup offers.
   async missingLunaRegionalHost(error: unknown): Promise<LunaRegionalHost | null> {
     if (classifyFailure(error) !== "network") return null;
     try {
@@ -1935,10 +1718,8 @@ export const background = {
     }
   },
 
-  // Where luna.amazon.com sends this user. Only a page shows it: a fetch hides
-  // a redirect's target, while the `tabs` permission reads a tab's URL on any
-  // site. The tab is closed again; our Prime Gaming script, if it runs there,
-  // only acts on a message, and none is sent.
+  // Only a page shows where luna.amazon.com sends this user: a fetch hides a
+  // redirect's target. Our Prime Gaming script acts only on a message, and none is sent.
   async findLunaRedirectHost(): Promise<LunaRegionalHost | null> {
     const tab = await browser.tabs.create({ url: LUNA_CLAIMS_URL, active: false });
     if (!tab?.id) return null;
@@ -1955,9 +1736,8 @@ export const background = {
     return isLunaRedirecting((input, init) => this.fetchStore(input, init));
   },
 
-  // Separate from claimPrimeOffers so tests can stand in for the network +
-  // declarativeNetRequest side. Throws when the answer can't be trusted (see
-  // fetchPrimeLookup).
+  // Separate so tests can stand in for the network and declarativeNetRequest.
+  // Throws when the answer can't be trusted.
   async loadPrimeLookup(lunaOrigin: string = LUNA_ORIGIN): Promise<PrimeLookup> {
     // The extension's own request origin as the browser reports it (the
     // extension id on Chrome, an internal UUID on Firefox).
@@ -1974,17 +1754,17 @@ export const background = {
   ) {
     const offers = onLunaSiteOffers(offerList, lunaOrigin);
     const listed = offers.map((offer) => offer.game);
-    // Same as Epic/Steam: persisted regardless, so the popup lists what's live.
+    // Persisted regardless, so the popup lists what's live.
     await setStorageItem("primeGamingGames", listed);
-    // loadPrimeOffers only succeeds with per-user claim state, which only a
-    // signed-in session gets; and an "ok" lookup is never a no-Prime one.
+    // Only a signed-in session gets per-user claim state, and an "ok" lookup is
+    // never a no-Prime one.
     await recordLoginState(Platforms.PrimeGaming, true);
     await recordPrimeMembership(true);
     if (!shouldClaim) return;
 
     const stored = await getStorageItems(Object.values(EXTERNAL_PLATFORM_STORAGE_KEYS));
-    // Flag AND access: claiming a GOG-linked offer without gog access would
-    // reveal its Amazon code, then lose it on a gog.com page with no script.
+    // Claiming a GOG-linked offer without gog access would reveal its Amazon
+    // code, then lose it on a gog.com page with no script.
     const granted = await this.readGrantedAccess();
     const accessible = [...readAllowedExternalPlatforms(stored)]
         .filter((platform) => hasAccessFor(EXTERNAL_PLATFORM_STORAGE_KEYS[platform], granted));
@@ -1998,13 +1778,8 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
-  // Sign-in only, asked for by the popup when it opens: IndieGala and Prime
-  // Gaming have no content script that sees a session on every store page, and
-  // GOG's needs a gog.com visit, so a user who is already signed in would stay
-  // "unchecked". Records only `true` (the worker's request may simply lack the
-  // cookie, so a negative answer proves nothing), and never writes a game
-  // list, health or `lastOpened`, opens a tab or claims. Throttled, and
-  // skipped during a run, which records the same things itself.
+  // No content script sees an IndieGala or Prime Gaming session on every page (GOG's
+  // needs a visit). Records only `true`: the worker's request may lack the cookie.
   async recheckLogins(now: Date = new Date()) {
     if (this.isRunInProgress) return;
     const last = await getStorageItem<string>(LOGIN_RECHECK_AT_KEY);
@@ -2018,7 +1793,7 @@ export const background = {
 
     const rechecks: [Platforms, boolean, () => Promise<void>][] = [
       [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
-        // Any answer but a 401 means the session went along (see getGogGamesList).
+        // Any answer but a 401 means the session went along.
         const lookup = await fetchGiveaway(fetchImpl);
         if (!lookup.unauthorized) await recordLoginState(Platforms.GOG, true);
       }],
@@ -2063,7 +1838,6 @@ export const background = {
   }
 };
 
-// For the activity log. Never throws.
 function extensionVersion(): string {
   try {
     return browser.runtime.getManifest().version;

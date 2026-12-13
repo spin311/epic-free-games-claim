@@ -1,9 +1,5 @@
-// Live, signed-out checks of what the extension relies on at each store: the
-// APIs it reads and the page markup its content scripts match, using the
-// extension's own parsers. A failure means a store changed and the extension
-// likely needs an update (as with Epic's 2026 redesign). Run daily by
-// .github/workflows/canary.yml, or by hand with `npm run canary`. Kept out of
-// `npm test`: it needs the network and a browser.
+// Live, signed-out checks of the store APIs and markup the extension relies on, with its own
+// parsers: a failure means a store changed. Kept out of `npm test`: it needs network and a browser.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser, type Page } from 'playwright';
 import { Window } from 'happy-dom';
@@ -42,22 +38,19 @@ const PAGE_HYDRATION_TIMEOUT_MS = 45_000;
 // to play rather than free to keep), so the row parser is actually exercised.
 const STEAM_FREE_TO_PLAY_URL = "https://store.steampowered.com/search/?maxprice=free&category1=998&ndl=1";
 
-// Same retries as the extension's own requests.
 function storeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   return fetchWithRetry(input, init);
 }
 
-// The fetched HTML parsed the way a page would be, so the content scripts'
-// own DOM helpers can run on it.
+// Lets the content scripts' own DOM helpers run on fetched HTML.
 const domWindow = new Window();
 
 function parseHtml(html: string): Document {
   return new domWindow.DOMParser().parseFromString(html, 'text/html') as unknown as Document;
 }
 
-// A store that refuses the canary's browser outright (bot protection, e.g.
-// on a data centre IP) says nothing about whether the extension still works
-// for a user, so that's a skip, not a failure.
+// A store refusing the canary's browser (bot protection on a data centre IP) says nothing
+// about whether the extension works for a user, so that's a skip, not a failure.
 function isBlockedPage(status: number | undefined, title: string): boolean {
   return status === 403 || status === 429 || /just a moment|access denied|attention required/i.test(title);
 }
@@ -68,10 +61,8 @@ function warnSkipped(message: string): void {
   console.warn(process.env.GITHUB_ACTIONS ? `::warning::${message}` : message);
 }
 
-// One real browser for the stores that only answer browsers. Headed:
-// confirmed Oct 2026, Epic's store answers any headless Chromium (old or new
-// mode) with 403, even from a home connection. CI provides a virtual display
-// (xvfb-run, see .github/workflows/canary.yml).
+// Headed: Epic's store answers any headless Chromium (old or new mode) with 403, even from a
+// home connection. CI provides a virtual display (xvfb-run).
 let browser: Browser;
 
 beforeAll(async () => {
@@ -83,10 +74,8 @@ afterAll(async () => {
   await domWindow.happyDOM.close();
 });
 
-// Some stores answer only requests from their own pages (418 or a 403 from
-// bot protection otherwise), so the extension's own code runs with its
-// requests sent from such a page: a real browser, with the same Origin the
-// extension's request carries where that matters.
+// Some stores answer only requests from their own pages (418 or a bot-protection 403
+// otherwise), so the extension's code sends its requests from such a page.
 function fetchFromPage(page: Page) {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const { signal: _signal, ...plainInit } = init ?? {};
@@ -98,8 +87,7 @@ function fetchFromPage(page: Page) {
   };
 }
 
-// A store answering 403/429 to a plain request is refusing the CI machine,
-// not saying it changed (see isBlockedPage).
+// A store answering 403/429 to a plain request is refusing the CI machine, not saying it changed.
 function skipIfBlocked(response: Response, store: string, skip: () => void): void {
   if (response.status !== 403 && response.status !== 429) return;
   warnSkipped(`${store} refused the canary (${response.status}); its check was skipped`);
@@ -147,9 +135,7 @@ describe('Epic', () => {
         doc = parseHtml(await page.content());
       }
 
-      // Signed out, a free game always offers "Get", under the date-of-birth
-      // gate of an age-rated one too; if not, the failure says what the page
-      // showed instead (another label, no buy button, ...).
+      // Signed out, a free game always offers "Get", under an age-rated one's date-of-birth gate too.
       expect(findEpicGetButton(doc), `"Get" button on ${link}; the page showed: ${describeEpicPage(readEpicPageContent(doc), doc)}`)
           .not.toBeNull();
       expect(readEpicLoginState(doc), 'egs-navigation isloggedin marker').toBe(false);
@@ -159,10 +145,8 @@ describe('Epic', () => {
   });
 });
 
-// Epic's GraphQL and mobile store answer anything but a browser with 403
-// (Cloudflare); from the store's own page they answer as they do the
-// extension. Hands the test a page on the store, or skips it if Epic refuses
-// the canary's browser.
+// Epic's GraphQL and mobile store answer anything but a browser with 403 (Cloudflare);
+// from the store's own page they answer as they do the extension.
 async function onEpicStorePage(skip: () => void, check: (page: Page) => Promise<void>): Promise<void> {
   const page = await browser.newPage();
   try {
@@ -202,7 +186,7 @@ describe('Epic store search and mobile store', () => {
 
         expect(games.length, `${platform} giveaways listed`).toBeGreaterThan(0);
         for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
-        // The store search drops mobile games by this slug shape alone (issue #99).
+        // The store search drops mobile games by this slug shape alone.
         for (const game of games) {
           expect(isEpicMobileSlug(new URL(game.link).pathname.split('/').pop() ?? ''), `mobile slug shape of ${game.link}`).toBe(true);
         }
@@ -235,8 +219,8 @@ describe('Steam', () => {
 });
 
 describe('GOG', () => {
-  // Exactly 401: the extension reads any other answer as "signed in" (see
-  // getGogGamesList), and a 403 here would be the CI machine being refused.
+  // Exactly 401: the extension reads any other answer as "signed in", and a 403 here would
+  // be the CI machine being refused.
   it('giveaway status answers a signed-out request with 401', async (ctx) => {
     const response = await storeFetch(GOG_STATUS_URL, { headers: { Accept: 'application/json' } });
     skipIfBlocked(response, 'GOG', ctx.skip);
@@ -244,9 +228,8 @@ describe('GOG', () => {
     expect(response.status).toBe(401);
   });
 
-  // The giveaway's game comes from here (the status only says whether it's
-  // claimed). Passes with or without a giveaway running; fails once the page
-  // stops embedding the store state the parser reads.
+  // The giveaway's game comes from here (the status only says whether it's claimed).
+  // Passes with or without a giveaway running.
   it('homepage embeds the section data the giveaway parser reads', async (ctx) => {
     const response = await storeFetch(GOG_HOMEPAGE_URL);
     skipIfBlocked(response, 'GOG', ctx.skip);
@@ -269,8 +252,7 @@ describe('IndieGala', () => {
 });
 
 describe('Prime Gaming', () => {
-  // Amazon answers a non-browser client with 418: the lookup runs from a
-  // luna.amazon.com page (see fetchFromPage).
+  // Amazon answers a non-browser client with 418, so the lookup runs from a luna.amazon.com page.
   it('claims lookup answers a signed-out request', async (ctx) => {
     const page = await browser.newPage();
     try {

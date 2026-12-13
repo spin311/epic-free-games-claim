@@ -9,17 +9,14 @@ import type { LoginState } from "@/entrypoints/utils/loginState.ts";
 export const GOG_HOME_URL = "https://www.gog.com/";
 export const GOG_STATUS_URL = "https://www.gog.com/giveaway/status";
 export const GOG_CLAIM_URL = "https://www.gog.com/giveaway/claim";
-// Pinned to English for gog.content.ts, which finds the form's buttons by
-// label. Confirmed live (Nov 2026): a bare /redeem follows the gog_lc
-// cookie (fr-FR, zh-Hans, pt-BR, ...), /en/redeem serves en-US whatever it
-// says and leaves the cookie alone.
+// English for gog.content.ts, which finds the form's buttons by label: a bare /redeem follows
+// the gog_lc cookie, /en/redeem serves en-US and leaves the cookie alone.
 export const GOG_REDEEM_URL = "https://www.gog.com/en/redeem";
-// Confirmed live: same-origin, answers {"owned": number[]} for the signed-in
-// account — the one positive signal that a redeem actually landed.
+// Same-origin; answers {"owned": number[]} for the signed-in account, the one positive
+// signal that a redeem actually landed.
 export const GOG_OWNED_GAMES_URL = "https://www.gog.com/user/data/games";
 
-// The extCode handoff (appended here, read back out by gog.content.ts) is
-// shared with microsoft.content.ts's redeem flow — see redeemCode.ts.
+// The extCode handoff is shared with microsoft.content.ts's redeem flow.
 export { extractRedeemCodeParam } from "@/entrypoints/utils/redeemCode.ts";
 
 export function buildRedeemUrl(code: string, title?: string): string {
@@ -28,23 +25,19 @@ export function buildRedeemUrl(code: string, title?: string): string {
 
 const FALLBACK_IMAGE = "/icon/128.png";
 
-// Confirmed live (Nov 30 2026, the Dead Age 2 giveaway): the server-rendered
-// homepage embeds its section data as JSON. A page-config entry lists the
-// sections; the GIVEAWAY_SECTION one points at an entry holding the product.
-// GOG's sections API serves the same data, but only to www.gog.com (CORS),
-// and its host is outside the extension's GOG access.
+// The homepage embeds its section data as JSON, the giveaway's product included. GOG's
+// sections API serves the same, but only to www.gog.com (CORS), from a host outside our access.
 export const GOG_HOMEPAGE_URL = "https://www.gog.com/en/";
 const STORE_STATE_PATTERN = /<script id="gogcom-store-state" type="application\/json">([\s\S]*?)<\/script>/;
 const GIVEAWAY_SECTION_TYPE = "GIVEAWAY_SECTION";
 
 export type GiveawayLookup = {
-    // Callers must interpret this themselves: from the background service worker
-    // a 401 is ambiguous (the session cookie may simply not have been attached),
-    // while from a gog.com page it definitively means "signed out".
+    // From the service worker a 401 is ambiguous (the session cookie may not have been
+    // attached); from a gog.com page it means signed out.
     unauthorized: boolean;
     // The running giveaway, from the public homepage: known even signed out.
     game: FreeGame | null;
-    // This account already has it. False when signed out (unknown).
+    // False when signed out, where it's unknown.
     isClaimed: boolean;
 };
 
@@ -63,8 +56,6 @@ function readString(source: Record<string, unknown>, keys: string[]): string {
     return "";
 }
 
-// "knytt_classic" -> "Knytt Classic". Only used when the product has a slug
-// but no title, so the popup still shows something a human recognises.
 export function titleFromSlug(slug: string): string {
     return slug
         .split(/[_-]+/)
@@ -77,14 +68,12 @@ function entryBody(entry: unknown): Record<string, unknown> | null {
     return asRecord(asRecord(entry)?.body);
 }
 
-// A store-state key's path, without its query string.
 function keyPath(key: string): string {
     return key.split("?")[0];
 }
 
-// The page config: the entry keyed by the page itself (".../v1/pages/<page>"),
-// whose body lists the sections. Null when there's none at all: the page no
-// longer looks the way this expects.
+// The entry keyed by the page itself (".../v1/pages/<page>") lists the sections. Null when
+// there's none: the page changed.
 function findPageSections(state: Record<string, unknown>): Record<string, unknown>[] | null {
     for (const [key, entry] of Object.entries(state)) {
         if (!/\/v1\/pages\/[^/]+$/.test(keyPath(key))) continue;
@@ -106,10 +95,6 @@ function toIsoDate(value: string): string | undefined {
     return Number.isNaN(time) ? undefined : new Date(time).toISOString();
 }
 
-// The running giveaway, or null when there is none (no giveaway section, no
-// product in it, or past its end). Throws StoreChangedError when the page
-// doesn't carry the store state this reads, or lists a giveaway section
-// whose data it doesn't embed.
 export function parseGiveawayFromHomepage(html: string, now: Date = new Date()): FreeGame | null {
     const match = STORE_STATE_PATTERN.exec(html);
     if (!match) throw new StoreChangedError("GOG's homepage has no store state");
@@ -119,8 +104,8 @@ export function parseGiveawayFromHomepage(html: string, now: Date = new Date()):
 
     const sectionId = sections.find((s) => s.sectionType === GIVEAWAY_SECTION_TYPE)?.sectionId;
     if (typeof sectionId !== "string") return null;
-    // Listed but not embedded: the page changed, and reading that as "no
-    // giveaway" would silently bring back #50.
+    // Listed but not embedded: the page changed, and reading that as "no giveaway" would
+    // silently miss giveaways.
     const properties = findSectionProperties(state, sectionId);
     if (!properties) throw new StoreChangedError("GOG's homepage lists a giveaway section without its data");
     // Not observed between giveaways, so read as none rather than an error.
@@ -151,12 +136,8 @@ function parseJsonBody(body: string): unknown {
 
 const JSON_REQUEST: RequestInit = { credentials: "include", headers: { Accept: "application/json" } };
 
-// The running giveaway (from the homepage) and whether this account has it
-// (from /giveaway/status, which says nothing else: confirmed live, Nov 2026,
-// signed in it answers {"isClaimed":false}). Throws on transport/server
-// failures so the background can fall back to a real gog.com tab; a 401/403
-// is reported rather than thrown because it is an expected, actionable state.
-// Confirmed live: the status 404s while no giveaway is running.
+// /giveaway/status says only whether this account has the giveaway, and 404s while none runs.
+// Throws on transport or server failures so the background can fall back to a gog.com tab.
 export async function fetchGiveaway(fetchImpl: typeof fetch = fetch): Promise<GiveawayLookup> {
     const home = assertStoreOk(await fetchImpl(GOG_HOMEPAGE_URL, { credentials: "include" }), "GOG's homepage");
     const game = parseGiveawayFromHomepage(await home.text());
@@ -186,10 +167,8 @@ export async function readGogSession(fetchImpl: typeof fetch = fetch): Promise<L
     }
 }
 
-// Claims via GET: GOG answers POST with 403 (its CSRF guard rejects a token-less
-// request before auth), while GET reaches the auth check and is the path a plain
-// browser navigation to /giveaway/claim takes. Never throws — a failed claim must
-// not abort the surrounding claim run.
+// GET: GOG's CSRF guard answers a token-less POST with 403 before auth. Never throws: a failed
+// claim must not abort the claim run.
 export async function claimGiveaway(fetchImpl: typeof fetch = fetch): Promise<ClaimOutcome> {
     try {
         const response = await fetchImpl(GOG_CLAIM_URL, {
@@ -241,19 +220,14 @@ export async function fetchOwnedGameIds(fetchImpl: typeof fetch = fetch): Promis
     }
 }
 
-// Confirmed live (redeem bundle + rendered page): GOG's success step renders
-// a .success-message header ("Code redeemed successfully!"). Matched by
-// markup rather than text so it works whatever the account's UI language.
+// GOG's success step renders a .success-message header; matched by markup, not text, so it
+// works in any UI language.
 export function hasRedeemSuccessScreen(root: Document | HTMLElement): boolean {
     return root.querySelector(".success-message") !== null;
 }
 
-// Confirmed live: neither the "Continue" button vanishing nor the URL change
-// means anything was redeemed — both happen on the way to a second "Redeem"
-// step. So success needs a positive signal: GOG's own success screen, or the
-// library gaining a product it didn't have before (a fallback for a success
-// screen we fail to recognise). The library alone isn't enough: GOG redeems
-// asynchronously and warns it "might take a little longer to appear".
+// "Continue" vanishing or the URL changing proves nothing: both lead to a second "Redeem" step.
+// The library is only a fallback to the success screen: GOG adds the game asynchronously.
 export async function waitForRedeemConfirmation(
     before: ReadonlySet<number> | null,
     fetchOwned: () => Promise<Set<number> | null>,

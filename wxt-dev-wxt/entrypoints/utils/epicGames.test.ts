@@ -226,7 +226,6 @@ describe('withEpicClaimStatus', () => {
     expect(games[0]).not.toHaveProperty('claimed');
   });
 
-  // #103, #106: a claim tab found Epic's region gate. A confirmed claim wins.
   it('marks the games a claim tab found unavailable in the region, unless confirmed claimed', () => {
     const games = [
       game('https://store.epicgames.com/en-US/p/pinlody-midnight-gold-0befd9'),
@@ -255,7 +254,7 @@ describe('mergeEpicGames', () => {
     expect(mergeEpicGames(curated, [contractor])).toEqual([...curated, contractor]);
   });
 
-  // Bread and Fred was in both this week: the curated entry has Epic's own
+  // A game can be in both (Bread and Fred was): the curated entry has Epic's own
   // giveaway dates and description.
   it("keeps the curated entry of a game found in both", () => {
     const fromSearch = game('Bread and Fred (search)', 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362?x=1');

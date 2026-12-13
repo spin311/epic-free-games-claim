@@ -9,37 +9,27 @@ import {
 } from "@/entrypoints/utils/primeGamingGiveaway.ts";
 import type { Browser } from "wxt/browser";
 
-// Background-only Prime Gaming lookup, so a check opens no tab unless there's
-// something to claim — the same fetch-first shape as Epic/Steam. Everything
-// here was confirmed live (Oct 2026) against the Luna claims page's own
-// traffic: it loads its offer list from one GraphQL query, authenticated by
-// the session cookies plus a csrf token embedded in the page's HTML.
+// A background lookup, so a check opens no tab unless there's something to claim. Luna's claims page
+// loads its offers from one GraphQL query, authenticated by cookies plus a csrf token in the page's HTML.
 
 export const LUNA_CLAIMS_URL = "https://luna.amazon.com/claims/home";
 export const LUNA_GRAPHQL_URL = "https://luna.amazon.com/graphql";
 export const LUNA_ORIGIN = "https://luna.amazon.com";
 const LUNA_CLAIM_BASE = "https://luna.amazon.com/claims";
 const REQUEST_TIMEOUT_MS = 15_000;
-// Every Luna site a lookup can end up on. A regional one serves the same
-// claims page and GraphQL query as luna.amazon.com (confirmed on
-// luna.amazon.fr through a French VPN, Nov 2026). Claim links stay on
-// luna.amazon.com: Amazon redirects those too, keeping their path.
+// A regional Luna site serves the same claims page and GraphQL query as luna.amazon.com. Claim links
+// stay on luna.amazon.com: Amazon redirects those too, keeping their path.
 const LUNA_HOSTS: readonly string[] = ["luna.amazon.com", ...LUNA_REGIONAL_HOSTS];
 
 // The regional Luna site Amazon redirects this user to while the extension
 // has no access to it (null otherwise); the popup asks for exactly that site.
 export const PRIME_REGIONAL_HOST_KEY = "primeGamingRegionalHost";
-// When that site was last looked up. A lookup opens a tab, so it runs at most
-// once per interval, whatever it found; in between, its last answer stands.
+// A region lookup opens a tab, so it runs at most once per interval; in between, its last answer stands.
 export const LUNA_REGION_CHECKED_AT_KEY = "primeGamingRegionCheckedAt";
 export const LUNA_REGION_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-// Confirmed live: these exact selections return per-user eligibility.
-// Trimmed variants (e.g. a literal pageSize, no operation name) came back
-// with every eligibility null — and currentUser as signed out — so treat
-// this as known-good and change it only with a live re-check. currentUser
-// and canClaim were added and re-checked live in Oct 2026; currentUser is
-// the same selection Luna's own Entry_Points_User query makes.
+// Trimmed variants (a literal pageSize, no operation name) returned every eligibility null and
+// currentUser signed out, so change this query only with a live re-check.
 const FREE_GAMES_QUERY = `query PrimeFreeGames($pageSize: Int) {
   currentUser { isSignedIn isAmazonPrime isTwitchPrime }
   games: items(collectionType: FREE_GAMES, pageSize: $pageSize) {
@@ -56,8 +46,7 @@ export type PrimeOffer = {
   // null = Amazon returned no per-user eligibility, so the state is unknown.
   isClaimed: boolean | null;
   isLive: boolean;
-  // Amazon's own "this user may claim this now"; null when not reported.
-  // Confirmed live: false once claimed (maxOrdersExceeded), true while open.
+  // Amazon's "this user may claim this now": false once claimed (maxOrdersExceeded); null when not reported.
   canClaim: boolean | null;
   externalPlatform: ExternalPlatform | null;
 };
@@ -70,7 +59,7 @@ export type PrimeLookup =
   | { status: "no-prime" }
   | { status: "ok"; offers: PrimeOffer[] };
 
-// Confirmed live: <input type='hidden' name='csrf-key' value='...' />.
+// The page carries <input type='hidden' name='csrf-key' value='...' />.
 export function extractCsrfToken(html: string): string | null {
   const input = html.match(/<input[^>]*name=["']csrf-key["'][^>]*>/i)?.[0];
   return input?.match(/value=["']([^"']+)["']/i)?.[1] ?? null;
@@ -112,7 +101,7 @@ function toLunaClaimLink(externalClaimLink: string): string | null {
   }
 }
 
-// For the popup only — an unparseable or missing endTime just shows no date.
+// For the popup only: an unparseable or missing endTime just shows no date.
 function readEndDate(eligibilities: KnownEligibility[]): string | null {
   for (const { endTime } of eligibilities) {
     const end = endTime ? new Date(endTime) : null;
@@ -137,8 +126,7 @@ function parseItem(raw: unknown): PrimeOffer | null {
   const claimLink = typeof assets?.externalClaimLink === "string" ? toLunaClaimLink(assets.externalClaimLink) : null;
   const img = asObject(asObject(assets?.cardMedia)?.defaultMedia)?.src1x;
   const known = readKnownEligibilities(item);
-  // An item can carry an old (claimed) offer next to the live one — the live
-  // one is what a claim would act on.
+  // An item can carry an old (claimed) offer next to the live one, which is what a claim acts on.
   const live = known.filter((e) => e.isLive);
   const relevant = live.length > 0 ? live : known;
   const isClaimed = relevant.length === 0 ? null : relevant.some((e) => e.isClaimed);
@@ -162,9 +150,8 @@ function parseItem(raw: unknown): PrimeOffer | null {
   };
 }
 
-// Throws on an unexpected shape (an error response, a schema change) rather
-// than returning [] — "no offers" must stay distinguishable from "couldn't
-// read the offers", so the caller can fall back to the claims page instead.
+// Throws on an unexpected shape rather than returning []: "no offers" must stay distinct from
+// "couldn't read the offers", so the caller can fall back to the claims page.
 export function parsePrimeOffers(payload: unknown): PrimeOffer[] {
   const items = asObject(asObject(asObject(payload)?.data)?.games)?.items;
   if (!Array.isArray(items)) throw new Error("Prime Gaming offers response had an unexpected shape");
@@ -173,12 +160,8 @@ export function parsePrimeOffers(payload: unknown): PrimeOffer[] {
 
 type AccountStatus = "signed-out" | "no-prime" | "unknown";
 
-// Confirmed live (Oct 2026): signed out, currentUser is { isSignedIn: false,
-// isAmazonPrime: false, isTwitchPrime: false } and every eligibility is null.
-// No non-Prime account was available to confirm that state, so it's read
-// conservatively: both Prime flags must be an explicit false, and any offer
-// Amazon itself marks claimable (Luna Premium subscribers can claim without
-// Prime) overrides them. Anything malformed is "unknown", never signed out.
+// The no-Prime state is unconfirmed, so it needs both Prime flags explicitly false and no offer Amazon
+// marks claimable (Luna Premium subscribers can claim without Prime). Anything malformed is "unknown".
 function readAccountStatus(currentUser: unknown, offers: PrimeOffer[]): AccountStatus {
   const user = asObject(currentUser);
   if (user?.isSignedIn === false) return "signed-out";
@@ -187,8 +170,7 @@ function readAccountStatus(currentUser: unknown, offers: PrimeOffer[]): AccountS
   return lacksPrime && !offers.some((offer) => offer.canClaim === true) ? "no-prime" : "unknown";
 }
 
-// Throws when the answer can't be trusted (see parsePrimeOffers), so the
-// caller can fall back to the claims page.
+// Throws when the answer can't be trusted, so the caller can fall back to the claims page.
 export function parsePrimeLookup(payload: unknown): PrimeLookup {
   const offers = parsePrimeOffers(payload);
   const status = readAccountStatus(asObject(asObject(payload)?.data)?.currentUser, offers);
@@ -204,9 +186,8 @@ export function parsePrimeLookup(payload: unknown): PrimeLookup {
   return { status: "ok", offers };
 }
 
-// Amazon's own isClaimed is the source of truth — unlike Epic/Steam's
-// "not in last run's list", an offer whose claim failed last time is retried
-// until Amazon reports it claimed.
+// Amazon's isClaimed is the source of truth: an offer whose claim failed is retried until Amazon
+// reports it claimed.
 export function selectClaimableOffers(
     offers: PrimeOffer[],
     allowedPlatforms: ReadonlySet<ExternalPlatform>
@@ -217,10 +198,8 @@ export function selectClaimableOffers(
       .map((offer) => offer.game);
 }
 
-// Amazon's isClaimed is retried until true, so an offer whose claim can't
-// finish (e.g. an unlinked Epic account, where the tab is left on Amazon's
-// linking page) would otherwise reopen on every scheduled run — hourly, at
-// the shortest setting. Automatic runs retry an offer at most this often.
+// An offer whose claim can't finish (an unlinked Epic account leaves the tab on Amazon's linking page)
+// would otherwise reopen on every scheduled run, hourly at the shortest setting.
 export const CLAIM_RETRY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export type ClaimAttempts = Record<string, string>;
@@ -237,8 +216,7 @@ export function excludeRecentlyAttempted(
   });
 }
 
-// Returns a new record: attempted links stamped with `now`, entries for
-// offers no longer listed dropped so the record can't grow forever.
+// Entries for offers no longer listed are dropped, so the record can't grow forever.
 export function updateClaimAttempts(
     attempts: Readonly<ClaimAttempts>,
     attempted: FreeGame[],
@@ -253,11 +231,8 @@ export function updateClaimAttempts(
   };
 }
 
-// Throws on any failure (markup/API change, transport error) so the
-// background can fall back to the old open-the-claims-page check.
-// `lunaOrigin` is where it starts: the user's own regional site once that's
-// known and granted, since Amazon's redirect to it from luna.amazon.com is
-// inconsistent (the same German IP got .com and .de alternately, Nov 2026).
+// Throws on any failure so the background can fall back to opening the claims page. `lunaOrigin` is the
+// user's regional site once known and granted, since Amazon's redirect from luna.amazon.com is inconsistent.
 export async function fetchPrimeLookup(fetchImpl: typeof fetch = fetch, lunaOrigin: string = LUNA_ORIGIN): Promise<PrimeLookup> {
   const page = await fetchImpl(`${lunaOrigin}/claims/home`, { credentials: "include", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   assertStoreOk(page, "Luna's claims page");
@@ -282,8 +257,7 @@ export async function fetchPrimeLookup(fetchImpl: typeof fetch = fetch, lunaOrig
   return parsePrimeLookup(JSON.parse(await response.text()));
 }
 
-// The Luna site the claims page request ended up on. An empty url means the
-// response wasn't redirected (it's empty only on a constructed Response).
+// An empty url (only on a constructed Response) means no redirect.
 function lunaOriginOf(page: Response): string {
   if (!page.url) return LUNA_ORIGIN;
   const { host } = new URL(page.url);
@@ -291,10 +265,8 @@ function lunaOriginOf(page: Response): string {
   return `https://${host}`;
 }
 
-// Whether luna.amazon.com sends this user to another site. Asked without
-// following the redirect: following it to a regional site the extension has
-// no access to fails like a dropped connection, while this shows the redirect
-// itself (an "opaqueredirect" response, whose target stays hidden).
+// Following the redirect to a regional site without access fails like a dropped connection, while
+// "manual" shows the redirect itself (an opaqueredirect, whose target stays hidden).
 export async function isLunaRedirecting(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   const response = await fetchImpl(LUNA_CLAIMS_URL, {
     credentials: "include",
@@ -304,8 +276,7 @@ export async function isLunaRedirecting(fetchImpl: typeof fetch = fetch): Promis
   return response.type === "opaqueredirect";
 }
 
-// The regional Luna site a page ended up on, read from its URL; null for any
-// other page, including luna.amazon.com itself.
+// null for any other page, luna.amazon.com included.
 export function lunaRegionalHostOf(url: string | undefined): LunaRegionalHost | null {
   if (!url) return null;
   try {
@@ -322,7 +293,6 @@ export function onLunaSite(link: string, lunaOrigin: string): string {
   return link.startsWith(`${LUNA_ORIGIN}/`) ? lunaOrigin + link.slice(LUNA_ORIGIN.length) : link;
 }
 
-// Each offer's claim page (and the popup's link) on the user's own Luna site.
 export function onLunaSiteOffers(offers: readonly PrimeOffer[], lunaOrigin: string): PrimeOffer[] {
   return offers.map((offer) => ({ ...offer, game: { ...offer.game, link: onLunaSite(offer.game.link, lunaOrigin) } }));
 }
@@ -334,21 +304,16 @@ type SessionRulesApi = {
   updateSessionRules(options: Browser.declarativeNetRequest.UpdateRuleOptions): Promise<void>;
 };
 
-// Confirmed live: Luna's GraphQL rejects any foreign Origin with 403 "Invalid
-// CORS request", and a fetch can't set Origin itself. This rewrites it — for
-// this extension's own requests only (initiatorDomains), never for any
-// website's, so it can't widen what other pages can do against Luna. Session
-// rules don't survive a browser restart, so this is (re)installed before
-// every lookup; replacing the rules by id keeps that idempotent.
+// Luna's GraphQL rejects a foreign Origin with 403 and a fetch can't set Origin, so this rewrites it for
+// this extension's own requests only (initiatorDomains), never a website's. Session rules don't survive
+// a browser restart, so it's reinstalled before every lookup; replacing the rules by id keeps that idempotent.
 export async function ensureLunaOriginRule(
     dnr: SessionRulesApi | undefined,
     extensionHost: string
 ): Promise<void> {
   if (!dnr?.updateSessionRules) throw new Error("declarativeNetRequest is unavailable in this browser");
-  // The values are the spec's wire strings; WXT's generated typings model
-  // them as ambient enums that can't be referenced as values, hence the cast.
-  // A rule only applies on a site the extension has access to, so the
-  // regional ones lie idle until they're granted.
+  // WXT's typings model these wire strings as ambient enums that can't be used as values, hence the cast.
+  // A rule applies only on a site the extension has access to, so regional ones idle until granted.
   const rules = LUNA_HOSTS.map((host, index) => ({
     id: LUNA_ORIGIN_RULE_ID + index,
     priority: 1,

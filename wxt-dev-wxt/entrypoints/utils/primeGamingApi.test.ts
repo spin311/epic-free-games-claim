@@ -20,7 +20,7 @@ import {
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
 
-// Shapes below mirror a live OffersContext response (Oct 2026), trimmed.
+// Shapes below mirror a real OffersContext response, trimmed.
 function item(overrides: { title?: string; slug?: string; id?: string; eligibility?: unknown[]; endTime?: string } = {}) {
   const id = overrides.id ?? 'amzn1.pg.item.b095156c-1207-49f0-801a-75ac03b74def';
   const slug = overrides.slug ?? 'doom-gog';
@@ -38,9 +38,7 @@ function item(overrides: { title?: string; slug?: string; id?: string; eligibili
   };
 }
 
-// Confirmed live (Oct 2026): a signed-in Prime account answers
-// { isSignedIn: true, isAmazonPrime: true, isTwitchPrime: true }; a
-// signed-out session answers all three false.
+// A signed-in Prime account answers all three true; a signed-out session all three false.
 const PRIME_MEMBER = { isSignedIn: true, isAmazonPrime: true, isTwitchPrime: true };
 const SIGNED_OUT = { isSignedIn: false, isAmazonPrime: false, isTwitchPrime: false };
 const NO_PRIME = { isSignedIn: true, isAmazonPrime: false, isTwitchPrime: false };
@@ -60,7 +58,7 @@ function response(status: number, body: unknown, url = '') {
 }
 
 describe('extractCsrfToken', () => {
-  // Confirmed live: single-quoted, self-closing, base64 value.
+  // Amazon's markup: single-quoted, self-closing, base64 value.
   it("reads the csrf-key input's value", () => {
     const html = "<input type='hidden' name='csrf-key' value='gtqn+5JSwK/no8wd99BZ==' />";
     expect(extractCsrfToken(html)).toBe('gtqn+5JSwK/no8wd99BZ==');
@@ -106,7 +104,7 @@ describe('parsePrimeOffers', () => {
     expect(offer.isClaimed).toBeNull();
   });
 
-  // Confirmed live: Amazon Games App offers end in -aga, Legacy Games ones in -legacy.
+  // Amazon Games App offers end in -aga, Legacy Games ones in -legacy.
   it('maps -aga to the Amazon Games App and -legacy to Legacy Games', () => {
     const [aga, legacy] = parsePrimeOffers(payload([
       item({ slug: 'wall-world-2-aga' }),
@@ -154,8 +152,8 @@ describe('parsePrimeOffers', () => {
   });
 });
 
-// The popup lists every live offer, collected or not — without these, an
-// already-claimed offer looked exactly like one still waiting to be claimed.
+// The popup lists every live offer, collected or not, so it needs the claim state to tell
+// them apart.
 describe('parsePrimeOffers popup details', () => {
   it('carries Amazon\'s claim state and the live offer\'s end date', () => {
     const [claimed, open] = parsePrimeOffers(payload([
@@ -224,9 +222,8 @@ describe('parsePrimeLookup', () => {
     expect(lookup.status === 'ok' && lookup.offers).toHaveLength(1);
   });
 
-  // Confirmed live: a signed-out session gets every eligibility null and
-  // currentUser.isSignedIn false — a definitive answer, so no claims-page tab
-  // is needed to find that out.
+  // A signed-out session gets every eligibility null and isSignedIn false: a definitive
+  // answer, so no claims-page tab is needed.
   it('reports signed-out instead of throwing when Amazon says nobody is signed in', () => {
     const lookup = parsePrimeLookup(payload([item({ eligibility: [null] })], SIGNED_OUT));
 
@@ -254,8 +251,8 @@ describe('parsePrimeLookup', () => {
     expect(parsePrimeLookup(payload([item()], twitchOnly)).status).toBe('ok');
   });
 
-  // A missing or malformed currentUser is a schema change, not an answer:
-  // fall back to the old "needs per-user claim state" rule.
+  // A missing or malformed currentUser is a schema change, not an answer: fall back to
+  // requiring per-user claim state.
   it('falls back to requiring claim state when currentUser is missing', () => {
     expect(parsePrimeLookup(payload([item()], undefined)).status).toBe('ok');
     expect(() => parsePrimeLookup(payload([item({ eligibility: [null] })], undefined))).toThrow(/claim state/i);
@@ -286,8 +283,8 @@ describe('fetchPrimeLookup', () => {
     }));
   });
 
-  // Confirmed live through a French VPN (Nov 2026): luna.amazon.com redirects
-  // to luna.amazon.fr, whose GraphQL answers the same query.
+  // From France, luna.amazon.com redirects to luna.amazon.fr, whose GraphQL answers the
+  // same query.
   it('queries GraphQL on the regional Luna site Amazon redirected to', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html, 'https://luna.amazon.fr/claims/home?g=s'))
@@ -343,7 +340,7 @@ describe('fetchPrimeLookup', () => {
     await expect(fetchPrimeLookup(fetchImpl)).rejects.toThrow(/csrf/i);
   });
 
-  // Confirmed live: without the Origin rule Amazon answers 403 "Invalid CORS request".
+  // Without the Origin rule Amazon answers 403 "Invalid CORS request".
   it('throws on a non-OK GraphQL response', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html))
@@ -351,8 +348,8 @@ describe('fetchPrimeLookup', () => {
     await expect(fetchPrimeLookup(fetchImpl)).rejects.toThrow(/403/);
   });
 
-  // No per-user claim state at all means we can't tell claimed from unclaimed
-  // (e.g. signed out) — better to fall back than to open a tab per offer.
+  // Without per-user claim state, claimed can't be told from unclaimed: better to fall back
+  // than to open a tab per offer.
   it('throws when no offer carries per-user claim state', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html))
@@ -458,9 +455,8 @@ describe('claim retry cooldown', () => {
   const now = new Date('2026-10-02T12:00:00Z');
   const game = (title: string) => ({ title, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${title}/dp/x`, img: '' });
 
-  // Regression guard: an offer whose claim can't finish (e.g. Epic not
-  // linked) stays "unclaimed" — without a cooldown an hourly schedule
-  // reopened its tab every hour.
+  // An offer whose claim can't finish (Epic not linked, say) stays unclaimed, so without a
+  // cooldown an hourly schedule would reopen its tab every hour.
   it('skips offers attempted within the retry interval', () => {
     const attempts = {
       [game('recent').link]: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),

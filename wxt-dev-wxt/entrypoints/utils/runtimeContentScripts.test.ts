@@ -13,7 +13,6 @@ import {
 
 type Registered = Browser.scripting.RegisteredContentScript;
 
-// In-memory stand-in for browser.scripting's dynamic registration calls.
 function fakeScripting(initial: Registered[] = []) {
   let registered = [...initial];
   return {
@@ -82,7 +81,7 @@ describe('contentScriptRegistration', () => {
 describe('planContentScriptSync', () => {
   const idsOf = (scripts: { id: string }[]) => scripts.map((script) => script.id).sort();
 
-  // The claims tab of a French user lands on luna.amazon.fr (3.3.0 report).
+  // The claims tab of a French user lands on luna.amazon.fr.
   it('adds a regional Luna site to the Prime Gaming script once it is granted, and only that one', () => {
     const without = planContentScriptSync(new Set<AccessGroup>(['primeGaming']), []);
     const withFrance = planContentScriptSync(new Set<AccessGroup>(['primeGaming', 'luna.amazon.fr']), []);

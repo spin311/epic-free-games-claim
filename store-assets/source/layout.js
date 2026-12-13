@@ -1,24 +1,18 @@
-// Lays out one store image: builds the browser window, sizes the popup captures at
-// UI_SCALE, places the popup under the toolbar button, and draws callouts to the
-// elements recorded in ../raw-ui/<browser>/rects.js (?browser=firefox picks Firefox's
-// captures; Chrome's otherwise). Sets body[data-ready] to "1" when done,
-// or to an error message (tools/render.mjs fails on that).
-// ?locale=<name> uses the captures in ../raw-ui/<browser>/<name>/ and the captions
-// tools/render.mjs hands over in window.STORE_I18N (from source/i18n/<name>.json),
-// and shrinks a headline or subline that would wrap until it fits one line.
+// Lays out one store image for tools/render.mjs: body[data-ready] becomes "1" when done, or an error
+// message, which fails the render. ?browser=firefox and ?locale=<name> pick the captures and captions.
 (() => {
     const UI_SCALE = 1.05;        // popup CSS px -> image px
-    const CAPTURE_SCALE = 2;      // captures are taken at 2x
-    const LABEL_GAP = 64;         // popup edge to the callout labels
-    const LABEL_SPACING = 16;     // minimum gap between two labels
+    const CAPTURE_SCALE = 2;
+    const LABEL_GAP = 64;
+    const LABEL_SPACING = 16;
     const POPUP_INSET = 12;       // popup right edge past the toolbar button's right edge
     const ANCHOR_X = 6;           // leaders end in the popup's left margin (popup CSS px), crossing no text
-    const VISIBLE_MARGIN = 10;    // a dot stays this far above the image's bottom edge
-    const LABEL_MARGIN = 16;      // and a label this far
+    const VISIBLE_MARGIN = 10;
+    const LABEL_MARGIN = 16;
     const BROWSER = new URLSearchParams(location.search).get("browser") === "firefox" ? "firefox" : "chrome";
     const LOCALE = new URLSearchParams(location.search).get("locale");
     const UI_DIR = LOCALE ? `../raw-ui/${BROWSER}/${LOCALE}/` : `../raw-ui/${BROWSER}/`;
-    const MIN_HEADLINE_PX = 36;   // a localized headline shrinks to one line, not below this
+    const MIN_HEADLINE_PX = 36;
     const MIN_SUBLINE_PX = 17;
 
     const ICONS = {
@@ -64,13 +58,8 @@
         return `M${labelRight},${labelY} H${bendX} V${anchorY} H${anchorX}`;
     }
 
-    // Labels sit left of the popup, each level with its element unless that would
-    // overlap the label above; the leader then bends down to the element's row, and
-    // ends in the popup's margin rather than running across its text.
-    // A translation can push an element lower than in English, near or past the
-    // image's bottom edge: the dot then goes to the middle of the part still in the
-    // image, and the labels move up (with the ones above them) to stay inside it.
-    // English images have nothing that low, so they come out as before.
+    // A label sits level with its element unless it would overlap the one above; its leader then bends.
+    // An element a translation pushes past the image's bottom edge gets its dot in the visible part.
     function drawCallouts() {
         const popup = document.querySelector(".popup");
         const callouts = [...document.querySelectorAll(".callout")];
@@ -111,7 +100,6 @@
         }
     }
 
-    // The locale's captions replace the English ones in the page.
     function applyCaptions() {
         const i18n = window.STORE_I18N;
         if (!i18n?.captions) throw new Error(`no captions for ${LOCALE}: render it with tools/render.mjs --locale ${LOCALE}`);
@@ -125,7 +113,6 @@
         callouts.forEach((el, i) => { el.textContent = c[i]; });
     }
 
-    // Shrinks a caption line in 0.5px steps until it fits the caption's width on one line.
     function fitOneLine(el, minPx) {
         const max = parseFloat(getComputedStyle(el.parentElement).maxWidth);
         el.style.whiteSpace = "nowrap";
@@ -160,8 +147,7 @@
         const script = document.createElement("script");
         script.src = `${UI_DIR}rects.js`;
         script.onerror = () => fail(`${UI_DIR}rects.js missing: run the ${BROWSER} capture first`);
-        // Lay out now, so the fonts the captions need are already loading when
-        // fonts.ready is read.
+        // Forces layout so the captions' fonts are already loading when fonts.ready is read.
         void document.body.offsetHeight;
         script.onload = () => Promise.all([...[...document.images].map((img) => img.decode()), document.fonts.ready])
             .then(() => {

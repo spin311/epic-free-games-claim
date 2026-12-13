@@ -23,7 +23,6 @@ function renderHook<R>(hook: () => R): { current: R } {
   return result;
 }
 
-// The hook's first read, held until the test lets it finish.
 function holdFirstRead() {
   let finish: (value: unknown) => void = () => {};
   const read = new Promise((resolve) => { finish = resolve; });
@@ -122,9 +121,8 @@ describe('useStorage', () => {
     expect(await storage.getItem(KEY)).toBe('every_12_hours');
   });
 
-  // Storage reports each of the popup's own writes back, each in its own task
-  // in a browser. A late report of an older write put that value back, so a
-  // field typed into fast could lose what was typed after it.
+  // A browser reports each of the popup's own writes back in its own task; a late report of an
+  // older write must not undo what was typed after it.
   it("doesn't put back an older value of its own when its write is reported late", async () => {
     const reports: ((value: unknown) => void)[] = [];
     vi.spyOn(storage, 'watch').mockImplementation(((_key: string, report: (value: unknown) => void) => {

@@ -33,8 +33,8 @@ const PAGE_WITH_BREAKDOWN = `
   </div>
 </div>`;
 
-// Games with a single language show no breakdown block — their one "All
-// Reviews" row already IS the all-languages figure.
+// Games with a single language show no breakdown block: their one "All Reviews" row is the
+// all-languages figure.
 const PAGE_WITHOUT_BREAKDOWN = `
 <div id="userReviews" class="user_reviews">
   <a class="user_reviews_summary_row" data-tooltip-html="91% of the 1,244,814 user reviews for this game are positive.">
@@ -66,8 +66,7 @@ describe('STEAM_REVIEW_TIERS', () => {
     expect(STEAM_REVIEW_TIERS.map(t => t.threshold)).toEqual([90, 80, 70, 60, 50, 40, 20]);
   });
 
-  // Thresholds are unique, so the number alone can key the dropdown — no
-  // label-based lookup and no ambiguity when two bands share a low end.
+  // The number alone keys the dropdown, even where two bands share a low end.
   it('has a unique threshold per entry', () => {
     const thresholds = STEAM_REVIEW_TIERS.map(t => t.threshold);
     expect(new Set(thresholds).size).toBe(thresholds.length);
@@ -158,7 +157,7 @@ describe('calculatePositivePercent', () => {
     expect(calculatePositivePercent({ total_positive: 0, total_reviews: 15 })).toBe(0);
   });
 
-  // A reviewless game has no percentage at all — that is NOT the same as 0%.
+  // A reviewless game has no percentage at all, which is not the same as 0%.
   it('is null when the game has no reviews', () => {
     expect(calculatePositivePercent({ total_positive: 0, total_reviews: 0 })).toBeNull();
   });
@@ -188,7 +187,7 @@ describe('meetsPositiveThreshold', () => {
     expect(meetsPositiveThreshold(58.7, 70)).toBe(false);
   });
 
-  // Decided behavior: a confirmed reviewless game cannot clear a bar the user set.
+  // A confirmed reviewless game cannot clear a bar the user set.
   it('fails an unknown percentage when a threshold is set', () => {
     expect(meetsPositiveThreshold(null, 70)).toBe(false);
   });
@@ -331,8 +330,7 @@ describe('shouldClaimSteamGame', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  // The worked example: page shows 84% all-languages, so a 70 bar passes and a
-  // 90 bar does not — the 68% recent figure is deliberately not consulted.
+  // The page shows 84% all-languages and 68% recent: a 70 bar passes, a 90 bar does not.
   it('claims when the page score clears the threshold', async () => {
     stubSteam({ page: PAGE_WITH_BREAKDOWN });
     expect(await shouldClaimSteamGame(LINK, 70)).toBe(true);

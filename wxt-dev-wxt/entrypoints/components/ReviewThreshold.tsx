@@ -2,9 +2,8 @@ import { ChangeEvent } from "react";
 import { STEAM_REVIEW_TIERS, findTierLabelForThreshold, isCustomThreshold } from "@/entrypoints/utils/steamReviews.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 
-// Sentinel for a stored number that matches no Steam tier (set by the number
-// field older versions had). Shown so the dropdown never reads "Any" while a
-// threshold is actually in force.
+// A stored number that matches no Steam tier (from the old number field): shown so the
+// dropdown never reads "Any" while a threshold is in force.
 const CUSTOM_OPTION = "__custom";
 
 interface ReviewThresholdProps {
@@ -16,7 +15,6 @@ function ReviewThreshold({ value, onChange }: ReviewThresholdProps) {
     const isCustom = isCustomThreshold(value);
 
     function handleTierChange(e: ChangeEvent<HTMLSelectElement>) {
-        // The blank "Any" option clears the gate; every other value is a number.
         const raw = e.target.value;
         onChange(raw === '' ? null : Number(raw));
     }

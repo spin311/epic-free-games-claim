@@ -1,8 +1,5 @@
-// How an Epic claim tab ends once "Get" was clicked (see epic.content.ts).
-// Every outcome closes the tab, an unsolved captcha too: left open, nothing
-// in it would finish the claim any more, and the background opens no other
-// tab for a game whose tab is open. The "captcha" warning the tab reported
-// stays, so the popup offers "Try again", which opens a fresh tab.
+// Every outcome closes the tab, an unsolved captcha too: nothing in it would finish the claim, and no
+// other tab opens for a game whose tab is open. The captcha warning stays and offers "Try again".
 
 export type EpicClaimEnd = "claimed" | "captchaUnsolved" | "unfinished";
 

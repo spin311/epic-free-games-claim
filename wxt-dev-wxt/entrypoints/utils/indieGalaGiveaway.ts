@@ -14,10 +14,7 @@ export type IndieGalaFreebie = {
   game: FreeGame;
 };
 
-// The CDN image URL always embeds the product UUID at this path segment,
-// whether we're looking at the freebies index page (per-card thumbnail) or an
-// individual product page (hero image, og:image meta tag, etc.) — one regex
-// covers both call sites.
+// The CDN image URL embeds the product UUID on both the freebies index and a product page.
 export function extractProductId(source: string): string | null {
   const match = PRODUCT_ID_RE.exec(source);
   return match ? match[1] : null;
@@ -63,9 +60,8 @@ export function parseFreebiesList(html: string): IndieGalaFreebie[] {
 
 export type ClaimOutcome = "claimed" | "already-claimed" | "signed-out" | "unauthorized" | "failed";
 
-// What a claim tab reports to the background (indieGalaClaimResult): the
-// claim's outcome, or "unreadable" when the product page lacked what the
-// claim needs (csrf token, product id), which means the page changed.
+// "unreadable": the product page lacked what the claim needs (csrf token, product id),
+// which means the page changed.
 export type ClaimReport = ClaimOutcome | "unreadable";
 
 const CLAIM_REPORTS: readonly ClaimReport[] = ["claimed", "already-claimed", "signed-out", "unauthorized", "failed", "unreadable"];
@@ -74,17 +70,12 @@ export function parseClaimReport(value: unknown): ClaimReport | null {
   return CLAIM_REPORTS.find((report) => report === value) ?? null;
 }
 
-// The freebies a claim tab confirmed on the account, claimed or already
-// there, by slug. Only these are done: anything else listed is claimed
-// again (at most once a day, see INDIEGALA_CLAIM_ATTEMPTS_KEY). The list of
-// freebies shown in the popup (indieGalaGames) used to decide this too, and
-// it was written before the claim, so a freebie listed while signed out, or
-// whose claim failed, was never claimed.
+// Only the freebies a claim tab confirmed on the account (claimed or already there) are done;
+// anything else listed is claimed again, at most once a day.
 export const INDIEGALA_CLAIMED_KEY = "indieGalaClaimed";
 export const INDIEGALA_CLAIM_ATTEMPTS_KEY = "indieGalaClaimAttempts";
 
-// The slug of a freebie's product page (freebies.indiegala.com/<slug>), the
-// key of both records; null for any other page.
+// The key of both records; null for any page but a freebie's product page.
 export function indieGalaFreebieSlug(url: string | undefined): string | null {
   try {
     const parsed = new URL(url ?? "");
@@ -96,9 +87,8 @@ export function indieGalaFreebieSlug(url: string | undefined): string | null {
   }
 }
 
-// The listed freebies with the ones in the claimed record marked `claimed`,
-// which the popup shows as "In Library" and problem reports as "claimed".
-// Only a mark: the record, not this flag, decides what's claimed.
+// Only a mark for the popup and problem reports: the claimed record, not this flag,
+// decides what's claimed.
 export function withIndieGalaClaimStatus(games: FreeGame[], claimedSlugs: readonly string[]): FreeGame[] {
   if (claimedSlugs.length === 0) return games;
   const claimed = new Set(claimedSlugs);
@@ -108,14 +98,8 @@ export function withIndieGalaClaimStatus(games: FreeGame[], claimedSlugs: readon
   });
 }
 
-// Confirmed live against the real endpoint: a fresh claim returns
-// {"status":"ok","code":""}; an already-owned freebie returns
-// {"status":"added","code":"e300"}; a request without a session returns
-// {"status":"login","code":"e100"}, also with HTTP 200 (Dec 2026, the same
-// three answers the site's own button handles). The endpoint is a Django AJAX view protected by
-// the standard double-submit CSRF cookie — the caller reads the csrftoken from the
-// page's own csrfmiddlewaretoken hidden input and echoes it back in both header
-// spellings the site's own frontend JS sends.
+// A fresh claim answers {"status":"ok"}, an owned freebie "added", no session "login", all HTTP 200.
+// Django's double-submit CSRF: the page's csrfmiddlewaretoken goes in both header spellings the site sends.
 export async function claimFreebie(
     productId: string,
     slug: string,
@@ -157,14 +141,9 @@ export type FreebiesPage = {
   loginState: LoginState;
 };
 
-// The freebies listing is public — no session required to see what's currently
-// free — so this can run from the background service worker directly, unlike
-// GOG's status check. Credentialed anyway: the page's header also shows the
-// user's session, and an anonymous request could never show one. Throws on a
-// non-ok HTTP response so getFreeGamesList's existing per-platform catch block
-// falls back to a real tab, unless the site is unreachable (NetworkError).
-// A 404 here is IndieGala being down, not a change: on Dec 9 2026 the page
-// answered 404 for about 8 hours and came back with the same markup (#89-#96).
+// Public, so it runs from the background; credentialed anyway, since the page's header shows the
+// user's session. A non-ok answer throws so the caller falls back to a tab, except a NetworkError:
+// a 404 here means IndieGala is down (it answers 404 during outages), not changed.
 export async function fetchFreebiesPage(fetchImpl: typeof fetch = fetch): Promise<FreebiesPage> {
   const what = "IndieGala's freebies page";
   const answer = await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" });

@@ -11,7 +11,7 @@ function SteamSettings() {
     const [steamCheck, setSteamCheck] = useStorage<boolean>("steamCheck", true);
     // Live and read-only: a store visit can record it while the popup is open.
     const steamLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam]);
-    // Blank (null) means no review gate — claim every free Steam game.
+    // null means no review gate: every free Steam game is claimed.
     const [minPositivePercent, setMinPositivePercent] = useStorage<number | null>("steamMinPositivePercent", null);
 
     return (

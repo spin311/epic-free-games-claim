@@ -13,9 +13,8 @@ export function t(key: MessageKey, substitutions?: string | string[]): string {
     return browser.i18n.getMessage(key, substitutions);
 }
 
-// The catalog the browser actually serves, as a BCP 47 tag (pt_BR -> pt-BR,
-// es_419 -> es-419). Not the UI language: with no translation for it, the
-// text is English.
+// The catalog the browser serves, as a BCP 47 tag. Not the UI language: a language with no
+// translation is shown in English.
 export function catalogLocale(): string {
     return t("catalogLocale").replace(/_/g, "-");
 }
@@ -29,10 +28,8 @@ export function applyDocumentLanguage(doc: Document): void {
 const languageOf = (tag: string): string => tag.split(/[-_]/)[0].toLowerCase();
 
 /**
- * For dates, times and numbers: the language of the sentence around them,
- * so a German browser shown the English catalog reads "Free until Nov 13",
- * not "13. Nov.". When the browser's language is the catalog's, its region
- * is kept (en-GB: "13 Nov").
+ * The text's language, so a German browser on the English catalog reads "Free until Nov 13",
+ * not "13. Nov."; the browser's region stays when its language is the catalog's (en-GB).
  */
 export function formatLocale(): string {
     const catalog = catalogLocale();
@@ -41,10 +38,8 @@ export function formatLocale(): string {
 }
 
 /**
- * `<key>_<form>` for the plural form the catalog's language gives `count`
- * (Polish: 1 grę, 2 gry, 5 gier), or `<key>_other` when the catalog has no
- * such key. English rules would turn a Japanese "1 game" into "1 games".
- * The count is the substitution unless others are passed.
+ * Plural forms by the catalog's language: English rules would turn a Japanese "1 game" into
+ * "1 games". Falls back to `<key>_other` when the catalog lacks the form.
  */
 export function tPlural(key: PluralKey, count: number, substitutions: string[] = [String(count)]): string {
     const form = new Intl.PluralRules(catalogLocale()).select(count);
@@ -58,9 +53,8 @@ export function tPlural(key: PluralKey, count: number, substitutions: string[] =
     return t(`${key}_other`, substitutions);
 }
 
-// An element inside a sentence (a button, a bold number): pass SLOT as that
-// placeholder's substitution, then split the text around it, so the element
-// sits wherever the translation puts it. A private-use character, never text.
+// Pass SLOT as a placeholder's substitution and split the text around it, so an element sits
+// wherever the translation puts it. A private-use character, never text.
 export const SLOT = "";
 
 export function splitAtSlot(text: string): [before: string, after: string] {

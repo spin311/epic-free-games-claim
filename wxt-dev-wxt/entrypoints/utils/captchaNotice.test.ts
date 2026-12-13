@@ -22,8 +22,7 @@ describe('showCaptchaNotice', () => {
     expect(banner()?.getAttribute('role')).toBe('status');
   });
 
-  // The captcha sits in the middle of the page: the banner keeps to the top
-  // edge, above Epic's own layers, and takes clicks only on itself.
+  // The captcha sits in the middle of the page.
   it('keeps the banner to the top edge, above the page, without covering it', () => {
     showCaptchaNotice(document, MESSAGE, PREFIX);
 
@@ -50,8 +49,7 @@ describe('showCaptchaNotice', () => {
     expect(document.title).toBe('Contractor: The Clean Up Part II | Epic Games Store');
   });
 
-  // Epic's app sets its own titles as the checkout moves on: those are left
-  // alone rather than replaced by an older one.
+  // Epic's app sets its own titles as the checkout moves on.
   it("leaves a title the page set meanwhile, and strips the mark if the page kept it", () => {
     const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
     document.title = 'Checkout | Epic Games Store';
