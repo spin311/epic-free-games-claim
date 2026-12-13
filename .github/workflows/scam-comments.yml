@@ -1,0 +1,28 @@
+name: Scam comments
+
+# Bots answer new issues within a minute with a "fix" that downloads and runs
+# something (Dec 13 2026). This deletes such a comment and warns on the issue; see
+# .github/scripts/scamCommentGuard.mjs. It runs the default branch's code only and
+# never puts the comment's text in a shell or the log.
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  guard:
+    # People with write access may quote such a command when discussing it.
+    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: node .github/scripts/scamCommentGuard.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

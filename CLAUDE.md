@@ -60,6 +60,15 @@ daily in `.github/workflows/canary.yml` (headed Chromium under `xvfb-run`: Epic 
 browsers with 403). A failure means a store changed; a check a store blocks from CI is skipped with
 a warning annotation. When a store's markup or API changes, update the canary along with the code.
 
+**Scam comments:** bots answer new issues within a minute with a "fix" to paste into PowerShell
+(#136, #138, #140, Dec 13 2026). `.github/workflows/scam-comments.yml` runs
+`.github/scripts/scamCommentGuard.mjs` on every new or edited comment from someone without write
+access: a download-and-run command (`scamCommand.mjs`'s rules, matched on the command, not the
+wording) gets the comment deleted and the issue one warning from `github-actions[bot]`. GitHub has
+already emailed the comment to the reporter, hence the warning, and the problem-report template and
+README say the same. Blocking the account stays manual. Tests: `node --test .github/scripts/*.test.mjs`
+from the repo root (in `checks.yml`).
+
 > Note: npm is the package manager. `wxt-dev-wxt/package-lock.json` is the only lockfile
 > (CI runs `npm ci` against it); don't add a pnpm or yarn lockfile alongside it.
 
