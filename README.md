@@ -40,6 +40,25 @@ The first claim runs 30 minutes after installation.
 
 It claims while the browser is running. On Android, Firefox is stopped in the background, so the check runs when you open Firefox again. To claim while your computer is off, the browser has to run on a machine that stays on, in a normal window (Epic blocks headless browsers). [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) is a command-line tool made for servers.
 
+## What it can and can't access
+
+It claims with the store accounts you're already signed in to, by clicking the same buttons you would.
+
+| Permission | Why |
+|---|---|
+| Steam and Epic Games | To find and claim their free games |
+| Other stores (GOG, IndieGala, Prime Gaming and more) | Only asked for when you turn one on |
+| Tabs | To open a store page in the background and close it after the claim |
+| Scripting | To click the claim button on that page |
+| Alarms | To check on your schedule |
+| Storage | To keep your settings and claimed games |
+| Request headers | To make its own requests to Amazon Luna work |
+
+- It never sees your passwords.
+- It can't read other websites.
+- It doesn't read your browsing history. Chrome and Edge show that warning for the tabs permission.
+- Your sign-ins, settings and claimed games stay in your browser. There's no server and no analytics.
+
 ## Privacy
 
 The extension uses your existing browser sessions and never handles passwords. It has no analytics or tracking, and settings stay in your browser. A Legacy Games email, if you enter one, is sent only to Legacy Games. On uninstall, a feedback page on svitspindler.com opens with the extension version and browser in its address (on Chrome also the browser language and install date). Report a problem opens a GitHub issue form for diagnostics, and nothing is posted until you submit it: on Chrome they're filled into the form through its address, so GitHub receives them when it opens; on Firefox the popup copies them for you to paste.
