@@ -192,7 +192,8 @@ from the repo root (in `checks.yml`).
   source fetches the visitor's country alongside (`epicRegion.ts`: a `HEAD` of the store's front page, whose
   `x-egs-edge-ip-country` header Epic's edge sets from the IP address; at most 5 s, never rejects, null when
   missing), and a sale blocked there is listed with `unavailable: true` (#153: Pinlody Midnight Gold, blocked in
-  BR, DE, RU, AU and KR). `mergeEpicGames` carries the mark to the curated entry of a game both list) and
+  BR, DE, RU, AU and KR). Verified Dec 13 2026 in Chromium through German and Brazilian exits: Pinlody Midnight Gold
+  and Wondering Heart (#160) were marked, and from Slovenia neither was. `mergeEpicGames` carries the mark to the curated entry of a game both list) and
   `epicMobileGiveaways.ts` (the weekly free mobile games from the mobile store's discover page, one
   offer per platform, titled "(Android)" / "(iOS)"; iOS is EU-only, so a claim tab finding no "Get"
   on an iOS giveaway logs it instead of reporting "changed") — both merged into Epic's list while
