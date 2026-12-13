@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "Controlla gli store ed elenca i giochi gratuiti; riscatti tu ognuno dal suo riquadro."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Avvisami dei nuovi giochi"
+  },
+  "notifyNewGamesHint": {
+    "message": "Mostra una notifica quando un controllo trova un gioco gratuito che non era ancora in elenco."
+  },
+  "notificationsRequestFailed": {
+    "message": "Il browser non ha permesso a questa estensione di mostrare notifiche. Consentile nelle impostazioni delle estensioni del browser, poi riprova."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nuovo gioco gratuito",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nuovi giochi gratuiti",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Controlla"
   },

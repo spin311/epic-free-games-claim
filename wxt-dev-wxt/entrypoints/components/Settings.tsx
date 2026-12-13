@@ -1,6 +1,7 @@
 import {setStorageItem, useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import AutoClaimSwitch from "@/entrypoints/components/AutoClaimSwitch.tsx";
 import ListOnlySwitch from "@/entrypoints/components/ListOnlySwitch.tsx";
+import NotifySwitch from "@/entrypoints/components/NotifySwitch.tsx";
 import FrequencySelect from "@/entrypoints/components/FrequencySelect.tsx";
 import SteamSettings from "@/entrypoints/components/settings/SteamSettings.tsx";
 import EpicSettings from "@/entrypoints/components/settings/EpicSettings.tsx";
@@ -45,6 +46,7 @@ function Settings({ newGamesCount }: SettingsProps) {
                 <AutoClaimSwitch/>
                 <LastCheckLine newCount={newGamesCount} className="switch-hint"/>
                 <ListOnlySwitch/>
+                <NotifySwitch/>
                 <FrequencySelect value={claimFrequency} onChange={handleFrequencyChange}
                                  claimHour={claimHour} onClaimHourChange={handleClaimHourChange} />
             </section>

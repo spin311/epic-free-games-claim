@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "Revisa las tiendas y lista sus juegos gratis; reclama cada uno desde su tarjeta."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Avisarme de juegos nuevos"
+  },
+  "notifyNewGamesHint": {
+    "message": "Muestra una notificación cuando una revisión encuentra un juego gratis que no estaba en la lista."
+  },
+  "notificationsRequestFailed": {
+    "message": "El navegador no permitió que esta extensión muestre notificaciones. Permítelas desde la configuración de extensiones del navegador y vuelve a intentarlo."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ juego gratis nuevo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ juegos gratis nuevos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Revisar"
   },

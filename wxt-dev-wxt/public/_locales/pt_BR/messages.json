@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Avisar sobre jogos novos"
+  },
+  "notifyNewGamesHint": {
+    "message": "Mostra uma notificação quando uma verificação encontra um jogo grátis que ainda não estava na lista."
+  },
+  "notificationsRequestFailed": {
+    "message": "O navegador não permitiu que esta extensão mostre notificações. Permita-as nas configurações de extensões do navegador e tente de novo."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ jogo grátis novo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ jogos grátis novos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Verificar"
   },

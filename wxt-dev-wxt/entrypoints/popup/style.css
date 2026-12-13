@@ -352,7 +352,7 @@ select {
   height: 28px;
 }
 
-/* "Only list games" and its hint, which lines up with the switch's label. */
+/* "Only list games" and "Notify me about new games" with their hints, which line up with the switch's label. */
 .list-only {
   display: flex;
   flex-direction: column;

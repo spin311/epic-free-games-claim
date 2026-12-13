@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "Kiểm tra các cửa hàng và liệt kê game miễn phí; bấm Nhận ở từng game để nhận."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Thông báo khi có game mới"
+  },
+  "notifyNewGamesHint": {
+    "message": "Hiện thông báo khi lần kiểm tra tìm thấy game miễn phí chưa có trong danh sách."
+  },
+  "notificationsRequestFailed": {
+    "message": "Trình duyệt không cho phép tiện ích này hiển thị thông báo. Hãy cho phép trong phần cài đặt tiện ích của trình duyệt rồi thử lại."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ game miễn phí mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ game miễn phí mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Kiểm tra"
   },

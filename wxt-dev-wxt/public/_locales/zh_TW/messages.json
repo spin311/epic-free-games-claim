@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "檢查各商店並列出免費遊戲，在遊戲卡片上逐一領取。"
   },
+  "notifyNewGamesSwitch": {
+    "message": "有新遊戲時通知我"
+  },
+  "notifyNewGamesHint": {
+    "message": "檢查發現先前未列出的免費遊戲時，顯示通知。"
+  },
+  "notificationsRequestFailed": {
+    "message": "瀏覽器不允許此擴充功能顯示通知。請在瀏覽器的擴充功能設定中允許，然後再試一次。"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ 款新的免費遊戲",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ 款新的免費遊戲",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "檢查"
   },

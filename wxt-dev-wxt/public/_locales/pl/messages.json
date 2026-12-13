@@ -165,6 +165,51 @@
   "listOnlyHint": {
     "message": "Sprawdza sklepy i wyświetla ich darmowe gry; każdą odbierasz przyciskiem na jej kafelku."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Powiadamiaj o nowych grach"
+  },
+  "notifyNewGamesHint": {
+    "message": "Pokazuje powiadomienie, gdy sprawdzanie znajdzie darmową grę, której wcześniej nie było na liście."
+  },
+  "notificationsRequestFailed": {
+    "message": "Przeglądarka nie zezwoliła rozszerzeniu na wyświetlanie powiadomień. Włącz je w ustawieniach rozszerzenia i spróbuj ponownie."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nowa darmowa gra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ nowe darmowe gry",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_many": {
+    "message": "$COUNT$ nowych darmowych gier",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nowych darmowych gier",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Sprawdzaj"
   },

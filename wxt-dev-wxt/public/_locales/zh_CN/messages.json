@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "检查各商店并列出免费游戏，在游戏卡片上逐个领取。"
   },
+  "notifyNewGamesSwitch": {
+    "message": "有新游戏时通知我"
+  },
+  "notifyNewGamesHint": {
+    "message": "检查发现之前未列出的免费游戏时，显示通知。"
+  },
+  "notificationsRequestFailed": {
+    "message": "浏览器不允许此扩展显示通知。请在浏览器的扩展设置中允许，然后重试。"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ 款新的免费游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ 款新的免费游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "检查"
   },

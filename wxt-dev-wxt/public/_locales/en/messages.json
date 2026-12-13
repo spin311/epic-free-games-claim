@@ -151,6 +151,38 @@
     "message": "Checks the stores and lists their free games; claim each one from its card.",
     "description": "Settings: hint under the \"Only list games\" switch. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Notify me about new games",
+    "description": "Settings: label of the on/off switch under \"Only list games\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."
+  },
+  "notifyNewGamesHint": {
+    "message": "Shows a notification when a check finds a free game that wasn't listed before.",
+    "description": "Settings: hint under the \"Notify me about new games\" switch."
+  },
+  "notificationsRequestFailed": {
+    "message": "The browser didn't let this extension show notifications. Allow them in the browser's extension settings, then try again.",
+    "description": "Settings, under the \"Notify me about new games\" switch: shown when the browser refused to ask for, or grant, the permission to show notifications."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ new free game",
+    "description": "Desktop notification title: how many free games a check found that no notification named before. Its text lists the games, one per line. Form for counts your language treats as singular.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ new free games",
+    "description": "Desktop notification title: how many free games a check found that no notification named before. Its text lists the games, one per line. Form for counts your language treats as all other counts.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Check",
     "description": "Settings: label before the dropdown for how often the stores are checked. The row reads \"Check [Once a day] at [Any time]\"; each label names the dropdown after it."

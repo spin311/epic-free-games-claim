@@ -107,7 +107,21 @@ from the repo root (in `checks.yml`).
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
   Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,
-  `popupText.ts`'s `manualRunLabel`) and `ListOnlySwitch` under it. `GameCard` is a div holding the
+  `popupText.ts`'s `manualRunLabel`), `ListOnlySwitch` under it and `NotifySwitch` ("Notify me about new games",
+  `utils/newGameNotice.ts`, storage `notifyNewGames`, default off). That one asks for the optional `notifications`
+  permission (`optional_permissions` in `wxt.config.ts`, both browsers) when turned on and counts as on only with it
+  granted (`hooks/useNotificationsPermission.ts`, live); Firefox may close the popup on the prompt, so the background
+  finishes a fresh remembered request (`pendingNotificationsRequest`, `completePendingNotificationsRequest`). At the
+  end of every run (`getFreeGamesList`), `notifyNewGames` shows one notification naming the games listed that no
+  notice named before (`notifiedGames`, by `gameKey`, capped at 300): free now, available here, not skipped, from
+  stores that are on, claimed ones included; title "3 new free games", up to five "Title · Store" lines. The record
+  starts from what is listed when the switch goes on (`handleNotifySwitch`, from `storage.onChanged`; during a run,
+  whose lists "Claim now" empties and refills, the run's end starts it) and goes when it goes off, so switching on
+  never names games listed meanwhile; a missing record is started silently. With the switch on but the permission
+  taken back, the record still follows the lists and nothing is shown; it is written after the notice, so one the
+  browser refused is tried again on the next check. Verified
+  Dec 13 2026 in Chromium with the permission granted in a test copy (Chrome's prompt is native): one notice for the
+  new games, none on the next check. `GameCard` is a div holding the
   game's link and, in list-only mode, "Open" (the store's page, a link styled as a button, for users who claim
   there themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) above its "Claim" button
   (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store; outside list-only mode

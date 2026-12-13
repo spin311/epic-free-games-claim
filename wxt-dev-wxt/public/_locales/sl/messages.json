@@ -165,6 +165,51 @@
   "listOnlyHint": {
     "message": "Pregleda trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na seznamu."
   },
+  "notifyNewGamesSwitch": {
+    "message": "Obvesti me o novih igrah"
+  },
+  "notifyNewGamesHint": {
+    "message": "Pokaže obvestilo, ko preverjanje najde brezplačno igro, ki je prej ni bilo na seznamu."
+  },
+  "notificationsRequestFailed": {
+    "message": "Brskalnik tej razširitvi ni dovolil prikazovanja obvestil. Dovolite jih v nastavitvah razširitev v brskalniku in poskusite znova."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nova brezplačna igra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_two": {
+    "message": "$COUNT$ novi brezplačni igri",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ nove brezplačne igre",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ novih brezplačnih iger",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Preveri"
   },

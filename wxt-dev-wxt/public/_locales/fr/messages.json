@@ -129,6 +129,33 @@
   "listOnlyHint": {
     "message": "Vérifie les boutiques et liste leurs jeux gratuits ; récupérez chacun depuis sa carte."
   },
+  "notifyNewGamesSwitch": {
+    "message": "M'avertir des nouveaux jeux"
+  },
+  "notifyNewGamesHint": {
+    "message": "Affiche une notification quand une vérification trouve un jeu gratuit qui n'était pas encore listé."
+  },
+  "notificationsRequestFailed": {
+    "message": "Le navigateur n'a pas autorisé cette extension à afficher des notifications. Autorisez-les dans les paramètres des extensions du navigateur, puis réessayez."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nouveau jeu gratuit",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nouveaux jeux gratuits",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "scheduleCheckLabel": {
     "message": "Vérifier"
   },

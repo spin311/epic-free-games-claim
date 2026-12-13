@@ -169,7 +169,18 @@ import {
 } from "@/entrypoints/utils/health.ts";
 import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
-import {t} from "@/entrypoints/utils/i18n.ts";
+import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
+import {
+  gamesToNotify,
+  nextNotifiedRecord,
+  noticeableGames,
+  noticeMessage,
+  NOTIFICATIONS_PERMISSION,
+  notificationsRequestToComplete,
+  NOTIFIED_GAMES_KEY,
+  NOTIFY_NEW_GAMES_KEY,
+  PENDING_NOTIFICATIONS_REQUEST_KEY,
+} from "@/entrypoints/utils/newGameNotice.ts";
 import {markWhatsNewSeen} from "@/entrypoints/utils/whatsNew.ts";
 import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
@@ -266,6 +277,9 @@ export const background = {
     // Every confirmed claim raises the counter, from whichever tab made it.
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === "local" && "counter" in changes) void this.handleCounterChange();
+      if (areaName === "local" && NOTIFY_NEW_GAMES_KEY in changes) {
+        void this.handleNotifySwitch(changes[NOTIFY_NEW_GAMES_KEY].newValue === true);
+      }
     });
 
     browser.alarms.onAlarm.addListener((alarm: Browser.alarms.Alarm) => {
@@ -281,6 +295,7 @@ export const background = {
     browser.permissions.onAdded.addListener(() => {
       void this.syncContentScripts();
       void this.completePendingAccessRequest();
+      void this.completePendingNotificationsRequest();
     });
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
@@ -498,6 +513,7 @@ export const background = {
       this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
       await this.showRunResult();
+      await this.notifyNewGames();
       await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
     }
   },
@@ -692,6 +708,68 @@ export const background = {
           ? withEpicClaimStatus(listed, readProductKeys(stored[EPIC_CLAIMED_KEY]), readProductKeys(stored[EPIC_UNAVAILABLE_KEY]))
           : listed;
     });
+  },
+
+  // Never throws: a notice is extra, and the run's log line comes after it.
+  async notifyNewGames() {
+    try {
+      const stored = await getStorageItems([NOTIFY_NEW_GAMES_KEY, NOTIFIED_GAMES_KEY]);
+      if (stored[NOTIFY_NEW_GAMES_KEY] !== true) return;
+      const games = await this.readNoticeableGames();
+      const fresh = gamesToNotify(games, stored[NOTIFIED_GAMES_KEY]);
+      // Without the permission the record still follows the lists, so a later grant names only
+      // what is new by then.
+      if (fresh.length > 0 && await this.mayNotify()) {
+        await browser.notifications.create({
+          type: "basic",
+          iconUrl: browser.runtime.getURL("/icon/128.png"),
+          title: tPlural("newGamesNoticeTitle", fresh.length),
+          message: noticeMessage(fresh),
+        });
+      }
+      // After the notice, so one the browser refused is tried again on the next check.
+      await setStorageItem(NOTIFIED_GAMES_KEY, nextNotifiedRecord(stored[NOTIFIED_GAMES_KEY], games));
+    } catch (e) {
+      console.error("notifyNewGames failed:", e);
+      await logError("notifyNewGames", e);
+    }
+  },
+
+  // The switch alone isn't enough: the permission can be taken back in the browser's settings.
+  mayNotify(): Promise<boolean> {
+    return browser.permissions.contains({ permissions: [NOTIFICATIONS_PERMISSION] });
+  },
+
+  async readNoticeableGames(): Promise<FreeGame[]> {
+    const enabled = enabledStores(await getStorageItems([...PLATFORM_FLAG_KEYS]), await this.readGrantedAccess());
+    const rules = await this.readSkipRules();
+    return noticeableGames(await this.readListedGames(enabled), (game) => skipReason(game, rules) !== null);
+  },
+
+  // On, the games listed now are no news; off, the record goes, so switching on later never names
+  // the games listed meanwhile. During a run the lists may be half refilled ("Claim now" empties
+  // them first), so the run's end starts the record instead.
+  async handleNotifySwitch(isOn: boolean) {
+    try {
+      const record = isOn && !this.isRunInProgress ? nextNotifiedRecord(null, await this.readNoticeableGames()) : null;
+      await setStorageItem(NOTIFIED_GAMES_KEY, record);
+    } catch (e) {
+      console.error("handleNotifySwitch failed:", e);
+      await logError("handleNotifySwitch", e);
+    }
+  },
+
+  // Firefox may close the popup on its permission prompt, leaving nobody to turn the switch on.
+  async completePendingNotificationsRequest() {
+    try {
+      const pending = await getStorageItem(PENDING_NOTIFICATIONS_REQUEST_KEY);
+      if (!notificationsRequestToComplete(pending, await this.mayNotify(), new Date())) return;
+      await setStorageItem(NOTIFY_NEW_GAMES_KEY, true);
+      await setStorageItem(PENDING_NOTIFICATIONS_REQUEST_KEY, null);
+    } catch (e) {
+      console.error("completePendingNotificationsRequest failed:", e);
+      await logError("completePendingNotificationsRequest", e);
+    }
   },
 
   // Only Epic's claim tabs are waited for: the others confirm after the run.
