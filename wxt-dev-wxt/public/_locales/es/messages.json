@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Activa \"$SWITCH$\" para reclamar solo los juegos que elijas, cada uno desde su tarjeta.",
+  "whatsNewSkipGames": {
+    "message": "Usa \"$GROUP$\" en Ajustes para dejar de reclamar juegos de Steam con declaración de IA, contenido para adultos, una valoración baja o las etiquetas que elijas.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Los juegos de Epic se reclaman de uno en uno, con una pausa entre ellos, para encontrar menos captchas."
+  "whatsNewSkippedCard": {
+    "message": "Un juego omitido sigue en tu lista y aún puedes reclamarlo desde su tarjeta."
   },
-  "whatsNewSteamFixed": {
-    "message": "Las reclamaciones de Steam están arregladas: los juegos gratis ya se añaden a tu cuenta."
+  "whatsNewNoStuckCheck": {
+    "message": "Una revisión ya no se queda atascada cuando una tienda no responde."
   },
   "whatsNewGotIt": {
     "message": "Entendido"

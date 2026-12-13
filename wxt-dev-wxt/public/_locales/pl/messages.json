@@ -752,20 +752,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Włącz „$SWITCH$”, aby odbierać wyłącznie wybrane przez siebie gry, każdą z jej kafelka.",
+  "whatsNewSkipGames": {
+    "message": "W Ustawieniach, w sekcji „$GROUP$”, możesz wyłączyć odbieranie gier ze Steam z deklaracją AI, treściami dla dorosłych, niską oceną lub wybranymi tagami.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Gry z Epic są odbierane po kolei, z przerwą między nimi, żeby rzadziej trafiać na captchę."
+  "whatsNewSkippedCard": {
+    "message": "Pominięta gra zostaje na Twojej liście i nadal możesz ją odebrać na jej kafelku."
   },
-  "whatsNewSteamFixed": {
-    "message": "Naprawiono odbieranie na Steam: darmowe gry trafiają teraz na Twoje konto."
+  "whatsNewNoStuckCheck": {
+    "message": "Sprawdzanie nie zawiesza się już, gdy sklep nie odpowiada."
   },
   "whatsNewGotIt": {
     "message": "Rozumiem"

@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Activez « $SWITCH$ » pour ne récupérer que les jeux que vous choisissez, chacun depuis sa carte.",
+  "whatsNewSkipGames": {
+    "message": "Utilisez « $GROUP$ » dans les Paramètres pour ne plus récupérer les jeux Steam avec une déclaration d’IA, du contenu pour adultes, une note basse ou les tags de votre choix.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Les jeux Epic sont récupérés un par un, avec une pause entre chacun, pour rencontrer moins de captchas."
+  "whatsNewSkippedCard": {
+    "message": "Un jeu ignoré reste dans votre liste, et vous pouvez toujours le récupérer depuis sa carte."
   },
-  "whatsNewSteamFixed": {
-    "message": "La récupération sur Steam est corrigée : les jeux gratuits sont maintenant ajoutés à votre compte."
+  "whatsNewNoStuckCheck": {
+    "message": "Une vérification ne reste plus bloquée quand une boutique ne répond pas."
   },
   "whatsNewGotIt": {
     "message": "Compris"

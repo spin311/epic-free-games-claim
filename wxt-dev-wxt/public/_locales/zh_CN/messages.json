@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "开启“$SWITCH$”，只领取你挑选的游戏，在游戏卡片上逐个领取。",
+  "whatsNewSkipGames": {
+    "message": "在设置的“$GROUP$”中，可以不领取含 AI 披露、成人内容、评价较低或带有你所选标签的 Steam 游戏。",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Epic 游戏改为逐个领取，每个之间暂停一会儿，以减少验证码。"
+  "whatsNewSkippedCard": {
+    "message": "跳过的游戏仍留在列表中，你仍可在其卡片上领取。"
   },
-  "whatsNewSteamFixed": {
-    "message": "Steam 领取已修好：免费游戏现在会加入你的账号。"
+  "whatsNewNoStuckCheck": {
+    "message": "商店无响应时，检查不会再卡住。"
   },
   "whatsNewGotIt": {
     "message": "知道了"

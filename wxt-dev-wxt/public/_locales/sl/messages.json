@@ -754,20 +754,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Vklopite »$SWITCH$«, da prevzamete samo igre, ki jih izberete, vsako na njeni kartici.",
+  "whatsNewSkipGames": {
+    "message": "Pod »$GROUP$« v nastavitvah lahko izpustite igre na Steamu z navedeno uporabo UI, vsebino za odrasle, nizko oceno ali izbranimi oznakami.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Igre Epic se prevzemajo ena za drugo, s premorom vmes, da Epic redkeje zahteva captcho."
+  "whatsNewSkippedCard": {
+    "message": "Izpuščena igra ostane na vašem seznamu in jo lahko še vedno prevzamete na njeni kartici."
   },
-  "whatsNewSteamFixed": {
-    "message": "Prevzemanje na Steamu je popravljeno: brezplačne igre se zdaj dodajo v vaš račun."
+  "whatsNewNoStuckCheck": {
+    "message": "Preverjanje se ne zatakne več, ko trgovina ne odgovori."
   },
   "whatsNewGotIt": {
     "message": "Razumem"

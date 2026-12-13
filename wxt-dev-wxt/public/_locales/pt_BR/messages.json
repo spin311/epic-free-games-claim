@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Ative \"$SWITCH$\" para resgatar só os jogos que você escolher, cada um no card dele.",
+  "whatsNewSkipGames": {
+    "message": "Use \"$GROUP$\" nas Configurações para deixar de resgatar jogos da Steam com declaração de IA, conteúdo adulto, nota baixa ou os marcadores que você escolher.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Os jogos da Epic são resgatados um de cada vez, com uma pausa entre eles, para aparecerem menos captchas."
+  "whatsNewSkippedCard": {
+    "message": "Um jogo pulado continua na sua lista, e você ainda pode resgatá-lo no card dele."
   },
-  "whatsNewSteamFixed": {
-    "message": "Os resgates na Steam foram corrigidos: os jogos grátis agora são adicionados à sua conta."
+  "whatsNewNoStuckCheck": {
+    "message": "Uma verificação não fica mais travada quando uma loja não responde."
   },
   "whatsNewGotIt": {
     "message": "Entendi"

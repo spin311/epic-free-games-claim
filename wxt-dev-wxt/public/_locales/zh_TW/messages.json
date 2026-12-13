@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "開啟「$SWITCH$」，只領取你挑選的遊戲，在遊戲卡片上逐一領取。",
+  "whatsNewSkipGames": {
+    "message": "在設定的「$GROUP$」中，可以不領取含 AI 揭露、成人內容、評價較低或含有你所選標籤的 Steam 遊戲。",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Epic 遊戲改為逐一領取，每個之間暫停一下，以減少驗證碼。"
+  "whatsNewSkippedCard": {
+    "message": "略過的遊戲仍留在清單中，你仍可在其卡片上領取。"
   },
-  "whatsNewSteamFixed": {
-    "message": "Steam 領取已修好：免費遊戲現在會加入你的帳號。"
+  "whatsNewNoStuckCheck": {
+    "message": "商店沒有回應時，檢查不會再卡住。"
   },
   "whatsNewGotIt": {
     "message": "知道了"

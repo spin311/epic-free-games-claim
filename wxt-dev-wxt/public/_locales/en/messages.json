@@ -728,20 +728,20 @@
       "version": { "content": "$1", "example": "4.0" }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Turn on \"$SWITCH$\" to claim only the games you pick, each from its card.",
-    "description": "What's new card, first point: the new switch under Auto-claim. While it is on, nothing is claimed by itself, and each game's card in the Free Games tab has a Claim button. $SWITCH$ is that switch's name (listOnlySwitch); keep the quotation marks around it.",
+  "whatsNewSkipGames": {
+    "message": "Use \"$GROUP$\" in Settings to stop claiming Steam games with an AI disclosure, mature content, a low rating or tags you choose.",
+    "description": "What's new card, first point: the new folded group of rules in Settings. While a rule is on, runs don't claim the Steam games it matches. $GROUP$ is that group's name (skipRulesTitle); keep the quotation marks around it. Name the rules with the words of the group's own texts (skipAiDisclosed, skipMature, steamMinRatingLabel, skipTagsLabel).",
     "placeholders": {
-      "switch": { "content": "$1", "example": "Only list games" }
+      "group": { "content": "$1", "example": "Skip games" }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Epic games are claimed one at a time, with a pause between them, to run into fewer captchas.",
-    "description": "What's new card, second point: Epic's claim tabs now open one after another, with a pause of 30 to 90 seconds, meant to make Epic ask for a captcha less often. One short sentence."
+  "whatsNewSkippedCard": {
+    "message": "A skipped game stays in your list, and you can still claim it from its card.",
+    "description": "What's new card, second point: a game the rules skip stays in the Free Games tab, marked as skipped, and its card has a Claim button. One short sentence."
   },
-  "whatsNewSteamFixed": {
-    "message": "Steam claims are fixed: free games now get added to your account.",
-    "description": "What's new card, third point: before this release Steam's free-to-keep games were often not added to the account; now they are. One short sentence."
+  "whatsNewNoStuckCheck": {
+    "message": "A check no longer gets stuck when a store doesn't answer.",
+    "description": "What's new card, third point: before, a check or claim run whose store never answered stayed in progress for good, and the popup's buttons stayed disabled. Now it ends. One short sentence."
   },
   "whatsNewGotIt": {
     "message": "Got it",

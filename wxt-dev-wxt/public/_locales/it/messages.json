@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Attiva \"$SWITCH$\" per riscattare soltanto i giochi che scegli, ciascuno dal suo riquadro.",
+  "whatsNewSkipGames": {
+    "message": "Usa \"$GROUP$\" nelle Impostazioni per non riscattare più i giochi Steam con dichiarazione di IA, contenuti per adulti, un voto basso o i tag che scegli.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "I giochi Epic vengono riscattati uno alla volta, con una pausa tra un gioco e l'altro, così compaiono meno captcha."
+  "whatsNewSkippedCard": {
+    "message": "Un gioco saltato resta nel tuo elenco e puoi comunque riscattarlo dal suo riquadro."
   },
-  "whatsNewSteamFixed": {
-    "message": "Risolto il riscatto su Steam: ora i giochi gratuiti vengono aggiunti al tuo account."
+  "whatsNewNoStuckCheck": {
+    "message": "Un controllo non resta più bloccato quando uno store non risponde."
   },
   "whatsNewGotIt": {
     "message": "Ho capito"

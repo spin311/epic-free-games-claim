@@ -680,20 +680,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Bật \"$SWITCH$\" để chỉ nhận những game bạn chọn, bấm Nhận ở từng game.",
+  "whatsNewSkipGames": {
+    "message": "Dùng \"$GROUP$\" trong Cài đặt để không nhận game Steam có công bố dùng AI, nội dung người lớn, đánh giá thấp hoặc các thẻ bạn chọn.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Game Epic được nhận lần lượt từng game, có quãng nghỉ giữa các lần, để ít gặp captcha hơn."
+  "whatsNewSkippedCard": {
+    "message": "Game bị bỏ qua vẫn ở trong danh sách của bạn và bạn vẫn có thể bấm Nhận ở game đó."
   },
-  "whatsNewSteamFixed": {
-    "message": "Đã sửa lỗi nhận game Steam: giờ game miễn phí được thêm vào tài khoản của bạn."
+  "whatsNewNoStuckCheck": {
+    "message": "Lần kiểm tra không còn bị treo khi một cửa hàng không phản hồi."
   },
   "whatsNewGotIt": {
     "message": "Đã hiểu"
