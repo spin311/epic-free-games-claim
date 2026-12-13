@@ -320,8 +320,8 @@ export const background = {
   async clearUnfinishedRun() {
     try {
       if ((await getStorageItem("isClaiming")) !== true || this.isRunInProgress) return;
-      await setStorageItem("isClaiming", false);
-      await setStorageItem(CLAIM_PROGRESS_KEY, null);
+      // Both issued before anything awaits, so a run starting meanwhile writes after them.
+      await Promise.all([setStorageItem("isClaiming", false), setStorageItem(CLAIM_PROGRESS_KEY, null)]);
       await logActivity("the last run stopped before it ended");
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {

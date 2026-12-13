@@ -163,6 +163,12 @@ describe('parseEpicFreeSales', () => {
     expect(() => parseEpicFreeSales(failed)).toThrow(NetworkError);
     expect(() => parseEpicFreeSales(failed)).toThrow(/status code 401/);
   });
+
+  it('still reports a store change when the catalog service rejects the request itself', () => {
+    const rejected = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 400' }], data: { Catalog: { searchStore: null } } };
+
+    expect(() => parseEpicFreeSales(rejected)).toThrow(StoreChangedError);
+  });
 });
 
 describe('fetchEpicFreeSales', () => {
