@@ -15,6 +15,12 @@ body:
         popup and press **Report this problem** on the store's warning, or **Report a problem** at the
         bottom. On Chrome that fills in the store and the diagnostics below; on Firefox it copies the
         diagnostics for you to paste.
+  - type: markdown
+    attributes:
+      value: >-
+        Someone may reply to your report telling you to run a command or download a fix. Don't. Free Game
+        Claimer never needs you to run anything in PowerShell, Terminal or the Run box, so a comment that
+        asks you to is a scam.
   - type: input
     id: store
     attributes:
