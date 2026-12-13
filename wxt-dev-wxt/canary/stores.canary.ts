@@ -28,6 +28,7 @@ import {
   parseSteamLoginState,
   STEAM_GAMES_URL,
 } from '@/entrypoints/utils/steamGames';
+import { fetchSteamAiDisclosures, parseSteamCountry } from '@/entrypoints/utils/steamTraits';
 import { GOG_HOMEPAGE_URL, GOG_STATUS_URL, parseGiveawayFromHomepage } from '@/entrypoints/utils/gogGiveaway';
 import { fetchFreebies, INDIEGALA_FREEBIES_URL } from '@/entrypoints/utils/indieGalaGiveaway';
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from '@/entrypoints/utils/primeGamingApi';
@@ -37,6 +38,8 @@ const PAGE_HYDRATION_TIMEOUT_MS = 45_000;
 // Same result-row markup as STEAM_GAMES_URL, but always with results (free
 // to play rather than free to keep), so the row parser is actually exercised.
 const STEAM_FREE_TO_PLAY_URL = "https://store.steampowered.com/search/?maxprice=free&category1=998&ndl=1";
+// ARC Raiders: its developer disclosed using AI-based tools (checked Dec 13 2026).
+const STEAM_AI_DISCLOSED_APP = 1808500;
 
 function storeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   return fetchWithRetry(input, init);
@@ -204,6 +207,7 @@ describe('Steam', () => {
 
     expect(hasSteamResultList(html), 'result list').toBe(true);
     expect(parseSteamLoginState(html), 'signed-out header').toBe(false);
+    expect(parseSteamCountry(html), "the visitor's country, which the AI disclosure lookup needs").toMatch(/^[A-Z]{2}$/);
   });
 
   it('result rows still parse into games', async (ctx) => {
@@ -215,6 +219,13 @@ describe('Steam', () => {
 
     expect(games.length, 'parsed rows').toBeGreaterThan(0);
     expect(games.every((game) => game.title && game.link.startsWith('https://store.steampowered.com/')), 'title and link per row').toBe(true);
+    expect(games.every((game) => Array.isArray(game.traits?.tagIds)), "tag ids per row, which the skip rules read").toBe(true);
+  });
+
+  it("GetItems still gives a game's AI disclosure", async () => {
+    const disclosures = await fetchSteamAiDisclosures([STEAM_AI_DISCLOSED_APP], 'US', storeFetch);
+
+    expect(disclosures.get(STEAM_AI_DISCLOSED_APP), 'content_survey_ai_notes for ARC Raiders').toBe(true);
   });
 });
 

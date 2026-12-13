@@ -58,7 +58,8 @@ avoid an esbuild/jsdom `TextEncoder` clash. Test files live next to sources as `
 **Store canary:** `canary/stores.canary.ts` checks, signed out and against the live stores, what
 the extension depends on (Epic's API and product-page "Get" button, Epic's store search and mobile
 store — both fetched from a store.epicgames.com page, since they answer anything but a browser with
-403 — Steam's search page, GOG's 401 contract, IndieGala's freebies, Prime Gaming's lookup), using
+403 — Steam's search page (and the tag ids and country the skip rules read), Steam's GetItems AI
+disclosure, GOG's 401 contract, IndieGala's freebies, Prime Gaming's lookup), using
 the extension's own parsers. It runs
 daily in `.github/workflows/canary.yml` (headed Chromium under `xvfb-run`: Epic answers headless
 browsers with 403). A failure means a store changed; a check a store blocks from CI is skipped with
