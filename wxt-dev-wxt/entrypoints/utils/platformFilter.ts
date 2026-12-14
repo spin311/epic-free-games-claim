@@ -30,3 +30,8 @@ export function platformsWithGames(games: readonly Pick<FreeGame, "platform">[])
 export function isShownByFilter(game: Pick<FreeGame, "platform">, chipPlatforms: readonly Platforms[], visiblePlatforms: readonly Platforms[]): boolean {
     return chipPlatforms.length < 2 || visiblePlatforms.includes(game.platform);
 }
+
+// Games still to claim lead each section; otherwise the stores' own order stays.
+export function withClaimedLast<T extends Pick<FreeGame, "claimed">>(games: readonly T[]): T[] {
+    return [...games.filter((game) => game.claimed !== true), ...games.filter((game) => game.claimed === true)];
+}

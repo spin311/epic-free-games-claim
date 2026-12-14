@@ -44,7 +44,14 @@ export function claimedCountLabel(count: number): string {
     return tPlural("headerClaimedCount", count);
 }
 
-function skipReasonText(reason: SkipReason): string {
+// A hidden game goes to its own section, so its card never says why.
+export type ShownSkipReason = Exclude<SkipReason, {rule: "hidden"}>;
+
+export function shownSkipReason(reason: SkipReason | null): ShownSkipReason | null {
+    return reason === null || reason.rule === "hidden" ? null : reason;
+}
+
+function skipReasonText(reason: ShownSkipReason): string {
     switch (reason.rule) {
         case "ai": return t("skipReasonAi");
         case "mature": return t("skipReasonMature");
@@ -56,7 +63,7 @@ function skipReasonText(reason: SkipReason): string {
     }
 }
 
-export function skipLabel(reason: SkipReason): string {
+export function skipLabel(reason: ShownSkipReason): string {
     return t("gameSkipped", skipReasonText(reason));
 }
 
@@ -98,14 +105,8 @@ export function gameDateLabel(game: FreeGame, now: Date = new Date(), locale: st
     return end ? t("gameFreeUntil", shortDate(end, now, locale)) : null;
 }
 
-// "Epic · Dec 13" on the Claimed tab.
-export function claimedMetaLine(record: ClaimRecord, now: Date = new Date(), locale: string = formatLocale()): string {
-    return `${platformLabel(record)} · ${shortDate(new Date(record.claimedAt), now, locale)}`;
-}
-
-export function gameMetaLine(game: FreeGame, now: Date = new Date(), locale: string = formatLocale()): string {
-    const dateLabel = gameDateLabel(game, now, locale);
-    return dateLabel ? `${platformLabel(game)} · ${dateLabel}` : platformLabel(game);
+export function claimedDateLabel(record: Pick<ClaimRecord, "claimedAt">, now: Date = new Date(), locale: string = formatLocale()): string {
+    return shortDate(new Date(record.claimedAt), now, locale);
 }
 
 const HEALTH_LABEL_KEYS: Record<HealthProblem, MessageKey> = {
@@ -176,5 +177,5 @@ export function lastCheckLabel(lastCheckAt: unknown, newCount: number, now: Date
             ? t("lastCheckToday", at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))
             : t("lastCheckEarlier", at.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
     const found = newCount > 0 ? tPlural("newGamesCount", newCount) : t("newGamesNone");
-    return `${checked} · ${found}`;
+    return t("lastCheckSummary", [checked, found]);
 }

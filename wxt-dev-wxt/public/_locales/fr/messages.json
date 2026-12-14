@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "aucun nouveau jeu"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nouveau"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "Les jeux récupérés par l'extension s'affichent ici."
+  },
+  "claimedSearchLabel": {
+    "message": "Rechercher un jeu récupéré"
+  },
+  "claimedSearchEmpty": {
+    "message": "Aucun jeu récupéré ne correspond."
   },
   "claimedOlderNote": {
     "message": "Des jeux récupérés avant la version 4.3 peuvent manquer."
@@ -136,13 +155,13 @@
     "message": "Vérification…"
   },
   "listOnlySwitch": {
-    "message": "Lister les jeux uniquement"
+    "message": "Lister seulement, sans récupérer"
   },
   "listOnlyHint": {
     "message": "Vérifie les boutiques et liste leurs jeux gratuits ; récupérez chacun depuis sa carte."
   },
   "notifyNewGamesSwitch": {
-    "message": "M'avertir des nouveaux jeux"
+    "message": "Avertir des nouveaux jeux"
   },
   "notificationsRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension à afficher des notifications. Autorisez-les dans les paramètres des extensions du navigateur, puis réessayez."
@@ -351,7 +370,7 @@
     "message": "Toutes"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personnalisé",
+    "message": "$PERCENT$%+ (personnalisé)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "Masquer"
   },
+  "hiddenTitle": {
+    "message": "Masqués ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Les jeux masqués ne sont jamais récupérés."
+  },
   "comingNextShow": {
     "message": "Afficher"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "Récupérer"
+  },
+  "gameHideButton": {
+    "message": "Masquer"
+  },
+  "gameHideTooltip": {
+    "message": "Masque ce jeu, qui ne sera jamais récupéré"
+  },
+  "gameUnhideButton": {
+    "message": "Réafficher"
   },
   "gameClaimStarted": {
     "message": "Lancé"

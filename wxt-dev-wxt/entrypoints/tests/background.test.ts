@@ -2115,6 +2115,27 @@ describe('recheckLogins', () => {
 });
 
 describe('claimGames resilience', () => {
+  // A card's pick outside list-only mode can still have its Epic checkout open when a run begins.
+  it("waits for a card's pick before a run's claims, but a pick doesn't wait for itself", async () => {
+    const opened: string[] = [];
+    const runner = Object.create(background);
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+    runner.wait = async () => {};
+    runner.setBadgeText = async () => {};
+    let finishPick = () => {};
+    runner.pickQueue = new Promise<void>((resolve) => { finishPick = resolve; });
+    const game = (slug: string) => ({ title: slug, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${slug}/` });
+
+    await runner.claimGames([game('1')] as any, undefined, { pickedByUser: true });
+    const run = runner.claimGames([game('2')] as any);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(opened).toEqual(['https://store.steampowered.com/app/1/']);
+
+    finishPick();
+    await run;
+    expect(opened).toEqual(['https://store.steampowered.com/app/1/', 'https://store.steampowered.com/app/2/']);
+  });
+
   it('opens every game even when an earlier claim throws', async () => {
     const opened: string[] = [];
     const runner = Object.create(background);
@@ -3181,6 +3202,32 @@ describe('completePendingAccessRequest', () => {
     expect(await getStorageItem<boolean>('indieGalaWheelCheck')).toBe(true);
   });
 
+  // The popup picks them as Prime Gaming goes on; a request the background finishes must too.
+  it("picks Prime Gaming's Epic and GOG offers for the stores that are on", async () => {
+    await setStorageItem('pendingAccessRequest', { toggle: 'primeGamingCheck', requestedAt: new Date().toISOString() });
+    await setStorageItem('gogCheck', true);
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming', 'gog']);
+
+    await runner.completePendingAccessRequest();
+
+    expect(await getStorageItem<boolean>('primeGamingCheck')).toBe(true);
+    expect(await getStorageItem<boolean>('primeGamingClaimEpic')).toBe(true);
+    expect(await getStorageItem<boolean>('primeGamingClaimGog')).toBe(true);
+  });
+
+  it('leaves Prime Gaming\'s Epic and GOG offers alone for stores that are off', async () => {
+    await setStorageItem('pendingAccessRequest', { toggle: 'primeGamingCheck', requestedAt: new Date().toISOString() });
+    await setStorageItem('epicCheck', false);
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming']);
+
+    await runner.completePendingAccessRequest();
+
+    expect(await getStorageItem<boolean>('primeGamingClaimEpic')).toBeNull();
+    expect(await getStorageItem<boolean>('primeGamingClaimGog')).toBeNull();
+  });
+
   it('does nothing without a pending request', async () => {
     const runner = Object.create(background);
     withAccess(runner, ['primeGaming', 'gog']);
@@ -4208,7 +4255,7 @@ describe('a claim warning nothing is left to act on', () => {
 
   // Three games, each claimed OK.
   const WEEK = ['julai-03ca17', 'strange-antiquities-e37660', 'next-game-c139be'];
-  const CLEARED_LOG = 'Epic Games: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (unfinished) is cleared';
+  const CLEARED_LOG = 'Epic Games: every listed game is claimed, hidden or not available here, and no claim tab is open, so the claim warning (unfinished) is cleared';
 
   function settledRunner(openKeys: string[] = []) {
     const runner = Object.create(background);
@@ -5575,12 +5622,12 @@ describe('claiming one listed game', () => {
     expect(claimed).toEqual([]);
   });
 
-  // A popup left open from before list-only mode went off: runs claim again
-  // then, and a pick alongside one could open the same claim tab.
-  it('is refused once list-only mode is off', async () => {
+  // Runs claim outside list-only mode, and a pick alongside one could open the same claim tab.
+  it('is refused during a run once list-only mode is off', async () => {
     await setStorageItem('listOnly', false);
     await setStorageItem('epicGames', [epicGame('home-19212a')]);
     const { runner, claimed } = pickRunner();
+    runner.isRunInProgress = true;
 
     await pick(runner, Platforms.Epic, epicLink('home-19212a'));
 
@@ -5821,6 +5868,17 @@ describe('skip rules', () => {
     expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (mature content)']);
   });
 
+  it('never claims a game hidden on the Free Games tab, and logs it', async () => {
+    await setStorageItem('hiddenGames', [{ platform: Platforms.Steam, link: MATURE, title: 'Mature Game' }]);
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true, true);
+
+    expect(claimed).toEqual(['Clean Game']);
+    expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (hidden in the popup)']);
+  });
+
   it('skips games on "Claim now" too', async () => {
     await setStorageItem('skipMature', true);
     stubSteam();
@@ -5986,13 +6044,25 @@ describe('skip rules', () => {
       expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([MATURE]);
     });
 
-    it('refuses a game no rule skips: runs claim it', async () => {
+    // A run may have tried it less than a day ago, or the first run may still be waiting.
+    it('claims a game no rule skips too', async () => {
       const { runner, claimed } = pickRunner();
 
       await pick(runner, CLEAN);
 
+      expect(claimed).toEqual([CLEAN]);
+    });
+
+    it('refuses a game hidden on the Free Games tab, list-only or not', async () => {
+      await setStorageItem('hiddenGames', [{ platform: Platforms.Steam, link: CLEAN, title: 'Clean_Game' }]);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, CLEAN);
+      await setStorageItem('listOnly', true);
+      await pick(runner, CLEAN);
+
       expect(claimed).toEqual([]);
-      expect(await lastLogs(1)).toEqual(['Steam: a game picked in the popup was not claimed, list-only mode is off and no rule skips it']);
+      expect(await lastLogs(1)).toEqual(['Steam: a game picked in the popup is hidden, so not claimed']);
     });
 
     it('refuses while a run is going', async () => {
@@ -6043,13 +6113,13 @@ describe('skip rules', () => {
       expect(claimed).toEqual([PINLODY]);
     });
 
-    it('still refuses an available one outside list-only mode: runs claim it', async () => {
+    it('claims an available one too', async () => {
       await setStorageItem('epicGames', [epicGame(PINLODY, { unavailable: true }), epicGame(OPEN)]);
       const { runner, claimed } = pickRunner();
 
       await pick(runner, OPEN);
 
-      expect(claimed).toEqual([]);
+      expect(claimed).toEqual([OPEN]);
     });
   });
 
@@ -6067,5 +6137,115 @@ describe('skip rules', () => {
     const result = await runner.readRunResult();
 
     expect(result.waitingCount).toBe(1);
+  });
+
+  it("leaves hidden games out of list-only mode's waiting count", async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('steamGames', [
+      { title: 'Clean', platform: Platforms.Steam, link: CLEAN, img: '' },
+      { title: 'Mature', platform: Platforms.Steam, link: MATURE, img: '' },
+    ]);
+    await setStorageItem('hiddenGames', [{ platform: Platforms.Steam, link: MATURE, title: 'Mature' }]);
+    await setStorageItem('steamCheck', true);
+    const runner = Object.create(background);
+    withAccess(runner, []);
+
+    const result = await runner.readRunResult();
+
+    expect(result.waitingCount).toBe(1);
+  });
+});
+
+// A game hidden on its Free Games card: no run claims it, from any store.
+describe('games hidden on the Free Games tab', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function recorder() {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    runner.openEpicProductKeys = async () => new Set();
+    return { runner, claimed };
+  }
+
+  const hide = (platform: Platforms, link: string, title: string) => setStorageItem('hiddenGames', [{ platform, link, title }]);
+
+  it('Epic: claims the others and logs the hidden one', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await hide(Platforms.Epic, epicLink('home-19212a'), 'home-19212a');
+    const { runner, claimed } = recorder();
+
+    await runner.getEpicGamesList(true, true);
+
+    expect(claimed).toEqual(['sker-ritual-aac702']);
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain('Epic Games: 1 game skipped by your rules (hidden in the popup)');
+  });
+
+  it('GOG: opens no claim tab for a hidden giveaway', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const { runner, claimed } = recorder();
+    await runner.getGogGamesList(false);
+    const [giveaway] = (await getStorageItem<{ title: string; link: string }[]>('gogGames')) ?? [];
+    await hide(Platforms.GOG, giveaway.link, giveaway.title);
+
+    await runner.getGogGamesList(true, true);
+
+    expect(claimed).toEqual([]);
+  });
+
+  it('IndieGala: opens no claim tab for a hidden freebie', async () => {
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, [['leaper', 'Leaper'], ['jump', 'Jump']])));
+    await hide(Platforms.IndieGala, 'https://freebies.indiegala.com/leaper', 'Leaper');
+    const { runner, claimed } = recorder();
+
+    await runner.getIndieGalaGamesList(true, true);
+
+    expect(claimed).toEqual(['Jump']);
+  });
+
+  it('Prime Gaming: opens no claim tab for a hidden offer', async () => {
+    await setStorageItem('primeGamingClaimGog', true);
+    const zoria = primeOffer('Zoria', false, 'GOG');
+    await hide(Platforms.PrimeGaming, zoria.game.link, 'Zoria');
+    const { runner, claimed } = recorder();
+    withAccess(runner, ['primeGaming', 'gog']);
+
+    await runner.claimPrimeOffers([zoria, primeOffer('Hue', false, 'GOG')], true);
+
+    expect(claimed).toEqual(['Hue']);
+  });
+
+  it("a store page's fallback listing: claims none of the hidden games", async () => {
+    await setStorageItem('primeGamingCheck', true);
+    await setStorageItem('primeGamingClaimGog', true);
+    const zoria = primeOffer('Zoria', false, 'GOG').game;
+    const hue = primeOffer('Hue', false, 'GOG').game;
+    await hide(Platforms.PrimeGaming, zoria.link, 'Zoria');
+    const { runner, claimed } = recorder();
+    withAccess(runner, ['primeGaming', 'gog']);
+
+    await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames: [zoria, hue], loggedIn: true } });
+
+    expect(claimed).toEqual(['Hue']);
+  });
+
+  // No tab will ever report on it, so the warning would otherwise stay up for good.
+  it("Epic: counts a hidden game as settled for an old claim warning", async () => {
+    vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicClaimed', ['p/sker-ritual-aac702']);
+    await hide(Platforms.Epic, epicLink('home-19212a'), 'home-19212a');
+    await recordHealthError(Platforms.Epic, 'unfinished', { key: 'healthEpicCheckoutUnfinished' }, new Date(Date.now() - 60_000), 'claim');
+    const { runner } = recorder();
+
+    await runner.getEpicGamesList(true);
+
+    expect(activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')))).toBeNull();
   });
 });

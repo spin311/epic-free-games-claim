@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "nenhum jogo novo"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Novo"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "Os jogos que a extensão resgatar aparecem aqui."
+  },
+  "claimedSearchLabel": {
+    "message": "Pesquisar jogos resgatados"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nenhum jogo resgatado corresponde."
   },
   "claimedOlderNote": {
     "message": "Podem faltar jogos resgatados antes da versão 4.3."
@@ -136,7 +155,7 @@
     "message": "Verificando…"
   },
   "listOnlySwitch": {
-    "message": "Apenas listar jogos"
+    "message": "Apenas listar, sem resgatar"
   },
   "listOnlyHint": {
     "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
@@ -351,7 +370,7 @@
     "message": "Qualquer"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personalizado",
+    "message": "$PERCENT$%+ (personalizado)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "Ocultar"
   },
+  "hiddenTitle": {
+    "message": "Ocultos ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Jogos ocultos nunca são resgatados."
+  },
   "comingNextShow": {
     "message": "Mostrar"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "Resgatar"
+  },
+  "gameHideButton": {
+    "message": "Ocultar"
+  },
+  "gameHideTooltip": {
+    "message": "Oculta este jogo, que nunca será resgatado"
+  },
+  "gameUnhideButton": {
+    "message": "Reexibir"
   },
   "gameClaimStarted": {
     "message": "Iniciado"

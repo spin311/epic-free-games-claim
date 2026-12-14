@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "ningún juego nuevo"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nuevo"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "Aquí aparecen los juegos que reclama la extensión."
+  },
+  "claimedSearchLabel": {
+    "message": "Buscar juegos reclamados"
+  },
+  "claimedSearchEmpty": {
+    "message": "Ningún juego reclamado coincide."
   },
   "claimedOlderNote": {
     "message": "Pueden faltar juegos reclamados antes de la versión 4.3."
@@ -136,13 +155,13 @@
     "message": "Revisando…"
   },
   "listOnlySwitch": {
-    "message": "Solo listar juegos"
+    "message": "Solo listar, sin reclamar"
   },
   "listOnlyHint": {
     "message": "Revisa las tiendas y lista sus juegos gratis; reclama cada uno desde su tarjeta."
   },
   "notifyNewGamesSwitch": {
-    "message": "Avisarme de juegos nuevos"
+    "message": "Avisar de juegos nuevos"
   },
   "notificationsRequestFailed": {
     "message": "El navegador no permitió que esta extensión muestre notificaciones. Permítelas desde la configuración de extensiones del navegador y vuelve a intentarlo."
@@ -351,7 +370,7 @@
     "message": "Cualquiera"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personalizado",
+    "message": "$PERCENT$%+ (personalizado)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "Ocultar"
   },
+  "hiddenTitle": {
+    "message": "Ocultos ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Los juegos ocultos nunca se reclaman."
+  },
   "comingNextShow": {
     "message": "Mostrar"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "Reclamar"
+  },
+  "gameHideButton": {
+    "message": "Ocultar"
+  },
+  "gameHideTooltip": {
+    "message": "Oculta este juego y nunca se reclama"
+  },
+  "gameUnhideButton": {
+    "message": "Mostrar de nuevo"
   },
   "gameClaimStarted": {
     "message": "Iniciado"

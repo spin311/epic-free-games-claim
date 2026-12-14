@@ -2,14 +2,16 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import type {MessageKey} from "@/entrypoints/utils/i18n.ts";
 import {meetsPositiveThreshold} from "@/entrypoints/utils/steamReviews.ts";
+import {HIDDEN_GAMES_KEY, HiddenGame, isHiddenGame, readHiddenGames} from "@/entrypoints/utils/hiddenGames.ts";
 
 // The rules decide only what runs claim: a skipped game stays listed and can be claimed from its card.
+// A game hidden on its card is skipped too, but only unhiding it brings its Claim back.
 export const SKIP_AI_KEY = "skipAiDisclosed";
 export const SKIP_MATURE_KEY = "skipMature";
 export const SKIP_TAGS_KEY = "skipTags";
 // Kept from when the minimum rating was Steam's own setting.
 export const MIN_RATING_KEY = "steamMinPositivePercent";
-export const SKIP_RULE_KEYS = [SKIP_AI_KEY, SKIP_MATURE_KEY, SKIP_TAGS_KEY, MIN_RATING_KEY] as const;
+export const SKIP_RULE_KEYS = [SKIP_AI_KEY, SKIP_MATURE_KEY, SKIP_TAGS_KEY, MIN_RATING_KEY, HIDDEN_GAMES_KEY] as const;
 
 // Steam's ids, from its search page's tag filter (Dec 13 2026). Nudity, sexual content and gore
 // are left to the mature content rule, which reads Steam's content descriptors instead.
@@ -42,11 +44,13 @@ export interface SkipRules {
     mature: boolean;
     minPositivePercent: number | null;
     tags: readonly SkipTag[];
+    hidden: readonly HiddenGame[];
 }
 
-export const NO_SKIP_RULES: SkipRules = {aiDisclosed: false, mature: false, minPositivePercent: null, tags: []};
+export const NO_SKIP_RULES: SkipRules = {aiDisclosed: false, mature: false, minPositivePercent: null, tags: [], hidden: []};
 
 export type SkipReason =
+    | {rule: "hidden"}
     | {rule: "ai"}
     | {rule: "mature"}
     | {rule: "rating"}
@@ -64,6 +68,7 @@ export function readSkipRules(stored: Partial<Record<string, unknown>>, hasAiAcc
         mature: stored[SKIP_MATURE_KEY] === true,
         minPositivePercent: typeof rating === "number" && Number.isFinite(rating) ? rating : null,
         tags: [...new Set(tags)],
+        hidden: readHiddenGames(stored[HIDDEN_GAMES_KEY]),
     };
 }
 
@@ -77,6 +82,7 @@ function tagIdOn(platform: Platforms, tag: SkipTag): number | undefined {
 
 // Only what the store said counts: a game it told nothing about is claimed.
 export function skipReason(game: FreeGame, rules: SkipRules): SkipReason | null {
+    if (isHiddenGame(game, rules.hidden)) return {rule: "hidden"};
     const traits = game.traits;
     if (!traits || game.claimed === true) return null;
     if (rules.aiDisclosed && traits.aiDisclosure === true) return {rule: "ai"};
@@ -94,6 +100,7 @@ export function skipReason(game: FreeGame, rules: SkipRules): SkipReason | null 
 // English, for the activity log and problem reports.
 export function describeSkipReason(reason: SkipReason): string {
     switch (reason.rule) {
+        case "hidden": return "hidden in the popup";
         case "ai": return "AI disclosure";
         case "mature": return "mature content";
         case "rating": return "rating";

@@ -35,7 +35,7 @@ function PopupHeader({isReady, showSponsor, onOpenClaimed}: PopupHeaderProps) {
                     {isReady && (
                         <button type="button" className="header-claimed" onClick={onOpenClaimed}>{claimedCountLabel(counter)}</button>
                     )}
-                    {isClaiming && <span className="app-claiming"> · {runStatusLabel(listOnly, progress)}</span>}
+                    {isClaiming && <span className="app-claiming">{runStatusLabel(listOnly, progress)}</span>}
                 </p>
             </div>
             {showSponsor && (

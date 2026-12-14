@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "nessun nuovo gioco"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nuovo"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "Qui compaiono i giochi riscattati dall'estensione."
+  },
+  "claimedSearchLabel": {
+    "message": "Cerca tra i giochi riscattati"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nessun gioco riscattato corrisponde."
   },
   "claimedOlderNote": {
     "message": "Potrebbero mancare giochi riscattati prima della versione 4.3."
@@ -136,13 +155,13 @@
     "message": "Controllo…"
   },
   "listOnlySwitch": {
-    "message": "Solo elenco giochi"
+    "message": "Solo elenco, senza riscattare"
   },
   "listOnlyHint": {
     "message": "Controlla gli store ed elenca i giochi gratuiti; riscatti tu ognuno dal suo riquadro."
   },
   "notifyNewGamesSwitch": {
-    "message": "Avvisami dei nuovi giochi"
+    "message": "Avvisa dei nuovi giochi"
   },
   "notificationsRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di mostrare notifiche. Consentile nelle impostazioni delle estensioni del browser, poi riprova."
@@ -351,7 +370,7 @@
     "message": "Qualsiasi"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personalizzato",
+    "message": "$PERCENT$%+ (personalizzato)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "Nascondi"
   },
+  "hiddenTitle": {
+    "message": "Nascosti ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "I giochi nascosti non vengono mai riscattati."
+  },
   "comingNextShow": {
     "message": "Mostra"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "Riscatta"
+  },
+  "gameHideButton": {
+    "message": "Nascondi"
+  },
+  "gameHideTooltip": {
+    "message": "Nasconde questo gioco, che non verrà mai riscattato"
+  },
+  "gameUnhideButton": {
+    "message": "Ripristina"
   },
   "gameClaimStarted": {
     "message": "Avviato"

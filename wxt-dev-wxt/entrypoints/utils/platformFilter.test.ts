@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Platforms } from '../enums/platforms';
 import { FreeGame } from '../types/freeGame';
-import { ALL_PLATFORMS, isShownByFilter, platformsWithGames, shortStoreName } from './platformFilter';
+import { ALL_PLATFORMS, isShownByFilter, platformsWithGames, shortStoreName, withClaimedLast } from './platformFilter';
 
 const game = (platform: Platforms): FreeGame => ({ title: 'A game', platform, link: 'https://example.com/a', img: '' });
 
@@ -41,5 +41,18 @@ describe('isShownByFilter', () => {
 
   it('starts with every store picked', () => {
     expect(ALL_PLATFORMS).toEqual([Platforms.Epic, Platforms.PrimeGaming, Platforms.Steam, Platforms.GOG, Platforms.IndieGala]);
+  });
+});
+
+// Games still to claim lead each section; the order otherwise stays the stores' own.
+describe('withClaimedLast', () => {
+  it('moves games already on the account to the end, keeping both groups in order', () => {
+    const games = [
+      { ...game(Platforms.Epic), title: 'A', claimed: true },
+      { ...game(Platforms.Epic), title: 'B' },
+      { ...game(Platforms.Steam), title: 'C', claimed: true },
+      { ...game(Platforms.Steam), title: 'D', claimed: false },
+    ];
+    expect(withClaimedLast(games).map((g) => g.title)).toEqual(['B', 'D', 'A', 'C']);
   });
 });

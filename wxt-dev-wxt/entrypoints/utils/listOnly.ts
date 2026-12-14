@@ -39,10 +39,11 @@ export function canOpenFromCard(game: FreeGame, listOnly: boolean): boolean {
     return listOnly && !game.future && game.claimed !== true;
 }
 
-// Outside list-only mode runs claim every game except those the rules skip and those not available in
-// the region, so their cards can.
-export function canClaimFromCard(game: FreeGame, listOnly: boolean, platforms: ReadonlySet<PickablePlatform>, isSkipped: boolean = false): boolean {
-    return (listOnly || isSkipped || game.unavailable === true) && !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
+// In and outside list-only mode: outside it a card claims a game the rules skip, one Epic doesn't sell here,
+// and one a run hasn't claimed yet (it tried less than a day ago, or the first run is still waiting).
+// The popup leaves it off hidden games.
+export function canClaimFromCard(game: FreeGame, platforms: ReadonlySet<PickablePlatform>): boolean {
+    return !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
 }
 
 export type GamePick = { platform: PickablePlatform; link: string };

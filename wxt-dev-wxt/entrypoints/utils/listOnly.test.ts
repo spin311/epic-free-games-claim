@@ -66,39 +66,31 @@ describe('canOpenFromCard', () => {
 describe('canClaimFromCard', () => {
   const stores = pickablePlatforms({ gogCheck: true, indieGalaCheck: true, primeGamingCheck: true }, ALL_GROUPS);
 
-  it.each([Platforms.Epic, Platforms.Steam, Platforms.GOG, Platforms.IndieGala])('shows Claim on a free %s game in list-only mode', (platform) => {
-    expect(canClaimFromCard(game(platform), true, stores)).toBe(true);
+  // Also outside list-only mode: a claim that failed today waits a day for its retry, and a new
+  // install waits 30 minutes before its first run.
+  it.each([Platforms.Epic, Platforms.Steam, Platforms.GOG, Platforms.IndieGala])('shows Claim on a free %s game not yet on the account', (platform) => {
+    expect(canClaimFromCard(game(platform), stores)).toBe(true);
   });
 
-  it('shows no Claim while list-only is off: runs claim then', () => {
-    expect(canClaimFromCard(game(Platforms.Epic), false, stores)).toBe(false);
-  });
-
-  it('shows Claim on a game the rules skip, list-only or not', () => {
-    expect(canClaimFromCard(game(Platforms.Steam), false, stores, true)).toBe(true);
-    expect(canClaimFromCard(game(Platforms.Steam, { claimed: true }), false, stores, true)).toBe(false);
-  });
-
-  // No run opens it, and Epic's list can be wrong for the account (a VPN, an account from another country).
-  it('shows Claim on an Epic game not available in the region, list-only or not', () => {
-    expect(canClaimFromCard(game(Platforms.Epic, { unavailable: true }), false, stores)).toBe(true);
-    expect(canClaimFromCard(game(Platforms.Epic, { unavailable: true, claimed: true }), false, stores)).toBe(false);
+  it('shows Claim on games the rules skip or Epic does not sell here', () => {
+    expect(canClaimFromCard(game(Platforms.Steam, { traits: { contentDescriptorIds: [2] } }), stores)).toBe(true);
+    expect(canClaimFromCard(game(Platforms.Epic, { unavailable: true }), stores)).toBe(true);
   });
 
   it('shows no Claim on Prime Gaming cards', () => {
-    expect(canClaimFromCard(game(Platforms.PrimeGaming), true, stores)).toBe(false);
+    expect(canClaimFromCard(game(Platforms.PrimeGaming), stores)).toBe(false);
   });
 
   it('shows no Claim on an upcoming game', () => {
-    expect(canClaimFromCard(game(Platforms.Epic, { future: true }), true, stores)).toBe(false);
+    expect(canClaimFromCard(game(Platforms.Epic, { future: true }), stores)).toBe(false);
   });
 
   it('shows no Claim on a game already on the account', () => {
-    expect(canClaimFromCard(game(Platforms.Steam, { claimed: true }), true, stores)).toBe(false);
+    expect(canClaimFromCard(game(Platforms.Steam, { claimed: true }), stores)).toBe(false);
   });
 
   it('shows no Claim on a store it cannot claim from right now', () => {
-    expect(canClaimFromCard(game(Platforms.GOG), true, pickablePlatforms({}, ALL_GROUPS))).toBe(false);
+    expect(canClaimFromCard(game(Platforms.GOG), pickablePlatforms({}, ALL_GROUPS))).toBe(false);
   });
 });
 

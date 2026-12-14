@@ -159,3 +159,15 @@ export function claimHistoryCsv(history: readonly ClaimRecord[]): string {
     ].map(csvCell).join(","));
     return ["date,platform,store,title,link", ...rows].join("\r\n");
 }
+
+// The Claimed tab's search field shows from this many entries; fewer fit on a screen or two.
+export const CLAIMED_SEARCH_MIN = 20;
+
+function searchable(text: string): string {
+    return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
+}
+
+export function matchesTitleSearch(title: string, query: string): boolean {
+    const wanted = searchable(query.trim());
+    return wanted === "" || searchable(title).includes(wanted);
+}

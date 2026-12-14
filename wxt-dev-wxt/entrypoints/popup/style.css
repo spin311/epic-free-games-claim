@@ -97,7 +97,8 @@ input {
 }
 
 select,
-input[type="email"] {
+input[type="email"],
+input[type="search"] {
   min-width: 0;
   height: 28px;
   padding: 0 8px;
@@ -151,6 +152,11 @@ select {
 
 .app-claiming {
   color: var(--warn);
+}
+
+/* Spacing, not a separator character, sets it apart from the claimed count. */
+.header-claimed + .app-claiming {
+  margin-left: 10px;
 }
 
 /* The claimed count opens the Claimed tab: plain text until hovered. */
@@ -914,7 +920,7 @@ button.health-status:hover {
   flex-direction: column;
 }
 
-/* The card holds the game's link and, in list-only mode, its Claim button. */
+/* The card holds the game's link and its right column (.game-side). */
 .game-card {
   display: flex;
   align-items: center;
@@ -942,20 +948,28 @@ button.health-status:hover {
   color: var(--text);
 }
 
-/* List-only mode: Open above Claim, the same width. */
-.game-actions {
+/* The right column, the same width on every card: the game's state ("In library") or its
+   buttons (Open above Claim), with Hide under them. */
+.game-side {
   flex: none;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  width: 76px;
+  text-align: center;
 }
 
 .game-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: auto;
+  min-height: 28px;
+  padding: 3px 6px;
   color: var(--text);
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .game-action:hover {
@@ -1012,26 +1026,49 @@ button.health-status:hover {
   line-height: 1.25;
 }
 
+/* Store over date, a line each on every card, with no separator character between them. */
 .game-meta {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.game-store {
+  font-weight: 600;
+}
+
+/* Why no run claims it: a skip rule, or Epic doesn't sell it here. */
+.game-reason {
   color: var(--muted);
   font-size: 12px;
 }
 
 .game-claimed {
   color: var(--brand);
+  font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-/* A game the user's rules keep runs from claiming. */
 .game-skipped {
   color: var(--warn);
   font-weight: 600;
 }
 
-/* The Coming next section: the heading and its hide/show toggle share a row,
+.game-hide {
+  align-self: center;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.game-hide:hover {
+  color: var(--text);
+}
+
+/* Coming next and Hidden: the heading and its hide/show toggle share a row,
    the list below takes the full width. */
-.upcoming-section {
+.folded-section {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1039,7 +1076,13 @@ button.health-status:hover {
   margin-top: 6px;
 }
 
-.upcoming-section .game-list {
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.folded-section .game-list {
   flex: 0 0 100%;
 }
 
@@ -1072,6 +1115,17 @@ button.health-status:hover {
 .claimed-card img {
   width: 72px;
   height: 40px;
+}
+
+.game-side-date {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.claimed-search {
+  width: 100%;
+  margin-bottom: 8px;
 }
 
 .claimed-footer {

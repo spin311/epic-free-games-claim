@@ -89,10 +89,12 @@ from the repo root (in `checks.yml`).
   list-only mode was switched on") and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
-  every offer at once), from a store that's on with its access (`pickablePlatforms`), and only while
-  list-only mode is on: runs then open no claim tab, so a pick takes no run lock and "Check now" can
-  list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Outside list-only
-  mode a pick is taken only for a game the skip rules skip (no run claims it) and not while a run is going. Picks queue
+  every offer at once), from a store that's on with its access (`pickablePlatforms`), and never a hidden one
+  (see `hiddenGames.ts` below). In list-only mode runs open no claim tab, so a pick takes no run lock and "Check
+  now" can list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Outside list-only
+  mode (4.3) a pick is taken for any listed game too (one a run tried less than a day ago, a rule skips, Epic doesn't
+  sell here, or the first run still waits for), but not while a run is going, and a run's claims wait for a pick
+  still going (`claimGames` awaits `pickQueue`), so two checkouts never run at once. Picks queue
   (`pickQueue`), one tab after another, and are answered at once (`answerMessage`);
   `recordListedClaim` holds each store's rules (already claimed, Epic's open tab) and stamps its
   attempt record (Epic, Steam, IndieGala, GOG), then `claimGames([game], …, { pickedByUser: true })`
@@ -107,38 +109,54 @@ from the repo root (in `checks.yml`).
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
   Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,
-  `popupText.ts`'s `manualRunLabel`), `ListOnlySwitch` under it and `NotifySwitch` ("Notify me about new games",
+  `popupText.ts`'s `manualRunLabel`), `ListOnlySwitch` under it and `NotifySwitch` ("Notify about new games",
   `utils/newGameNotice.ts`, storage `notifyNewGames`, default off). That one asks for the optional `notifications`
   permission (`optional_permissions` in `wxt.config.ts`, both browsers) when turned on and counts as on only with it
   granted (`hooks/useNotificationsPermission.ts`, live); Firefox may close the popup on the prompt, so the background
   finishes a fresh remembered request (`pendingNotificationsRequest`, `completePendingNotificationsRequest`). At the
   end of every run (`getFreeGamesList`), `notifyNewGames` shows one notification naming the games listed that no
   notice named before (`notifiedGames`, by `gameKey`, capped at 300): free now, available here, not skipped, from
-  stores that are on, claimed ones included; title "3 new free games", up to five "Title · Store" lines. The record
+  stores that are on, claimed ones included; title "3 new free games", up to five "Title (Store)" lines. The record
   starts from what is listed when the switch goes on (`handleNotifySwitch`, from `storage.onChanged`; during a run,
   whose lists "Claim now" empties and refills, the run's end starts it) and goes when it goes off, so switching on
   never names games listed meanwhile; a missing record is started silently. With the switch on but the permission
   taken back, the record still follows the lists and nothing is shown; it is written after the notice, so one the
   browser refused is tried again on the next check. Verified
   Dec 13 2026 in Chromium with the permission granted in a test copy (Chrome's prompt is native): one notice for the
-  new games, none on the next check. `GameCard` is a div holding the
-  game's link and, in list-only mode, "Open" (the store's page, a link styled as a button, for users who claim
-  there themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) above its "Claim" button
-  (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store; outside list-only mode
-  only on a game the skip rules skip or an Epic game not available in the region); a click shows "Started" and never waits. A skipped game's meta line says
-  why in amber ("Skipped: mature content", `popupText.ts`'s `skipLabel`). In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help
-  points to the card.
+  new games, none on the next check. `GameCard` is a div holding the game's link and a fixed-width right column
+  (`.game-side`), so a game's state sits at the same place on every card: "In library" (Prime Gaming: "Claimed"), or
+  the buttons. In list-only mode "Open" (the store's page, a link styled as a button, for users who claim there
+  themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) sits above "Claim"
+  (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store, list-only or not); a click
+  shows "Started" and never waits. Under them every unclaimed card has "Hide": `utils/hiddenGames.ts` stores the game
+  (`hiddenGames`, by store and link, so a renamed game stays hidden; Prime Gaming by title too, since its in-place
+  offers share a link. Written by the popup only, through `hooks/useHiddenGames.ts`' `updateStorageItem`, so a
+  click before the list is read loses nothing; capped at 300, never pruned) and the card moves to the folded "Hidden (N)" section at the bottom, whose
+  cards have only "Unhide". A hidden game is never claimed: it is `skipReason`'s first rule (`{rule: "hidden"}`,
+  read with the other rules through `SKIP_RULE_KEYS`, not counted by `hasSkipRules`), and every store's claim
+  path filters through `withoutSkipped` (Epic, Steam, GOG, IndieGala, Prime Gaming's offers, a store page's
+  fallback listing); Prime Gaming's claims page, which claims every in-place card in one visit, passes over a
+  hidden title (`isHiddenPrimeTitle`, spacing and case ignored, as the page's title may differ from the lookup's); a hidden Epic game counts as settled for clearing a claim warning; the badge's
+  list-only count and the new-game notice leave it out. A skipped game's reason line says why in amber
+  ("Skipped: mature content", `popupText.ts`'s `skipLabel`), a region-blocked one "Not available in your region".
+  In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
-  current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more), and a
-  card's one meta line is `popupText.ts`'s `gameMetaLine` ("Epic · Free until Nov 13", short store names from
-  `utils/platformFilter.ts`' `shortStoreName`), and its description is left out when it only repeats the title
+  current ones; the `showFutureGames` setting shows or hides it (it is no filter chip any more). "In library" cards
+  sort last in each section (`platformFilter.ts`' `withClaimedLast`). A card's meta is the store over the date, a line
+  each (`platformLabel`, short store names from `utils/platformFilter.ts`' `shortStoreName`, and `gameDateLabel`).
+  No "·" separator anywhere a user sees it (it reads as machine-made): spacing, a translated template
+  (`lastCheckSummary`) or brackets instead. Its description is left out when it only repeats the title
   (`cardDescription`). The store chips show only stores with a listed game, and none for one store
   (`platformsWithGames`; `isShownByFilter` then shows every game, so a store hidden earlier can't empty the list).
   Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
-  Android has no hover), not hint lines: "Only list games" and the Legacy Games email have one.
+  Android has no hover), not hint lines: "List only, don't claim" and the Legacy Games email have one. Turning Prime
+  Gaming on also ticks its Epic and GOG offers when those stores are on (`platformToggles.ts`' `togglesEnabledWith`,
+  in the popup and in the background's `completePendingAccessRequest`); later changes on either side are left alone.
   **Claimed tab** (#148, 4.3; `ClaimedList.tsx`, `utils/claimHistory.ts`): every claim a tab confirmed, newest
-  first, by month, with store chips that carry each store's total and "Export CSV" (a blob link; a title a
+  first, by month, the date in the card's right column, with store chips that carry each store's total, a title
+  search from 20 entries (`CLAIMED_SEARCH_MIN`, `matchesTitleSearch`: any part, case and accents ignored) and "Export
+  CSV" (a blob link; a title a
   spreadsheet would read as a formula is written as text). The header's "N games claimed" opens it. Claim tabs no
   longer raise `counter` themselves: they send `claimConfirmed` (`utils/claimReport.ts`' `reportClaimConfirmed`,
   with a title where the address can't name the game: Prime Gaming's claims page and redeemed codes), and the
@@ -154,7 +172,7 @@ from the repo root (in `checks.yml`).
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
   with no record yet nothing is tagged; upcoming games never are). The tag is plain text after the title, and on
-  the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now · 2
+  the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now, 2
   new games", under Check now and atop the Free Games tab) reads `lastCheckAt`, which every run that
   reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only).
   Card images: `utils/cardImage.ts` asks Epic's CDN for a 320 px image (about 14 KB instead of the
@@ -312,8 +330,8 @@ from the repo root (in `checks.yml`).
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
   adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
-  Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not
-  (`isEpicUnavailable`): Epic's list follows the IP address, and whether the gate follows it or the account's
+  Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not:
+  Epic's list follows the IP address, and whether the gate follows it or the account's
   country is unverified. The popup card says "Not available in your region" and a problem report "not
   available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
   (`isEpicSitePage`) is `notFound`: `readEpicLoginState` reads nothing there, since one such page said signed out

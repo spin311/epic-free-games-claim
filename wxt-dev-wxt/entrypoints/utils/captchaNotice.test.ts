@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CAPTCHA_NOTICE_ID, showCaptchaNotice } from './captchaNotice';
 
 const MESSAGE = 'Free Game Claimer: solve the captcha and the claim will finish by itself.';
-const PREFIX = '⚠ Captcha · ';
+const PREFIX = '⚠ Captcha: ';
 
 describe('showCaptchaNotice', () => {
   beforeEach(() => {
@@ -37,7 +37,7 @@ describe('showCaptchaNotice', () => {
   it('marks the tab title, so the tab stands out among the others', () => {
     showCaptchaNotice(document, MESSAGE, PREFIX);
 
-    expect(document.title).toBe('⚠ Captcha · Contractor: The Clean Up Part II | Epic Games Store');
+    expect(document.title).toBe('⚠ Captcha: Contractor: The Clean Up Part II | Epic Games Store');
   });
 
   it('removes the banner and gives the title back', () => {
@@ -69,14 +69,14 @@ describe('showCaptchaNotice', () => {
     const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
 
     expect(document.querySelectorAll(`#${CAPTCHA_NOTICE_ID}`)).toHaveLength(1);
-    expect(document.title).toBe('⚠ Captcha · Contractor: The Clean Up Part II | Epic Games Store');
+    expect(document.title).toBe('⚠ Captcha: Contractor: The Clean Up Part II | Epic Games Store');
 
     notice.remove();
     expect(document.title).toBe('Contractor: The Clean Up Part II | Epic Games Store');
   });
 
   // Browsers strip and collapse whitespace when reading document.title, so
-  // a page with no title reads back as "⚠ Captcha ·", without the space.
+  // a page with no title reads back as "⚠ Captcha:", without the space.
   it('gives an empty title back, as browsers read titles', () => {
     let stored = '';
     Object.defineProperty(document, 'title', {
@@ -86,7 +86,7 @@ describe('showCaptchaNotice', () => {
     });
     try {
       const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
-      expect(document.title).toBe('⚠ Captcha ·');
+      expect(document.title).toBe('⚠ Captcha:');
 
       notice.remove();
 

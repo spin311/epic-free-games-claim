@@ -33,7 +33,7 @@ function styleBanner(banner: HTMLElement): void {
 }
 
 // As browsers read document.title back: whitespace stripped and collapsed,
-// so a mark on an empty title reads "⚠ Captcha ·", without its last space.
+// so a mark on an empty title reads "⚠ Captcha:", without its last space.
 function asRead(title: string): string {
     return title.replace(/\s+/g, " ").trim();
 }

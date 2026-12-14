@@ -31,11 +31,11 @@
   },
   "headerClaimingStatus": {
     "message": "Claiming…",
-    "description": "Popup header, after the claimed count (\"47 games claimed · Claiming…\") while a claim run is going on."
+    "description": "Popup header, after the claimed count (\"47 games claimed   Claiming…\", set apart by spacing) while a claim run is going on."
   },
   "headerClaimingProgress": {
     "message": "Claiming $CURRENT$ of $TOTAL$",
-    "description": "Popup header, after the claimed count (\"47 games claimed · Claiming 2 of 5\"), while a run opens claim tabs for two or more games of one store: which one it is on, of how many. $CURRENT$ is that number, $TOTAL$ how many.",
+    "description": "Popup header, after the claimed count (\"47 games claimed   Claiming 2 of 5\", set apart by spacing), while a run opens claim tabs for two or more games of one store: which one it is on, of how many. $CURRENT$ is that number, $TOTAL$ how many.",
     "placeholders": {
       "current": {
         "content": "$1",
@@ -49,11 +49,11 @@
   },
   "lastCheckJustNow": {
     "message": "Checked just now",
-    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". Shown for a check less than a minute ago."
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. What the check found follows it (lastCheckSummary). Shown for a check less than a minute ago."
   },
   "lastCheckToday": {
     "message": "Checked at $TIME$",
-    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". $TIME$ is the time of a check earlier today (14:05).",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. What the check found follows it (lastCheckSummary). $TIME$ is the time of a check earlier today (14:05).",
     "placeholders": {
       "time": {
         "content": "$1",
@@ -63,7 +63,7 @@
   },
   "lastCheckEarlier": {
     "message": "Checked on $DATE$",
-    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". $DATE$ is the day and time of an older check (Dec 11, 14:05).",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. What the check found follows it (lastCheckSummary). $DATE$ is the day and time of an older check (Dec 11, 14:05).",
     "placeholders": {
       "date": {
         "content": "$1",
@@ -93,7 +93,21 @@
   },
   "newGamesNone": {
     "message": "no new games",
-    "description": "Popup, after when the stores were last checked: no listed game is new since the popup was last opened. Starts lowercase, as it follows \"Checked at 14:05 · \"."
+    "description": "Popup, after when the stores were last checked: no listed game is new since the popup was last opened. Starts lowercase, as it follows \"Checked at 14:05\" in lastCheckSummary."
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: $CHECKED$ is when the stores were last checked (\"Checked at 14:05\"), $FOUND$ what that check found (\"2 new games\", \"no new games\"). Use your language's comma.",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
   },
   "gameNewTag": {
     "message": "New",
@@ -127,6 +141,14 @@
     "message": "Games the extension claims show up here.",
     "description": "Claimed tab, while no game is listed."
   },
+  "claimedSearchLabel": {
+    "message": "Search claimed games",
+    "description": "Claimed tab: placeholder and label of the search field above the list, shown once the list is long. It filters the list by game title."
+  },
+  "claimedSearchEmpty": {
+    "message": "No claimed game matches.",
+    "description": "Claimed tab, when no game title matches the search."
+  },
   "claimedOlderNote": {
     "message": "Games claimed before version 4.3 may be missing.",
     "description": "Claimed tab, under the list: the list began with version 4.3, so the claimed count in the header can be higher than the list."
@@ -141,7 +163,7 @@
   },
   "autoClaimPaused": {
     "message": "paused",
-    "description": "Settings: shown after the Auto-claim switch while it is off, as \"· paused\"."
+    "description": "Settings: shown after the Auto-claim switch, in grey, while it is off."
   },
   "claimNowButton": {
     "message": "Claim now",
@@ -153,27 +175,27 @@
   },
   "checkNowButton": {
     "message": "Check now",
-    "description": "The Claim now button's label while \"Only list games\" is on: it checks every store and lists what's free, claiming nothing. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
+    "description": "The Claim now button's label while \"List only, don't claim\" is on: it checks every store and lists what's free, claiming nothing. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
   },
   "checkNowButtonBusy": {
     "message": "Checking…",
-    "description": "The Check now button's label while a check is going on (the button is disabled), and the popup header's status then (\"47 games claimed · Checking…\"). Keep it short."
+    "description": "The Check now button's label while a check is going on (the button is disabled), and the popup header's status then (\"47 games claimed   Checking…\"). Keep it short."
   },
   "listOnlySwitch": {
-    "message": "Only list games",
+    "message": "List only, don't claim",
     "description": "Settings: label of the on/off switch under Auto-claim. While it is on, checks list the stores' free games and claim nothing; the user claims each game from its card in the Free Games tab."
   },
   "listOnlyHint": {
     "message": "Checks the stores and lists their free games; claim each one from its card.",
-    "description": "Settings: info tip next to the \"Only list games\" switch, shown on hover or tap. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
+    "description": "Settings: info tip next to the \"List only, don't claim\" switch, shown on hover or tap. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
   },
   "notifyNewGamesSwitch": {
-    "message": "Notify me about new games",
-    "description": "Settings: label of the on/off switch under \"Only list games\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."
+    "message": "Notify about new games",
+    "description": "Settings: label of the on/off switch under \"List only, don't claim\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."
   },
   "notificationsRequestFailed": {
     "message": "The browser didn't let this extension show notifications. Allow them in the browser's extension settings, then try again.",
-    "description": "Settings, under the \"Notify me about new games\" switch: shown when the browser refused to ask for, or grant, the permission to show notifications."
+    "description": "Settings, under the \"Notify about new games\" switch: shown when the browser refused to ask for, or grant, the permission to show notifications."
   },
   "newGamesNoticeTitle_one": {
     "message": "$COUNT$ new free game",
@@ -284,7 +306,7 @@
   },
   "healthAction": {
     "message": "Needs you",
-    "description": "Settings: warning after a ⚠ sign on a store's row: a claim is waiting for the user to do something on the store's page (confirm their age, pass a security check). Also put before the page's title in its browser tab (as \"⚠ Needs you · <title>\"). Doesn't wrap: keep it short."
+    "description": "Settings: warning after a ⚠ sign on a store's row: a claim is waiting for the user to do something on the store's page (confirm their age, pass a security check). Also put before the page's title in its browser tab (as \"⚠ Needs you: <title>\"). Doesn't wrap: keep it short."
   },
   "healthUnfinished": {
     "message": "Claim unfinished",
@@ -339,14 +361,14 @@
   },
   "healthActionHelpListOnly": {
     "message": "$STORE$ wants you to do something on a game's page first, such as confirm your age or pass a security check. Do it in the open tab and the claim finishes by itself, or press Claim on the game's card once you have.",
-    "description": "Explanation of the \"Needs you\" warning while \"Only list games\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
+    "description": "Explanation of the \"Needs you\" warning while \"List only, don't claim\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
   "healthUnfinishedHelpListOnly": {
     "message": "A claim on $STORE$ stopped before the game was added. Press Claim on the game's card to try again.",
-    "description": "Explanation of the \"Claim unfinished\" warning while \"Only list games\" is on; the dialog has no Try again then, and no check claims the game later. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
+    "description": "Explanation of the \"Claim unfinished\" warning while \"List only, don't claim\" is on; the dialog has no Try again then, and no check claims the game later. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
@@ -396,15 +418,15 @@
     "description": "First option of the Min. rating dropdown: claim every free Steam game, whatever its reviews."
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
-    "description": "Option of the Min. rating dropdown: this share of positive reviews or more, then Steam's name for that score.",
+    "message": "$PERCENT$%+ ($RATING$)",
+    "description": "Option of the Min. rating dropdown: this share of positive reviews or more, then Steam's name for that score in brackets.",
     "placeholders": {
       "percent": { "content": "$1", "example": "80" },
       "rating": { "content": "$2", "example": "Very Positive" }
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Custom",
+    "message": "$PERCENT$%+ (custom)",
     "description": "Option of the Min. rating dropdown for a value an older version stored that matches none of the presets.",
     "placeholders": {
       "percent": { "content": "$1", "example": "73" }
@@ -455,7 +477,7 @@
   },
   "captchaTabTitle": {
     "message": "Captcha",
-    "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha · <title>\"): the usual word for a captcha. Keep it short."
+    "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha: <title>\"): the usual word for a captcha. Keep it short."
   },
   "healthReportIfRepeats": {
     "message": "Keeps happening?",
@@ -556,6 +578,20 @@
     "message": "Hide",
     "description": "Free Games tab: button next to the Coming next heading that collapses the list. One short word."
   },
+  "hiddenTitle": {
+    "message": "Hidden ($COUNT$)",
+    "description": "Free Games tab: heading of the section at the bottom that lists the games the user hid. $COUNT$ is how many, shown in brackets as in comingNextTitle.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Hidden games are never claimed.",
+    "description": "Free Games tab: info tip next to the Hidden heading (hiddenTitle), shown on hover or tap."
+  },
   "comingNextShow": {
     "message": "Show",
     "description": "Free Games tab: button next to the Coming next heading that expands the list again. One short word."
@@ -574,11 +610,23 @@
   },
   "gameOpenButton": {
     "message": "Open",
-    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on, above Claim: opens the game's store page, for users who claim it there themselves. Keep it short."
+    "description": "Button on a game's card in the Free Games tab while \"List only, don't claim\" is on, above Claim: opens the game's store page, for users who claim it there themselves. Keep it short."
   },
   "gameClaimButton": {
     "message": "Claim",
-    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on, and on a game the Skip games rules skip: claims that one game. Keep it short."
+    "description": "Button on a game's card in the Free Games tab, on a game not yet on the account from a store the extension can claim from: claims that one game now. Keep it short."
+  },
+  "gameHideButton": {
+    "message": "Hide",
+    "description": "Small button on a game's card in the Free Games tab, under its Claim button: hides the game in a Hidden section, and runs never claim it. One short word."
+  },
+  "gameHideTooltip": {
+    "message": "Hides this game, and runs never claim it",
+    "description": "Tooltip on the Hide button of a game's card (gameHideButton): what it does."
+  },
+  "gameUnhideButton": {
+    "message": "Unhide",
+    "description": "Button on a game's card in the Hidden section of the Free Games tab: moves it back to the list, and runs claim it again. Keep it short."
   },
   "gameClaimStarted": {
     "message": "Started",

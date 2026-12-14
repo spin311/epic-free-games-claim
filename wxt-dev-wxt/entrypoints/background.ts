@@ -85,6 +85,7 @@ import {
 import {resolvePositivePercent} from "@/entrypoints/utils/steamReviews.ts";
 import {fetchSteamAiDisclosures, parseSteamCountry, SteamTraitLookups, withSteamTraits} from "@/entrypoints/utils/steamTraits.ts";
 import {describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules} from "@/entrypoints/utils/skipRules.ts";
+import {isHiddenGame} from "@/entrypoints/utils/hiddenGames.ts";
 import {browser, type Browser} from "wxt/browser";
 import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {
@@ -98,7 +99,6 @@ import {
   partitionEpicPromotions,
   pruneProductKeys,
   readProductKeys,
-  withEpicClaimStatus,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
 import {
@@ -126,6 +126,7 @@ import {
   enabledStores,
   PLATFORM_ACCESS_TOGGLES,
   PLATFORM_FLAG_KEYS,
+  togglesEnabledWith,
   resolveEpicExtras,
   resolvePlatformToggles,
 } from "@/entrypoints/utils/platformToggles.ts";
@@ -149,7 +150,6 @@ import {
   LunaRegionalHost,
   readGrantedAccessGroups,
   toggleToCompleteAfterGrant,
-  TOGGLES_ENABLED_WITH,
 } from "@/entrypoints/utils/optionalAccess.ts";
 import {syncRuntimeContentScripts} from "@/entrypoints/utils/runtimeContentScripts.ts";
 import {
@@ -354,9 +354,11 @@ export const background = {
   async completePendingAccessRequest() {
     try {
       const pending = await getStorageItem(PENDING_ACCESS_REQUEST_KEY);
-      const toggle = toggleToCompleteAfterGrant(pending, await this.readGrantedAccess(), new Date());
+      const granted = await this.readGrantedAccess();
+      const toggle = toggleToCompleteAfterGrant(pending, granted, new Date());
       if (!toggle) return;
-      for (const enabled of [toggle, ...(TOGGLES_ENABLED_WITH[toggle] ?? [])]) {
+      const flags = await getStorageItems([...PLATFORM_FLAG_KEYS]);
+      for (const enabled of [toggle, ...togglesEnabledWith(toggle, flags, granted)]) {
         await setStorageItem(enabled, true);
       }
       await setStorageItem(PENDING_ACCESS_REQUEST_KEY, null);
@@ -779,6 +781,8 @@ export const background = {
       { pickedByUser = false }: { pickedByUser?: boolean } = {}
   ) {
     if (games.length === 0) return;
+    // A card's pick taken before the run may still have its tab open: two checkouts never run at once.
+    if (!pickedByUser) await this.pickQueue;
 
     // Prime Gaming's offers share one claims page, whose script claims them all in
     // one visit. Epic's slug-less fallback link can't claim anyway: one visit is enough.
@@ -889,11 +893,15 @@ export const background = {
     };
   },
 
-  // Logs the skipped ones once a day while they stay the same: every run would repeat the
-  // line, and the log keeps only 30 entries.
-  async withoutSkipped(platform: Platforms, games: readonly FreeGame[], rules: SkipRules): Promise<FreeGame[]> {
-    const reasons = games.map((game) => skipReason(game, rules)).filter((reason) => reason !== null);
-    if (reasons.length > 0) {
+  // Logs the skipped ones, a line per store, once a day while they stay the same: every run would
+  // repeat the line, and the log keeps only 30 entries.
+  async withoutSkipped(games: readonly FreeGame[], rules: SkipRules): Promise<FreeGame[]> {
+    const skipped = games.flatMap((game) => {
+      const reason = skipReason(game, rules);
+      return reason ? [{platform: game.platform, reason}] : [];
+    });
+    for (const platform of new Set(skipped.map((entry) => entry.platform))) {
+      const reasons = skipped.filter((entry) => entry.platform === platform).map((entry) => entry.reason);
       const named = [...new Set(reasons.map(describeSkipReason))].join(", ");
       const text = `${platform}: ${reasons.length} ${reasons.length === 1 ? "game" : "games"} skipped by your rules (${named})`;
       await logActivityUnlessRecent(text, SKIP_LOG_REPEAT_MS);
@@ -1065,9 +1073,10 @@ export const background = {
       const games: FreeGame[] = await this.filterAccessibleGames(listed.filter((game) => game.platform !== Platforms.Steam));
       // IndieGala's fallback listing tab sends every listed freebie: the same
       // records decide which still need a claim.
+      const rules = await this.readSkipRules();
       const freebies = games.filter((game) => game.platform === Platforms.IndieGala);
-      const steam = await this.withoutSkipped(Platforms.Steam, steamGames, await this.readSkipRules());
-      const others = [...steam, ...games.filter((game) => game.platform !== Platforms.IndieGala)];
+      const steam = await this.withoutSkipped(steamGames, rules);
+      const others = [...steam, ...(await this.withoutSkipped(games.filter((game) => game.platform !== Platforms.IndieGala), rules))];
       if (freebies.length > 0) await this.claimIndieGalaFreebies(freebies);
       if (others.length > 0) await this.claimGames(others);
     } else if (request.action === "indieGalaClaimResult") {
@@ -1339,10 +1348,12 @@ export const background = {
     const claimedKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_CLAIMED_KEY, (stored) => pruneProductKeys(stored, isKept)));
     const unavailableKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => pruneProductKeys(stored, isKept)));
     const isClaimed = (game: FreeGame) => claimedKeys.includes(epicProductKey(game.link) ?? "");
+    const rules = await this.readSkipRules();
+    const isHidden = (game: FreeGame) => isHiddenGame(game, rules.hidden);
     const isSettled = (game: FreeGame) =>
-        isClaimed(game) || game.unavailable === true || unavailableKeys.includes(epicProductKey(game.link) ?? "");
+        isClaimed(game) || isHidden(game) || game.unavailable === true || unavailableKeys.includes(epicProductKey(game.link) ?? "");
     if (isComplete && listed.every(isSettled)) await this.clearSettledEpicClaimWarning();
-    const blocked = listed.filter((game) => game.unavailable === true && !isClaimed(game));
+    const blocked = listed.filter((game) => game.unavailable === true && !isClaimed(game) && !isHidden(game));
     if (blocked.length > 0) {
       const addresses = blocked.map((game) => pageAddress(game.link)).join(", ");
       await logActivityUnlessRecent(`${Platforms.Epic}: not sold in this region by Epic's list, so no claim tab opened: ${addresses}`, SKIP_LOG_REPEAT_MS);
@@ -1356,7 +1367,8 @@ export const background = {
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
-    const pending = listed.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
+    const unsettled = await this.withoutSkipped(listed.filter((game) => !isClaimed(game)), rules);
+    const pending = unsettled.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
     const now = new Date();
     let toClaim: FreeGame[] = [];
     // Recorded before claiming, so even a run that dies mid-claim still
@@ -1382,7 +1394,7 @@ export const background = {
     const problem = activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, "claim")));
     if (!problem || (await this.openEpicProductKeys()).size > 0) return;
     await recordHealthOk(Platforms.Epic, new Date(), "claim");
-    await logActivity(`${Platforms.Epic}: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
+    await logActivity(`${Platforms.Epic}: every listed game is claimed, hidden or not available here, and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
   },
 
   // "Claim now" for Epic alone. In list-only mode it only lists, like every run:
@@ -1400,9 +1412,9 @@ export const background = {
     return isListOnly(await getStorageItem(LIST_ONLY_KEY));
   },
 
-  // In list-only mode no run opens a claim tab, so a pick needs no run lock. Outside it only a game
-  // the rules skip can be picked, which no run claims, and not during a run. Picks wait for each
-  // other, so two quick clicks both claim.
+  // In list-only mode no run opens a claim tab, so a pick needs no run lock. Outside it a pick isn't
+  // taken during a run, and a run's claims wait for a pick still going (claimGames). Picks wait for
+  // each other, so two quick clicks both claim.
   claimListedGame(data: unknown): Promise<void> {
     const claim = this.pickQueue.then(() => this.claimPickedGame(data));
     this.pickQueue = claim.catch(() => undefined);
@@ -1412,27 +1424,22 @@ export const background = {
   async claimPickedGame(data: unknown) {
     const pick = parseGamePick(data);
     if (!pick) return;
-    if (await this.readListOnly()) {
-      await this.claimPick(pick);
-      return;
-    }
-    if (this.isRunInProgress) {
+    if (!(await this.readListOnly()) && this.isRunInProgress) {
       await logActivity(`${pick.platform}: a game picked in the popup was not claimed, a run is going`);
       return;
     }
-    await this.claimPick(pick, await this.readSkipRules());
+    await this.claimPick(pick);
   },
 
-  // Given rules only outside list-only mode.
-  async claimPick(pick: GamePick, rules?: SkipRules) {
+  async claimPick(pick: GamePick) {
     const listed = await getStorageItem<FreeGame[]>(PICKABLE_GAME_LISTS[pick.platform]);
     const game = Array.isArray(listed) ? listed.find((entry) => entry?.link === pick.link && !entry.future) : undefined;
     if (!game) {
       await logActivity(`${pick.platform}: a game picked in the popup is not in its list, so not claimed`);
       return;
     }
-    if (rules && skipReason(game, rules) === null && !(await this.isEpicUnavailable(game))) {
-      await logActivity(`${pick.platform}: a game picked in the popup was not claimed, list-only mode is off and no rule skips it`);
+    if (isHiddenGame(game, (await this.readSkipRules()).hidden)) {
+      await logActivity(`${pick.platform}: a game picked in the popup is hidden, so not claimed`);
       return;
     }
     const flags = await getStorageItems(["steamCheck", "epicCheck", "gogCheck", "indieGalaCheck"]);
@@ -1443,14 +1450,6 @@ export const background = {
     if (!(await this.recordListedClaim(pick.platform, game))) return;
     await logActivity(`${pick.platform}: claiming ${pageAddress(game.link)}, picked in the popup`);
     await this.claimGames([game], undefined, { pickedByUser: true });
-  },
-
-  // No run opens such a game, so outside list-only mode its card may: Epic's list or the gate can be
-  // wrong for the account.
-  async isEpicUnavailable(game: FreeGame): Promise<boolean> {
-    if (game.platform !== Platforms.Epic) return false;
-    const unavailableKeys = readProductKeys(await getStorageItem<unknown>(EPIC_UNAVAILABLE_KEY));
-    return withEpicClaimStatus([game], [], unavailableKeys)[0].unavailable === true;
   },
 
   // Not through claimEpicGames or claimIndieGalaFreebies: they prune their claimed
@@ -1549,7 +1548,7 @@ export const background = {
   // `force` ("Claim now") skips the once-a-day limit and the signed-out gate.
   async claimSteamGames(listed: FreeGame[], force: boolean = false) {
     const unclaimed = listed.filter((game) => !game.claimed);
-    const pending = await this.withoutSkipped(Platforms.Steam, unclaimed, await this.readSkipRules());
+    const pending = await this.withoutSkipped(unclaimed, await this.readSkipRules());
     if (pending.length === 0) return;
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam])) === false;
     const wasSignedOut = await isSignedOut();
@@ -1605,6 +1604,7 @@ export const background = {
     await recordLoginState(Platforms.GOG, true);
     const game = lookup.game;
     if (!game || lookup.isClaimed || !shouldClaim) return;
+    if ((await this.withoutSkipped([game], await this.readSkipRules())).length === 0) return;
 
     // At most one claim tab per giveaway a day: the status only flips once
     // GOG has the claim, so a failing claim would otherwise reopen it every run.
@@ -1672,10 +1672,11 @@ export const background = {
     if (unreadable.length > 0) {
       await logActivity(`${Platforms.IndieGala}: ${unreadable.length} listed ${unreadable.length === 1 ? "freebie links" : "freebies link"} outside freebies.indiegala.com, not claimed`);
     }
-    const pending = listed.filter((game) => {
+    const unclaimed = listed.filter((game) => {
       const slug = indieGalaFreebieSlug(game.link);
       return slug !== null && !claimedSlugs.includes(slug);
     });
+    const pending = await this.withoutSkipped(unclaimed, await this.readSkipRules());
     const now = new Date();
     let toClaim: FreeGame[] = [];
     // Recorded before claiming, so even a run that dies mid-claim still
@@ -1905,7 +1906,7 @@ export const background = {
     const granted = await this.readGrantedAccess();
     const accessible = [...readAllowedExternalPlatforms(stored)]
         .filter((platform) => hasAccessFor(EXTERNAL_PLATFORM_STORAGE_KEYS[platform], granted));
-    const unclaimed = selectClaimableOffers(offers, new Set(accessible));
+    const unclaimed = await this.withoutSkipped(selectClaimableOffers(offers, new Set(accessible)), await this.readSkipRules());
     const now = new Date();
     const attempts = (await getStorageItem<ClaimAttempts>("primeGamingClaimAttempts")) ?? {};
     const toClaim = force ? unclaimed : excludeRecentlyAttempted(unclaimed, attempts, now);

@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "沒有新遊戲"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$，$FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "新"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "擴充功能領取的遊戲會顯示在這裡。"
+  },
+  "claimedSearchLabel": {
+    "message": "搜尋已領取的遊戲"
+  },
+  "claimedSearchEmpty": {
+    "message": "沒有符合的已領取遊戲。"
   },
   "claimedOlderNote": {
     "message": "4.3 版之前領取的遊戲可能不在清單中。"
@@ -136,13 +155,13 @@
     "message": "檢查中…"
   },
   "listOnlySwitch": {
-    "message": "僅列出遊戲"
+    "message": "僅列出，不領取"
   },
   "listOnlyHint": {
     "message": "檢查各商店並列出免費遊戲，在遊戲卡片上逐一領取。"
   },
   "notifyNewGamesSwitch": {
-    "message": "有新遊戲時通知我"
+    "message": "有新遊戲時通知"
   },
   "notificationsRequestFailed": {
     "message": "瀏覽器不允許此擴充功能顯示通知。請在瀏覽器的擴充功能設定中允許，然後再試一次。"
@@ -351,7 +370,7 @@
     "message": "不限"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · 自訂",
+    "message": "$PERCENT$%+ (自訂)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "隱藏"
   },
+  "hiddenTitle": {
+    "message": "已隱藏 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "已隱藏的遊戲永遠不會被領取。"
+  },
   "comingNextShow": {
     "message": "顯示"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "領取"
+  },
+  "gameHideButton": {
+    "message": "隱藏"
+  },
+  "gameHideTooltip": {
+    "message": "隱藏此遊戲，永不領取"
+  },
+  "gameUnhideButton": {
+    "message": "取消隱藏"
   },
   "gameClaimStarted": {
     "message": "已開始"

@@ -3,6 +3,8 @@ import { Platforms } from '../enums/platforms';
 import { FreeGame } from '../types/freeGame';
 import {
   addClaimRecord,
+  CLAIMED_SEARCH_MIN,
+  matchesTitleSearch,
   CLAIM_HISTORY_LIMIT,
   claimHistoryCsv,
   ClaimRecord,
@@ -207,5 +209,22 @@ describe('claimHistoryCsv', () => {
   it('keeps a title that looks like a formula as text', () => {
     expect(claimHistoryCsv([record({ title: '=HYPERLINK("x")' })]).split('\r\n')[1])
       .toBe('2026-12-13,Epic Games,,"\'=HYPERLINK(""x"")",');
+  });
+});
+
+describe('matchesTitleSearch', () => {
+  it('matches any part of the title, ignoring case and accents', () => {
+    expect(matchesTitleSearch('Pokémon Café Mix', 'cafe')).toBe(true);
+    expect(matchesTitleSearch('Pokémon Café Mix', 'POKEMON')).toBe(true);
+    expect(matchesTitleSearch('Pokémon Café Mix', 'zelda')).toBe(false);
+  });
+
+  it('matches everything for an empty or blank query', () => {
+    expect(matchesTitleSearch('Zi', '')).toBe(true);
+    expect(matchesTitleSearch('Zi', '   ')).toBe(true);
+  });
+
+  it('shows the field only once the list is long', () => {
+    expect(CLAIMED_SEARCH_MIN).toBeGreaterThan(10);
   });
 });

@@ -223,7 +223,7 @@ export default defineContentScript({
             const isRepeat = check.kind === 'securityCheck' && securityCheckSince !== null;
             const since = isRepeat ? securityCheckSince! : Date.now();
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
-            const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')} · `);
+            const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
             if (!isRepeat) {
                 await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', seen);
                 await requestTabToFront();
@@ -367,7 +367,7 @@ export default defineContentScript({
         async function announceCaptcha() {
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
-            captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')} · `);
+            captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')}: `);
             await reportHealth('captcha', 'healthEpicCaptcha');
             await requestTabToFront();
         }

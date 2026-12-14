@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "không có game mới"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Mới"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "Game mà tiện ích đã nhận sẽ hiện ở đây."
+  },
+  "claimedSearchLabel": {
+    "message": "Tìm game đã nhận"
+  },
+  "claimedSearchEmpty": {
+    "message": "Không có game đã nhận nào khớp."
   },
   "claimedOlderNote": {
     "message": "Có thể thiếu các game đã nhận trước phiên bản 4.3."
@@ -136,7 +155,7 @@
     "message": "Đang kiểm tra…"
   },
   "listOnlySwitch": {
-    "message": "Chỉ liệt kê game"
+    "message": "Chỉ liệt kê, không nhận"
   },
   "listOnlyHint": {
     "message": "Kiểm tra các cửa hàng và liệt kê game miễn phí; bấm Nhận ở từng game để nhận."
@@ -351,7 +370,7 @@
     "message": "Bất kỳ"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Tùy chỉnh",
+    "message": "$PERCENT$%+ (tùy chỉnh)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "Ẩn"
   },
+  "hiddenTitle": {
+    "message": "Đã ẩn ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Game đã ẩn sẽ không bao giờ được nhận."
+  },
   "comingNextShow": {
     "message": "Hiện"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "Nhận"
+  },
+  "gameHideButton": {
+    "message": "Ẩn"
+  },
+  "gameHideTooltip": {
+    "message": "Ẩn game này và không bao giờ nhận nó"
+  },
+  "gameUnhideButton": {
+    "message": "Bỏ ẩn"
   },
   "gameClaimStarted": {
     "message": "Đã bắt đầu"

@@ -1,5 +1,5 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {AccessGroup, AccessToggle, hasAccessFor} from "@/entrypoints/utils/optionalAccess.ts";
+import {AccessGroup, AccessToggle, hasAccessFor, TOGGLES_ENABLED_WITH} from "@/entrypoints/utils/optionalAccess.ts";
 import type {EpicMobilePlatform} from "@/entrypoints/utils/epicMobileGiveaways.ts";
 import type {LoginState} from "@/entrypoints/utils/loginState.ts";
 
@@ -57,6 +57,20 @@ export function enabledStores(flags: PlatformFlags, granted: ReadonlySet<AccessG
     const toggle = PLATFORM_ACCESS_TOGGLES[platform];
     return isOn[platform] && (!toggle || hasAccessFor(toggle, granted));
   });
+}
+
+// What turning a toggle on turns on with it. Each time Prime Gaming is turned on it also picks its Epic and
+// GOG offers for those stores when they are on, as the user has those accounts; while it stays on, changes
+// on either side are left alone.
+export function togglesEnabledWith(toggle: AccessToggle, flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): AccessToggle[] {
+  const always = TOGGLES_ENABLED_WITH[toggle] ?? [];
+  if (toggle !== "primeGamingCheck") return [...always];
+  const stores = enabledStores(flags, granted);
+  const picks: AccessToggle[] = [
+    ...(stores.includes(Platforms.Epic) ? ["primeGamingClaimEpic" as const] : []),
+    ...(stores.includes(Platforms.GOG) ? ["primeGamingClaimGog" as const] : []),
+  ];
+  return [...always, ...picks];
 }
 
 // Only a recorded `false`: no answer yet is not signed out.

@@ -12,6 +12,8 @@ import { LEGACY_EMAIL_STORAGE_KEY, normalizeEmail } from "@/entrypoints/utils/le
 import { SLOT, splitAtSlot, t } from "@/entrypoints/utils/i18n.ts";
 import { primeGamingLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
 import InfoTip from "@/entrypoints/components/InfoTip.tsx";
+import { togglesEnabledWith } from "@/entrypoints/utils/platformToggles.ts";
+import { AccessToggle } from "@/entrypoints/utils/optionalAccess.ts";
 
 function PrimeGamingSettings() {
     const [primeGamingCheck, setPrimeGamingCheck] = useStorage<boolean>("primeGamingCheck", false);
@@ -37,6 +39,24 @@ function PrimeGamingSettings() {
     // Live and read-only: a store visit can record it while the popup is open.
     const primeGamingLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming]);
     const [hasPrime] = useStorage<boolean | null>(PRIME_MEMBERSHIP_KEY, null);
+    const epicCheck = useStorageValue<boolean>("epicCheck");
+    const gogCheck = useStorageValue<boolean>("gogCheck");
+    const offerSetters: Partial<Record<AccessToggle, (value: boolean) => void>> = {
+        [EXTERNAL_PLATFORM_STORAGE_KEYS.Epic]: setClaimEpic,
+        [EXTERNAL_PLATFORM_STORAGE_KEYS.GOG]: setClaimGog,
+    };
+
+    // Turning Prime Gaming on picks its Epic and GOG offers for those stores when they are on; the
+    // background does the same when it finishes a request the popup closed on.
+    function handlePrimeCheckChange(checked: boolean) {
+        access.setWithAccess("primeGamingCheck", checked, (isOn) => {
+            setPrimeGamingCheck(isOn);
+            if (!isOn) return;
+            for (const toggle of togglesEnabledWith("primeGamingCheck", {epicCheck, gogCheck}, access.granted)) {
+                offerSetters[toggle]?.(true);
+            }
+        });
+    }
     // The country's Luna site Amazon redirects this user to (e.g. luna.amazon.fr): asked for until granted.
     const storedRegionalHost = useStorageValue<string>(PRIME_REGIONAL_HOST_KEY);
     const regionalHost = isLunaRegionalHost(storedRegionalHost) && !access.hasGroup(storedRegionalHost)
@@ -53,7 +73,7 @@ function PrimeGamingSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="Prime Gaming" checked={isPrimeOn} onChange={e => access.setWithAccess("primeGamingCheck", e.target.checked, setPrimeGamingCheck)}
+            <Checkbox name="Prime Gaming" checked={isPrimeOn} onChange={e => handlePrimeCheckChange(e.target.checked)}
                       trailing={isPrimeOn && <><HealthStatus platform={Platforms.PrimeGaming}/><LoginStatus state={primeGamingLoggedIn} loginUrl={primeLoginUrl} platform={Platforms.PrimeGaming}
                                                    accountWarning={primeWarning}/></>}/>
             {isPrimeOn && regionalHost && (

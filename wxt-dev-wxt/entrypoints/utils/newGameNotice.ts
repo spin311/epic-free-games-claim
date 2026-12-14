@@ -43,7 +43,7 @@ export function nextNotifiedRecord(notified: unknown, games: readonly FreeGame[]
 
 // The notice's title gives the count, so the lines need no "and 3 more".
 export function noticeMessage(games: readonly FreeGame[]): string {
-    return games.slice(0, NOTICE_LINES).map((game) => `${game.title} · ${game.platform}`).join("\n");
+    return games.slice(0, NOTICE_LINES).map((game) => `${game.title} (${game.platform})`).join("\n");
 }
 
 // Call it synchronously, first thing, in the change handler: Firefox prompts only inside the

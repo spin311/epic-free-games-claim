@@ -51,7 +51,7 @@ describe('notifyNewGames', () => {
       type: 'basic',
       iconUrl: expect.stringContaining('icon/128.png'),
       title: 'newGamesNoticeTitle_one:1',
-      message: 'Fresh · Epic Games',
+      message: 'Fresh (Epic Games)',
     }));
     expect(await getStorageItem(NOTIFIED_GAMES_KEY)).toEqual([gameKey(KNOWN), gameKey(FRESH)]);
   });
@@ -91,7 +91,7 @@ describe('notifyNewGames', () => {
     await runner().notifyNewGames();
 
     expect(create).toHaveBeenCalledTimes(2);
-    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Fresh · Epic Games' }));
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Fresh (Epic Games)' }));
   });
 
   it('starts the record from what is listed when there is none, naming nothing', async () => {
@@ -144,7 +144,7 @@ describe('notifyNewGames', () => {
 
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
       title: 'newGamesNoticeTitle_other:2',
-      message: 'Fresh · Epic Games\nOther · Epic Games',
+      message: 'Fresh (Epic Games)\nOther (Epic Games)',
     }));
   });
 

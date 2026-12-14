@@ -65,6 +65,16 @@ describe("skipReason", () => {
         expect(skipReason(steamGame({aiDisclosure: true}, {claimed: true}), rules({aiDisclosed: true}))).toBeNull();
     });
 
+    // Hidden on the Free Games tab: never claimed, from any store, whatever the store told.
+    it("skips a hidden game from any store, before any rule", () => {
+        const epic: FreeGame = {title: "Alpha", platform: Platforms.Epic, link: "https://example.com/alpha", img: ""};
+        const hidden = [{platform: Platforms.Epic, link: epic.link, title: "Alpha"}];
+        expect(skipReason(epic, rules({hidden}))).toEqual({rule: "hidden"});
+        expect(skipReason({...epic, link: "https://example.com/beta"}, rules({hidden}))).toBeNull();
+        const steam = steamGame({aiDisclosure: true});
+        expect(skipReason(steam, rules({aiDisclosed: true, hidden: [{platform: Platforms.Steam, link: steam.link, title: steam.title}]}))).toEqual({rule: "hidden"});
+    });
+
     it("names the first rule that matches, in the order the settings show them", () => {
         const game = steamGame({aiDisclosure: true, contentDescriptorIds: [5], positivePercent: 10, tagIds: [HORROR_ID]});
         expect(skipReason(game, rules({mature: true, aiDisclosed: true, tags: ["horror"]}))).toEqual({rule: "ai"});
@@ -79,7 +89,12 @@ describe("readSkipRules", () => {
 
     it("reads the stored choices", () => {
         const stored = {skipAiDisclosed: true, skipMature: true, skipTags: ["horror", "anime"], steamMinPositivePercent: 70};
-        expect(readSkipRules(stored, true)).toEqual({aiDisclosed: true, mature: true, tags: ["horror", "anime"], minPositivePercent: 70});
+        expect(readSkipRules(stored, true)).toEqual({aiDisclosed: true, mature: true, tags: ["horror", "anime"], minPositivePercent: 70, hidden: []});
+    });
+
+    it("reads the games hidden on the Free Games tab", () => {
+        const hidden = [{platform: Platforms.Epic, link: "https://example.com/alpha", title: "Alpha"}];
+        expect(readSkipRules({hiddenGames: [...hidden, {title: "no link"}]}, true).hidden).toEqual(hidden);
     });
 
     it("leaves the AI rule off without access to Steam's API", () => {
@@ -98,6 +113,11 @@ describe("hasSkipRules", () => {
         expect(hasSkipRules(rules({tags: ["anime"]}))).toBe(true);
         expect(hasSkipRules(rules({minPositivePercent: 0}))).toBe(true);
     });
+
+    // The Settings group is about rules; a hidden game is the card's choice.
+    it("doesn't count hidden games as a rule", () => {
+        expect(hasSkipRules(rules({hidden: [{platform: Platforms.Epic, link: "https://a", title: "A"}]}))).toBe(false);
+    });
 });
 
 describe("describeSkipReason", () => {
@@ -106,6 +126,7 @@ describe("describeSkipReason", () => {
         expect(describeSkipReason({rule: "mature"})).toBe("mature content");
         expect(describeSkipReason({rule: "rating"})).toBe("rating");
         expect(describeSkipReason({rule: "tag", tag: "visualNovel"})).toBe("tag visualNovel");
+        expect(describeSkipReason({rule: "hidden"})).toBe("hidden in the popup");
     });
 });
 

@@ -123,6 +123,19 @@
   "newGamesNone": {
     "message": "ni novih iger"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Novo"
   },
@@ -146,6 +159,12 @@
   },
   "claimedEmpty": {
     "message": "Tu se prikažejo igre, ki jih prevzame razširitev."
+  },
+  "claimedSearchLabel": {
+    "message": "Iskanje prevzetih iger"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nobena prevzeta igra ne ustreza."
   },
   "claimedOlderNote": {
     "message": "Igre, prevzete pred različico 4.3, morda manjkajo."
@@ -172,13 +191,13 @@
     "message": "Preverjanje…"
   },
   "listOnlySwitch": {
-    "message": "Igre samo prikaži"
+    "message": "Samo prikaži, brez prevzema"
   },
   "listOnlyHint": {
     "message": "Pregleda trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na seznamu."
   },
   "notifyNewGamesSwitch": {
-    "message": "Obvesti me o novih igrah"
+    "message": "Obvesti o novih igrah"
   },
   "notificationsRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil prikazovanja obvestil. Dovolite jih v nastavitvah razširitev v brskalniku in poskusite znova."
@@ -407,7 +426,7 @@
     "message": "Katera koli"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -420,7 +439,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Po meri",
+    "message": "$PERCENT$%+ (po meri)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -573,6 +592,18 @@
   "comingNextHide": {
     "message": "Skrij"
   },
+  "hiddenTitle": {
+    "message": "Skrite ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Skrite igre se nikoli ne prevzamejo."
+  },
   "comingNextShow": {
     "message": "Pokaži"
   },
@@ -590,6 +621,15 @@
   },
   "gameClaimButton": {
     "message": "Prevzemi"
+  },
+  "gameHideButton": {
+    "message": "Skrij"
+  },
+  "gameHideTooltip": {
+    "message": "Igro skrije in je nikoli ne prevzame"
+  },
+  "gameUnhideButton": {
+    "message": "Prikaži znova"
   },
   "gameClaimStarted": {
     "message": "Začeto"

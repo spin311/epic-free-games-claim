@@ -32,7 +32,7 @@ function AutoClaimSwitch() {
                     {t("autoClaimSwitch")}
                 </label>
                 {/* Outside the label: the switch's own off state already says it. */}
-                {!active && <span className="setting-note" aria-hidden="true">· {t("autoClaimPaused")}</span>}
+                {!active && <span className="setting-note" aria-hidden="true">{t("autoClaimPaused")}</span>}
             </div>
             <ManualClaimBtn/>
         </div>

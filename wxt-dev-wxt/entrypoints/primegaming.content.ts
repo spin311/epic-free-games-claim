@@ -34,6 +34,7 @@ import { buildMicrosoftRedeemUrl } from "@/entrypoints/utils/microsoftRedeem.ts"
 import { buildLegacyRedeemUrl, findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { getRndInteger, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
+import { HIDDEN_GAMES_KEY, isHiddenPrimeTitle, readHiddenGames } from "@/entrypoints/utils/hiddenGames.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('primegaming');
 
@@ -157,9 +158,12 @@ export default defineContentScript({
                 offerList.querySelectorAll<HTMLElement>('.item-card__action')
             ).filter(isInternalOfferCard);
 
+            // One visit claims every in-place card, so a card the user hid is passed over here.
+            const hidden = readHiddenGames(await getStorageItem<unknown>(HIDDEN_GAMES_KEY));
             for (const card of cards) {
-                await wait(getRndInteger(300, 700));
                 const title = readOfferCardTitle(card);
+                if (isHiddenPrimeTitle(title, hidden)) continue;
+                await wait(getRndInteger(300, 700));
                 const outcome = await claimOfferCard(card, realClick, wait);
                 if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.PrimeGaming, ...(title ? {title} : {})});
                 await wait(getRndInteger(800, 1500));

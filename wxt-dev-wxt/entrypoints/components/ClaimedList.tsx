@@ -1,11 +1,21 @@
+import {useState} from "react";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
 import {ALL_PLATFORMS, isShownByFilter, platformsWithGames} from "@/entrypoints/utils/platformFilter.ts";
-import {CLAIM_HISTORY_KEY, claimHistoryCsv, ClaimRecord, groupByMonth, readClaimHistory, storeTotals} from "@/entrypoints/utils/claimHistory.ts";
+import {
+    CLAIM_HISTORY_KEY,
+    CLAIMED_SEARCH_MIN,
+    claimHistoryCsv,
+    ClaimRecord,
+    groupByMonth,
+    matchesTitleSearch,
+    readClaimHistory,
+    storeTotals,
+} from "@/entrypoints/utils/claimHistory.ts";
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
-import {claimedMetaLine} from "@/entrypoints/utils/popupText.ts";
+import {claimedDateLabel, platformLabel} from "@/entrypoints/utils/popupText.ts";
 import {formatLocale, t} from "@/entrypoints/utils/i18n.ts";
 
 const EXPORT_FILE_NAME = "claimed-games.csv";
@@ -29,8 +39,9 @@ function ClaimedRow({record}: {record: ClaimRecord}) {
             <CardImage img={record.img ?? ""}/>
             <div className="game-body">
                 <p className="game-title">{record.title}</p>
-                <p className="game-meta">{claimedMetaLine(record)}</p>
+                <p className="game-meta"><span className="game-store">{platformLabel(record)}</span></p>
             </div>
+            <span className="game-side game-side-date">{claimedDateLabel(record)}</span>
         </>
     );
     return (
@@ -46,20 +57,28 @@ function ClaimedList() {
     const history = readClaimHistory(useStorageValue<unknown>(CLAIM_HISTORY_KEY));
     const counter = readCounter(useStorageValue<unknown>("counter"));
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("claimedVisiblePlatforms", ALL_PLATFORMS);
+    const [query, setQuery] = useState("");
+    const isSearchShown = history.length >= CLAIMED_SEARCH_MIN;
     const chipPlatforms = platformsWithGames(history);
-    const shown = history.filter((record) => isShownByFilter(record, chipPlatforms, visiblePlatforms));
+    const shown = history.filter((record) => isShownByFilter(record, chipPlatforms, visiblePlatforms)
+        && (!isSearchShown || matchesTitleSearch(record.title, query)));
     // The count includes claims from before the list existed.
     const hasUnlisted = counter > history.length;
 
     return (
         <div className="tab-content">
             {history.length === 0 && <p className="empty-state">{t("claimedEmpty")}</p>}
+            {isSearchShown && (
+                <input type="search" className="claimed-search" placeholder={t("claimedSearchLabel")} aria-label={t("claimedSearchLabel")}
+                       value={query} onChange={(e) => setQuery(e.target.value)}/>
+            )}
             {chipPlatforms.length > 1 && (
                 <div className="filter-bar">
                     <PlatformFilter platforms={chipPlatforms} visiblePlatforms={visiblePlatforms}
                                     onChange={setVisiblePlatforms} totals={storeTotals(history)}/>
                 </div>
             )}
+            {isSearchShown && query.trim() !== "" && shown.length === 0 && <p className="empty-state">{t("claimedSearchEmpty")}</p>}
             {groupByMonth(shown, formatLocale()).map((group) => (
                 <section key={group.key} className="claimed-month" aria-label={group.label}>
                     <h2 className="section-heading">{group.label}</h2>

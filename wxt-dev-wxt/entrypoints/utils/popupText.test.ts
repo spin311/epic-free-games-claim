@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, cardDescription, claimedMetaLine, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, gameMetaLine, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
+import { canRetryClaim, cardDescription, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -55,15 +55,14 @@ describe('platformLabel', () => {
   });
 });
 
-describe('claimedMetaLine', () => {
-  it('names the store and the day of the claim', () => {
-    const record = { title: 'Horn', platform: Platforms.PrimeGaming, store: 'Epic Games Store', claimedAt: localNoon(2026, 12, 13) };
-    expect(claimedMetaLine(record, NOW, 'en-US')).toBe('Prime → Epic · Dec 13');
+// The Claimed tab's right column.
+describe('claimedDateLabel', () => {
+  it('is the day of the claim', () => {
+    expect(claimedDateLabel({ claimedAt: localNoon(2026, 12, 13) }, NOW, 'en-US')).toBe('Dec 13');
   });
 
   it('adds the year for another year\'s claim', () => {
-    const record = { title: 'Zi', platform: Platforms.Epic, claimedAt: localNoon(2025, 12, 13) };
-    expect(claimedMetaLine(record, NOW, 'en-US')).toBe('Epic · Dec 13, 2025');
+    expect(claimedDateLabel({ claimedAt: localNoon(2025, 12, 13) }, NOW, 'en-US')).toBe('Dec 13, 2025');
   });
 });
 
@@ -77,26 +76,6 @@ describe('cardDescription', () => {
     expect(cardDescription(game({ title: 'Mystery Game 2', description: ' mystery game 2. ' }))).toBeNull();
     expect(cardDescription(game({ title: 'Zi', description: '' }))).toBeNull();
     expect(cardDescription(game({ title: 'Zi' }))).toBeNull();
-  });
-});
-
-describe('gameMetaLine', () => {
-  it('follows the platform with when a current giveaway ends', () => {
-    expect(gameMetaLine(game({ endDate: localNoon(2026, 11, 13) }), NOW, 'en-US')).toBe('Epic · Free until Nov 13');
-  });
-
-  it('follows the platform with the date range of an upcoming giveaway', () => {
-    const upcoming = game({ future: true, startDate: localNoon(2026, 11, 13), endDate: localNoon(2026, 11, 20) });
-    expect(gameMetaLine(upcoming, NOW, 'en-US')).toBe('Epic · Nov 13 – Nov 20');
-  });
-
-  it('names the store a Prime Gaming offer goes to before the date', () => {
-    const prime = game({ platform: Platforms.PrimeGaming, store: 'GOG', endDate: localNoon(2026, 11, 13) });
-    expect(gameMetaLine(prime, NOW, 'en-US')).toBe('Prime → GOG · Free until Nov 13');
-  });
-
-  it('is the platform alone when the store gave no dates', () => {
-    expect(gameMetaLine(game({ platform: Platforms.Steam }), NOW, 'en-US')).toBe('Steam');
   });
 });
 
@@ -320,19 +299,19 @@ describe('lastCheckLabel', () => {
   const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
 
   it('says "just now" for a check within the last minute, with the new games', () => {
-    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 29, 30).toISOString(), 2, now, 'en-GB')).toBe('Checked just now · 2 new games');
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 29, 30).toISOString(), 2, now, 'en-GB')).toBe('Checked just now, 2 new games');
   });
 
   it('counts a check stamped a moment after the clock the popup last read as just now', () => {
-    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 30, 5).toISOString(), 1, now, 'en-GB')).toBe('Checked just now · 1 new game');
+    expect(lastCheckLabel(new Date(2026, 11, 12, 14, 30, 5).toISOString(), 1, now, 'en-GB')).toBe('Checked just now, 1 new game');
   });
 
   it('names the time for a check earlier today', () => {
-    expect(lastCheckLabel(at(12, 9, 5), 0, now, 'en-GB')).toBe('Checked at 09:05 · no new games');
+    expect(lastCheckLabel(at(12, 9, 5), 0, now, 'en-GB')).toBe('Checked at 09:05, no new games');
   });
 
   it('names the day for an older check', () => {
-    expect(lastCheckLabel(at(11, 9, 5), 0, now, 'en-GB')).toBe('Checked on 11 Dec, 09:05 · no new games');
+    expect(lastCheckLabel(at(11, 9, 5), 0, now, 'en-GB')).toBe('Checked on 11 Dec, 09:05, no new games');
   });
 
   it('is null before any check, and for a corrupt value', () => {

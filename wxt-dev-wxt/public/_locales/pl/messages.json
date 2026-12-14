@@ -123,6 +123,19 @@
   "newGamesNone": {
     "message": "brak nowych gier"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nowa"
   },
@@ -146,6 +159,12 @@
   },
   "claimedEmpty": {
     "message": "Tutaj pojawią się gry odebrane przez rozszerzenie."
+  },
+  "claimedSearchLabel": {
+    "message": "Szukaj odebranych gier"
+  },
+  "claimedSearchEmpty": {
+    "message": "Żadna odebrana gra nie pasuje."
   },
   "claimedOlderNote": {
     "message": "Może brakować gier odebranych przed wersją 4.3."
@@ -172,7 +191,7 @@
     "message": "Sprawdzanie…"
   },
   "listOnlySwitch": {
-    "message": "Tylko wyświetlaj gry"
+    "message": "Tylko wyświetlaj, nie odbieraj"
   },
   "listOnlyHint": {
     "message": "Sprawdza sklepy i wyświetla ich darmowe gry; każdą odbierasz przyciskiem na jej kafelku."
@@ -405,7 +424,7 @@
     "message": "Dowolna"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -418,7 +437,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Własna",
+    "message": "$PERCENT$%+ (własna)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -571,6 +590,18 @@
   "comingNextHide": {
     "message": "Ukryj"
   },
+  "hiddenTitle": {
+    "message": "Ukryte ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Ukryte gry nigdy nie są odbierane."
+  },
   "comingNextShow": {
     "message": "Pokaż"
   },
@@ -588,6 +619,15 @@
   },
   "gameClaimButton": {
     "message": "Odbierz"
+  },
+  "gameHideButton": {
+    "message": "Ukryj"
+  },
+  "gameHideTooltip": {
+    "message": "Ukrywa tę grę, która nigdy nie zostanie odebrana"
+  },
+  "gameUnhideButton": {
+    "message": "Przywróć"
   },
   "gameClaimStarted": {
     "message": "Rozpoczęto"

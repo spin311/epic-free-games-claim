@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "没有新游戏"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$，$FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "新"
   },
@@ -110,6 +123,12 @@
   },
   "claimedEmpty": {
     "message": "扩展领取的游戏会显示在这里。"
+  },
+  "claimedSearchLabel": {
+    "message": "搜索已领取的游戏"
+  },
+  "claimedSearchEmpty": {
+    "message": "没有匹配的已领取游戏。"
   },
   "claimedOlderNote": {
     "message": "4.3 版之前领取的游戏可能不在列表中。"
@@ -136,13 +155,13 @@
     "message": "检查中…"
   },
   "listOnlySwitch": {
-    "message": "仅列出游戏"
+    "message": "仅列出，不领取"
   },
   "listOnlyHint": {
     "message": "检查各商店并列出免费游戏，在游戏卡片上逐个领取。"
   },
   "notifyNewGamesSwitch": {
-    "message": "有新游戏时通知我"
+    "message": "有新游戏时通知"
   },
   "notificationsRequestFailed": {
     "message": "浏览器不允许此扩展显示通知。请在浏览器的扩展设置中允许，然后重试。"
@@ -351,7 +370,7 @@
     "message": "不限"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · 自定义",
+    "message": "$PERCENT$%+ (自定义)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -517,6 +536,18 @@
   "comingNextHide": {
     "message": "隐藏"
   },
+  "hiddenTitle": {
+    "message": "已隐藏 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "已隐藏的游戏永远不会被领取。"
+  },
   "comingNextShow": {
     "message": "显示"
   },
@@ -534,6 +565,15 @@
   },
   "gameClaimButton": {
     "message": "领取"
+  },
+  "gameHideButton": {
+    "message": "隐藏"
+  },
+  "gameHideTooltip": {
+    "message": "隐藏此游戏，永不领取"
+  },
+  "gameUnhideButton": {
+    "message": "取消隐藏"
   },
   "gameClaimStarted": {
     "message": "已开始"

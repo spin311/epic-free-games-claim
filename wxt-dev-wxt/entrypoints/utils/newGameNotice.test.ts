@@ -83,7 +83,7 @@ describe('nextNotifiedRecord', () => {
 describe('noticeMessage', () => {
   it('lists each game with its store, one per line', () => {
     const steam = game('Zi', { platform: Platforms.Steam });
-    expect(noticeMessage([game('Horn'), steam])).toBe('Horn · Epic Games\nZi · Steam');
+    expect(noticeMessage([game('Horn'), steam])).toBe('Horn (Epic Games)\nZi (Steam)');
   });
 
   it(`names at most ${NOTICE_LINES} games`, () => {
