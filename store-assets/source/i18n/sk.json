@@ -1,0 +1,22 @@
+{
+  "screenshot-1-games": {
+    "h": "Získava hry zadarmo z piatich obchodov",
+    "s": "Epic Games, Steam, GOG, Prime Gaming a IndieGala."
+  },
+  "screenshot-2-settings": {
+    "h": "Vyberte si obchody a hodinu",
+    "s": "Alebo nech kontroluje aj každú hodinu."
+  },
+  "screenshot-3-prime": {
+    "h": "Hry Prime Gaming idú, kam si vyberiete",
+    "s": "Amazon Games, Epic, GOG, Microsoft Store alebo Legacy Games."
+  },
+  "screenshot-4-library": {
+    "h": "Čo je zadarmo teraz a čo už čoskoro",
+    "s": "A ktoré hry už máte v knižnici."
+  },
+  "screenshot-5-pending": {
+    "h": "Uchová kódy, kým ich neuplatníte",
+    "s": "Ak obchod chce captchu, kód počká tu."
+  }
+}
