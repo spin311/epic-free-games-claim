@@ -10,6 +10,8 @@ const DEFAULT_LOCALE = 'en';
 // addons.mozilla.org rejects longer names; the Chrome Web Store, longer descriptions.
 const MAX_NAME_LENGTH = 45;
 const MAX_DESCRIPTION_LENGTH = 132;
+const MAX_BADGE_LENGTH = 4;
+const EM_DASH = '\u2014';
 const KEY_PATTERN = /^[A-Za-z0-9_]+$/;
 const NAMED_PLACEHOLDER = /\$([A-Za-z0-9_@]+)\$/g;
 
@@ -121,6 +123,15 @@ describe.each(locales)('_locales/%s/messages.json', (locale) => {
 
   it(`keeps extDescription within ${MAX_DESCRIPTION_LENGTH} characters`, () => {
     expect(catalog.extDescription?.message.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+  });
+
+  it(`keeps badgeUpdated within ${MAX_BADGE_LENGTH} characters, all the toolbar badge shows`, () => {
+    expect(Array.from(catalog.badgeUpdated?.message ?? '').length).toBeLessThanOrEqual(MAX_BADGE_LENGTH);
+  });
+
+  // House style (CONTRIBUTING.md): an em dash reads as machine-written.
+  it('uses no em dash', () => {
+    expect(messagesWhere(catalog, (_key, entry) => entry.message.includes(EM_DASH))).toEqual([]);
   });
 
   // tPlural takes its plural rules from this, so counts follow the language
