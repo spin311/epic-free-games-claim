@@ -4,7 +4,7 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 export type GameTraits = {
     // The store's own tag ids.
     tagIds?: number[];
-    // Steam's content descriptors: nudity, sexual content, violence, gore, general mature content.
+    // Steam's content descriptor ids.
     contentDescriptorIds?: number[];
     // Share of positive reviews; null for a game Steam lists with no reviews.
     positivePercent?: number | null;

@@ -28,7 +28,6 @@ describe('recordConfirmedClaim', () => {
     expect(await getStorageItem(CLAIM_HISTORY_KEY)).toEqual([{ ...julai, claimedAt: NOW.toISOString() }]);
   });
 
-  // Each tab read and wrote the counter itself before 4.3, so two at once could lose one.
   it('loses no count when claims overlap', async () => {
     await Promise.all([1, 2, 3].map(() => recordConfirmedClaim({ platform: Platforms.Steam, title: 'A game' }, undefined, NOW)));
 

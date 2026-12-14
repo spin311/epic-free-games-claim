@@ -5330,7 +5330,7 @@ describe('listing after install', () => {
   });
 });
 
-// "Only list games": every run lists the stores that are switched on and
+// "List only, don't claim": every run lists the stores that are switched on and
 // claims nothing; the user claims what they want from its card.
 describe('list-only mode', () => {
   beforeEach(async () => {
@@ -6120,7 +6120,6 @@ describe('skip rules', () => {
       expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (mature content)']);
     });
 
-    // As the rating gate did on this path before the skip rules.
     it('looks up the ratings while a minimum rating is on', async () => {
       await setStorageItem('steamMinPositivePercent', 70);
       stubSteam((url) => {

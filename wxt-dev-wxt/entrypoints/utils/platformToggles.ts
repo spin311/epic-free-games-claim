@@ -59,9 +59,8 @@ export function enabledStores(flags: PlatformFlags, granted: ReadonlySet<AccessG
   });
 }
 
-// What turning a toggle on turns on with it. Each time Prime Gaming is turned on it also picks its Epic and
-// GOG offers for those stores when they are on, as the user has those accounts; while it stays on, changes
-// on either side are left alone.
+// Turning Prime Gaming on also picks its Epic and GOG offers for the stores that are on (the user has
+// those accounts); later changes on either side are left alone.
 export function togglesEnabledWith(toggle: AccessToggle, flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): AccessToggle[] {
   const always = TOGGLES_ENABLED_WITH[toggle] ?? [];
   if (toggle !== "primeGamingCheck") return [...always];

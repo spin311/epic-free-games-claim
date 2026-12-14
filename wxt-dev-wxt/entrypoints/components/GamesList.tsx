@@ -83,7 +83,6 @@ interface FoldedSectionProps {
     children: ReactNode;
 }
 
-// A heading with its show/hide toggle on one row, the cards below at full width.
 function FoldedSection({title, isOpen, onToggle, children}: FoldedSectionProps) {
     return (
         <section className="folded-section">

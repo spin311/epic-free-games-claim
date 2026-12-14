@@ -25,7 +25,7 @@ describe("withSteamTraits", () => {
         expect(result.games[0].traits).toEqual({tagIds: [19], contentDescriptorIds: [], positivePercent: 80, ratingAt: hoursAgo(2), aiDisclosure: true});
     });
 
-    // As the rating gate did when it looked the score up at each day's claim.
+    // A new game's reviews come in during its giveaway.
     it("asks again for a rating a day old, no reviews included", async () => {
         const rating = vi.fn(async (_appId: number) => 75);
         const previous = [game(1, {positivePercent: 40, ratingAt: hoursAgo(25)}), game(2, {positivePercent: null, ratingAt: hoursAgo(24)}), game(3, {positivePercent: 50})];

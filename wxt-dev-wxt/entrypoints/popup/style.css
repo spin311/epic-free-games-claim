@@ -374,8 +374,8 @@ select {
   height: 28px;
 }
 
-/* "Only list games" and "Notify me about new games": the row is the info tip's anchor, and a
-   failed permission request's warning wraps under the label. */
+/* The row anchors ListOnlySwitch's info tip, and NotifySwitch's failed-request warning wraps
+   under the label. */
 .switch-row {
   position: relative;
   display: flex;
@@ -388,7 +388,6 @@ select {
   flex-basis: 100%;
 }
 
-/* The tip spans its row, under it, so it never runs past the popup's edge. */
 .info-tip__button {
   display: inline-flex;
   padding: 2px;
@@ -403,6 +402,7 @@ select {
   color: var(--text);
 }
 
+/* The tip spans its row, under it, so it never runs past the popup's edge. */
 .info-tip__text {
   display: none;
   position: absolute;
@@ -558,7 +558,6 @@ select {
   color: var(--warn);
 }
 
-/* Skip games: folded until opened, so it costs the settings one line. */
 .group.skip-rules {
   display: block;
 }
@@ -920,7 +919,6 @@ button.health-status:hover {
   flex-direction: column;
 }
 
-/* The card holds the game's link and its right column (.game-side). */
 .game-card {
   display: flex;
   align-items: center;
@@ -948,8 +946,7 @@ button.health-status:hover {
   color: var(--text);
 }
 
-/* The right column, the same width on every card: the game's state ("In library") or its
-   buttons (Open above Claim). */
+/* Fixed width, so a game's state sits at the same place on every card. */
 .game-side {
   flex: none;
   display: flex;
@@ -1026,7 +1023,7 @@ button.health-status:hover {
   line-height: 1.25;
 }
 
-/* Store over date, a line each on every card, with no separator character between them. */
+/* A line each, instead of a separator character. */
 .game-meta {
   display: flex;
   flex-direction: column;
@@ -1038,7 +1035,6 @@ button.health-status:hover {
   font-weight: 600;
 }
 
-/* Why no run claims it: a skip rule, or Epic doesn't sell it here. */
 .game-reason {
   color: var(--muted);
   font-size: 12px;

@@ -16,7 +16,7 @@ interface GameCardProps {
     game: FreeGame;
     // Not shown in the popup before.
     isNew?: boolean;
-    // Set in list-only mode.
+    // canOpen: set in list-only mode only.
     canOpen?: boolean;
     canClaim?: boolean;
     // A rule keeps runs from claiming it.

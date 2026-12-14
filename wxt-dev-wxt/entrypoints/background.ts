@@ -736,9 +736,8 @@ export const background = {
     return noticeableGames(await readListedGames(enabled), (game) => skipReason(game, rules) !== null);
   },
 
-  // On, the games listed now are no news; off, the record goes, so switching on later never names
-  // the games listed meanwhile. During a run the lists may be half refilled ("Claim now" empties
-  // them first), so the run's end starts the record instead.
+  // Off drops the record, so switching on never names games listed meanwhile; during a run
+  // ("Claim now" empties the lists) the run's end starts it.
   async handleNotifySwitch(isOn: boolean) {
     try {
       const record = isOn && !this.isRunInProgress ? nextNotifiedRecord(null, await this.readNoticeableGames()) : null;
@@ -777,7 +776,6 @@ export const background = {
   // Separate so tests can shorten it.
   storeRequestTimeoutMs: STORE_REQUEST_TIMEOUT_MS,
 
-  // A game the user picked isn't counted among the run's claim tabs.
   async claimGames(
       games: FreeGame[],
       shouldContinue: () => Promise<boolean> = async () => true,
@@ -886,8 +884,7 @@ export const background = {
     return readSkipRules(stored, hasAccessFor(SKIP_AI_KEY, granted));
   },
 
-  // Only the lookups a rule on needs. Through fetchStore, so a lookup that never answers can't
-  // hold the run open.
+  // Through fetchStore, so a lookup that never answers can't hold the run open.
   steamTraitLookups(rules: SkipRules, country: string): SteamTraitLookups {
     const fetcher = (url: string) => this.fetchStore(url);
     return {
@@ -988,10 +985,8 @@ export const background = {
     }
   },
 
-  // The page moved on after it loaded (Luna sends a tab from one country's site to another's, #172), so
-  // its script may not have listened yet, or the browser may lack its registration: wait for the page it
-  // landed on, add that store's script and ask once more. A script already there ignores the copy
-  // (oncePerPageRun).
+  // Luna moves a claims page to another country's site after it loads (#172), where its script isn't
+  // listening or registered yet: add it and ask once more (oncePerPageRun ignores a second copy).
   async sendToLandedPage(tabId: number, url: string, message: MessageRequest) {
     await this.waitForTabToLoad(tabId);
     if (url.includes("amazon.")) await this.noteLunaSite(tabId);
@@ -1430,15 +1425,14 @@ export const background = {
     return isListOnly(await getStorageItem(LIST_ONLY_KEY));
   },
 
-  // In list-only mode no run opens a claim tab, so a pick needs no run lock. Outside it a pick isn't
-  // taken during a run, and a run's claims wait for a pick still going (claimGames). Picks wait for
-  // each other, so two quick clicks both claim.
+  // Picks queue, so two quick clicks both claim; a run's claims wait for the queue (claimGames).
   claimListedGame(data: unknown): Promise<void> {
     const claim = this.pickQueue.then(() => this.claimPickedGame(data));
     this.pickQueue = claim.catch(() => undefined);
     return claim;
   },
 
+  // In list-only mode runs open no claim tab, so a pick needs no run lock.
   async claimPickedGame(data: unknown) {
     const pick = parseGamePick(data);
     if (!pick) return;
@@ -1895,9 +1889,8 @@ export const background = {
     return this.primeRecheck;
   },
 
-  // Not checkPrimeGaming: that one records health and can open a claims page. A lookup that Amazon sent on
-  // to a country's Luna site without access stores that site, so the popup asks for it now instead of
-  // after a run's check (#164); finding the site may open a hidden tab, at most once a day.
+  // Not checkPrimeGaming, which records health and can open a claims page. Storing the country's Luna
+  // site here lets the popup ask for it before any run (#164); finding it may open a hidden tab, once a day.
   async runPrimeRecheck() {
     let lookup: PrimeLookup;
     try {
@@ -1917,9 +1910,8 @@ export const background = {
     }
   },
 
-  // Switching Prime Gaming on asks only for its access; this sees the sign-in, or the country site still
-  // needed for it, while the popup is still open. Outside recheckLogins' throttle: the popup's opening
-  // just used it.
+  // Switching Prime Gaming on only asks for its access; this shows the sign-in, or the Luna site still
+  // needed, while the popup is open. Outside recheckLogins' throttle, which the popup's opening just used.
   async handlePrimeSwitchOn() {
     try {
       if (this.isRunInProgress || (await getStorageItem<boolean>("primeGamingCheck")) !== true) return;

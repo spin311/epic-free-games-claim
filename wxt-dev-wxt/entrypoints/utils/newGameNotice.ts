@@ -48,7 +48,6 @@ export function noticeMessage(games: readonly FreeGame[]): string {
 
 // Call it synchronously, first thing, in the change handler: Firefox prompts only inside the
 // gesture, and may close the popup on its prompt, so the background finishes a remembered request.
-// The flag goes on only once granted.
 export function toggleNotifications(
     checked: boolean,
     setFlag: (value: boolean) => void,

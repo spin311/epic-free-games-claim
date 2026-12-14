@@ -262,7 +262,7 @@ describe('mergeEpicGames', () => {
     expect(mergeEpicGames(curated, [fromSearch])).toEqual(curated);
   });
 
-  // Skull and Bones is in both, and Epic's search says where it isn't sold.
+  // A game can be in both, and only Epic's search says where it isn't sold.
   it("keeps the search's not-available mark on the curated entry", () => {
     const fromSearch = { ...game('Bread and Fred (search)', 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362'), unavailable: true };
 

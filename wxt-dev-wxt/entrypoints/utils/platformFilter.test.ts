@@ -44,7 +44,6 @@ describe('isShownByFilter', () => {
   });
 });
 
-// Games still to claim lead each section; the order otherwise stays the stores' own.
 describe('withClaimedLast', () => {
   it('moves games already on the account to the end, keeping both groups in order', () => {
     const games = [

@@ -6,7 +6,6 @@ interface PlatformFilterProps {
     platforms: Platforms[];
     visiblePlatforms: Platforms[];
     onChange: (platforms: Platforms[]) => void;
-    // The Claimed tab's count per store, in the chip's text.
     totals?: ReadonlyMap<Platforms, number>;
 }
 

@@ -13,7 +13,6 @@ export class NetworkError extends Error {
     }
 }
 
-// The store answered in a shape the extension doesn't recognise: it needs an update.
 // A 403: a rate limit or bot check refusing the worker for now (#166, #168). Reported like an unreachable
 // store, but a tab, with the user's session in a real browser, may still get through.
 export class StoreRefusedError extends NetworkError {
@@ -23,6 +22,7 @@ export class StoreRefusedError extends NetworkError {
     }
 }
 
+// The store answered in a shape the extension doesn't recognise: it needs an update.
 export class StoreChangedError extends Error {
     constructor(message: string) {
         super(message);

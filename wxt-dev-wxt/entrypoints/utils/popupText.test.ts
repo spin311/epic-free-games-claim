@@ -55,7 +55,6 @@ describe('platformLabel', () => {
   });
 });
 
-// The Claimed tab's right column.
 describe('claimedDateLabel', () => {
   it('is the day of the claim', () => {
     expect(claimedDateLabel({ claimedAt: localNoon(2026, 12, 13) }, NOW, 'en-US')).toBe('Dec 13');

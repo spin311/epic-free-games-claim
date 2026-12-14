@@ -93,8 +93,8 @@ function recordKey(record: ClaimRecord): string {
     return `${record.platform}|${record.store ?? ""}|${comparableTitle(record.title)}`;
 }
 
-// The same history back when the listed game is in it already. A claim no listed game matched is
-// always added: a redeem page without the game's name reports "GOG game" for every code.
+// A claim no listed game matched is always added: a redeem page without the game's name
+// reports "GOG game" for every code.
 export function addClaimRecord(history: readonly ClaimRecord[], record: ClaimRecord): ClaimRecord[] {
     const key = recordKey(record);
     const isListed = (entry: ClaimRecord) => entry.link !== undefined;
@@ -113,8 +113,8 @@ export function readClaimHistory(stored: unknown): ClaimRecord[] {
     return Array.isArray(stored) ? stored.filter(isClaimRecord) : [];
 }
 
-// Started on the update to 4.3 from what the lists already mark claimed: older claims need the
-// stores' own histories, which a later version imports.
+// Seeded on the update to 4.3 from what the lists mark claimed; older claims are only in the
+// stores' own histories.
 export function seedClaimHistory(listed: readonly FreeGame[], now: Date): ClaimRecord[] {
     return listed
         .filter((game) => game.claimed === true)

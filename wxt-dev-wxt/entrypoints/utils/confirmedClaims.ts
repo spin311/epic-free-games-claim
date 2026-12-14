@@ -49,7 +49,6 @@ export async function recordConfirmedClaim(claim: ClaimConfirmed, url: string | 
     await updateStorageItem<unknown>("counter", (stored) => readCounter(stored) + 1);
 }
 
-// On the update to 4.3: the Claimed tab starts with this week's games already marked claimed.
 export async function startClaimHistory(now: Date = new Date()): Promise<void> {
     if (await getStorageItem(CLAIM_HISTORY_KEY) != null) return;
     await updateStorageItem<unknown>(CLAIM_HISTORY_KEY, async (stored) =>

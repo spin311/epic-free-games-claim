@@ -51,7 +51,7 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     permissions: ['storage', "tabs", "scripting", "alarms", "declarativeNetRequestWithHostAccess"],
-    // Asked for when the user turns on "Notify me about new games".
+    // Asked for when the user turns on NotifySwitch.
     optional_permissions: ['notifications'],
     // Never add one: Chrome disables an extension on update until the user approves a new
     // install-time host. Every other host is optional, requested from the popup.
