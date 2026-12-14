@@ -536,18 +536,6 @@
   "comingNextHide": {
     "message": "隐藏"
   },
-  "hiddenTitle": {
-    "message": "已隐藏 ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "已隐藏的游戏永远不会被领取。"
-  },
   "comingNextShow": {
     "message": "显示"
   },
@@ -565,15 +553,6 @@
   },
   "gameClaimButton": {
     "message": "领取"
-  },
-  "gameHideButton": {
-    "message": "隐藏"
-  },
-  "gameHideTooltip": {
-    "message": "隐藏此游戏，永不领取"
-  },
-  "gameUnhideButton": {
-    "message": "取消隐藏"
   },
   "gameClaimStarted": {
     "message": "已开始"

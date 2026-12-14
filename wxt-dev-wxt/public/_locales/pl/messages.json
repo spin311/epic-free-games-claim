@@ -590,18 +590,6 @@
   "comingNextHide": {
     "message": "Ukryj"
   },
-  "hiddenTitle": {
-    "message": "Ukryte ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "Ukryte gry nigdy nie są odbierane."
-  },
   "comingNextShow": {
     "message": "Pokaż"
   },
@@ -619,15 +607,6 @@
   },
   "gameClaimButton": {
     "message": "Odbierz"
-  },
-  "gameHideButton": {
-    "message": "Ukryj"
-  },
-  "gameHideTooltip": {
-    "message": "Ukrywa tę grę, która nigdy nie zostanie odebrana"
-  },
-  "gameUnhideButton": {
-    "message": "Przywróć"
   },
   "gameClaimStarted": {
     "message": "Rozpoczęto"

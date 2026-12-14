@@ -536,18 +536,6 @@
   "comingNextHide": {
     "message": "Masquer"
   },
-  "hiddenTitle": {
-    "message": "Masqués ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "Les jeux masqués ne sont jamais récupérés."
-  },
   "comingNextShow": {
     "message": "Afficher"
   },
@@ -565,15 +553,6 @@
   },
   "gameClaimButton": {
     "message": "Récupérer"
-  },
-  "gameHideButton": {
-    "message": "Masquer"
-  },
-  "gameHideTooltip": {
-    "message": "Masque ce jeu, qui ne sera jamais récupéré"
-  },
-  "gameUnhideButton": {
-    "message": "Réafficher"
   },
   "gameClaimStarted": {
     "message": "Lancé"

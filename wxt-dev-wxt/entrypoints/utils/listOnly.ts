@@ -41,7 +41,6 @@ export function canOpenFromCard(game: FreeGame, listOnly: boolean): boolean {
 
 // In and outside list-only mode: outside it a card claims a game the rules skip, one Epic doesn't sell here,
 // and one a run hasn't claimed yet (it tried less than a day ago, or the first run is still waiting).
-// The popup leaves it off hidden games.
 export function canClaimFromCard(game: FreeGame, platforms: ReadonlySet<PickablePlatform>): boolean {
     return !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
 }

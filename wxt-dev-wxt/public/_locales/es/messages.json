@@ -536,18 +536,6 @@
   "comingNextHide": {
     "message": "Ocultar"
   },
-  "hiddenTitle": {
-    "message": "Ocultos ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "Los juegos ocultos nunca se reclaman."
-  },
   "comingNextShow": {
     "message": "Mostrar"
   },
@@ -565,15 +553,6 @@
   },
   "gameClaimButton": {
     "message": "Reclamar"
-  },
-  "gameHideButton": {
-    "message": "Ocultar"
-  },
-  "gameHideTooltip": {
-    "message": "Oculta este juego y nunca se reclama"
-  },
-  "gameUnhideButton": {
-    "message": "Mostrar de nuevo"
   },
   "gameClaimStarted": {
     "message": "Iniciado"

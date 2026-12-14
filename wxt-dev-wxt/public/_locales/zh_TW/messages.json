@@ -536,18 +536,6 @@
   "comingNextHide": {
     "message": "隱藏"
   },
-  "hiddenTitle": {
-    "message": "已隱藏 ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "已隱藏的遊戲永遠不會被領取。"
-  },
   "comingNextShow": {
     "message": "顯示"
   },
@@ -565,15 +553,6 @@
   },
   "gameClaimButton": {
     "message": "領取"
-  },
-  "gameHideButton": {
-    "message": "隱藏"
-  },
-  "gameHideTooltip": {
-    "message": "隱藏此遊戲，永不領取"
-  },
-  "gameUnhideButton": {
-    "message": "取消隱藏"
   },
   "gameClaimStarted": {
     "message": "已開始"

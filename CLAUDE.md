@@ -89,8 +89,7 @@ from the repo root (in `checks.yml`).
   list-only mode was switched on") and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
-  every offer at once), from a store that's on with its access (`pickablePlatforms`), and never a hidden one
-  (see `hiddenGames.ts` below). In list-only mode runs open no claim tab, so a pick takes no run lock and "Check
+  every offer at once), from a store that's on with its access (`pickablePlatforms`). In list-only mode runs open no claim tab, so a pick takes no run lock and "Check
   now" can list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Outside list-only
   mode (4.3) a pick is taken for any listed game too (one a run tried less than a day ago, a rule skips, Epic doesn't
   sell here, or the first run still waits for), but not while a run is going, and a run's claims wait for a pick
@@ -128,16 +127,7 @@ from the repo root (in `checks.yml`).
   the buttons. In list-only mode "Open" (the store's page, a link styled as a button, for users who claim there
   themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) sits above "Claim"
   (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store, list-only or not); a click
-  shows "Started" and never waits. Under them every unclaimed card has "Hide": `utils/hiddenGames.ts` stores the game
-  (`hiddenGames`, by store and link, so a renamed game stays hidden; Prime Gaming by title too, since its in-place
-  offers share a link. Written by the popup only, through `hooks/useHiddenGames.ts`' `updateStorageItem`, so a
-  click before the list is read loses nothing; capped at 300, never pruned) and the card moves to the folded "Hidden (N)" section at the bottom, whose
-  cards have only "Unhide". A hidden game is never claimed: it is `skipReason`'s first rule (`{rule: "hidden"}`,
-  read with the other rules through `SKIP_RULE_KEYS`, not counted by `hasSkipRules`), and every store's claim
-  path filters through `withoutSkipped` (Epic, Steam, GOG, IndieGala, Prime Gaming's offers, a store page's
-  fallback listing); Prime Gaming's claims page, which claims every in-place card in one visit, passes over a
-  hidden title (`isHiddenPrimeTitle`, spacing and case ignored, as the page's title may differ from the lookup's); a hidden Epic game counts as settled for clearing a claim warning; the badge's
-  list-only count and the new-game notice leave it out. A skipped game's reason line says why in amber
+  shows "Started" and never waits. A skipped game's reason line says why in amber
   ("Skipped: mature content", `popupText.ts`'s `skipLabel`), a region-blocked one "Not available in your region".
   In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph

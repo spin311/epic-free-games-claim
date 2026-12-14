@@ -536,18 +536,6 @@
   "comingNextHide": {
     "message": "Nascondi"
   },
-  "hiddenTitle": {
-    "message": "Nascosti ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "I giochi nascosti non vengono mai riscattati."
-  },
   "comingNextShow": {
     "message": "Mostra"
   },
@@ -565,15 +553,6 @@
   },
   "gameClaimButton": {
     "message": "Riscatta"
-  },
-  "gameHideButton": {
-    "message": "Nascondi"
-  },
-  "gameHideTooltip": {
-    "message": "Nasconde questo gioco, che non verrà mai riscattato"
-  },
-  "gameUnhideButton": {
-    "message": "Ripristina"
   },
   "gameClaimStarted": {
     "message": "Avviato"

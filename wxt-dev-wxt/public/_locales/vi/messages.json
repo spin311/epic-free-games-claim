@@ -536,18 +536,6 @@
   "comingNextHide": {
     "message": "Ẩn"
   },
-  "hiddenTitle": {
-    "message": "Đã ẩn ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "Game đã ẩn sẽ không bao giờ được nhận."
-  },
   "comingNextShow": {
     "message": "Hiện"
   },
@@ -565,15 +553,6 @@
   },
   "gameClaimButton": {
     "message": "Nhận"
-  },
-  "gameHideButton": {
-    "message": "Ẩn"
-  },
-  "gameHideTooltip": {
-    "message": "Ẩn game này và không bao giờ nhận nó"
-  },
-  "gameUnhideButton": {
-    "message": "Bỏ ẩn"
   },
   "gameClaimStarted": {
     "message": "Đã bắt đầu"

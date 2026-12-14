@@ -44,14 +44,7 @@ export function claimedCountLabel(count: number): string {
     return tPlural("headerClaimedCount", count);
 }
 
-// A hidden game goes to its own section, so its card never says why.
-export type ShownSkipReason = Exclude<SkipReason, {rule: "hidden"}>;
-
-export function shownSkipReason(reason: SkipReason | null): ShownSkipReason | null {
-    return reason === null || reason.rule === "hidden" ? null : reason;
-}
-
-function skipReasonText(reason: ShownSkipReason): string {
+function skipReasonText(reason: SkipReason): string {
     switch (reason.rule) {
         case "ai": return t("skipReasonAi");
         case "mature": return t("skipReasonMature");
@@ -63,7 +56,7 @@ function skipReasonText(reason: ShownSkipReason): string {
     }
 }
 
-export function skipLabel(reason: ShownSkipReason): string {
+export function skipLabel(reason: SkipReason): string {
     return t("gameSkipped", skipReasonText(reason));
 }
 

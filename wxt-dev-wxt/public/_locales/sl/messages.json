@@ -592,18 +592,6 @@
   "comingNextHide": {
     "message": "Skrij"
   },
-  "hiddenTitle": {
-    "message": "Skrite ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
-  "hiddenTip": {
-    "message": "Skrite igre se nikoli ne prevzamejo."
-  },
   "comingNextShow": {
     "message": "Pokaži"
   },
@@ -621,15 +609,6 @@
   },
   "gameClaimButton": {
     "message": "Prevzemi"
-  },
-  "gameHideButton": {
-    "message": "Skrij"
-  },
-  "gameHideTooltip": {
-    "message": "Igro skrije in je nikoli ne prevzame"
-  },
-  "gameUnhideButton": {
-    "message": "Prikaži znova"
   },
   "gameClaimStarted": {
     "message": "Začeto"
