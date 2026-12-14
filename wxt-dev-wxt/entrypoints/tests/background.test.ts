@@ -3,7 +3,7 @@
 // Node env avoids the esbuild/jsdom clash from importing background.ts.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { background } from '../background';
+import { background, LOGIN_RECHECK_AT_KEY } from '../background';
 import { areDatesDifferent } from '../utils/scheduling';
 import { Platforms } from '../enums/platforms';
 import { getStorageItem, setStorageItem } from '../hooks/useStorage';
@@ -629,6 +629,52 @@ describe('found-issue fixes', () => {
     expect(remove).toHaveBeenCalledWith(5);
     create.mockRestore();
     remove.mockRestore();
+  });
+
+  // Luna sent a claims-page tab from luna.amazon.se on to luna.amazon.co.uk after it loaded, and the
+  // message ran out before the script on the new page listened (#172).
+  it("asks a tab again once its page moved on, adding the store's script there", async () => {
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 7 } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 7, status: 'complete', url: 'https://luna.amazon.co.uk/claims/home' } as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([] as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    let sent = 0;
+    runner.sendMessageWithRetry = async () => {
+      sent += 1;
+      if (executeScript.mock.calls.length === 0) throw new Error('Could not establish connection. Receiving end does not exist.');
+    };
+
+    try {
+      expect(await runner.openTabAndSendActionToContent('https://luna.amazon.se/claims/home', 'getFreeGames')).toBe(7);
+
+      expect(executeScript).toHaveBeenCalledWith({ target: { tabId: 7, allFrames: false }, files: ['content-scripts/primegaming.js'] });
+      expect(sent).toBe(2);
+      expect(remove).not.toHaveBeenCalled();
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.co.uk');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('adds no script to a page none of its stores runs on, and closes the tab', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 8 } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 8, status: 'complete', url: 'https://www.amazon.com/ap/signin' } as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([] as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.sendMessageWithRetry = async () => { throw new Error('Could not establish connection. Receiving end does not exist.'); };
+
+    try {
+      await expect(runner.openTabAndSendActionToContent('https://luna.amazon.com/claims/home', 'getFreeGames')).rejects.toThrow(/Receiving end/);
+
+      expect(executeScript).not.toHaveBeenCalled();
+      expect(remove).toHaveBeenCalledWith(8);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   // claimGames waits on an Epic claim tab with it.
@@ -1280,7 +1326,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       throw new Error('Could not establish connection');
     };
 
-    await expect(runner.checkPrimeGaming(true)).rejects.toThrow();
+    await runner.checkPrimeGaming(true);
     expect(await getStorageItem<string>('primeGamingLastCheck')).toBeNull();
 
     const opened: string[] = [];
@@ -1289,6 +1335,21 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     };
     await runner.checkPrimeGaming(true);
     expect(opened).toEqual([PRIME_GAMING_HOME_URL]);
+  });
+
+  // The tab's own failure says nothing about Amazon: it replaced the lookup's "network" with "changed" (#172).
+  it("keeps the lookup's problem when the claims page then gets no answer", async () => {
+    const runner = Object.create(background);
+    runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
+    runner.missingLunaRegionalHost = async () => null;
+    runner.openTabAndSendActionToContent = async () => {
+      throw new Error('Could not establish connection. Receiving end does not exist.');
+    };
+
+    await runner.checkPrimeGaming(true);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.PrimeGaming]);
+    expect(health?.lastError).toMatchObject({ problem: 'network', detail: 'Failed to fetch' });
   });
 
   it('bypasses the day-of-week gate when forced (explicit user action)', async () => {
@@ -2015,6 +2076,50 @@ describe('recheckLogins', () => {
     const { runner } = recheckRunner();
     await runner.recheckLogins(NOW);
     for (const key of GAME_KEYS) expect(await getStorageItem(key)).toBeNull();
+  });
+
+  // Firefox follows .com's redirect to luna.amazon.de, which had no access: the sign-in stayed unseen until a
+  // run's check found the site, and the popup could only say "Log in" (#164).
+  describe("a country's Luna site without access", () => {
+    function redirectedRunner() {
+      const { runner } = recheckRunner();
+      runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
+      runner.isRedirectedToRegionalLuna = async () => true;
+      runner.findLunaRedirectHost = async () => 'luna.amazon.de';
+      return runner;
+    }
+
+    it('is stored, so the popup asks for it', async () => {
+      await enableAll();
+      const runner = redirectedRunner();
+
+      await runner.recheckLogins(NOW);
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+      expect(await getStorageItem('primeGamingLoggedIn')).toBeNull();
+    });
+
+    it('is looked for as Prime Gaming is switched on, without waiting for the next popup or run', async () => {
+      await setStorageItem('primeGamingCheck', true);
+      await setStorageItem(LOGIN_RECHECK_AT_KEY, NOW.toISOString());
+      const runner = redirectedRunner();
+
+      await runner.handlePrimeSwitchOn();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+
+    it('is not looked for during a run, or for a switch that is off again', async () => {
+      const runner = redirectedRunner();
+      runner.isRunInProgress = true;
+      await setStorageItem('primeGamingCheck', true);
+      await runner.handlePrimeSwitchOn();
+      runner.isRunInProgress = false;
+      await setStorageItem('primeGamingCheck', false);
+      await runner.handlePrimeSwitchOn();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+    });
   });
 
   it('opens no tab and claims nothing', async () => {

@@ -150,7 +150,7 @@ import {
   readGrantedAccessGroups,
   toggleToCompleteAfterGrant,
 } from "@/entrypoints/utils/optionalAccess.ts";
-import {syncRuntimeContentScripts} from "@/entrypoints/utils/runtimeContentScripts.ts";
+import {RUNTIME_CONTENT_SCRIPTS, runtimeScriptForUrl, syncRuntimeContentScripts} from "@/entrypoints/utils/runtimeContentScripts.ts";
 import {
   assertStoreOk,
   fetchWithRetry,
@@ -273,6 +273,9 @@ export const background = {
       if (areaName === "local" && "counter" in changes) void this.handleCounterChange();
       if (areaName === "local" && NOTIFY_NEW_GAMES_KEY in changes) {
         void this.handleNotifySwitch(changes[NOTIFY_NEW_GAMES_KEY].newValue === true);
+      }
+      if (areaName === "local" && changes.primeGamingCheck?.newValue === true && changes.primeGamingCheck.oldValue !== true) {
+        void this.handlePrimeSwitchOn();
       }
     });
 
@@ -965,10 +968,15 @@ export const background = {
   async openTabAndSendActionToContent(url: string, action: string, data?: unknown): Promise<number | undefined> {
     const tab = await browser.tabs.create({ url, active: false });
     if (!tab || !tab.id) return undefined;
+    const message: MessageRequest = data === undefined ? { target: "content", action } : { target: "content", action, data };
     try {
       await this.waitForTabToLoad(tab.id);
       if (url.includes("amazon.")) await this.noteLunaSite(tab.id);
-      await this.sendMessageWithRetry(tab.id, data === undefined ? { target: "content", action } : { target: "content", action, data });
+      try {
+        await this.sendMessageWithRetry(tab.id, message);
+      } catch {
+        await this.sendToLandedPage(tab.id, url, message);
+      }
       return tab.id;
     } catch (e) {
       await this.logUnansweredTab(url, action, tab.id, e);
@@ -977,6 +985,24 @@ export const background = {
       });
       throw e;
     }
+  },
+
+  // The page moved on after it loaded (Luna sends a tab from one country's site to another's, #172), so
+  // its script may not have listened yet, or the browser may lack its registration: wait for the page it
+  // landed on, add that store's script and ask once more. A script already there ignores the copy
+  // (oncePerPageRun).
+  async sendToLandedPage(tabId: number, url: string, message: MessageRequest) {
+    await this.waitForTabToLoad(tabId);
+    if (url.includes("amazon.")) await this.noteLunaSite(tabId);
+    const landed = await browser.tabs.get(tabId).then((tab) => tab?.url, () => undefined);
+    const scriptId = runtimeScriptForUrl(landed);
+    if (scriptId) {
+      await browser.scripting.executeScript({
+        target: { tabId, allFrames: RUNTIME_CONTENT_SCRIPTS[scriptId].allFrames },
+        files: [`content-scripts/${scriptId}.js`],
+      }).catch((e: unknown) => console.warn(`Adding the ${scriptId} script to tab ${tabId} failed:`, e));
+    }
+    await this.sendMessageWithRetry(tabId, message);
   },
 
   // Such a tab often ended up somewhere else (a sign-in or error page) where no
@@ -1796,9 +1822,15 @@ export const background = {
     if (!force && !shouldCheckPrimeGamingToday(lastCheck, now)) return;
 
     // Stamped only after the message goes out, so a failed attempt is retried on
-    // the next due check.
+    // the next due check. A tab that got no answer is in the activity log; it says nothing about
+    // Amazon, so it doesn't replace the lookup's health with "changed" (#172).
     const claimsPage = lunaOrigin === LUNA_ORIGIN ? PRIME_GAMING_HOME_URL : `${lunaOrigin}/claims/home`;
-    await this.openTabAndSendActionToContent(claimsPage, "getFreeGames");
+    try {
+      await this.openTabAndSendActionToContent(claimsPage, "getFreeGames");
+    } catch (e) {
+      console.warn("Prime Gaming's claims page got no answer:", e);
+      return;
+    }
     await setStorageItem("primeGamingLastCheck", now.toISOString());
   },
 
@@ -1851,6 +1883,43 @@ export const background = {
       return lunaRegionalHostOf((await browser.tabs.get(tab.id)).url);
     } finally {
       await browser.tabs.remove(tab.id).catch(() => undefined);
+    }
+  },
+
+  // Not checkPrimeGaming: that one records health and can open a claims page. A lookup that Amazon sent on
+  // to a country's Luna site without access stores that site, so the popup asks for it now instead of
+  // after a run's check (#164); finding the site may open a hidden tab, at most once a day.
+  async recheckPrimeLogin() {
+    let lookup: PrimeLookup;
+    try {
+      lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
+    } catch (e) {
+      const regionalHost = await this.missingLunaRegionalHost(e);
+      if (!regionalHost) throw e;
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, regionalHost);
+      return;
+    }
+    if (lookup.status === "ok") {
+      await recordLoginState(Platforms.PrimeGaming, true);
+      await recordPrimeMembership(true);
+    } else if (lookup.status === "no-prime") {
+      await recordLoginState(Platforms.PrimeGaming, true);
+      await recordPrimeMembership(false);
+    }
+  },
+
+  // Switching Prime Gaming on asks only for its access; this sees the sign-in, or the country site still
+  // needed for it, while the popup is still open. Outside recheckLogins' throttle: the popup's opening
+  // just used it.
+  async handlePrimeSwitchOn() {
+    try {
+      if (this.isRunInProgress || (await getStorageItem<boolean>("primeGamingCheck")) !== true) return;
+      if (!hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.PrimeGaming]!, await this.readGrantedAccess())) return;
+      if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming])) === true) return;
+      await this.recheckPrimeLogin();
+    } catch (e) {
+      console.error("handlePrimeSwitchOn failed:", e);
+      await logError("handlePrimeSwitchOn", e);
     }
   },
 
@@ -1924,17 +1993,8 @@ export const background = {
         const { loginState } = await fetchFreebiesPage(fetchImpl);
         if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
       }],
-      // Not checkPrimeGaming: that one records health and can open a tab.
-      [Platforms.PrimeGaming, toggles.claimPrimeGaming && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.PrimeGaming]!, granted), async () => {
-        const lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
-        if (lookup.status === "ok") {
-          await recordLoginState(Platforms.PrimeGaming, true);
-          await recordPrimeMembership(true);
-        } else if (lookup.status === "no-prime") {
-          await recordLoginState(Platforms.PrimeGaming, true);
-          await recordPrimeMembership(false);
-        }
-      }],
+      [Platforms.PrimeGaming, toggles.claimPrimeGaming && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.PrimeGaming]!, granted),
+        () => this.recheckPrimeLogin()],
     ];
     for (const [platform, isEffective, recheck] of rechecks) {
       if (!isEffective) continue;

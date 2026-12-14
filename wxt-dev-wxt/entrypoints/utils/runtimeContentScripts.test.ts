@@ -8,6 +8,7 @@ import {
   RUNTIME_CONTENT_SCRIPTS,
   runtimeContentScriptOptions,
   RuntimeScriptId,
+  runtimeScriptForUrl,
   syncRuntimeContentScripts,
 } from './runtimeContentScripts';
 
@@ -175,5 +176,23 @@ describe('syncRuntimeContentScripts', () => {
   it('covers every runtime script id', () => {
     const ids: RuntimeScriptId[] = ['gog', 'indiegala', 'indiegalaWheel', 'primegaming', 'microsoft', 'legacygames'];
     expect(Object.keys(RUNTIME_CONTENT_SCRIPTS).sort()).toEqual([...ids].sort());
+  });
+});
+
+// A tab that didn't answer gets its store's script added by hand (#172).
+describe('runtimeScriptForUrl', () => {
+  it("names the script a page runs, a regional Luna site's included", () => {
+    expect(runtimeScriptForUrl('https://luna.amazon.co.uk/claims/home')).toBe('primegaming');
+    expect(runtimeScriptForUrl('https://gaming.amazon.com/home')).toBe('primegaming');
+    expect(runtimeScriptForUrl('https://www.indiegala.com/')).toBe('indiegalaWheel');
+    expect(runtimeScriptForUrl('https://freebies.indiegala.com/leaper')).toBe('indiegala');
+    expect(runtimeScriptForUrl('https://www.gog.com/en/')).toBe('gog');
+  });
+
+  it('names none for a page no runtime script runs on', () => {
+    expect(runtimeScriptForUrl('https://www.amazon.com/ap/signin')).toBeNull();
+    expect(runtimeScriptForUrl('https://store.epicgames.com/p/julai-03ca17')).toBeNull();
+    expect(runtimeScriptForUrl('https://luna.amazon.co.uk.example.com/')).toBeNull();
+    expect(runtimeScriptForUrl(undefined)).toBeNull();
   });
 });

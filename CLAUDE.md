@@ -300,8 +300,11 @@ from the repo root (in `checks.yml`).
   live Dec 12 2026 in Chromium, signed in and out). It records only `true`, because a
   worker's request may lack the cookie and a negative proves nothing; Prime Gaming also records its
   membership, `true` when the lookup finds Prime and `false` for a signed-in account without it. It
-  writes no game list, health or `lastOpened`, opens no tab and claims nothing; it is throttled to once
-  per 2 minutes (`loginRecheckAt`) and skipped during a run). A store's "Log in" link only opens its
+  writes no game list, health or `lastOpened`, opens no claim tab and claims nothing; it is throttled to once
+  per 2 minutes (`loginRecheckAt`) and skipped during a run). Its Prime part (`recheckPrimeLogin`) stores the
+  country's Luna site when Amazon sends the lookup on to one without access (`missingLunaRegionalHost`, whose
+  hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158); switching Prime
+  Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle). A store's "Log in" link only opens its
   sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no
   answer yet, worded without alarm) apart from `signedOut`,
   `uninstallPage.ts` + `lifecycleUrls.ts` (`setUninstallPage` sets the uninstall address on install, update and browser start, since Firefox forgets it on restart: `svitspindler.com/uninstall?extension=Free+Game+Claimer&v=…&browser=…&lang=…&installed=…`. `installedOn` (UTC date) is saved at install in `storage.local`; an updating user has none, so `installed` is left out. The Firefox build sends only `extension`, `v` and `browser` (Mozilla's technical-data consent rule). A refused address is logged, never thrown; its `lang` is the browser's UI language, which the uninstall stats read),
@@ -411,7 +414,12 @@ from the repo root (in `checks.yml`).
   popup both apply that rule; never gate on the flag alone. The gog / indiegala / indiegalaWheel /
   primegaming / microsoft / legacygames content scripts are `registration: "runtime"` (options in
   `utils/runtimeContentScripts.ts`); the background registers each while its group is granted
-  (`syncContentScripts`, on every start and on `permissions.onAdded`/`onRemoved`). A
+  (`syncContentScripts`, on every start and on `permissions.onAdded`/`onRemoved`). A tab the background opened
+  that doesn't take its message within ~3 s is asked once more after its page loads again (`sendToLandedPage`),
+  with the runtime script for where it landed added by hand (`runtimeScriptForUrl`, `scripting.executeScript`;
+  `oncePerPageRun` makes a second copy do nothing): Luna moves a claims page from one country's site to another's
+  after it loads (#172). Prime Gaming's claims-page fallback that still gets no answer is only logged, never
+  recorded as "changed". A
   `build:manifestGenerated` hook strips the optional origins and runtime matches from
   `host_permissions` and declares them as `optional_host_permissions` (MV3) or
   `optional_permissions` (MV2/Firefox). New hosts go in a group, not `host_permissions`; check

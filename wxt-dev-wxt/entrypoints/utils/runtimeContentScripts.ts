@@ -66,6 +66,17 @@ function grantedMatches(id: RuntimeScriptId, granted: ReadonlySet<AccessGroup>):
 
 export const RUNTIME_CONTENT_SCRIPT_MATCHES: readonly string[] = RUNTIME_SCRIPT_IDS.flatMap(allMatches);
 
+// The patterns here have a fixed scheme and host, and "*" only in the path.
+function matchesPattern(url: string, pattern: string): boolean {
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    return new RegExp(`^${escaped}$`).test(url);
+}
+
+export function runtimeScriptForUrl(url: string | undefined): RuntimeScriptId | null {
+    if (!url) return null;
+    return RUNTIME_SCRIPT_IDS.find((id) => allMatches(id).some((pattern) => matchesPattern(url, pattern))) ?? null;
+}
+
 export type RuntimeContentScriptOptions = {
   matches: string[];
   runAt: Browser.extensionTypes.RunAt;
