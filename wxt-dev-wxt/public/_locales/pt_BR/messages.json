@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Free Game Claimer: jogos grátis Epic, Steam"
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
   },
   "extDescription": {
     "message": "Resgate jogos grátis da Epic Games Store, Steam, GOG, IndieGala e Prime Gaming automaticamente. Basta ficar conectado."
@@ -219,7 +219,7 @@
     "message": "Ver o que houve"
   },
   "healthNetworkHelp": {
-    "message": "A extensão não conseguiu se conectar à $STORE$, nem tentando de novo. Isso costuma se resolver sozinho. Se continuar, confira se a $STORE$ abre neste navegador e se uma VPN, um filtro de DNS ou um bloqueador de anúncios está bloqueando.",
+    "message": "A extensão não conseguiu se conectar à loja $STORE$, nem tentando de novo. Isso costuma se resolver sozinho. Se continuar, confira se a loja $STORE$ abre neste navegador e se uma VPN, um filtro de DNS ou um bloqueador de anúncios está bloqueando.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -228,7 +228,7 @@
     }
   },
   "healthChangedHelp": {
-    "message": "A $STORE$ respondeu de um jeito que a extensão não reconhece, então a loja provavelmente mudou. A extensão precisa de uma atualização: por favor, avise.",
+    "message": "A loja $STORE$ respondeu de um jeito que a extensão não reconhece, então algo provavelmente mudou na loja. A extensão precisa de uma atualização: por favor, avise.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -237,7 +237,7 @@
     }
   },
   "healthCaptchaHelp": {
-    "message": "A $STORE$ quer que você resolva um captcha na aba aberta. Resolva lá e o resgate termina sozinho.",
+    "message": "A loja $STORE$ quer que você resolva um captcha na aba aberta. Resolva lá e o resgate termina sozinho.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -246,7 +246,7 @@
     }
   },
   "healthActionHelp": {
-    "message": "A $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou toque em \"Tentar de novo\" depois.",
+    "message": "A loja $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou clique em \"Tentar de novo\" depois.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -255,7 +255,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em Tentar de novo, ou ele é tentado de novo na próxima verificação.",
+    "message": "Um resgate na loja $STORE$ parou antes de o jogo ser adicionado. Clique em Tentar de novo, ou ele é tentado de novo na próxima verificação.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -264,7 +264,7 @@
     }
   },
   "healthActionHelpListOnly": {
-    "message": "A $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou toque em \"Resgatar\" no card do jogo depois.",
+    "message": "A loja $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou clique em \"Resgatar\" no card do jogo depois.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -273,7 +273,7 @@
     }
   },
   "healthUnfinishedHelpListOnly": {
-    "message": "Um resgate na $STORE$ parou antes de o jogo ser adicionado. Toque em \"Resgatar\" no card do jogo para tentar de novo.",
+    "message": "Um resgate na loja $STORE$ parou antes de o jogo ser adicionado. Clique em \"Resgatar\" no card do jogo para tentar de novo.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -291,7 +291,7 @@
     "message": "Fechar"
   },
   "healthEpicGetButtonMissing": {
-    "message": "Não foi possível encontrar o botão \"Get\" na página de um jogo grátis"
+    "message": "Não foi possível encontrar o botão \"Obter\" na página de um jogo grátis"
   },
   "healthEpicCheckoutUnfinished": {
     "message": "O checkout da Epic não terminou; nova tentativa amanhã"
@@ -414,7 +414,7 @@
     }
   },
   "indieGalaSteamKeyOwned": {
-    "message": "Jogo da chave Steam já na conta: $GAME$ ($DATE$)",
+    "message": "Você já tem o jogo desta chave Steam: $GAME$ ($DATE$)",
     "placeholders": {
       "game": {
         "content": "$1",
@@ -558,7 +558,7 @@
     "message": "Tentar de novo"
   },
   "pendingDismiss": {
-    "message": "Dispensar"
+    "message": "Remover"
   },
   "pendingReasonSteamInvalid": {
     "message": "A Steam diz que a chave não é válida"
@@ -585,7 +585,7 @@
     "message": "A ativação na Steam não terminou"
   },
   "pendingReasonGiftNotShown": {
-    "message": "Ganho na roleta; o presente ainda não apareceu em G. Giveaway"
+    "message": "Ganho na Roda da Fortuna; o presente ainda não apareceu na aba G. Giveaway"
   },
   "pendingReasonGiftPageNotOpened": {
     "message": "A página do presente não abriu"
@@ -738,7 +738,7 @@
     "description": "Status line on the welcome card while a claiming run is going."
   },
   "welcomeAutoClaimOff": {
-    "message": "O resgate automático está desativado: toque em Resgatar agora para resgatar.",
+    "message": "O resgate automático está desativado: clique em Resgatar agora para resgatar.",
     "description": "Status line on the welcome card when the Auto-claim switch is off. Names the Claim now button."
   },
   "welcomeGotIt": {
