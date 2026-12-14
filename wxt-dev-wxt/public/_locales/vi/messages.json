@@ -351,6 +351,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Bước thanh toán của Epic chưa xong; sẽ thử lại vào ngày mai"
   },
+  "healthNotFree": {
+    "message": "Không miễn phí cho bạn"
+  },
+  "healthNotFreeHelp": {
+    "message": "Bước thanh toán của $STORE$ hiện giá cho một game mà tiện ích ghi là miễn phí, nên tiện ích không đặt hàng và sẽ không thử nhận game đó nữa.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Bước thanh toán của Epic hiện giá, nên không có đơn hàng nào được đặt"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Tiện ích không kiểm tra được giá ở bước thanh toán của Epic, nên không đặt hàng; sẽ thử lại vào ngày mai"
+  },
   "healthEpicCaptcha": {
     "message": "Epic yêu cầu giải captcha trong thẻ đang mở để hoàn tất việc nhận"
   },

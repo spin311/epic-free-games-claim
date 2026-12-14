@@ -108,6 +108,7 @@ const HEALTH_LABEL_KEYS: Record<HealthProblem, MessageKey> = {
     captcha: "healthCaptcha",
     action: "healthAction",
     unfinished: "healthUnfinished",
+    notFree: "healthNotFree",
 };
 
 export function healthLabel(problem: HealthProblem): string {
@@ -128,6 +129,7 @@ const HEALTH_HELP_KEYS: Record<HealthProblem, MessageKey> = {
     captcha: "healthCaptchaHelp",
     action: "healthActionHelp",
     unfinished: "healthUnfinishedHelp",
+    notFree: "healthNotFreeHelp",
 };
 
 // List-only mode has no "Try again", so these point to the game's card instead.

@@ -26,6 +26,8 @@ const STORED_HEALTH_DETAIL_KEYS = [
   'healthEpicCheckoutUnfinished',
   'healthEpicGate',
   'healthEpicGetButtonMissing',
+  'healthEpicNotFree',
+  'healthEpicOrderUnchecked',
   'healthEpicSecurityCheck',
 ];
 

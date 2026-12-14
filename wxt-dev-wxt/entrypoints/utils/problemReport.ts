@@ -34,6 +34,7 @@ const PROBLEM_TITLES: Record<HealthProblem, string> = {
     captcha: "Needs captcha",
     action: "Needs user action",
     unfinished: "Claim unfinished",
+    notFree: "Not free at checkout",
 };
 
 const STORE_TOGGLES: Record<Platforms, string> = {

@@ -3577,6 +3577,29 @@ describe('getEpicGamesList claiming', () => {
     expect(await getStorageItem('epicUnavailable')).toBeFalsy();
   });
 
+  // Its checkout's total cost something (see epicOrderTotal.ts): nothing was
+  // ordered, and the game is skipped like one behind the region gate.
+  it('records a game whose checkout was not free, once, so it is not tried again', async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/sample-game-411758?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-411758']);
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/sample-game-411758: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed",
+    );
+  });
+
+  it('records no priced checkout for a page that is no product page', async () => {
+    const { runner } = epicRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+  });
+
   it("records a game its claim tab confirmed, from the tab's address, once", async () => {
     const { runner } = epicRunner();
     const url = 'https://store.epicgames.com/p/pinlody-midnight-gold-0befd9?lang=en-US';
@@ -4450,6 +4473,20 @@ describe('a claim warning nothing is left to act on', () => {
     await runner.getEpicGamesList(true);
 
     expect(await claimProblem()).toBeNull();
+  });
+
+  // The priced game is settled the moment its tab reports, so this warning would go on the next run, unseen.
+  it('keeps a "not free" warning', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
+    await setStorageItem('epicClaimed', ['p/julai-03ca17', 'p/strange-antiquities-e37660']);
+    await setStorageItem('epicUnavailable', ['p/next-game-c139be']);
+    await recordHealthError(Platforms.Epic, 'notFree', { key: 'healthEpicNotFree', note: 'Get 0s > total MX$129.99 4s; 4s in all' },
+        new Date(Date.now() - 60_000), 'claim');
+    const { runner } = settledRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect((await claimProblem())?.problem).toBe('notFree');
   });
 
   // A captcha may be waiting there, even for a game no longer listed.

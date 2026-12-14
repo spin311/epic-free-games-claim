@@ -1164,6 +1164,14 @@ export const background = {
       // Epic sent a claim tab to a /site/ page (see epicPageState.ts): logged
       // for problem reports; the game's attempt stands, so it's tried tomorrow.
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: no product page, so tried again tomorrow`);
+    } else if (request.action === "epicClaimNotFree") {
+      // The checkout showed a price (see epicOrderTotal.ts): kept with the
+      // region-gated games, since this account can't get it for free.
+      const url = sender?.url;
+      const key = url ? epicProductKey(url) : null;
+      if (!key) return;
+      await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed`);
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);
@@ -1402,10 +1410,11 @@ export const background = {
   },
 
   // A claim warning otherwise clears only when a later claim tab reports OK, and
-  // none opens once every game is settled. Kept while a captcha may wait in an open tab.
+  // none opens once every game is settled. Kept while a captcha may wait in an open tab, and
+  // "notFree" is kept: its game is settled as it reports, so the user would never see it.
   async clearSettledEpicClaimWarning() {
     const problem = activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, "claim")));
-    if (!problem || (await this.openEpicProductKeys()).size > 0) return;
+    if (!problem || problem.problem === "notFree" || (await this.openEpicProductKeys()).size > 0) return;
     await recordHealthOk(Platforms.Epic, new Date(), "claim");
     await logActivity(`${Platforms.Epic}: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (${problem.problem}) is cleared`);
   },

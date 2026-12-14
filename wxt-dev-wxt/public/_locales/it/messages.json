@@ -351,6 +351,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "L'ordine su Epic non si è concluso; si riprova domani"
   },
+  "healthNotFree": {
+    "message": "Non gratis per te"
+  },
+  "healthNotFreeHelp": {
+    "message": "L'ordine su $STORE$ mostrava un prezzo per un gioco che l'estensione indicava come gratuito, quindi l'estensione non ha effettuato l'ordine e non riproverà con quel gioco.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "L'ordine su Epic mostrava un prezzo, quindi non è stato effettuato"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "L'estensione non ha potuto verificare il prezzo dell'ordine su Epic, quindi non l'ha effettuato; si riprova domani"
+  },
   "healthEpicCaptcha": {
     "message": "Epic chiede di risolvere un captcha nella sua scheda aperta per completare un riscatto"
   },

@@ -351,6 +351,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "La commande Epic n’a pas abouti ; nouvel essai demain"
   },
+  "healthNotFree": {
+    "message": "Pas gratuit pour vous"
+  },
+  "healthNotFreeHelp": {
+    "message": "La commande sur $STORE$ affichait un prix pour un jeu que l’extension indiquait comme gratuit : l’extension n’a donc rien commandé et ne tentera plus de récupérer ce jeu.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "La commande Epic affichait un prix : rien n’a été commandé"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "L’extension n’a pas pu vérifier le prix de la commande Epic : rien n’a été commandé ; nouvel essai demain"
+  },
   "healthEpicCaptcha": {
     "message": "Epic demande de résoudre un captcha dans son onglet ouvert pour terminer la récupération"
   },

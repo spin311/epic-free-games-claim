@@ -6,7 +6,8 @@ import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 // "network": unreachable even after retries. "changed": answered, but not in the expected
 // shape. "action": a claim waits for the user on the store's page (an Epic content gate or
 // Cloudflare's check). "unfinished": a claim tab didn't get to the end (maybe a slow page).
-export const HEALTH_PROBLEMS = ["network", "changed", "captcha", "action", "unfinished"] as const;
+// "notFree": a checkout's total cost something, so nothing was ordered (see epicOrderTotal.ts).
+export const HEALTH_PROBLEMS = ["network", "changed", "captcha", "action", "unfinished", "notFree"] as const;
 export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
 
 export function parseHealthProblem(value: unknown): HealthProblem | undefined {
@@ -25,6 +26,8 @@ export const HEALTH_DETAIL_KEYS = [
     "healthEpicCaptcha",
     "healthEpicGate",
     "healthEpicSecurityCheck",
+    "healthEpicNotFree",
+    "healthEpicOrderUnchecked",
 ] as const satisfies readonly MessageKey[];
 
 export type HealthDetailKey = (typeof HEALTH_DETAIL_KEYS)[number];

@@ -14,7 +14,7 @@ export const EPIC_GRAPHQL_URL = "https://store.epicgames.com/graphql";
 const SALES_PAGE_SIZE = 40;
 const MAX_SALES_PAGES = 5;
 // price() needs a country, and freeness can differ by country (US, like the curated feed). A game
-// not free in the user's country is still never bought: the claim tab clicks only "Get".
+// not free in the user's country is still never bought: its claim tab orders only on a free total.
 const SALES_COUNTRY = "US";
 
 const FULL_GAME_OFFER_TYPES: ReadonlySet<string> = new Set(["BASE_GAME", "BUNDLE"]);

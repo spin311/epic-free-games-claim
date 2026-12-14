@@ -256,8 +256,9 @@ from the repo root (in `checks.yml`).
   itself only when the background doesn't answer). Overlapping writes from tabs and runs lost claims and codes
   before; PRs #109 and #110 found them, fixed Dec 2026),
   `health.ts` (per-store last-check health shown in the popup's `HealthStatus` and as a red "!" badge:
-  "network", "changed" — a store no longer matches the extension — "captcha", or "action" (Epic's
-  content gate or Cloudflare's check waits for the user, see `epicPageState.ts`); throw
+  "network", "changed" — a store no longer matches the extension — "captcha", "action" (Epic's
+  content gate or Cloudflare's check waits for the user, see `epicPageState.ts`), or "notFree" (an
+  Epic checkout's total cost something, see `epicOrderTotal.ts`); throw
   `StoreChangedError` where a response has an unexpected shape, never fail silently. `activeProblem`
   is the one rule for what is shown, in the popup's warning, the "!" (after a run, or on a claim
   tab's report) and a problem report's active problem: every problem at once, except "network",
@@ -274,7 +275,8 @@ from the repo root (in `checks.yml`).
   the buttons; other warnings lead with "Report a problem". A claim-stage warning clears when a later
   claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
-  ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared),
+  ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never
+  "notFree", whose game is settled the moment it reports),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
@@ -338,7 +340,22 @@ from the repo root (in `checks.yml`).
   what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
   of Epic's alerts (never their text: it could name the account); sent as the
   claim's note, OK or "unfinished", also when the page navigates away mid-checkout or the script
-  throws), `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
+  throws), `epicOrderTotal.ts` (the paid-order guard, so a claim never completes an order that isn't free: before "Add to library" the claim tab reads the checkout's total and clicks only a
+  free one ("Free" or a single zero amount). A paid order's checkout has a "Total" row; a free order's has
+  none (the title, "€0.00", "This is free.", "Add to library"), so without one its prices decide (an amount
+  beside a currency sign, or a currency code and a space, as en-US writes every currency Epic sells in, or
+  with cents; a display name like "Joe12" is none): free only when every one reads zero, unreadable when they
+  disagree or a sign or number stands alone in its element, so a name or title that reads as a price ("TOP
+  10", "Game v1.25", "007") refuses that order. Every "Total" row must read, and its row holds one price and
+  nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
+  ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried
+  again. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an
+  account without a saved payment method, "Pay" alone or with an amount, "Purchase", "Complete Order"; even after "Add to library"), is "changed" (`healthEpicOrderUnchecked`), nothing ordered, retried
+  tomorrow. "I accept" (the EU consent) is clicked only after a free "Add to library". Checked live Dec 14
+  2026 in Chrome, signed in to a test account in Slovenia, without ordering: Celeste's checkout read paid
+  (€3.99, "Pay Now"); a publisher's -100% sale and Skull and Bones Deluxe Edition (the
+  week's free game) free (€0.00, "Add to library"). A whole claim with the build wasn't run),
+  `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
   checkout frame's confirmation text, Epic's post-purchase launcher dialog — "Get" is a quick
   purchase, and when Epic completes it at once it goes straight to "Is Epic Games Launcher
   installed?", with no checkout frame and no "It's all yours" — or the buy button saying "In

@@ -393,6 +393,25 @@
     "message": "Epic's checkout didn't finish; it's retried tomorrow",
     "description": "Tooltip on Epic's \"Claim unfinished\" warning: what went wrong."
   },
+  "healthNotFree": {
+    "message": "Not free for you",
+    "description": "Settings: warning after a ⚠ sign on a store's row: a game the extension listed as free costs something for this account at the store's checkout, so nothing was bought. Doesn't wrap: keep it short."
+  },
+  "healthNotFreeHelp": {
+    "message": "$STORE$'s checkout showed a price for a game the extension listed as free, so the extension placed no order and won't try that game again.",
+    "description": "Explanation of the \"Not free for you\" warning. $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic's checkout showed a price, so no order was placed",
+    "description": "Tooltip on Epic's \"Not free for you\" warning: what went wrong."
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "The extension couldn't check the price in Epic's checkout, so no order was placed; it's retried tomorrow",
+    "description": "Tooltip on Epic's \"Store changed\" warning: the checkout's total could not be read, so the extension didn't place the order."
+  },
   "healthEpicCaptcha": {
     "message": "Epic wants a captcha solved in its open tab to finish a claim",
     "description": "Tooltip on Epic's \"Needs captcha\" warning: what the user has to do."

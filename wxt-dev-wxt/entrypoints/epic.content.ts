@@ -26,7 +26,15 @@ import {
     startCheckoutTrace,
 } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import {describeError} from "@/entrypoints/utils/diagnosticText.ts";
-import {finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
+import {EpicPurchaseEnd, finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
+import {
+    buttonLabel,
+    checkoutOrderStep,
+    findOrderButton,
+    FREE_ORDER_LABEL,
+    isStillFreeOrder,
+    readOrderTotal,
+} from "@/entrypoints/utils/epicOrderTotal.ts";
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
@@ -53,6 +61,12 @@ const LOADING_TIMEOUT_MS = 45_000;
 const CHECKOUT_TIMEOUT_MS = 60_000;
 // Also covers Epic's gates and Cloudflare's check, which are left to the user like a captcha.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
+// How long the order button may show before its total can be read. The
+// summary renders with the button, so a total still missing then is a
+// checkout this script can't read, and nothing is ordered.
+const TOTAL_WAIT_MS = 10_000;
+// The EU's "Right of Withdrawal" consent, shown after the order button.
+const CONSENT_LABEL = 'i accept';
 
 export default defineContentScript({
     // Both hosts serve Epic's product pages; claim tabs open the API's www.epicgames.com/store/ links.
@@ -170,18 +184,18 @@ export default defineContentScript({
             console.log('[claimer] Clicked "Get"; completing claim');
 
             // The captcha banner goes whatever happens: once the script stops, nothing finishes the claim.
-            let claimed: boolean;
+            let purchase: EpicPurchaseEnd;
             try {
-                claimed = await completePurchase(CHECKOUT_TIMEOUT_MS);
-                if (!claimed && isCaptchaUp()) {
+                purchase = await completePurchase(CHECKOUT_TIMEOUT_MS);
+                if (purchase.kind === 'timeout' && isCaptchaUp()) {
                     // Only the user can pass a captcha, so the tab waits and still completes the order after.
-                    claimed = await completePurchase(CAPTCHA_WAIT_MS);
+                    purchase = await completePurchase(CAPTCHA_WAIT_MS);
                 }
             } finally {
                 hideCaptchaNotice();
             }
             isClaimOver = true;
-            await finishEpicClaim(claimed, isCaptchaUp(), {
+            await finishEpicClaim(purchase, isCaptchaUp(), {
                 recordClaimed: async () => {
                     await reportClaimConfirmed({platform: Platforms.Epic});
                     await markClaimed();
@@ -193,6 +207,15 @@ export default defineContentScript({
                     logClaimDiagnostics();
                     const seen = describeCheckout();
                     await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${seen}; showing: ${describeCheckoutScreen(document)}`);
+                },
+                reportNotFree: async (total) => {
+                    console.warn(`[claimer] Epic's checkout total is ${total}; nothing ordered`);
+                    await reportHealth('notFree', 'healthEpicNotFree', describeCheckout());
+                    await reportNotFree();
+                },
+                reportRefused: async () => {
+                    console.warn("[claimer] Could not check the checkout's total; nothing ordered");
+                    await reportHealth('changed', 'healthEpicOrderUnchecked', `${describeCheckout()}; showing: ${describeCheckoutScreen(document)}`);
                 },
                 closeTab: closeCurrentTab,
             });
@@ -302,6 +325,15 @@ export default defineContentScript({
         }
 
         // Never throws: the tab must still close after it.
+        async function reportNotFree() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimNotFree' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the priced order:', error);
+            }
+        }
+
+        // Never throws: the tab must still close after it.
         async function reportUnavailable() {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimUnavailable' });
@@ -356,6 +388,8 @@ export default defineContentScript({
         // Set while a captcha waits for the user, across completePurchase
         // calls, so each one is announced once.
         let isCaptchaPending = false;
+        // Set once "Add to library" was clicked on a free total: the consent after it belongs to that order.
+        let isOrderFree = false;
         let captchaNotice: CaptchaNotice | null = null;
 
         function hideCaptchaNotice() {
@@ -377,14 +411,17 @@ export default defineContentScript({
         }
 
         // After "Get" Epic shows a variable chain of dialogs, matched by text (hashed classes; tabs open in
-        // en-US). EU accounts also get "I accept" (Right of Withdrawal); without it the order never completes.
-        async function completePurchase(timeoutMs: number): Promise<boolean> {
-            // Priority order: a newly shown "I accept" wins over an already handled button.
-            const CONFIRM_LABELS = ['i accept', 'add to library', 'place order'];
+        // en-US). "Add to library" is clicked only on a free total, read again right before the click (see
+        // epicOrderTotal.ts); a paid order's button ("Place Order", "Pay Now") never is, and ends the claim,
+        // after "Add to library" too. EU accounts then get "I accept" (Right of Withdrawal); without it the
+        // order never completes.
+        async function completePurchase(timeoutMs: number): Promise<EpicPurchaseEnd> {
             let deadline = Date.now() + timeoutMs;
             // Each label is clicked at most once: Epic keeps the button in the DOM through the modal
             // transition, and a second click mid-transition cancels the purchase.
             const clickedLabels = new Set<string>();
+            // When the order button first showed without a readable total.
+            let unreadSince: number | null = null;
 
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
@@ -392,7 +429,7 @@ export default defineContentScript({
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet);
                 if (done) {
                     traceStep(done);
-                    return true;
+                    return { kind: 'done' };
                 }
 
                 // Click nothing under a captcha. Once it's gone Epic may move on by itself or want the
@@ -425,23 +462,63 @@ export default defineContentScript({
                     continue;
                 }
 
-                const pending = CONFIRM_LABELS.filter((label) => !clickedLabels.has(label));
-                const confirm = findConfirmButton(roots, pending);
-                if (confirm) {
-                    const label = (confirm.textContent ?? '').trim().toLowerCase();
-                    clickedLabels.add(label);
-                    console.log(`[claimer] Clicking: "${confirm.textContent?.trim()}"`);
-                    traceStep(confirm.textContent?.trim() || label);
-                    await wait(getRndInteger(200, 400)); // let the modal settle before clicking
-                    realClick(confirm);
+                // After "Add to library" its button stays through the dialog's transition, so only a
+                // paid order's button counts then: one showing up still ends the claim.
+                const order = findOrderButton(roots);
+                const orderLabel = order ? buttonLabel(order) : '';
+                if (order && !(orderLabel === FREE_ORDER_LABEL && clickedLabels.has(FREE_ORDER_LABEL))) {
+                    const label = (order.textContent ?? '').trim();
+                    const reading = readOrderTotal(order.ownerDocument);
+                    const step = checkoutOrderStep(orderLabel, reading.total);
+                    if (step === 'notFree') {
+                        traceStep(`total ${reading.text}`);
+                        return { kind: 'notFree', total: reading.text };
+                    }
+                    if (step === 'refuse') {
+                        traceStep(`"${label}" not clicked`);
+                        return { kind: 'refused' };
+                    }
+                    if (step === 'wait') {
+                        unreadSince ??= Date.now();
+                        if (Date.now() - unreadSince >= TOTAL_WAIT_MS) {
+                            traceStep('no total');
+                            return { kind: 'refused' };
+                        }
+                        await wait(250);
+                        continue;
+                    }
+                    if (await clickOnce(order, FREE_ORDER_LABEL, clickedLabels, () => isStillFreeOrder(getSearchRoots(), order))) {
+                        isOrderFree = true;
+                        deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                    }
+                    continue;
+                }
+
+                const consent = isOrderFree && !clickedLabels.has(CONSENT_LABEL)
+                    ? findConfirmButton(roots, [CONSENT_LABEL])
+                    : null;
+                if (consent) {
+                    await clickOnce(consent, CONSENT_LABEL, clickedLabels);
                     deadline = checkoutDeadlineAfterClick(deadline, Date.now());
-                    await wait(getRndInteger(800, 1200)); // let the modal transition finish before re-scanning
                     continue;
                 }
 
                 await wait(250);
             }
-            return false;
+            return { kind: 'timeout' };
+        }
+
+        // isStillSafe is asked once the modal has settled, right before the click.
+        async function clickOnce(button: HTMLButtonElement, label: string, clickedLabels: Set<string>,
+                                 isStillSafe: () => boolean = () => true): Promise<boolean> {
+            await wait(getRndInteger(200, 400)); // let the modal settle before clicking
+            if (!isStillSafe()) return false;
+            clickedLabels.add(label);
+            console.log(`[claimer] Clicking: "${button.textContent?.trim()}"`);
+            traceStep(button.textContent?.trim() || label);
+            realClick(button);
+            await wait(getRndInteger(800, 1200)); // let the modal transition finish before re-scanning
+            return true;
         }
 
         function findDeviceNotSupported(roots: Document[]): HTMLButtonElement | null {

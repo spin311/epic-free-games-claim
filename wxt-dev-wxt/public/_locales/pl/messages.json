@@ -405,6 +405,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Zamówienie w Epic nie zostało dokończone; kolejna próba jutro"
   },
+  "healthNotFree": {
+    "message": "Nie za darmo"
+  },
+  "healthNotFreeHelp": {
+    "message": "W zamówieniu w sklepie $STORE$ pojawiła się cena gry, którą rozszerzenie podało jako darmową, więc rozszerzenie niczego nie zamówiło i nie spróbuje już odebrać tej gry.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "W zamówieniu w Epic pojawiła się cena, więc niczego nie zamówiono"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Rozszerzenie nie mogło sprawdzić ceny w zamówieniu Epic, więc niczego nie zamówiło; kolejna próba jutro"
+  },
   "healthEpicCaptcha": {
     "message": "Epic wymaga rozwiązania captchy w otwartej karcie, aby dokończyć odbieranie"
   },

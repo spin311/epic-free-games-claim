@@ -407,6 +407,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Nakup v Epicu se ni končal; jutri bo nov poskus"
   },
+  "healthNotFree": {
+    "message": "Ni brezplačno"
+  },
+  "healthNotFreeHelp": {
+    "message": "Trgovina $STORE$ je pri nakupu pokazala ceno igre, ki jo je razširitev navedla kot brezplačno, zato razširitev ni oddala naročila in te igre ne bo več poskusila prevzeti.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic je pri nakupu pokazal ceno, zato naročilo ni bilo oddano"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Razširitev ni mogla preveriti cene pri nakupu v Epicu, zato naročila ni oddala; jutri bo nov poskus"
+  },
   "healthEpicCaptcha": {
     "message": "Epic želi, da v odprtem zavihku rešite captcho, da se prevzem konča"
   },

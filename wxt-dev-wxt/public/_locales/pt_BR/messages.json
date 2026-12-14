@@ -351,6 +351,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "O checkout da Epic não terminou; nova tentativa amanhã"
   },
+  "healthNotFree": {
+    "message": "Não é grátis para você"
+  },
+  "healthNotFreeHelp": {
+    "message": "O checkout da loja $STORE$ mostrou um preço para um jogo que a extensão listou como grátis, então a extensão não fez o pedido e não vai tentar resgatar esse jogo de novo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "O checkout da Epic mostrou um preço, então nenhum pedido foi feito"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "A extensão não conseguiu conferir o preço no checkout da Epic, então nenhum pedido foi feito; nova tentativa amanhã"
+  },
   "healthEpicCaptcha": {
     "message": "A Epic quer que você resolva um captcha na aba aberta para concluir o resgate"
   },
