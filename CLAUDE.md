@@ -143,7 +143,7 @@ from the repo root (in `checks.yml`).
   Game titles and store names carry `translate="no"` (cards, Claimed, chips, pending codes, the store checkboxes'
   `isName`): Firefox's page translation renamed them on Android ("Vapor", "Cuerno", #167).
   Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
-  Android has no hover), not hint lines: "List only, don't claim" and the Legacy Games email have one. Turning Prime
+  Android has no hover), not hint lines: the Legacy Games email has one. Turning Prime
   Gaming on also ticks its Epic and GOG offers when those stores are on (`platformToggles.ts`' `togglesEnabledWith`,
   in the popup and in the background's `completePendingAccessRequest`); later changes on either side are left alone.
   **Claimed tab** (#148, 4.3; `ClaimedList.tsx`, `utils/claimHistory.ts`): every claim a tab confirmed, newest

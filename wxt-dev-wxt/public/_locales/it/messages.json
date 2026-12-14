@@ -157,9 +157,6 @@
   "listOnlySwitch": {
     "message": "Elenca senza riscattare"
   },
-  "listOnlyHint": {
-    "message": "Controlla gli store ed elenca i giochi gratuiti; riscatti tu ognuno dal suo riquadro."
-  },
   "notifyNewGamesSwitch": {
     "message": "Avvisa dei nuovi giochi"
   },

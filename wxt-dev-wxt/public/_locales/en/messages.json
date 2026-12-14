@@ -185,10 +185,6 @@
     "message": "List only, don't claim",
     "description": "Settings: label of the on/off switch under Auto-claim. While it is on, checks list the stores' free games and claim nothing; the user claims each game from its card in the Free Games tab."
   },
-  "listOnlyHint": {
-    "message": "Checks the stores and lists their free games; claim each one from its card.",
-    "description": "Settings: info tip next to the \"List only, don't claim\" switch, shown on hover or tap. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
-  },
   "notifyNewGamesSwitch": {
     "message": "Notify about new games",
     "description": "Settings: label of the on/off switch under \"List only, don't claim\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."

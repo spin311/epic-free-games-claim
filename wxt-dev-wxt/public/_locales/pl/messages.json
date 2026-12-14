@@ -193,9 +193,6 @@
   "listOnlySwitch": {
     "message": "Tylko wyświetlaj, nie odbieraj"
   },
-  "listOnlyHint": {
-    "message": "Sprawdza sklepy i wyświetla ich darmowe gry; każdą odbierasz przyciskiem na jej kafelku."
-  },
   "notifyNewGamesSwitch": {
     "message": "Powiadamiaj o nowych grach"
   },

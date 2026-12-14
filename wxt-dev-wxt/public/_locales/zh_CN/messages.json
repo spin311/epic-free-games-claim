@@ -157,9 +157,6 @@
   "listOnlySwitch": {
     "message": "仅列出，不领取"
   },
-  "listOnlyHint": {
-    "message": "检查各商店并列出免费游戏，在游戏卡片上逐个领取。"
-  },
   "notifyNewGamesSwitch": {
     "message": "有新游戏时通知"
   },

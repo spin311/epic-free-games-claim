@@ -193,9 +193,6 @@
   "listOnlySwitch": {
     "message": "Samo prikaži, brez prevzema"
   },
-  "listOnlyHint": {
-    "message": "Pregleda trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na seznamu."
-  },
   "notifyNewGamesSwitch": {
     "message": "Obvesti o novih igrah"
   },

@@ -157,9 +157,6 @@
   "listOnlySwitch": {
     "message": "Chỉ liệt kê, không nhận"
   },
-  "listOnlyHint": {
-    "message": "Kiểm tra các cửa hàng và liệt kê game miễn phí; bấm Nhận ở từng game để nhận."
-  },
   "notifyNewGamesSwitch": {
     "message": "Thông báo khi có game mới"
   },

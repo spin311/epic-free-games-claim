@@ -157,9 +157,6 @@
   "listOnlySwitch": {
     "message": "Listar sem resgatar"
   },
-  "listOnlyHint": {
-    "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
-  },
   "notifyNewGamesSwitch": {
     "message": "Avisar sobre jogos novos"
   },

@@ -1,7 +1,6 @@
 import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import {LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
-import InfoTip from "@/entrypoints/components/InfoTip.tsx";
 
 // Auto-claim still decides whether scheduled checks run; this only stops them claiming.
 function ListOnlySwitch() {
@@ -14,7 +13,6 @@ function ListOnlySwitch() {
                        onChange={e => setListOnly(e.target.checked)}/>
                 {t("listOnlySwitch")}
             </label>
-            <InfoTip text={t("listOnlyHint")}/>
         </div>
     );
 }

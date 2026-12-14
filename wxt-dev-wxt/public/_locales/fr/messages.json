@@ -157,9 +157,6 @@
   "listOnlySwitch": {
     "message": "Lister sans récupérer"
   },
-  "listOnlyHint": {
-    "message": "Vérifie les boutiques et liste leurs jeux gratuits ; récupérez chacun depuis sa carte."
-  },
   "notifyNewGamesSwitch": {
     "message": "Avertir des nouveaux jeux"
   },

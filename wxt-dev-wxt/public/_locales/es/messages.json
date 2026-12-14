@@ -157,9 +157,6 @@
   "listOnlySwitch": {
     "message": "Listar sin reclamar"
   },
-  "listOnlyHint": {
-    "message": "Revisa las tiendas y lista sus juegos gratis; reclama cada uno desde su tarjeta."
-  },
   "notifyNewGamesSwitch": {
     "message": "Avisar de juegos nuevos"
   },
