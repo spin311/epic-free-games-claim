@@ -145,22 +145,24 @@ select {
 }
 
 .app-title p {
+  display: flex;
+  flex-wrap: wrap;
+  /* Spacing, not a separator character, sets the run's status apart from the claimed count. */
+  column-gap: 10px;
   min-height: 1.4em;
   color: var(--muted);
   font-size: 12px;
 }
 
+/* Where the row is too narrow, "Claiming 2 of 5" moves to the next line whole. */
 .app-claiming {
   color: var(--warn);
-}
-
-/* Spacing, not a separator character, sets it apart from the claimed count. */
-.header-claimed + .app-claiming {
-  margin-left: 10px;
+  white-space: nowrap;
 }
 
 /* The claimed count opens the Claimed tab: plain text until hovered. */
 .header-claimed {
+  white-space: nowrap;
   padding: 0;
   border: none;
   background: none;
