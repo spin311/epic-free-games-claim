@@ -440,6 +440,15 @@ describe('ending the first claim wait', () => {
     expect(await getStorageItem('lastOpened')).toBeTruthy();
   });
 
+  it('lists in Claimed the games a run found claimed', async () => {
+    const runner = Object.create(background);
+    await setStorageItem('steamGames', [{ title: 'Owned', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', img: '', claimed: true }]);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((r) => r.title)).toEqual(['Owned']);
+  });
+
   it('keeps the wait when the run reached no store', async () => {
     await startWaiting();
     const runner = Object.create(background);
@@ -3609,6 +3618,18 @@ describe('getEpicGamesList claiming', () => {
     await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
 
     expect(await getStorageItem('epicClaimed')).toEqual(['p/pinlody-midnight-gold-0befd9']);
+  });
+
+  // The tab found the game already in the library: no claim to confirm, but Claimed lists it as
+  // Free Games marks it.
+  it('lists a game its claim tab found in the library in Claimed', async () => {
+    const { runner } = epicRunner();
+    await setStorageItem('epicGames', [{ title: 'Julai', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/julai-03ca17', img: '' }]);
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url: 'https://store.epicgames.com/p/julai-03ca17?lang=en-US' } as never);
+
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((r) => r.title)).toEqual(['Julai']);
+    expect(await getStorageItem('counter')).toBeFalsy();
   });
 
   // A run pruning the record from what it read would lose a claim a tab

@@ -1,7 +1,7 @@
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
-import {readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
+import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
 import {dropPendingRedemption, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
@@ -512,6 +512,7 @@ export const background = {
     } finally {
       this.isRunInProgress = false;
       await setStorageItem("isClaiming", false);
+      await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
       await this.showRunResult();
       await this.notifyNewGames();
       await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
@@ -1178,7 +1179,10 @@ export const background = {
     } else if (request.action === "epicClaimed") {
       // Claimed or already in the library; the game comes from the tab's own address.
       const key = sender?.url ? epicProductKey(sender.url) : null;
-      if (key) await this.addEpicProductKey(EPIC_CLAIMED_KEY, key);
+      if (key) {
+        await this.addEpicProductKey(EPIC_CLAIMED_KEY, key);
+        await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
+      }
     } else if (request.action === "pendingRedemption") {
       return await this.changePendingRedemptions(request.data);
     } else if (request.action === "wheelSignedOut") {

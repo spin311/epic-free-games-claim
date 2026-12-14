@@ -5,7 +5,7 @@ import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.t
 import { Platforms } from '../enums/platforms';
 import { readActivityLog } from './activityLog';
 import { CLAIM_HISTORY_KEY } from './claimHistory';
-import { recordConfirmedClaim, startClaimHistory } from './confirmedClaims';
+import { addListedClaims, recordConfirmedClaim, startClaimHistory } from './confirmedClaims';
 
 const NOW = new Date('2026-12-13T18:00:00.000Z');
 const julai = {
@@ -81,5 +81,40 @@ describe('startClaimHistory', () => {
     await startClaimHistory(NOW);
 
     expect(await getStorageItem(CLAIM_HISTORY_KEY)).toEqual([]);
+  });
+});
+
+// Free Games marks a game the store's library already holds claimed; Claimed shows it too,
+// on a fresh install as well, which has no list to start from.
+describe('addListedClaims', () => {
+  const zi = { ...julai, title: 'Zi', link: 'https://store.epicgames.com/en-US/p/zi-c139be' };
+
+  it('adds the games the lists mark claimed, an Epic game already in the library too, once', async () => {
+    await setStorageItem('epicGames', [julai, zi]);
+    await setStorageItem('epicClaimed', ['p/julai-03ca17']);
+
+    await addListedClaims(NOW);
+    await addListedClaims(new Date('2026-12-14T09:00:00.000Z'));
+
+    expect(await getStorageItem(CLAIM_HISTORY_KEY)).toEqual([{ ...julai, claimedAt: NOW.toISOString() }]);
+  });
+
+  it('puts them above the claims already there and counts nothing', async () => {
+    const horn = { title: 'Horn', platform: Platforms.PrimeGaming, store: 'GOG', claimedAt: '2026-12-01T10:00:00.000Z' };
+    await setStorageItem(CLAIM_HISTORY_KEY, [horn]);
+    await setStorageItem('indieGalaGames', [{ title: 'Freebie', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/freebie/', img: '', claimed: true }]);
+
+    await addListedClaims(NOW);
+
+    expect((await getStorageItem<{ title: string }[]>(CLAIM_HISTORY_KEY))?.map((r) => r.title)).toEqual(['Freebie', 'Horn']);
+    expect(await getStorageItem('counter')).toBeFalsy();
+  });
+
+  it('writes nothing while no listed game is claimed', async () => {
+    await setStorageItem('epicGames', [julai]);
+
+    await addListedClaims(NOW);
+
+    expect(await getStorageItem(CLAIM_HISTORY_KEY)).toBeFalsy();
   });
 });

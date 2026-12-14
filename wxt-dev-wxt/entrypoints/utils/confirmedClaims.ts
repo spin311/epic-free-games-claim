@@ -49,6 +49,15 @@ export async function recordConfirmedClaim(claim: ClaimConfirmed, url: string | 
     await updateStorageItem<unknown>("counter", (stored) => readCounter(stored) + 1);
 }
 
+// What Free Games marks claimed goes in Claimed too, a game the store's library already held
+// included: on a fresh install whose account owns the week's games, Claimed was empty.
+export async function addListedClaims(now: Date = new Date()): Promise<void> {
+    const listed = seedClaimHistory(await readListedGames(), now);
+    if (listed.length === 0) return;
+    await updateStorageItem<unknown>(CLAIM_HISTORY_KEY, (stored) =>
+        listed.reduceRight((history, record) => addClaimRecord(history, record), readClaimHistory(stored)));
+}
+
 export async function startClaimHistory(now: Date = new Date()): Promise<void> {
     if (await getStorageItem(CLAIM_HISTORY_KEY) != null) return;
     await updateStorageItem<unknown>(CLAIM_HISTORY_KEY, async (stored) =>

@@ -146,8 +146,10 @@ from the repo root (in `checks.yml`).
   Android has no hover), not hint lines: the Legacy Games email has one. Turning Prime
   Gaming on also ticks its Epic and GOG offers when those stores are on (`platformToggles.ts`' `togglesEnabledWith`,
   in the popup and in the background's `completePendingAccessRequest`); later changes on either side are left alone.
-  **Claimed tab** (#148, 4.3; `ClaimedList.tsx`, `utils/claimHistory.ts`): every claim a tab confirmed, newest
-  first, by month, the date in the card's right column, with store chips that carry each store's total, a title
+  **Claimed tab** (#148, 4.3; `ClaimedList.tsx`, `utils/claimHistory.ts`): every claim a tab confirmed, and every
+  game the lists mark claimed, one the store's library already held included (`addListedClaims`, after each run and
+  each Epic tab's `epicClaimed`: a fresh install whose account owned the week's games showed Free Games all claimed
+  and Claimed empty, Dec 14 2026; the header's count stays claims the extension made), newest first, by month, the date in the card's right column, with store chips that carry each store's total, a title
   search from 20 entries (`CLAIMED_SEARCH_MIN`, `matchesTitleSearch`: any part, case and accents ignored) and "Export
   CSV" (a blob link; a title a
   spreadsheet would read as a formula is written as text). The header's "N games claimed" opens it. Claim tabs no
