@@ -155,7 +155,7 @@
     "message": "Vérification…"
   },
   "listOnlySwitch": {
-    "message": "Lister seulement, sans récupérer"
+    "message": "Lister sans récupérer"
   },
   "listOnlyHint": {
     "message": "Vérifie les boutiques et liste leurs jeux gratuits ; récupérez chacun depuis sa carte."
@@ -736,7 +736,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "Utilisez « $GROUP$ » dans les Paramètres pour ne plus récupérer les jeux Steam avec une déclaration d’IA, du contenu pour adultes, une note basse ou les tags de votre choix.",
+    "message": "Utilisez « $GROUP$ » dans les Paramètres pour ne plus récupérer les jeux Steam avec du contenu généré par IA ou pour adultes, une note basse ou les tags de votre choix.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -817,7 +817,7 @@
     "message": "Jeux Steam uniquement."
   },
   "skipAiDisclosed": {
-    "message": "Déclaration d’IA générative"
+    "message": "Contenu généré par IA"
   },
   "skipMature": {
     "message": "Contenu pour adultes"
@@ -874,7 +874,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "déclaration d’IA"
+    "message": "IA générative"
   },
   "skipReasonMature": {
     "message": "contenu pour adultes"

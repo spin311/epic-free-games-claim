@@ -370,7 +370,7 @@
     "message": "不限"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ ($RATING$)",
+    "message": "$PERCENT$%+（$RATING$）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -383,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ (自定义)",
+    "message": "$PERCENT$%+（自定义）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -817,7 +817,7 @@
     "message": "仅限 Steam 游戏。"
   },
   "skipAiDisclosed": {
-    "message": "已披露使用生成式 AI"
+    "message": "AI 生成内容披露"
   },
   "skipMature": {
     "message": "成人内容"

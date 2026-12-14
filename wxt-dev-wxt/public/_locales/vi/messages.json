@@ -736,7 +736,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "Dùng \"$GROUP$\" trong Cài đặt để không nhận game Steam có công bố dùng AI, nội dung người lớn, đánh giá thấp hoặc các thẻ bạn chọn.",
+    "message": "Dùng \"$GROUP$\" trong Cài đặt để không nhận game Steam có nội dung tạo bởi AI, nội dung người lớn, đánh giá thấp hoặc các thẻ bạn chọn.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -817,7 +817,7 @@
     "message": "Chỉ áp dụng cho game Steam."
   },
   "skipAiDisclosed": {
-    "message": "Công bố dùng AI tạo sinh"
+    "message": "Công bố nội dung tạo bởi AI"
   },
   "skipMature": {
     "message": "Nội dung người lớn"
@@ -874,7 +874,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "công bố dùng AI"
+    "message": "nội dung AI"
   },
   "skipReasonMature": {
     "message": "nội dung người lớn"

@@ -370,7 +370,7 @@
     "message": "不限"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ ($RATING$)",
+    "message": "$PERCENT$%+（$RATING$）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -383,7 +383,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ (自訂)",
+    "message": "$PERCENT$%+（自訂）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -736,7 +736,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "在設定的「$GROUP$」中，可以不領取含 AI 揭露、成人內容、評價較低或含有你所選標籤的 Steam 遊戲。",
+    "message": "在設定的「$GROUP$」中，可以不領取含 AI 聲明、成人內容、評價較低或含有你所選標籤的 Steam 遊戲。",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -817,7 +817,7 @@
     "message": "僅限 Steam 遊戲。"
   },
   "skipAiDisclosed": {
-    "message": "已揭露使用生成式 AI"
+    "message": "AI 生成內容聲明"
   },
   "skipMature": {
     "message": "成人內容"
@@ -874,7 +874,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "AI 揭露"
+    "message": "AI 聲明"
   },
   "skipReasonMature": {
     "message": "成人內容"

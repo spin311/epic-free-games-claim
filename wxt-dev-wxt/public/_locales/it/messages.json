@@ -155,7 +155,7 @@
     "message": "Controllo…"
   },
   "listOnlySwitch": {
-    "message": "Solo elenco, senza riscattare"
+    "message": "Elenca senza riscattare"
   },
   "listOnlyHint": {
     "message": "Controlla gli store ed elenca i giochi gratuiti; riscatti tu ognuno dal suo riquadro."
@@ -736,7 +736,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "Usa \"$GROUP$\" nelle Impostazioni per non riscattare più i giochi Steam con dichiarazione di IA, contenuti per adulti, un voto basso o i tag che scegli.",
+    "message": "Usa \"$GROUP$\" nelle Impostazioni per non riscattare più i giochi Steam con contenuti generati dall'IA o per adulti, un voto basso o le etichette che scegli.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -808,13 +808,13 @@
     "message": "Solo giochi Steam."
   },
   "skipAiDisclosed": {
-    "message": "Dichiarazione di IA generativa"
+    "message": "Contenuti generati dall'IA"
   },
   "skipMature": {
     "message": "Contenuti per adulti"
   },
   "skipTagsLabel": {
-    "message": "Tag:"
+    "message": "Etichette:"
   },
   "skipTagHorror": {
     "message": "Horror"
@@ -865,7 +865,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "dichiarazione di IA"
+    "message": "IA generativa"
   },
   "skipReasonMature": {
     "message": "contenuti per adulti"

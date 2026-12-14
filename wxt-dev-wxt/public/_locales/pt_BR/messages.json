@@ -155,7 +155,7 @@
     "message": "Verificando…"
   },
   "listOnlySwitch": {
-    "message": "Apenas listar, sem resgatar"
+    "message": "Listar sem resgatar"
   },
   "listOnlyHint": {
     "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
@@ -736,7 +736,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "Use \"$GROUP$\" nas Configurações para deixar de resgatar jogos da Steam com declaração de IA, conteúdo adulto, nota baixa ou os marcadores que você escolher.",
+    "message": "Use \"$GROUP$\" nas Configurações para deixar de resgatar jogos da Steam com conteúdo gerado por IA ou adulto, nota baixa ou os marcadores que você escolher.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -817,7 +817,7 @@
     "message": "Só jogos da Steam."
   },
   "skipAiDisclosed": {
-    "message": "Declaração de IA generativa"
+    "message": "Conteúdo gerado por IA"
   },
   "skipMature": {
     "message": "Conteúdo adulto"
@@ -874,7 +874,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "declaração de IA"
+    "message": "IA generativa"
   },
   "skipReasonMature": {
     "message": "conteúdo adulto"

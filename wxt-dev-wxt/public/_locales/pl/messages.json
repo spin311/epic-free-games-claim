@@ -826,7 +826,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "W Ustawieniach, w sekcji „$GROUP$”, możesz wyłączyć odbieranie gier ze Steam z deklaracją AI, treściami dla dorosłych, niską oceną lub wybranymi tagami.",
+    "message": "W Ustawieniach, w sekcji „$GROUP$”, możesz wyłączyć odbieranie gier ze Steam z oświadczeniem o SI, treściami dla dorosłych, niską oceną lub wybranymi tagami.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -898,7 +898,7 @@
     "message": "Tylko gry ze Steam."
   },
   "skipAiDisclosed": {
-    "message": "Deklaracja użycia generatywnej AI"
+    "message": "Oświadczenie o użyciu SI"
   },
   "skipMature": {
     "message": "Treści dla dorosłych"
@@ -955,7 +955,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "deklaracja AI"
+    "message": "oświadczenie o SI"
   },
   "skipReasonMature": {
     "message": "treści dla dorosłych"

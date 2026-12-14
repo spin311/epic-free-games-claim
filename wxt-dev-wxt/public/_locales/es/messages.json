@@ -155,7 +155,7 @@
     "message": "Revisando…"
   },
   "listOnlySwitch": {
-    "message": "Solo listar, sin reclamar"
+    "message": "Listar sin reclamar"
   },
   "listOnlyHint": {
     "message": "Revisa las tiendas y lista sus juegos gratis; reclama cada uno desde su tarjeta."
@@ -736,7 +736,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "Usa \"$GROUP$\" en Ajustes para dejar de reclamar juegos de Steam con declaración de IA, contenido para adultos, una valoración baja o las etiquetas que elijas.",
+    "message": "Usa \"$GROUP$\" en Ajustes para dejar de reclamar juegos de Steam con contenido generado por IA o para adultos, una valoración baja o las etiquetas que elijas.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -817,7 +817,7 @@
     "message": "Solo juegos de Steam."
   },
   "skipAiDisclosed": {
-    "message": "Declaración de IA generativa"
+    "message": "Contenido generado por IA"
   },
   "skipMature": {
     "message": "Contenido para adultos"
@@ -874,7 +874,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "declaración de IA"
+    "message": "IA generativa"
   },
   "skipReasonMature": {
     "message": "contenido para adultos"
