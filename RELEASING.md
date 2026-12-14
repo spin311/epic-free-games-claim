@@ -52,12 +52,25 @@ They need Firefox installed and `npx playwright install chromium`.
 
 ## Rollout
 
+How fast a release goes out depends on what it is for.
+
+A fix for a problem users have now (open issues, problem reports) goes to everyone at once: Chrome at 100%,
+and Firefox Add-ons and Edge the same day. Each day of waiting leaves the problem with the users who have it.
+CI and the manual test of the fix are what protect this release, so skip neither, and watch the issues for
+the first day.
+
+A release of new features or changes nobody is waiting for goes out in steps:
+
 1. Chrome Web Store: publish to 10% of current users (Distribution, Percentage rollout; offered to items
    with more than 10,000 weekly users). New installs get the new version at once.
 2. Wait two days. Watch new issues and problem reports naming the version, and the uninstall numbers.
 3. Raise Chrome to 100%, which needs no new review. Then submit to Firefox Add-ons and Edge. Firefox Add-ons
-   has no staged rollout. A fix only Firefox needs goes there first.
-4. Create the GitHub release with the zips.
+   has no staged rollout.
+
+A release with both goes out like a fix. When its new features are big, a patch with only the fix can go
+first, so the fix isn't held back and the features still get their steps.
+
+Either way, create the GitHub release with the zips once the stores have it.
 
 ## When an update breaks something
 

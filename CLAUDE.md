@@ -356,8 +356,8 @@ from the repo root (in `checks.yml`).
   forms a language adds (Polish `_few`/`_many`, Slovenian `_two`/`_few`; see the plural note above). Slovenian (Dec 12 2026) addresses the user formally, as Chrome's and Firefox's do.
 - **Current users (20,000+):** every change keeps `RELEASING.md`'s rules: no new required permission, host or
   content-script match; stored data stays readable (add a newly stored key to `release/userState.ts` once it
-  ships); new settings start with today's behavior; popup changes checked in Firefox too. Releases go to
-  Chrome at 10% first.
+  ships); new settings start with today's behavior; popup changes checked in Firefox too. A release that
+  fixes what users report goes to everyone at once; one with only new features goes to Chrome at 10% first.
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).
