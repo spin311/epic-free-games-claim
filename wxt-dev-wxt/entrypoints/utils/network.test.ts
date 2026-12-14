@@ -169,6 +169,12 @@ describe('assertStoreOk', () => {
     expect(() => assertStoreOk(new Response('', { status: 429 }), 'GOG')).toThrow(NetworkError);
   });
 
+  // Steam's search page and IndieGala's freebies page answered 403 for a while (#166, #168, Dec 2026):
+  // a rate limit or bot check refusing this browser, not a change.
+  it('reads a 403 as the store refusing for now, reported like an unreachable one', () => {
+    expect(() => assertStoreOk(new Response('', { status: 403 }), 'Steam')).toThrow(NetworkError);
+  });
+
   it('reads any other failure status as the store having changed', () => {
     expect(() => assertStoreOk(new Response('', { status: 410 }), 'GOG')).toThrow(StoreChangedError);
   });

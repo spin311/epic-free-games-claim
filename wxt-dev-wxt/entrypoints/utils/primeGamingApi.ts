@@ -253,6 +253,8 @@ export async function fetchPrimeLookup(fetchImpl: typeof fetch = fetch, lunaOrig
     },
     body: JSON.stringify({ operationName: "PrimeFreeGames", variables: { pageSize: 999 }, query: FREE_GAMES_QUERY }),
   });
+  // Here a 403 is Luna rejecting the extension's Origin: the extension's own fault, not a refusal for now.
+  if (response.status === 403) throw new StoreChangedError("Luna's GraphQL API answered 403");
   assertStoreOk(response, "Luna's GraphQL API");
   return parsePrimeLookup(JSON.parse(await response.text()));
 }

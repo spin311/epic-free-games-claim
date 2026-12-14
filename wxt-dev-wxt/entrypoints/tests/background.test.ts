@@ -4851,6 +4851,20 @@ describe('store health', () => {
     expect(opened).toEqual([]);
   });
 
+  it("records IndieGala's freebies page answering 403 as unreachable, and opens no fallback tab", async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+
+    await runner.runStoreCheck(Platforms.IndieGala, true, () => runner.getIndieGalaGamesList(true), INDIEGALA_FREEBIES_URL);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
+    expect(health?.lastError).toMatchObject({ problem: 'network', detail: "IndieGala's freebies page answered 403" });
+    expect(opened).toEqual([]);
+  });
+
   it('records what a claim tab reports and flags a problem on the toolbar', async () => {
     const runner = Object.create(background);
     const badges: string[] = [];

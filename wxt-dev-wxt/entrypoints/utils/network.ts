@@ -85,10 +85,12 @@ function describeUrl(input: RequestInfo | URL): string {
     }
 }
 
-// After the retries, 429/5xx means the store is struggling (reported like an unreachable
-// one); any other non-OK answer means it changed.
+// After the retries, 429/5xx means the store is struggling, and 403 that it refuses this browser for
+// now (a rate limit or bot check, #166, #168): both are reported like an unreachable store. Any other
+// non-OK answer means it changed.
 export function assertStoreOk(response: Response, what: string): Response {
     if (response.ok) return response;
     const message = `${what} answered ${response.status}`;
-    throw isRetryableStatus(response.status) ? new NetworkError(message) : new StoreChangedError(message);
+    const isRefusedForNow = isRetryableStatus(response.status) || response.status === 403;
+    throw isRefusedForNow ? new NetworkError(message) : new StoreChangedError(message);
 }

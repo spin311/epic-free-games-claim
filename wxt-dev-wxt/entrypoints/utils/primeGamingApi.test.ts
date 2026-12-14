@@ -345,7 +345,7 @@ describe('fetchPrimeLookup', () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(response(200, html))
       .mockResolvedValueOnce(response(403, 'Invalid CORS request'));
-    await expect(fetchPrimeLookup(fetchImpl)).rejects.toThrow(/403/);
+    await expect(fetchPrimeLookup(fetchImpl)).rejects.toThrow(StoreChangedError);
   });
 
   // Without per-user claim state, claimed can't be told from unclaimed: better to fall back
