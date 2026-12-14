@@ -10,7 +10,7 @@ export default defineConfig({
     // happy-dom rather than jsdom: jsdom replaces global Uint8Array/TextEncoder,
     // which trips esbuild's startup invariant and made suites flakily fail to load.
     environment: 'happy-dom',
-    include: ['entrypoints/**/*.{test,spec}.ts'],
+    include: ['entrypoints/**/*.{test,spec}.ts', 'release/**/*.test.ts'],
     // The fake browser has no i18n; this gives every suite the English catalog.
     setupFiles: ['entrypoints/tests/setup.ts'],
   },

@@ -2,6 +2,7 @@ name: Checks
 
 # The type-check, unit tests and both builds, on every pull request and on main,
 # so a contributor's pull request (a translation, say) shows whether it passes.
+# release-checks tries the builds against what current users run (RELEASING.md).
 on:
   pull_request:
   push:
@@ -32,3 +33,24 @@ jobs:
         run: node --test .github/scripts/*.test.mjs
       - run: npm run build
       - run: npm run build:firefox
+
+  release-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: wxt-dev-wxt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wxt-dev-wxt/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:firefox
+      # Firefox and geckodriver come with GitHub's Ubuntu image.
+      - run: npx playwright install --with-deps chromium
+      - run: firefox --version
+      - run: npm run release-check

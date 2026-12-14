@@ -1,0 +1,66 @@
+# Releasing Free Game Claimer
+
+More than 20,000 people run this extension, most of them on Chrome (Firefox Add-ons counts about 900 a day).
+An update reaches all of them within a day or two, and no store can roll one back. These rules and steps keep
+an update from breaking what already works for them.
+
+## Rules for every change
+
+1. Add no required permission, required host or static content-script match. On update, Chrome turns the
+   extension off until each user approves a new one, and Firefox holds the update until they do. A new host
+   goes in an optional group (see `wxt.config.ts` in CLAUDE.md).
+2. Keep the Firefox add-on id. Raise a minimum browser version, or change `data_collection_permissions`,
+   only as a release decision of its own: users on an older browser stop getting updates, and Mozilla asks
+   every user to consent to data collection.
+3. Keep stored data readable. Never rename, drop or reshape a key in `storage.local`: read the old shape
+   too, or convert it in `handleInstall`'s update branch. Once a release stores a new key, add it to
+   `wxt-dev-wxt/release/userState.ts`.
+4. A new setting starts with what current users have now. A new behavior that could surprise them starts
+   off, or only for new installs.
+5. Check popup changes in Firefox too, and on Firefox for Android when the layout changes
+   (`npx web-ext run -t firefox-android`, see CLAUDE.md).
+6. When a store's API or page changes, change the canary in the same pull request.
+
+## What CI checks
+
+`.github/workflows/checks.yml` runs two jobs on every pull request and on main.
+
+- `checks`: the type-check, the unit tests and both builds.
+- `release-checks`: `npm run release-check` on both builds, in Chromium and Firefox.
+  - Manifests: each build against the version the Chrome Web Store and Firefox Add-ons serve today. It
+    fails on what rules 1 and 2 forbid. A change made on purpose goes in `ACCEPTED_CHANGES` in
+    `release/manifestGuard.ts`, with its reason.
+  - Popup: a fresh install opens the popup and both tabs, and fails on any error in the popup or the
+    background, or on content wider than the popup.
+  - Update: Firefox installs the store's version, stores a long-time user's data (`release/userState.ts`)
+    and updates to the build. It fails when a stored key changed or went missing (other than those
+    `MAY_CHANGE_ON_UPDATE` names, each with its reason), or when the popup doesn't show the stored games.
+    Chrome can't run an update under automation; the update code is the same.
+
+To run them locally, from `wxt-dev-wxt/`: `npm run build && npm run build:firefox && npm run release-check`.
+They need Firefox installed and `npx playwright install chromium`.
+
+## Before a release
+
+1. Bump the version in `wxt-dev-wxt/package.json`.
+2. Both CI jobs pass on the pull request.
+3. `npm run canary` passes on a home connection. Epic blocks GitHub's runners, so CI skips its checks.
+4. Test the zips by hand in Chrome and Firefox with signed-in store accounts: each changed feature, and one
+   claim on each store whose code changed. For popup changes, also Firefox for Android.
+5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
+   Firefox Add-ons asks for.
+
+## Rollout
+
+1. Chrome Web Store: publish to 10% of current users (Distribution, Percentage rollout; offered to items
+   with more than 10,000 weekly users). New installs get the new version at once.
+2. Wait two days. Watch new issues and problem reports naming the version, and the uninstall numbers.
+3. Raise Chrome to 100%, which needs no new review. Then submit to Firefox Add-ons and Edge. Firefox Add-ons
+   has no staged rollout. A fix only Firefox needs goes there first.
+4. Create the GitHub release with the zips.
+
+## When an update breaks something
+
+No store can go back to an older version. Publish a fix as the next patch version, or the previous release's
+code with a higher version number, to 100%. On Chrome, publishing it ends the broken version's partial
+rollout. Keep each release's zips until the next release is out.

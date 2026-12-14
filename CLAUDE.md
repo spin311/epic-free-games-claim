@@ -39,11 +39,15 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Type-check | `npm run compile` (`tsc --noEmit`) — **clean, 0 errors** |
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
+| Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 
 **Verification gates (all must stay green):** `npm run compile` (type-check), `npm test`
 (Vitest), and `npm run build` (`wxt build`). No linter is configured. `.github/workflows/checks.yml`
-runs them, plus `build:firefox`, on every pull request and push to main. Translators follow
+runs them, plus `build:firefox`, on every pull request and push to main, and a second job, `release-checks`,
+tries both builds against what current users run (`RELEASING.md`, code in `release/`): no new permission
+against the stores' versions, the popup in Chromium and Firefox, and Firefox's update from the store version
+with a long-time user's data (`release/userState.ts`). Translators follow
 `CONTRIBUTING.md`; a catalog's extra plural keys (`_zero`/`_two`/`_few`/`_many`) are the forms its
 language gives whole numbers, which `localeParity.test.ts` asks for and `tPlural` uses.
 
@@ -350,6 +354,10 @@ from the repo root (in `checks.yml`).
   vi, zh_CN, zh_TW). A new key goes in all of them, with a `description` in English's; run `npx wxt prepare`
   after. `localeParity.test.ts` checks each against English. Count messages have `_one` and `_other`, plus the
   forms a language adds (Polish `_few`/`_many`, Slovenian `_two`/`_few`; see the plural note above). Slovenian (Dec 12 2026) addresses the user formally, as Chrome's and Firefox's do.
+- **Current users (20,000+):** every change keeps `RELEASING.md`'s rules: no new required permission, host or
+  content-script match; stored data stays readable (add a newly stored key to `release/userState.ts` once it
+  ships); new settings start with today's behavior; popup changes checked in Firefox too. Releases go to
+  Chrome at 10% first.
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).
