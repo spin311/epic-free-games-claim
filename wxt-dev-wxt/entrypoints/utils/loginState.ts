@@ -1,6 +1,8 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { getStorageItem, setStorageItem, setStorageItems } from "@/entrypoints/hooks/useStorage.ts";
 import { wait } from "@/entrypoints/utils/helpers.ts";
+import { isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
+import { PRIME_REGIONAL_HOST_KEY } from "@/entrypoints/utils/primeGamingApi.ts";
 
 // `null` means "the page gave us no usable signal" — it is NOT "logged out".
 // Keeping the two apart is the whole point of this module: a failed read must
@@ -118,7 +120,13 @@ export async function detectLoginState(
 
 export async function recordLoginState(platform: Platforms, state: LoginState): Promise<void> {
     if (state === null) return;
-    await setStorageItem(LOGIN_STATE_KEYS[platform], state);
+    const key = LOGIN_STATE_KEYS[platform];
+    if (platform === Platforms.PrimeGaming && state === false) {
+        // The next sign-in may be a different account.
+        await setStorageItems({ [key]: false, [PRIME_MEMBERSHIP_KEY]: null });
+        return;
+    }
+    await setStorageItem(key, state);
 }
 
 // Fire-and-forget from the content scripts: detection must never delay or fail
@@ -129,6 +137,11 @@ export async function detectAndRecordLoginState(
 ): Promise<LoginState> {
     try {
         const state = await detectLoginState(platform, doc);
+        if (platform === Platforms.PrimeGaming && state === false) {
+            const regionalHost = await getStorageItem<string>(PRIME_REGIONAL_HOST_KEY);
+            // A different Luna site cannot see the regional site's session.
+            if (isLunaRegionalHost(regionalHost) && doc.location?.hostname !== regionalHost) return state;
+        }
         await recordLoginState(platform, state);
         return state;
     } catch (error: unknown) {

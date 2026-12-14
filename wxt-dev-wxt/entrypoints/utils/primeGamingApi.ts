@@ -26,8 +26,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 // luna.amazon.com: Amazon redirects those too, keeping their path.
 const LUNA_HOSTS: readonly string[] = ["luna.amazon.com", ...LUNA_REGIONAL_HOSTS];
 
-// The regional Luna site Amazon redirects this user to while the extension
-// has no access to it (null otherwise); the popup asks for exactly that site.
+// The user's regional Luna site. The popup asks for that site if access is missing.
 export const PRIME_REGIONAL_HOST_KEY = "primeGamingRegionalHost";
 // When that site was last looked up. A lookup opens a tab, so it runs at most
 // once per interval, whatever it found; in between, its last answer stands.

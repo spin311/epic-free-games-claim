@@ -220,9 +220,9 @@ from the repo root (in `checks.yml`).
   `choosePrompt` — shows until answered or the first run; `popupText.ts`'s `firstClaimLabel` words when
   the first claim runs),
   `recheckLogins` (a background message the popup sends on opening, in `background.ts`: sign-in only,
-  for GOG, IndieGala and Prime Gaming that are effective and not yet known signed in, since IndieGala's
-  and Prime Gaming's store pages have no content script that sees a session on every page, and GOG's
-  sees it only once the user visits gog.com: `gog.content.ts` asks `readGogSession` on every gog.com page
+  for GOG, IndieGala and Prime Gaming that are effective and not yet known signed in. A normal Luna page
+  visit also records its own login state, and a regional claims page opened in an active tab identifies
+  the site for the popup's optional access prompt. `gog.content.ts` asks `readGogSession` on every gog.com page
   load and records the answer (the status from gog.com itself: 401 or 403 signed out, 200 or 404, no
   giveaway, signed in; anything else nothing), so the popup's "Log in" link settles GOG (#120, verified
   live Dec 12 2026 in Chromium, signed in and out). It records only `true`, because a

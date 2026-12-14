@@ -73,7 +73,6 @@ import {
 import {
   LOGIN_STATE_KEYS,
   LoginState,
-  PRIME_MEMBERSHIP_KEY,
   recordLoginState,
   recordPrimeMembership,
 } from "@/entrypoints/utils/loginState.ts";
@@ -276,6 +275,18 @@ export const background = {
     );
 
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
+
+    // The sign-in link can land on a regional site before the extension has access to it.
+    browser.tabs.onUpdated.addListener(async (_tabId, { url }, tab) => {
+      if (!tab.active || !url) return;
+      const host = lunaRegionalHostOf(url);
+      if (!host || !url.startsWith(`https://${host}/claims/`)) return;
+
+      const settings = await getStorageItems(["primeGamingCheck", PRIME_REGIONAL_HOST_KEY]);
+      if (settings.primeGamingCheck === true && settings[PRIME_REGIONAL_HOST_KEY] !== host) {
+        await setStorageItem(PRIME_REGIONAL_HOST_KEY, host);
+      }
+    });
 
     // Every confirmed claim raises the counter, from whichever tab made it.
     browser.storage.onChanged.addListener((changes, areaName) => {
@@ -1787,10 +1798,9 @@ export const background = {
 
   // Fetch-first, like Epic/Steam: the background lookup (loadPrimeLookup)
   // opens no tab unless something is actually claimable, so it isn't
-  // day-gated. A signed-out or non-Prime account is a definitive answer too
-  // (recorded, no tab). Only if the lookup itself fails (no
-  // declarativeNetRequest, API change, ...) does this fall back to opening
-  // the claims page, which is gated by shouldCheckPrimeGamingToday.
+  // day-gated. The claims page is the fallback for a failed lookup or a
+  // signed-out response that conflicts with a known login. That tab is gated
+  // by shouldCheckPrimeGamingToday.
   // `force` skips the automatic throttles (that day gate and the per-offer
   // retry cooldown). It is used only by an explicit user action (the popup's
   // manual "Claim now", see getFreeGamesList), never by the automatic
@@ -1831,15 +1841,13 @@ export const background = {
     if (ungrantedSite && lookup?.status === "signed-out") return;
     if (ungrantedSite) await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
     if (lookup?.status === "signed-out") {
-      await recordLoginState(Platforms.PrimeGaming, false);
-      // Whoever signs in next may be a different account.
-      await setStorageItem(PRIME_MEMBERSHIP_KEY, null);
+      // The background may lack the tab's session cookies. Let the claims page
+      // confirm a sign-out before replacing a known login.
+      const wasSignedIn = await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming]) === true;
+      if (!wasSignedIn) await recordLoginState(Platforms.PrimeGaming, false);
       // Listed as the other stores' are, so list-only mode shows what's free.
       await setStorageItem("primeGamingGames", onLunaSiteOffers(lookup.offers, lunaOrigin).map((offer) => offer.game));
-      // An explicit user action still gets the page's own verdict below: the
-      // worker's cookie jar can differ from the tabs' (e.g. first-party
-      // isolation), and this way that never locks Prime Gaming out for good.
-      if (!force) return;
+      if (!force && !wasSignedIn) return;
     }
     if (lookup?.status === "no-prime") {
       console.warn("Prime Gaming: signed in without a Prime membership; nothing to claim");
@@ -1972,10 +1980,9 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
-  // Sign-in only, asked for by the popup when it opens: IndieGala and Prime
-  // Gaming have no content script that sees a session on every store page, and
-  // GOG's needs a gog.com visit, so a user who is already signed in would stay
-  // "unchecked". Records only `true` (the worker's request may simply lack the
+  // Sign-in only, asked for by the popup when it opens so a user who is already
+  // signed in can be recognized without visiting the store again.
+  // Records only `true` (the worker's request may simply lack the
   // cookie, so a negative answer proves nothing), and never writes a game
   // list, health or `lastOpened`, opens a tab or claims. Throttled, and
   // skipped during a run, which records the same things itself.

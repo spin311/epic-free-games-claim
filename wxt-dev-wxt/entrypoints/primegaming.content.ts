@@ -42,6 +42,8 @@ export default defineContentScript({
         if (!oncePerPageRun('_myPrimeGamingContentScriptInjected' as keyof Window)) {
             return;
         }
+        // A regular visit after signing in can see the session even when the background cannot.
+        const loginStateDetected = detectAndRecordLoginState(Platforms.PrimeGaming);
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
         // The "Games" tab must be selected before the offer list renders; it's
@@ -69,7 +71,7 @@ export default defineContentScript({
 
         async function getFreeGamesList() {
             await waitForPageLoad();
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await loginStateDetected;
             if (loginState === false) {
                 console.warn("[primegaming] not signed in; skipping");
                 await closeCurrentTab();
@@ -146,7 +148,7 @@ export default defineContentScript({
                 return;
             }
 
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await loginStateDetected;
             if (loginState === false) {
                 await closeCurrentTab();
                 return;
@@ -191,7 +193,7 @@ export default defineContentScript({
         }
 
         async function claimCurrentExternalOfferUnsafe() {
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await loginStateDetected;
             if (loginState === false) {
                 await closeCurrentTab();
                 return;

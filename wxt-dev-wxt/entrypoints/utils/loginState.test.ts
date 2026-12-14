@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { Platforms } from '@/entrypoints/enums/platforms';
-import { getStorageItem } from '@/entrypoints/hooks/useStorage';
+import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage';
+import { PRIME_REGIONAL_HOST_KEY } from './primeGamingApi';
 import {
   LOGIN_STATE_KEYS,
   readEpicLoginState,
@@ -10,6 +11,7 @@ import {
   readPrimeGamingLoginState,
   readLoginState,
   detectLoginState,
+  detectAndRecordLoginState,
   recordLoginState,
 } from './loginState';
 
@@ -17,6 +19,24 @@ function docFrom(html: string): Document {
   const parsed = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   return parsed;
 }
+
+describe('recording a Luna page login', () => {
+  it.each([
+    ['luna.amazon.com', true, true],
+    ['luna.amazon.de', false, null],
+  ])('uses the regional site to confirm sign-out on %s', async (hostname, expectedLogin, expectedMembership) => {
+    fakeBrowser.reset();
+    await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', true);
+    const doc = docFrom('<button data-a-target="sign-in-button">Sign in</button>');
+    Object.defineProperty(doc, 'location', { value: { hostname } });
+
+    expect(await detectAndRecordLoginState(Platforms.PrimeGaming, doc)).toBe(false);
+    expect(await getStorageItem('primeGamingLoggedIn')).toBe(expectedLogin);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(expectedMembership);
+  });
+});
 
 describe('readEpicLoginState', () => {
   it('is true when the nav reports a signed-in session', () => {

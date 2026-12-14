@@ -771,6 +771,24 @@ describe('checkPrimeGaming', () => {
     expect(await getStorageItem<boolean>('primeGamingLoggedIn')).toBe(false);
   });
 
+  it('lets the claims page confirm a sign-out when the login was previously detected', async () => {
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', true);
+    const runner = Object.create(background);
+    runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
+    runner.openTabAndSendActionToContent = vi.fn();
+
+    await runner.checkPrimeGaming(true);
+
+    expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+    expect(runner.openTabAndSendActionToContent).toHaveBeenCalledWith(PRIME_GAMING_HOME_URL, 'getFreeGames');
+
+    await runner.checkPrimeGaming(true);
+
+    expect(runner.openTabAndSendActionToContent).toHaveBeenCalledTimes(1);
+  });
+
   // List-only mode shows what's free whether or not the user is signed in.
   it('lists the offers a signed-out lookup carries, opening no tab', async () => {
     const runner = Object.create(background);
@@ -990,6 +1008,34 @@ describe('findLunaRedirectHost', () => {
 
     await expect(runner.findLunaRedirectHost()).rejects.toThrow(/didn't load/);
     expect(removed).toEqual([7]);
+  });
+});
+
+describe('regional Luna login navigation', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.permissions.onAdded, 'addListener').mockImplementation(() => {});
+    vi.spyOn(fakeBrowser.permissions.onRemoved, 'addListener').mockImplementation(() => {});
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [true, 'https://luna.amazon.de/claims/home?g=s', 'luna.amazon.de'],
+    [true, 'https://luna.amazon.de/', null],
+    [true, 'https://example.com/claims/home', null],
+    [false, 'https://luna.amazon.de/claims/home', null],
+  ])('remembers the regional claims site when Prime Gaming is enabled (%s, %s)', async (enabled, url, expected) => {
+    await setStorageItem('primeGamingCheck', enabled);
+    const runner = Object.create(background);
+    runner.watchErrors = vi.fn();
+    runner.syncContentScripts = vi.fn().mockResolvedValue(undefined);
+    runner.initializeAlarms = vi.fn().mockResolvedValue(undefined);
+    await runner.main();
+
+    await fakeBrowser.tabs.onUpdated.trigger(7, { url }, { active: true, url } as never);
+
+    expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe(expected);
   });
 });
 
