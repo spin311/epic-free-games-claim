@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { assertStoreOk, fetchWithRetry, NetworkError, StoreChangedError } from './network';
+import { assertStoreOk, fetchWithRetry, NetworkError, StoreChangedError, StoreRefusedError } from './network';
 
 describe('fetchWithRetry', () => {
   afterEach(() => {
@@ -173,6 +173,7 @@ describe('assertStoreOk', () => {
   // a rate limit or bot check refusing this browser, not a change.
   it('reads a 403 as the store refusing for now, reported like an unreachable one', () => {
     expect(() => assertStoreOk(new Response('', { status: 403 }), 'Steam')).toThrow(NetworkError);
+    expect(() => assertStoreOk(new Response('', { status: 403 }), 'Steam')).toThrow(StoreRefusedError);
   });
 
   it('reads any other failure status as the store having changed', () => {

@@ -14,6 +14,15 @@ export class NetworkError extends Error {
 }
 
 // The store answered in a shape the extension doesn't recognise: it needs an update.
+// A 403: a rate limit or bot check refusing the worker for now (#166, #168). Reported like an unreachable
+// store, but a tab, with the user's session in a real browser, may still get through.
+export class StoreRefusedError extends NetworkError {
+    constructor(message: string) {
+        super(message);
+        this.name = "StoreRefusedError";
+    }
+}
+
 export class StoreChangedError extends Error {
     constructor(message: string) {
         super(message);
@@ -85,12 +94,11 @@ function describeUrl(input: RequestInfo | URL): string {
     }
 }
 
-// After the retries, 429/5xx means the store is struggling, and 403 that it refuses this browser for
-// now (a rate limit or bot check, #166, #168): both are reported like an unreachable store. Any other
-// non-OK answer means it changed.
+// After the retries, 429/5xx means the store is struggling and 403 that it refuses the worker for now:
+// both are reported like an unreachable store. Any other non-OK answer means it changed.
 export function assertStoreOk(response: Response, what: string): Response {
     if (response.ok) return response;
     const message = `${what} answered ${response.status}`;
-    const isRefusedForNow = isRetryableStatus(response.status) || response.status === 403;
-    throw isRefusedForNow ? new NetworkError(message) : new StoreChangedError(message);
+    if (response.status === 403) throw new StoreRefusedError(message);
+    throw isRetryableStatus(response.status) ? new NetworkError(message) : new StoreChangedError(message);
 }

@@ -2109,6 +2109,18 @@ describe('recheckLogins', () => {
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
     });
 
+    // The popup's opening and the switch can start one each.
+    it('is looked for once when two rechecks overlap', async () => {
+      await enableAll();
+      const runner = redirectedRunner();
+      let tabs = 0;
+      runner.findLunaRedirectHost = async () => { tabs += 1; return 'luna.amazon.de'; };
+
+      await Promise.all([runner.recheckPrimeLogin(), runner.recheckPrimeLogin()]);
+
+      expect(tabs).toBe(1);
+    });
+
     it('is not looked for during a run, or for a switch that is off again', async () => {
       const runner = redirectedRunner();
       runner.isRunInProgress = true;
@@ -4956,7 +4968,8 @@ describe('store health', () => {
     expect(opened).toEqual([]);
   });
 
-  it("records IndieGala's freebies page answering 403 as unreachable, and opens no fallback tab", async () => {
+  // A tab, with the user's session and a real browser, often gets past the check that refused the worker.
+  it("records IndieGala's freebies page answering 403 as unreachable, and still opens the fallback tab", async () => {
     vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
     const runner = Object.create(background);
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
@@ -4967,7 +4980,7 @@ describe('store health', () => {
 
     const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
     expect(health?.lastError).toMatchObject({ problem: 'network', detail: "IndieGala's freebies page answered 403" });
-    expect(opened).toEqual([]);
+    expect(opened).toEqual([INDIEGALA_FREEBIES_URL]);
   });
 
   it('records what a claim tab reports and flags a problem on the toolbar', async () => {

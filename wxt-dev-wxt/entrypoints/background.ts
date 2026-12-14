@@ -156,6 +156,7 @@ import {
   fetchWithRetry,
   SignedOutError,
   StoreChangedError,
+  StoreRefusedError,
 } from "@/entrypoints/utils/network.ts";
 import {
   activeProblem,
@@ -614,8 +615,8 @@ export const background = {
         return;
       }
       await this.recordStoreFailure(platform, e);
-      // A page that can't load offline would only add a dead tab.
-      if (!fallbackUrl || classifyFailure(e) === "network") return;
+      // A page that can't load offline would only add a dead tab; one that refused the worker may still load.
+      if (!fallbackUrl || (classifyFailure(e) === "network" && !(e instanceof StoreRefusedError))) return;
       try {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
@@ -1886,10 +1887,18 @@ export const background = {
     }
   },
 
+  primeRecheck: null as Promise<void> | null,
+
+  // The popup's opening and the switch can each start one; they share it, so the hidden tab opens once.
+  recheckPrimeLogin(): Promise<void> {
+    this.primeRecheck ??= this.runPrimeRecheck().finally(() => { this.primeRecheck = null; });
+    return this.primeRecheck;
+  },
+
   // Not checkPrimeGaming: that one records health and can open a claims page. A lookup that Amazon sent on
   // to a country's Luna site without access stores that site, so the popup asks for it now instead of
   // after a run's check (#164); finding the site may open a hidden tab, at most once a day.
-  async recheckPrimeLogin() {
+  async runPrimeRecheck() {
     let lookup: PrimeLookup;
     try {
       lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
