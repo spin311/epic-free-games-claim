@@ -20,7 +20,7 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "node-html-parser": "^7.0.1",
+    "node-html-parser": "^9.0.22",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -41,6 +41,12 @@
     "adm-zip": "^0.6.1",
     "shell-quote": "^1.9.0",
     "tmp": "^0.2.6",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "wxt": {
+      "minimatch": "^11.0.8",
+      "multimatch": {
+        "minimatch": "^3.1.5"
+      }
+    }
   }
 }
