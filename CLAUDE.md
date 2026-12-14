@@ -139,6 +139,8 @@ from the repo root (in `checks.yml`).
   (`lastCheckSummary`) or brackets instead. Its description is left out when it only repeats the title
   (`cardDescription`). The store chips show only stores with a listed game, and none for one store
   (`platformsWithGames`; `isShownByFilter` then shows every game, so a store hidden earlier can't empty the list).
+  Game titles and store names carry `translate="no"` (cards, Claimed, chips, pending codes, the store checkboxes'
+  `isName`): Firefox's page translation renamed them on Android ("Vapor", "Cuerno", #167).
   Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
   Android has no hover), not hint lines: "List only, don't claim" and the Legacy Games email have one. Turning Prime
   Gaming on also ticks its Epic and GOG offers when those stores are on (`platformToggles.ts`' `togglesEnabledWith`,
@@ -244,7 +246,7 @@ from the repo root (in `checks.yml`).
   is only a fallback. A signed-out answer still carries the offers, without claim state, and they are
   listed, so list-only mode shows them; the canary checks that), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
-  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134),
+  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134. `assertStoreOk` reads 429, 5xx and 403 as "network": a 403 is a rate limit or bot check refusing this browser for now (Steam's search page and IndieGala's freebies page, #166, #168), so it waits out the grace and opens no fallback tab; only Luna's GraphQL keeps 403 as "changed", since there it means the Origin rule failed),
   `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared
   list changes only through it, in the background: `epicClaimed` (an Epic claim tab sends `epicClaimed`),
   `epicUnavailable`, the claim attempts, `indieGalaClaimed`, `indieGalaGames`' marks and `pendingRedemptions`

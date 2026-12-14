@@ -32,7 +32,7 @@ function IndieGalaSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="IndieGala" checked={isIndieGalaOn} onChange={e => handleIndieGalaCheckChange(e.target.checked)}
+            <Checkbox isName name="IndieGala" checked={isIndieGalaOn} onChange={e => handleIndieGalaCheckChange(e.target.checked)}
                       trailing={isIndieGalaOn && <><HealthStatus platform={Platforms.IndieGala}/><LoginStatus state={indieGalaLoggedIn} loginUrl={INDIEGALA_LOGIN_URL} platform={Platforms.IndieGala}/></>}/>
             {isIndieGalaOn && (
                 <div className="sub-options">

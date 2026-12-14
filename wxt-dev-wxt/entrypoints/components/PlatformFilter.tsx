@@ -32,7 +32,7 @@ function PlatformFilter({ platforms, visiblePlatforms, onChange, totals }: Platf
                         aria-pressed={isActive}
                         onClick={() => toggle(platform)}
                     >
-                        {shortStoreName(platform)}
+                        <span translate="no">{shortStoreName(platform)}</span>
                         {totals?.has(platform) && <span className="chip-total"> {totals.get(platform)}</span>}
                     </button>
                 );

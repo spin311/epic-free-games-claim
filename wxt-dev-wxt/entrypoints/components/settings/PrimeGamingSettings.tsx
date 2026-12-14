@@ -73,7 +73,7 @@ function PrimeGamingSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="Prime Gaming" checked={isPrimeOn} onChange={e => handlePrimeCheckChange(e.target.checked)}
+            <Checkbox isName name="Prime Gaming" checked={isPrimeOn} onChange={e => handlePrimeCheckChange(e.target.checked)}
                       trailing={isPrimeOn && <><HealthStatus platform={Platforms.PrimeGaming}/><LoginStatus state={primeGamingLoggedIn} loginUrl={primeLoginUrl} platform={Platforms.PrimeGaming}
                                                    accountWarning={primeWarning}/></>}/>
             {isPrimeOn && regionalHost && (
@@ -89,15 +89,15 @@ function PrimeGamingSettings() {
                 <div className="sub-options">
                     <p className="hint">{t("primeClaimOffersFor")}</p>
                     <div className="option-grid">
-                        <Checkbox name="Amazon Games" id="prime-amazon-games" checked={isAmazonGamesOn}
+                        <Checkbox isName name="Amazon Games" id="prime-amazon-games" checked={isAmazonGamesOn}
                                   onChange={e => access.setWithAccess(EXTERNAL_PLATFORM_STORAGE_KEYS.AmazonGames, e.target.checked, setClaimAmazonGames)}/>
-                        <Checkbox name="Epic" id="prime-epic" checked={isEpicOn}
+                        <Checkbox isName name="Epic" id="prime-epic" checked={isEpicOn}
                                   onChange={e => access.setWithAccess(EXTERNAL_PLATFORM_STORAGE_KEYS.Epic, e.target.checked, setClaimEpic)}/>
-                        <Checkbox name="GOG" id="prime-gog" checked={isGogOn}
+                        <Checkbox isName name="GOG" id="prime-gog" checked={isGogOn}
                                   onChange={e => access.setWithAccess(EXTERNAL_PLATFORM_STORAGE_KEYS.GOG, e.target.checked, setClaimGog)}/>
-                        <Checkbox name="Microsoft Store" id="prime-microsoft" checked={isWindowsOn}
+                        <Checkbox isName name="Microsoft Store" id="prime-microsoft" checked={isWindowsOn}
                                   onChange={e => access.setWithAccess(EXTERNAL_PLATFORM_STORAGE_KEYS.Windows, e.target.checked, setClaimWindows)}/>
-                        <Checkbox name="Legacy Games" id="prime-legacy" checked={isLegacyOn}
+                        <Checkbox isName name="Legacy Games" id="prime-legacy" checked={isLegacyOn}
                                   onChange={e => access.setWithAccess(EXTERNAL_PLATFORM_STORAGE_KEYS.Legacy, e.target.checked, setClaimLegacy)}/>
                     </div>
                     {isNothingPicked && (

@@ -27,7 +27,7 @@ function EpicSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="Epic Games" checked={epicCheck} onChange={e => setEpicCheck(e.target.checked)}
+            <Checkbox isName name="Epic Games" checked={epicCheck} onChange={e => setEpicCheck(e.target.checked)}
                       trailing={epicCheck && <><HealthStatus platform={Platforms.Epic}/><LoginStatus state={epicLoggedIn} loginUrl={EPIC_LOGIN_URL} platform={Platforms.Epic}/></>}/>
             {epicCheck && (
                 <div className="sub-options">

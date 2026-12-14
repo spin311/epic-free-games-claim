@@ -17,7 +17,7 @@ function GogSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="GOG" checked={isGogOn} onChange={e => access.setWithAccess("gogCheck", e.target.checked, setGogCheck)}
+            <Checkbox isName name="GOG" checked={isGogOn} onChange={e => access.setWithAccess("gogCheck", e.target.checked, setGogCheck)}
                       trailing={isGogOn && <><HealthStatus platform={Platforms.GOG}/><LoginStatus state={gogLoggedIn} loginUrl={GOG_LOGIN_URL} platform={Platforms.GOG}/></>}/>
         </div>
     );

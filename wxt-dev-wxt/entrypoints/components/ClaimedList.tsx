@@ -38,8 +38,8 @@ function ClaimedRow({record}: {record: ClaimRecord}) {
         <>
             <CardImage img={record.img ?? ""}/>
             <div className="game-body">
-                <p className="game-title">{record.title}</p>
-                <p className="game-meta"><span className="game-store">{platformLabel(record)}</span></p>
+                <p className="game-title" translate="no">{record.title}</p>
+                <p className="game-meta"><span className="game-store" translate="no">{platformLabel(record)}</span></p>
             </div>
             <span className="game-side game-side-date">{claimedDateLabel(record)}</span>
         </>

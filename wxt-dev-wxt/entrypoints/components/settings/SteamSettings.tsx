@@ -13,7 +13,7 @@ function SteamSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="Steam" checked={steamCheck} onChange={e => setSteamCheck(e.target.checked)}
+            <Checkbox isName name="Steam" checked={steamCheck} onChange={e => setSteamCheck(e.target.checked)}
                       trailing={steamCheck && <><HealthStatus platform={Platforms.Steam}/><LoginStatus state={steamLoggedIn} loginUrl={STEAM_LOGIN_URL} platform={Platforms.Steam}/></>}/>
         </div>
     );

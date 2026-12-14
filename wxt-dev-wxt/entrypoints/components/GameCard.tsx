@@ -53,11 +53,12 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                 <CardImage key={game.img} img={game.img}/>
                 <div className="game-body">
                     <p className="game-title" id={titleId}>
-                        {game.title}
+                        {/* Names stay as the store wrote them: the browser's page translation renamed games (#167). */}
+                        <span translate="no">{game.title}</span>
                         {isNew && <> <span className="game-new">{t("gameNewTag")}</span></>}
                     </p>
                     <p className="game-meta">
-                        <span className="game-store">{platformLabel(game)}</span>
+                        <span className="game-store" translate="no">{platformLabel(game)}</span>
                         {dateLabel && <span>{dateLabel}</span>}
                     </p>
                     {reason && <p className={`game-reason${skipped ? " game-skipped" : ""}`}>{reason}</p>}
