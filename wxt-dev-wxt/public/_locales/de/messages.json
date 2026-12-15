@@ -3,7 +3,7 @@
     "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
   },
   "extDescription": {
-    "message": "Sichern Sie automatisch Gratis-Spiele von Epic Games Store, Steam, GOG, IndieGala und Prime Gaming. Bleiben Sie einfach angemeldet."
+    "message": "Sichert automatisch Gratis-Spiele vom Epic Games Store, von Steam, GOG, IndieGala und Prime Gaming. Bleiben Sie einfach angemeldet."
   },
   "extActionTitle": {
     "message": "Free Game Claimer"
@@ -239,7 +239,7 @@
     "message": "Kein Prime"
   },
   "primeNoMembershipTooltip": {
-    "message": "Angemeldet, aber dieses Amazon-Konto hat keine Prime-Mitgliedschaft, daher können Prime Gaming Angebote nicht gesichert werden."
+    "message": "Angemeldet, aber dieses Amazon-Konto hat keine Prime-Mitgliedschaft, daher können Prime-Gaming-Angebote nicht gesichert werden."
   },
   "healthNetwork": {
     "message": "Netzwerkfehler"
@@ -354,7 +354,7 @@
     "message": "Nicht gratis"
   },
   "healthNotFreeHelp": {
-    "message": "Der Bezahlvorgang von $STORE$ zeigte einen Preis für ein Spiel, das die Erweiterung als gratis aufgelistet hatte. Daher hat die Erweiterung keine Bestellung aufgegeben und versucht dieses Spiel nicht erneut.",
+    "message": "Der Bezahlvorgang von $STORE$ zeigte einen Preis für ein Spiel, das die Erweiterung als gratis aufgelistet hatte. Daher hat die Erweiterung keine Bestellung aufgegeben und versucht es bei diesem Spiel nicht erneut.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -400,7 +400,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ (eigene)",
+    "message": "$PERCENT$%+ (eigener Wert)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -521,7 +521,7 @@
     "message": "Wählen Sie mindestens eines, sonst wird nichts gesichert."
   },
   "legacyEmailLabel": {
-    "message": "Legacy Games E-Mail"
+    "message": "Legacy-Games-E-Mail"
   },
   "legacyEmailPlaceholder": {
     "message": "you@example.com"
