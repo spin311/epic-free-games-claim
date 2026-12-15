@@ -1,0 +1,817 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Сам забирає безплатні ігри з Epic Games Store, Steam, GOG, IndieGala та Prime Gaming. Просто не виходьте з акаунтів."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "uk"
+  },
+  "headerClaimedCount_one": {
+    "message": "Отримано $COUNT$ гру",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_few": {
+    "message": "Отримано $COUNT$ гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_many": {
+    "message": "Отримано $COUNT$ ігор",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "Отримано $COUNT$ гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Отримання…"
+  },
+  "headerClaimingProgress": {
+    "message": "Отримання: $CURRENT$ з $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Перевірено щойно"
+  },
+  "lastCheckToday": {
+    "message": "Перевірено о $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Перевірено: $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ нова гра",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_few": {
+    "message": "$COUNT$ нові гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_many": {
+    "message": "$COUNT$ нових ігор",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ нової гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "нових ігор немає"
+  },
+  "gameNewTag": {
+    "message": "Нове"
+  },
+  "sponsorPill": {
+    "message": "Підтримати"
+  },
+  "sponsorPillTooltip": {
+    "message": "Разовий або щомісячний донат. Від $$5 на місяць ваше ім’я з’явиться в README."
+  },
+  "tabsLabel": {
+    "message": "Розділи"
+  },
+  "settingsTab": {
+    "message": "Налаштування"
+  },
+  "freeGamesTab": {
+    "message": "Роздачі"
+  },
+  "autoClaimSwitch": {
+    "message": "Автозбір"
+  },
+  "autoClaimPaused": {
+    "message": "на паузі"
+  },
+  "claimNowButton": {
+    "message": "Забрати"
+  },
+  "claimNowButtonBusy": {
+    "message": "Отримання…"
+  },
+  "checkNowButton": {
+    "message": "Перевірити"
+  },
+  "checkNowButtonBusy": {
+    "message": "Перевірка…"
+  },
+  "listOnlySwitch": {
+    "message": "Лише список ігор"
+  },
+  "listOnlyHint": {
+    "message": "Перевіряє магазини й показує їхні безплатні ігри. Кожну можна забрати з її картки."
+  },
+  "scheduleCheckLabel": {
+    "message": "Перевіряти"
+  },
+  "scheduleAtLabel": {
+    "message": "о"
+  },
+  "scheduleHourTooltip": {
+    "message": "Щоденна перевірка чекає на цю годину. Якщо браузер тоді закритий, вона відбудеться під час наступного запуску того ж дня."
+  },
+  "scheduleAnyTime": {
+    "message": "Будь-коли"
+  },
+  "frequencyBrowserStart": {
+    "message": "Під час запуску браузера"
+  },
+  "frequencyHourly": {
+    "message": "Щогодини"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Кожні 6 годин"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Кожні 12 годин"
+  },
+  "frequencyDaily": {
+    "message": "Раз на день"
+  },
+  "storesLabel": {
+    "message": "Магазини"
+  },
+  "loginLoggedIn": {
+    "message": "Вхід виконано"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Вхід було виконано під час останнього отримання ігор"
+  },
+  "loginLogIn": {
+    "message": "Увійти"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: вхід не виконано, тому безплатні ігри забрати не можна.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "Під час останнього отримання ігор вхід не було виконано, тому забрати їх не можна. Натисніть, щоб увійти."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Ще не перевірено. Натисніть, щоб увійти."
+  },
+  "primeNoMembership": {
+    "message": "Немає Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Вхід виконано, але на цьому акаунті Amazon немає підписки Prime, тому пропозиції Prime Gaming забрати не можна."
+  },
+  "healthNetwork": {
+    "message": "Немає зв’язку"
+  },
+  "healthChanged": {
+    "message": "Сайт змінився"
+  },
+  "healthCaptcha": {
+    "message": "Потрібна капча"
+  },
+  "healthAction": {
+    "message": "Потрібні ви"
+  },
+  "healthUnfinished": {
+    "message": "Не завершено"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Показати, що не так"
+  },
+  "healthNetworkHelp": {
+    "message": "Розширенню не вдалося під’єднатися до $STORE$ навіть після повторних спроб. Часто це минає само. Якщо проблема повторюється, перевірте, чи відкривається $STORE$ у цьому браузері та чи не блокує його VPN, DNS-фільтр або блокувальник реклами.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ відповідає так, що розширення не може розпізнати відповідь: імовірно, сайт магазину змінився. Розширенню потрібне оновлення, повідомте про проблему.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ просить розв’язати капчу у відкритій вкладці. Розв’яжіть її там, і отримання гри завершиться саме.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ просить спершу виконати дію на сторінці гри, наприклад підтвердити вік або пройти перевірку безпеки. Зробіть це у відкритій вкладці, і отримання завершиться саме, або натисніть «Повторити» після цього.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Отримання гри в $STORE$ зупинилося до того, як її було додано. Натисніть «Повторити», або спроба повториться під час наступної перевірки.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ просить спершу виконати дію на сторінці гри, наприклад підтвердити вік або пройти перевірку безпеки. Зробіть це у відкритій вкладці, і отримання завершиться саме, або натисніть «Забрати» на картці гри після цього.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Отримання гри в $STORE$ зупинилося до того, як її було додано. Щоб повторити, натисніть «Забрати» на картці гри.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Повідомити про проблему"
+  },
+  "reportProblemFooter": {
+    "message": "Повідомити про проблему"
+  },
+  "dialogClose": {
+    "message": "Закрити"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Не вдалося знайти кнопку «Отримати» на сторінці безплатної гри"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Оформлення замовлення в Epic не завершилося. Повторна спроба буде завтра"
+  },
+  "healthEpicCaptcha": {
+    "message": "Щоб завершити отримання, Epic просить розв’язати капчу у відкритій вкладці"
+  },
+  "healthEpicGate": {
+    "message": "Epic просить щось підтвердити на сторінці гри, наприклад дату народження"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Замість сторінки гри Epic показав перевірку безпеки («Підтвердьте, що ви людина»)"
+  },
+  "steamMinRatingLabel": {
+    "message": "Мін. рейтинг"
+  },
+  "steamMinRatingTooltip": {
+    "message": "Пропускати безплатні ігри Steam, відгуки про які гірші за вибраний рівень."
+  },
+  "steamMinRatingAny": {
+    "message": "Будь-який"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ · $RATING$",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ · Власний",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Дуже схвальні"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Здебільшого схвальні"
+  },
+  "steamRatingMixed": {
+    "message": "Змішані"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Здебільшого негативні"
+  },
+  "epicSales": {
+    "message": "Тимчасові роздачі зі знижкою 100%"
+  },
+  "epicAndroid": {
+    "message": "Безплатні ігри для Android"
+  },
+  "epicIos": {
+    "message": "Безплатні ігри для iPhone та iPad (лише ЄС)"
+  },
+  "accessRequestFailed": {
+    "message": "Браузер не дозволив розширенню доступ до $SITE$. Дозвольте розширенню працювати на цьому сайті в налаштуваннях розширень браузера та спробуйте ще раз.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: розв’яжіть капчу, і отримання гри завершиться саме."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: виконайте те, що просить ця сторінка, і отримання гри завершиться саме."
+  },
+  "captchaTabTitle": {
+    "message": "Капча"
+  },
+  "healthReportIfRepeats": {
+    "message": "Повторюється?"
+  },
+  "healthReportIt": {
+    "message": "Повідомити"
+  },
+  "healthRetry": {
+    "message": "Повторити"
+  },
+  "indieGalaWheel": {
+    "message": "Колесо фортуни"
+  },
+  "indieGalaLastPrize": {
+    "message": "Останній приз: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Ключ Steam активовано: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Гра за ключем Steam уже є: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon переспрямовує вас на $HOST$. $BUTTON$, щоб там можна було забирати ігри Prime Gaming.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Надайте доступ"
+  },
+  "primeClaimOffersFor": {
+    "message": "Забирати пропозиції для:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Виберіть хоча б один варіант, інакше нічого не буде отримано."
+  },
+  "legacyEmailLabel": {
+    "message": "Email для Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Неправильний email: коди буде підставлено, а завершити потрібно вам."
+  },
+  "legacyEmailHint": {
+    "message": "Коди надійдуть на цей email (без розсилки). Залиште порожнім, щоб завершувати вручну."
+  },
+  "gamesEmpty": {
+    "message": "Зараз немає безплатних ігор."
+  },
+  "gamesFilterEmpty": {
+    "message": "Немає ігор, що відповідають фільтру."
+  },
+  "platformFilterLabel": {
+    "message": "Фільтр за магазинами"
+  },
+  "comingNextTitle": {
+    "message": "Незабаром ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Сховати"
+  },
+  "comingNextShow": {
+    "message": "Показати"
+  },
+  "gameClaimedPrime": {
+    "message": "Отримано"
+  },
+  "gameInLibrary": {
+    "message": "У бібліотеці"
+  },
+  "gameUnavailableRegion": {
+    "message": "Недоступно у вашому регіоні"
+  },
+  "gameOpenButton": {
+    "message": "Відкрити"
+  },
+  "gameClaimButton": {
+    "message": "Забрати"
+  },
+  "gameClaimStarted": {
+    "message": "Запущено"
+  },
+  "gameFreeUntil": {
+    "message": "Безплатно до $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "З $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Активуйте вручну"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Копіювати"
+  },
+  "pendingCopied": {
+    "message": "Скопійовано"
+  },
+  "pendingActivate": {
+    "message": "Активувати"
+  },
+  "pendingTryAgain": {
+    "message": "Повторити"
+  },
+  "pendingDismiss": {
+    "message": "Прибрати"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam повідомляє, що ключ недійсний"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam повідомляє, що ключ уже використано на іншому акаунті"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Забагато активацій у Steam. Спробуйте пізніше"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam повідомляє, що ця гра не продається у вашій країні"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam повідомляє, що спершу потрібна інша гра"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Увійдіть у Steam, потім активуйте ключ"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam не активував ключ"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Активація у Steam не завершилася"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Виграно на колесі, але подарунок ще не з’явився в G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Сторінка подарунка не відкрилася"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "На сторінці подарунка не було ключа"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Це не ключ Steam. Активуйте його там, де вказано на IndieGala"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala не показала ключ"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Ключ не зчитано, він є на IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Відкрити IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Код не зчитано, він є на сторінці Amazon."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Відкрити Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "Подобається Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Розширення отримало для вас $COUNT$ гру. Ваша оцінка допоможе іншим гравцям знайти його.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_few": {
+    "message": "Розширення отримало для вас $COUNT$ гри. Ваша оцінка допоможе іншим гравцям знайти його.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_many": {
+    "message": "Розширення отримало для вас $COUNT$ ігор. Ваша оцінка допоможе іншим гравцям знайти його.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Розширення отримало для вас $COUNT$ гри. Ваша оцінка допоможе іншим гравцям знайти його.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Оцінити"
+  },
+  "promptNotNow": {
+    "message": "Не зараз"
+  },
+  "reviewPromptReport": {
+    "message": "Не працює?"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Для вас отримано $COUNT$ гру",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_few": {
+    "message": "Для вас отримано $COUNT$ гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_many": {
+    "message": "Для вас отримано $COUNT$ ігор",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Для вас отримано $COUNT$ гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Безплатно й зроблено у вільний час. Донати допомагають лагодити розширення, коли магазини змінюються."
+  },
+  "sponsorCardButton": {
+    "message": "Донат від $$2"
+  },
+  "footerContact": {
+    "message": "Контакти"
+  },
+  "badgeUpdated": {
+    "message": "Нове"
+  },
+  "whatsNewTitle": {
+    "message": "Що нового у $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewListOnly": {
+    "message": "Увімкніть «$SWITCH$», щоб забирати лише вибрані ігри, кожну з її картки.",
+    "placeholders": {
+      "switch": {
+        "content": "$1",
+        "example": "Only list games"
+      }
+    }
+  },
+  "whatsNewEpicOneByOne": {
+    "message": "Ігри Epic тепер забираються по одній, з паузами, щоб капча з’являлася рідше."
+  },
+  "whatsNewSteamFixed": {
+    "message": "Отримання ігор у Steam виправлено: вони знову додаються на акаунт."
+  },
+  "whatsNewGotIt": {
+    "message": "Зрозуміло"
+  },
+  "whatsNewReadMore": {
+    "message": "Докладніше"
+  },
+  "welcomeTitle": {
+    "message": "Як працює Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Розширення забирає безплатні ігри на акаунти магазинів, у які ви ввійшли в цьому браузері. Якщо вхід уже виконано, робити нічого не потрібно."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Перше отримання о $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Перше отримання завтра о $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Перше отримання ось-ось почнеться"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Триває перше отримання…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Автозбір вимкнено: натисніть «Забрати», щоб отримати ігри."
+  },
+  "welcomeGotIt": {
+    "message": "Зрозуміло"
+  },
+  "welcomeHowItWorks": {
+    "message": "Як це працює"
+  }
+}
