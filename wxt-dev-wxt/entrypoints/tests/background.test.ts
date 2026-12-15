@@ -3418,6 +3418,18 @@ function holdFirstRead(key: string): Promise<void> {
   return isReached;
 }
 
+// Run the actual dispatch loop so these tests also exercise per-game cooldowns.
+function captureEpicBatches(runner: typeof background): string[][] {
+  const claimed: string[][] = [];
+  runner.wait = async () => {};
+  runner.openClaimTab = async () => undefined;
+  runner.claimGames = async (...args) => {
+    claimed.push(args[0].map((game) => game.link));
+    await background.claimGames.apply(runner, args);
+  };
+  return claimed;
+}
+
 describe('getEpicGamesList claiming', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -3430,8 +3442,7 @@ describe('getEpicGamesList claiming', () => {
 
   function epicRunner(openKeys: string[] = []) {
     const runner = Object.create(background);
-    const claimed: string[][] = [];
-    runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
+    const claimed = captureEpicBatches(runner);
     runner.openEpicProductKeys = async () => new Set(openKeys);
     return { runner, claimed };
   }
@@ -3996,6 +4007,48 @@ describe('Epic claims, one at a time', () => {
     expect(now()).toBe(MINUTE);
   });
 
+  it('retries the signed-out game and unopened games on the next automatic run after sign-in', async () => {
+    const { runner, opened } = pacedRunner();
+    const games = [epicGame('a'), epicGame('b')];
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      const tabId = await open(url);
+      await runner.handleMessage({ target: 'background', action: 'epicClaimSignedOut' }, { url });
+      return tabId;
+    };
+
+    await runner.claimEpicGames(games, false);
+    expect(opened).toHaveLength(1);
+
+    runner.openTabAndSendActionToContent = open;
+    await setStorageItem('epicLoggedIn', true);
+    await runner.claimEpicGames(games, false);
+    expect(opened.map(({ url }) => new URL(url).pathname)).toEqual(['/en-US/p/a', '/en-US/p/a', '/en-US/p/b']);
+
+    // Both games now have real attempts, so the daily retry limit applies.
+    await runner.claimEpicGames(games, false);
+    expect(opened).toHaveLength(3);
+  });
+
+  it('keeps the previous attempt for a game skipped when list-only is switched on mid-run', async () => {
+    const { runner, opened } = pacedRunner();
+    const previous = new Date(Date.now() - MINUTE).toISOString();
+    await setStorageItem('epicClaimAttempts', { [epicLink('b')]: previous });
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      const tabId = await open(url);
+      await setStorageItem('listOnly', true);
+      return tabId;
+    };
+
+    await runner.claimEpicGames([epicGame('a'), epicGame('b')], true);
+    expect(opened).toHaveLength(1);
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({
+      [epicLink('a')]: expect.any(String),
+      [epicLink('b')]: previous,
+    });
+  });
+
   // "Claim now" skips the signed-out gate: a stored "signed out" may be stale,
   // and the first claim tab records what Epic's page shows.
   it('lets Claim now go on once the first claim tab found the session, though Epic was recorded signed out', async () => {
@@ -4122,8 +4175,7 @@ describe('Epic sales and mobile giveaways', () => {
   function epicRunner() {
     const runner = Object.create(background);
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
-    const claimed: string[][] = [];
-    runner.claimGames = async (games: { link: string }[]) => { claimed.push(games.map((g) => g.link)); };
+    const claimed = captureEpicBatches(runner);
     runner.openEpicProductKeys = async () => new Set();
     // Every other store out of the way, for runFreeGamesChecks.
     runner.getSteamGamesList = async () => {};
