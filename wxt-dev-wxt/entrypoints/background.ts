@@ -808,6 +808,11 @@ export const background = {
         if (!pickedByUser) {
           this.claimTabsThisRun++;
           await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
+          // Stamp only after the stop checks. A sign-out in this tab must
+          // leave later games eligible on the next run. Card picks stamp separately.
+          if (game.platform === Platforms.Epic) {
+            await this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
+          }
         }
         const tabId = await this.openClaimTab(game);
         // A tab that never got its message was closed already: nothing to wait for.
@@ -1401,16 +1406,12 @@ export const background = {
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
     const pending = listed.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
+    // Only prune here. claimGames records each attempt at dispatch, even if
+    // opening the tab fails. Partial listings cannot retire missing entries.
     const now = new Date();
-    let toClaim: FreeGame[] = [];
-    // Recorded before claiming, so even a run that dies mid-claim still
-    // counts as an attempt and can't turn into a reopen-every-run loop.
-    await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) => {
-      const attempts = stored ?? {};
-      toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
-      const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({ link }))];
-      return updateClaimAttempts(attempts, toClaim, stillListed, now);
-    });
+    const attempts = await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) =>
+        isComplete && stored ? updateClaimAttempts(stored, [], listed, now) : stored);
+    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts ?? {}, now);
     const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
