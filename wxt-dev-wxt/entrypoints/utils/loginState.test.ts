@@ -38,6 +38,13 @@ describe('readEpicLoginState', () => {
     const doc = docFrom('<div>no nav here</div>');
     expect(readEpicLoginState(doc)).toBeNull();
   });
+
+  // #159: the /site/ page a claim tab ended on said signed out between two claims.
+  it("is null on a /site/ page, whatever its nav says", () => {
+    const doc = docFrom('<egs-navigation isloggedin="false"></egs-navigation>');
+    Object.defineProperty(doc, 'location', { value: new URL('https://store.epicgames.com/site/en-US/p/horn-android-5df7e3') });
+    expect(readEpicLoginState(doc)).toBeNull();
+  });
 });
 
 describe('readSteamLoginState', () => {
@@ -73,9 +80,8 @@ describe('readIndieGalaLoginState', () => {
     expect(readIndieGalaLoginState(doc)).toBeNull();
   });
 
-  // www.indiegala.com (confirmed live, Nov 2026): the user menu is served as
-  // .not-logged to everyone, and the site's own script swaps in .logged once
-  // its /ajax/user/get-data call says the visitor is signed in.
+  // www.indiegala.com serves the user menu as .not-logged to everyone; its own script swaps in
+  // .logged once /ajax/user/get-data says the visitor is signed in.
   it('is true on the main site once the signed-in menu has rendered', () => {
     const doc = docFrom('<li id="main-menu-user"><div class="logged"><a href="/library">me</a></div></li>');
     expect(readIndieGalaLoginState(doc)).toBe(true);
@@ -98,8 +104,7 @@ describe('readPrimeGamingLoginState', () => {
     expect(readPrimeGamingLoginState(doc)).toBe(false);
   });
 
-  // Confirmed live (Nov 2026): Luna translates the label ("Se connecter",
-  // "Fazer login", ...) but keeps this attribute in every language.
+  // Luna translates the label ("Se connecter", "Fazer login", ...) but keeps this attribute.
   it('is false when Luna\'s sign-in button is present, whatever its language', () => {
     const doc = docFrom('<button data-a-target="sign-in-button"><p>Se connecter</p></button>');
     expect(readPrimeGamingLoginState(doc)).toBe(false);
@@ -197,9 +202,8 @@ describe('recordLoginState', () => {
     }
   });
 
-  // GOG's session is proven by the giveaway API answering 401 or not, so its
-  // content script records the state directly. Reading the DOM must stay
-  // inconclusive rather than falling through to Steam's selectors.
+  // GOG's content script records its state from the API's 401, so the DOM must stay inconclusive
+  // rather than fall through to Steam's selectors.
   it('reports no DOM signal for GOG instead of applying another store\'s selectors', () => {
     const doc = new DOMParser().parseFromString(
       '<div id="global_actions"><div id="account_pulldown"></div></div>',

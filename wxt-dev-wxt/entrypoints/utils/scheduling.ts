@@ -23,26 +23,14 @@ export function didEnoughTimePass(lastOpened: string, requiredMinutes: number): 
   return minutesElapsed >= requiredMinutes;
 }
 
-// `active` defaults to enabled (see AutoClaimSwitch's useStorage default) — unset
-// storage (nothing is stored until the user flips the switch) must read as
-// active, not inactive. The same asymmetric-default class of bug already fixed
-// for the platform toggles in resolvePlatformToggles: without this, a fresh
-// install's alarm never gets created and its first scheduled check never runs.
+// Nothing is stored until the user flips the switch, so unset must read as active: otherwise a fresh
+// install's alarm is never created and its first scheduled check never runs.
 export function isActive(active: unknown): boolean {
   return active !== false;
 }
 
-// Confirmed (against Prime Gaming's own reference scraper and third-party
-// lineup trackers): new titles land almost exclusively on Thursdays — a larger
-// batch on the month's first Thursday, then a weekly trickle — with only rare
-// off-cycle bonus adds. These gates apply only to the claims-page fallback
-// (see checkPrimeGaming): opening a real tab on every claimFrequency tick
-// (which can be as often as hourly) finds nothing new on 5 of 7 days, while
-// the normal background lookup opens no tab and isn't gated. Restricting the
-// fallback to Thu/Fri (a
-// one-day buffer for late/timezone drops) cuts that overhead without missing
-// drops; the interval catch-up guarantees an off-cycle title or a missed
-// Thu/Fri window is never more than PRIME_GAMING_MAX_CHECK_INTERVAL_DAYS stale.
+// Prime Gaming adds titles almost only on Thursdays, so the claims-page fallback (a real tab, up to
+// hourly) runs Thu/Fri only (Friday for late drops); the interval catch-up covers off-cycle adds.
 export const PRIME_GAMING_CHECK_DAYS_OF_WEEK = [4, 5]; // Date#getDay(): Thu, Fri
 export const PRIME_GAMING_MAX_CHECK_INTERVAL_DAYS = 6;
 
@@ -56,8 +44,7 @@ export function shouldCheckPrimeGamingToday(lastCheck: string | null, now: Date)
   return PRIME_GAMING_CHECK_DAYS_OF_WEEK.includes(now.getDay());
 }
 
-// The background's alarms: the recurring check, and the one-off retry after
-// a run that found no store reachable. Also read by problem reports.
+// The recurring check, and the one-off retry after a run that reached no store. Problem reports read them too.
 export const ALARM_NAME = "checkFreeGames";
 export const OFFLINE_RETRY_ALARM = "retryAfterOffline";
 

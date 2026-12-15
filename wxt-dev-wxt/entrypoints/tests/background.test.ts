@@ -1,10 +1,9 @@
 // @vitest-environment node
-// Lives under entrypoints/tests/ (not entrypoints/ root) so WXT doesn't treat it
-// as a duplicate "background" entrypoint. Node env avoids the esbuild/jsdom clash
-// from importing background.ts (which pulls in `#imports`).
+// Kept out of entrypoints/ so WXT doesn't take it for a second "background" entrypoint.
+// Node env avoids the esbuild/jsdom clash from importing background.ts.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { background } from '../background';
+import { background, LOGIN_RECHECK_AT_KEY } from '../background';
 import { areDatesDifferent } from '../utils/scheduling';
 import { Platforms } from '../enums/platforms';
 import { getStorageItem, setStorageItem } from '../hooks/useStorage';
@@ -33,11 +32,8 @@ vi.mock('../utils/indieGalaGiveaway', async (importOriginal) => {
   return { ...actual, fetchFreebiesPage: vi.fn(actual.fetchFreebiesPage) };
 });
 
-// fake-browser implements neither `permissions` nor `scripting`. Every optional
-// host reads as granted by default, so the suites below run with the full
-// access those hosts had while they were still required; the access-specific
-// tests narrow it per runner via readGrantedAccess. It does not implement the
-// toolbar badge either (any run sets it).
+// fake-browser has no `permissions`, `scripting` or toolbar badge. Every optional host
+// reads as granted by default; the access tests narrow it per runner via readGrantedAccess.
 beforeEach(() => {
   // Not in fake-browser either; the lifecycle suites below read what it was given.
   vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
@@ -232,8 +228,7 @@ describe('handleInstall', () => {
   });
 
   it('only sets the update badge on an update, never triggers a check', async () => {
-    // fake-browser doesn't implement action.setBadgeText/setBadgeBackgroundColor
-    // (the update branch's own, pre-existing behavior, unrelated to this test).
+    // fake-browser doesn't implement action.setBadgeText/setBadgeBackgroundColor.
     vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
 
@@ -278,7 +273,7 @@ describe('handleInstall', () => {
     errors.mockRestore();
   });
 
-  // When an update happened, next to what went wrong after it (#21, #24).
+  // So a report shows when an update happened, next to what went wrong after it.
   it('logs an install and an update with their versions', async () => {
     vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
     vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
@@ -443,6 +438,15 @@ describe('ending the first claim wait', () => {
     expect(await getStorageItem('welcomePending')).toBe(false);
     expect(await fakeBrowser.alarms.get('firstClaim')).toBeUndefined();
     expect(await getStorageItem('lastOpened')).toBeTruthy();
+  });
+
+  it('lists in Claimed the games a run found claimed', async () => {
+    const runner = Object.create(background);
+    await setStorageItem('steamGames', [{ title: 'Owned', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', img: '', claimed: true }]);
+
+    await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
+
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((r) => r.title)).toEqual(['Owned']);
   });
 
   it('keeps the wait when the run reached no store', async () => {
@@ -621,7 +625,7 @@ describe('found-issue fixes', () => {
   });
 
   // A tab whose content script never takes the message has nothing driving
-  // it: left open, it just sits there (the Firefox wheel/Epic report).
+  // it: left open, it just sits there.
   it('closes a tab whose content script never answered', async () => {
     const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 5 } as never);
     const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
@@ -634,6 +638,52 @@ describe('found-issue fixes', () => {
     expect(remove).toHaveBeenCalledWith(5);
     create.mockRestore();
     remove.mockRestore();
+  });
+
+  // Luna sent a claims-page tab from luna.amazon.se on to luna.amazon.co.uk after it loaded, and the
+  // message ran out before the script on the new page listened (#172).
+  it("asks a tab again once its page moved on, adding the store's script there", async () => {
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 7 } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 7, status: 'complete', url: 'https://luna.amazon.co.uk/claims/home' } as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([] as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    let sent = 0;
+    runner.sendMessageWithRetry = async () => {
+      sent += 1;
+      if (executeScript.mock.calls.length === 0) throw new Error('Could not establish connection. Receiving end does not exist.');
+    };
+
+    try {
+      expect(await runner.openTabAndSendActionToContent('https://luna.amazon.se/claims/home', 'getFreeGames')).toBe(7);
+
+      expect(executeScript).toHaveBeenCalledWith({ target: { tabId: 7, allFrames: false }, files: ['content-scripts/primegaming.js'] });
+      expect(sent).toBe(2);
+      expect(remove).not.toHaveBeenCalled();
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.co.uk');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('adds no script to a page none of its stores runs on, and closes the tab', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: 8 } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 8, status: 'complete', url: 'https://www.amazon.com/ap/signin' } as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([] as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.sendMessageWithRetry = async () => { throw new Error('Could not establish connection. Receiving end does not exist.'); };
+
+    try {
+      await expect(runner.openTabAndSendActionToContent('https://luna.amazon.com/claims/home', 'getFreeGames')).rejects.toThrow(/Receiving end/);
+
+      expect(executeScript).not.toHaveBeenCalled();
+      expect(remove).toHaveBeenCalledWith(8);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   // claimGames waits on an Epic claim tab with it.
@@ -650,8 +700,8 @@ describe('found-issue fixes', () => {
     }
   });
 
-  // Regression: a signed-out visit found no Spin button, and the day still
-  // counted as done, so signing in later that day got no spin until tomorrow.
+  // A signed-out visit finds no Spin button; counting the day as done would
+  // leave a sign-in later that day without a spin until tomorrow.
   it('frees the day again when the wheel tab found the account signed out', async () => {
     await setStorageItem('indieGalaWheelLastCheck', new Date().toISOString());
     const runner = Object.create(background);
@@ -756,8 +806,7 @@ describe('checkPrimeGaming', () => {
     expect(forced).toEqual([true, false]);
   });
 
-  // Confirmed live: signed out, Luna says so directly — no claims-page tab
-  // is needed to find out, on any day or even for a manual claim.
+  // Signed out, Luna says so directly: no claims-page tab is needed to find out.
   it('records a signed-out account without opening any tab', async () => {
     const runner = Object.create(background);
     runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
@@ -802,7 +851,7 @@ describe('checkPrimeGaming', () => {
   });
 
   // "Get game" on a non-Prime account only leads to Prime sign-up, so no
-  // claim tab may open — and neither may the claims-page fallback.
+  // claim tab may open, and neither may the claims-page fallback.
   it('claims nothing and opens no tab for a signed-in account without Prime', async () => {
     const runner = Object.create(background);
     runner.loadPrimeLookup = async () => ({ status: 'no-prime' });
@@ -916,9 +965,8 @@ describe('claimPrimeOffers', () => {
     expect(await getStorageItem<boolean>('primeGamingLoggedIn')).toBe(true);
   });
 
-  // Regression guard: Amazon keeps an offer "unclaimed" while its claim
-  // can't finish (e.g. Epic not linked) — an hourly schedule must not
-  // reopen its tab every hour.
+  // Amazon keeps an offer "unclaimed" while its claim can't finish (e.g. Epic
+  // not linked), so an hourly schedule must not reopen its tab every hour.
   it('does not retry the same unclaimed offer within a day on scheduled runs', async () => {
     await setStorageItem('primeGamingClaimGog', true);
     const runner = Object.create(background);
@@ -998,9 +1046,8 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     fakeBrowser.reset();
   });
 
-  // Regression (3.3.0 report, France): luna.amazon.com redirected to
-  // luna.amazon.fr, outside the granted hosts, so every lookup failed as
-  // "Can't reach store" and the claims tab landed where no script runs.
+  // luna.amazon.com may redirect to a regional site outside the granted hosts, where
+  // every lookup fails as "Can't reach store" and the claims tab has no script.
   describe('when Amazon redirects to a regional Luna site that is not granted', () => {
     function regionalRunner(opts: { isRedirecting?: boolean; target?: string | null; granted?: AccessGroup[] } = {}) {
       const opened: string[] = [];
@@ -1015,7 +1062,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     }
 
     it('asks for that one site instead of reporting the store unreachable or opening a dead tab', async () => {
-      // What 3.3.0 left behind for these users: it would show next to the notice.
+      // An earlier "can't reach" error, which would show next to the notice.
       await recordHealthError(Platforms.PrimeGaming, 'network', 'signal timed out', new Date(Date.now() - 60_000));
       const { runner, opened } = regionalRunner();
 
@@ -1054,9 +1101,8 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
     });
 
-    // The redirect is inconsistent: a lookup that happens to get luna.amazon.com
-    // proves nothing, so a known site still waiting for its grant is offered
-    // without another check or tab.
+    // The redirect is inconsistent, so a lookup that gets luna.amazon.com proves
+    // nothing: a known site waiting for its grant is offered without another check.
     it('offers the known site without checking again, even when the redirect check says no', async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
       const { runner, detections } = regionalRunner({ isRedirecting: false });
@@ -1067,9 +1113,8 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.fr');
     });
 
-    // Review finding: a redirect that leads nowhere the popup can offer (an
-    // unknown site, or one already granted that still fails) opened a tab on
-    // every scheduled run.
+    // A redirect leading nowhere the popup can offer (an unknown site, or one
+    // granted that still fails) must not open a tab on every scheduled run.
     it('opens at most one detection tab a day, whatever it found', async () => {
       for (const opts of [{ target: null }, { target: 'luna.amazon.fr', granted: ['primeGaming', 'luna.amazon.fr'] as AccessGroup[] }]) {
         fakeBrowser.reset();
@@ -1116,7 +1161,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       }
     });
 
-    // Review finding: offline, with a known site, read as "Amazon answered".
+    // Offline, with a known site, must not read as "Amazon answered".
     it('reports being offline as unreachable, known site or not', async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
       const { runner } = regionalRunner();
@@ -1127,9 +1172,8 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.PrimeGaming]))?.problem).toBe('network');
     });
 
-    // luna.amazon.com can't see a session on amazon.fr, and answers this user
-    // about half the time: its "signed out" is no verdict while their own
-    // site still waits for the grant.
+    // luna.amazon.com can't see a session on amazon.fr and answers this user only half
+    // the time: its "signed out" is no verdict while their site waits for the grant.
     it("ignores luna.amazon.com's signed-out answer while the user's site is not granted", async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
       await setStorageItem('primeGamingLoggedIn', true);
@@ -1262,8 +1306,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     expect(opened).toHaveLength(1);
   });
 
-  // Regression: the tab used to open on every check regardless of day, even
-  // though new Prime Gaming titles only ever land on Thursdays/Fridays.
+  // New Prime Gaming titles only land on Thursdays and Fridays.
   it('skips the tab on a day that is neither a check day nor past the catch-up window', async () => {
     await setStorageItem('primeGamingLastCheck', new Date('2026-09-18T12:00:00Z').toISOString()); // Friday
 
@@ -1292,7 +1335,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       throw new Error('Could not establish connection');
     };
 
-    await expect(runner.checkPrimeGaming(true)).rejects.toThrow();
+    await runner.checkPrimeGaming(true);
     expect(await getStorageItem<string>('primeGamingLastCheck')).toBeNull();
 
     const opened: string[] = [];
@@ -1301,6 +1344,21 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     };
     await runner.checkPrimeGaming(true);
     expect(opened).toEqual([PRIME_GAMING_HOME_URL]);
+  });
+
+  // The tab's own failure says nothing about Amazon: it replaced the lookup's "network" with "changed" (#172).
+  it("keeps the lookup's problem when the claims page then gets no answer", async () => {
+    const runner = Object.create(background);
+    runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
+    runner.missingLunaRegionalHost = async () => null;
+    runner.openTabAndSendActionToContent = async () => {
+      throw new Error('Could not establish connection. Receiving end does not exist.');
+    };
+
+    await runner.checkPrimeGaming(true);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.PrimeGaming]);
+    expect(health?.lastError).toMatchObject({ problem: 'network', detail: 'Failed to fetch' });
   });
 
   it('bypasses the day-of-week gate when forced (explicit user action)', async () => {
@@ -1330,9 +1388,7 @@ describe('manual claim', () => {
     fakeBrowser.reset();
   });
 
-  // Regression (found live): pressing "Claim now" a second time the same day
-  // silently skipped Prime Gaming, because only the "Log in" recheck bypassed
-  // its day-of-week gate.
+  // A second "Claim now" on the same day must still check Prime Gaming.
   it('forces the Prime Gaming check past its day-of-week gate', async () => {
     const runner = Object.create(background);
     runner.clearGamesList = async () => {};
@@ -1401,7 +1457,7 @@ function respondWith(status: number, body: string) {
 }
 
 // IndieGala's freebies page listing the given freebies (Leaper by default),
-// with the header signed in or out (markup confirmed live, Dec 2026).
+// with the header signed in or out.
 function indieGalaFreebiesPage(signedIn: boolean, freebies: [slug: string, title: string][] = [['leaper', 'Leaper']]): string {
   const header = signedIn ? '' : '<div class="header-top-notlogged">Login</div>';
   const cards = freebies.map(([slug, title]) => `
@@ -1412,7 +1468,7 @@ function indieGalaFreebiesPage(signedIn: boolean, freebies: [slug: string, title
 }
 
 // GOG's homepage with Dead Age 2 as the running giveaway (or none), cut down
-// to the store state the extension reads (shape confirmed live, Nov 2026).
+// to the store state the extension reads.
 function gogHomepage(withGiveaway = true): string {
   const sectionId = 'giveaway-section';
   const state = {
@@ -1444,9 +1500,8 @@ describe('login state from the background checks', () => {
     vi.unstubAllGlobals();
   });
 
-  // Regression (3.0 reports: "won't log in even though I'm logged in"): the
-  // worker's own checks reached the signed-in account, but only a store tab
-  // ever recorded the session, and no tab opens while nothing is claimable.
+  // No tab opens while nothing is claimable, so the worker's own check must
+  // record the session.
   it('records a signed-in GOG session once the worker\'s status check gets through', async () => {
     vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}', false));
     const runner = Object.create(background);
@@ -1477,9 +1532,8 @@ describe('login state from the background checks', () => {
     expect(fetchMock.mock.calls[0]).toEqual([expect.any(String), expect.objectContaining({ credentials: 'include' })]);
   });
 
-  // Regression (3.1.0, Firefox): IndieGala's session was only ever read in a
-  // claim tab, and none opens once "signed out" is stored, so signing in
-  // never cleared it. The freebies page the worker fetches anyway shows it.
+  // No claim tab opens once "signed out" is stored, so the freebies page the
+  // worker fetches anyway is what sees a sign-in.
   it('records a signed-in IndieGala session from the fetched freebies page, even with no freebie', async () => {
     await setStorageItem('indieGalaLoggedIn', false);
     const fetchMock = respondWith(200, '<div class="right header-top-user"><div class="header-top-logged">me</div></div>');
@@ -1507,10 +1561,7 @@ describe('login state from the background checks', () => {
     expect(claimed).toEqual(['Leaper']);
   });
 
-  // Regression (Dec 2026 store reviews: "not able to add games of IndieGala"):
-  // a run while signed out stored every listed freebie as seen without
-  // claiming it, and later runs claim only titles missing from that list, so
-  // the freebies listed before signing in were never claimed.
+  // A freebie listed during a signed-out run is not claimed yet.
   it('claims a freebie listed while signed out on the first run after signing in', async () => {
     await setStorageItem('indieGalaLoggedIn', false);
     vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(false)));
@@ -1527,9 +1578,8 @@ describe('login state from the background checks', () => {
     expect(claimed).toEqual(['Leaper']);
   });
 
-  // Same reports, other path: with no login state stored yet, the claim tab
-  // opens and IndieGala answers "login". That freebie must be tried again on
-  // the first run that finds the session, not a day later.
+  // With no login state stored yet, the claim tab opens and IndieGala answers "login";
+  // that freebie is tried again on the first run that finds the session, not a day later.
   it('tries a freebie again after its claim tab found the user signed out', async () => {
     vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
     const runner = Object.create(background);
@@ -1618,8 +1668,8 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
   });
 
-  // Its fallback listing tab used to write the popup's list itself, from a
-  // read of the record that a claim tab's report could overtake.
+  // The background writes it: a listing tab's read of the record could be
+  // overtaken by a claim tab's report.
   it.each([true, false])("stores a listing tab's freebies, marked from the record (signed in: %s)", async (loggedIn) => {
     await setStorageItem('indieGalaClaimed', ['leaper']);
     const { runner, claimed } = trackingRunner();
@@ -1635,8 +1685,8 @@ describe('IndieGala claim records', () => {
     expect(claimed).toEqual(loggedIn ? ['Last Room'] : []);
   });
 
-  // PR #110: a run wrote back the attempts it had read, so a signed-out report
-  // in between left the freebie waiting a day after the user signed in.
+  // A run writing back the attempts it read would undo a signed-out report in
+  // between, and the freebie would wait a day after the user signed in.
   it('clears the attempts on a signed-out report even while a run stamps them', async () => {
     vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true)));
     await setStorageItem('indieGalaClaimAttempts', { [LEAPER]: new Date().toISOString() });
@@ -1650,8 +1700,7 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimAttempts')).toEqual({});
   });
 
-  // Issue #100: the record kept a confirmed freebie from being claimed again,
-  // but the popup's list never showed it "In Library" (nor problem reports).
+  // The claim record alone never shows a freebie "In Library" in the popup's list.
   describe('In Library marks in the popup\'s list', () => {
     const TWO: [string, string][] = [['leaper', 'Leaper'], ['last-room', 'Last Room']];
 
@@ -1713,9 +1762,8 @@ describe('IndieGala claim records', () => {
     });
   });
 
-  // A claim that fails for another reason (IndieGala's error, a changed page,
-  // a tab that never answered) must not reopen on every run: hourly, at the
-  // shortest setting. It waits a day, like Epic's and Prime Gaming's.
+  // A claim that fails for another reason must not reopen on every run (hourly
+  // at the shortest setting).
   it('retries a failed freebie a day later, not on the next run', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
@@ -1837,8 +1885,8 @@ describe('IndieGala claim records', () => {
     expect(await getStorageItem('indieGalaClaimed')).toEqual(['leaper']);
   });
 
-  // The fallback listing tab (indiegala.content.ts) used to have every listed
-  // freebie claimed again on each run it served.
+  // Otherwise the fallback listing tab has every listed freebie claimed again
+  // on each run it serves.
   it('applies the same records to freebies the fallback listing tab reports', async () => {
     await setStorageItem('indieGalaClaimed', ['leaper']);
     const { runner, claimed } = trackingRunner();
@@ -1897,8 +1945,8 @@ describe('checkGog', () => {
     expect(opened).toEqual([{ url: GOG_HOME_URL, action: 'getFreeGames' }]);
   });
 
-  // Regression (3.0): gog.com opened on every scheduled run, hourly at the
-  // shortest setting, with nothing to claim.
+  // Otherwise gog.com opens on every scheduled run (hourly at the shortest
+  // setting) with nothing to claim.
   it('does not reopen the fallback tab on the same calendar day', async () => {
     const { runner, opened } = gogRunner(unauthorized);
 
@@ -2009,6 +2057,26 @@ describe('recheckLogins', () => {
     expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
   });
 
+  // Signed in to an account without Prime, then to one with it: "No Prime" stayed until the next run (#185).
+  it('looks again at a signed-in account recorded without Prime', async () => {
+    await enableAll();
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', false);
+    const { runner, calls } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(calls.prime).toBe(1);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+  });
+
+  it('leaves a signed-in Prime member alone', async () => {
+    await enableAll();
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', true);
+    const { runner, calls } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(calls.prime).toBe(0);
+  });
+
   it('clears a stale "no Prime" when the lookup finds Prime', async () => {
     await enableAll();
     await setStorageItem('primeGamingHasPrime', false);
@@ -2037,6 +2105,62 @@ describe('recheckLogins', () => {
     const { runner } = recheckRunner();
     await runner.recheckLogins(NOW);
     for (const key of GAME_KEYS) expect(await getStorageItem(key)).toBeNull();
+  });
+
+  // Firefox follows .com's redirect to luna.amazon.de, which had no access: the sign-in stayed unseen until a
+  // run's check found the site, and the popup could only say "Log in" (#164).
+  describe("a country's Luna site without access", () => {
+    function redirectedRunner() {
+      const { runner } = recheckRunner();
+      runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
+      runner.isRedirectedToRegionalLuna = async () => true;
+      runner.findLunaRedirectHost = async () => 'luna.amazon.de';
+      return runner;
+    }
+
+    it('is stored, so the popup asks for it', async () => {
+      await enableAll();
+      const runner = redirectedRunner();
+
+      await runner.recheckLogins(NOW);
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+      expect(await getStorageItem('primeGamingLoggedIn')).toBeNull();
+    });
+
+    it('is looked for as Prime Gaming is switched on, without waiting for the next popup or run', async () => {
+      await setStorageItem('primeGamingCheck', true);
+      await setStorageItem(LOGIN_RECHECK_AT_KEY, NOW.toISOString());
+      const runner = redirectedRunner();
+
+      await runner.handlePrimeSwitchOn();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+
+    // The popup's opening and the switch can start one each.
+    it('is looked for once when two rechecks overlap', async () => {
+      await enableAll();
+      const runner = redirectedRunner();
+      let tabs = 0;
+      runner.findLunaRedirectHost = async () => { tabs += 1; return 'luna.amazon.de'; };
+
+      await Promise.all([runner.recheckPrimeLogin(), runner.recheckPrimeLogin()]);
+
+      expect(tabs).toBe(1);
+    });
+
+    it('is not looked for during a run, or for a switch that is off again', async () => {
+      const runner = redirectedRunner();
+      runner.isRunInProgress = true;
+      await setStorageItem('primeGamingCheck', true);
+      await runner.handlePrimeSwitchOn();
+      runner.isRunInProgress = false;
+      await setStorageItem('primeGamingCheck', false);
+      await runner.handlePrimeSwitchOn();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+    });
   });
 
   it('opens no tab and claims nothing', async () => {
@@ -2137,6 +2261,27 @@ describe('recheckLogins', () => {
 });
 
 describe('claimGames resilience', () => {
+  // A card's pick outside list-only mode can still have its Epic checkout open when a run begins.
+  it("waits for a card's pick before a run's claims, but a pick doesn't wait for itself", async () => {
+    const opened: string[] = [];
+    const runner = Object.create(background);
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+    runner.wait = async () => {};
+    runner.setBadgeText = async () => {};
+    let finishPick = () => {};
+    runner.pickQueue = new Promise<void>((resolve) => { finishPick = resolve; });
+    const game = (slug: string) => ({ title: slug, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${slug}/` });
+
+    await runner.claimGames([game('1')] as any, undefined, { pickedByUser: true });
+    const run = runner.claimGames([game('2')] as any);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(opened).toEqual(['https://store.steampowered.com/app/1/']);
+
+    finishPick();
+    await run;
+    expect(opened).toEqual(['https://store.steampowered.com/app/1/', 'https://store.steampowered.com/app/2/']);
+  });
+
   it('opens every game even when an earlier claim throws', async () => {
     const opened: string[] = [];
     const runner = Object.create(background);
@@ -2156,7 +2301,7 @@ describe('claimGames resilience', () => {
     expect(opened[1]).toContain('/p/b');
   });
 
-  // The run's badge comes at its end (see 'the toolbar badge after a run').
+  // The run's badge comes at its end.
   it('dedupes games sharing the same link into a single tab, and sets no badge', async () => {
     const opened: string[] = [];
     const badgeTexts: string[] = [];
@@ -2202,7 +2347,7 @@ describe('claimGames resilience', () => {
     expect(badgeTexts).toEqual([]);
   });
 
-  // Epic's tabs are paced apart (see 'Epic claims, one at a time').
+  // Epic's tabs are paced apart on their own.
   it('spaces other stores\' tab opens 3 s apart, but skips waiting after the last one', async () => {
     const opened: string[] = [];
     const waits: number[] = [];
@@ -2467,9 +2612,6 @@ describe('Steam ownership', () => {
   });
 });
 
-// Before 4.1.6 a game already in the stored list was never claimed again, so
-// one claim that didn't land (signed out, a closed tab) lost that giveaway
-// to every scheduled run; only "Claim now", which clears the lists, retried.
 describe('the toolbar badge after a run', () => {
   const epicGame = (slug: string) =>
     ({ title: slug, platform: Platforms.Epic, link: `https://store.epicgames.com/en-US/p/${slug}`, img: '' });
@@ -2750,8 +2892,8 @@ describe('Steam claim retries', () => {
   });
 });
 
-// Regression (3.5.0): a store with nothing free returned before writing its
-// list, so the popup kept showing the last giveaway long after it ended.
+// The list is written even when empty, or the popup keeps showing the last
+// giveaway long after it ended.
 describe('a store with nothing free', () => {
   const pastGiveaway = { title: 'Asleep: Act 1', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1583850/', img: '' };
 
@@ -2793,8 +2935,8 @@ describe('a store with nothing free', () => {
     expect(await getStorageItem('gogGames')).toEqual([]);
   });
 
-  // Regression (#50): the giveaway comes from the public homepage, so it
-  // shows even when the worker's status check isn't signed in.
+  // The giveaway comes from the public homepage, so it shows even when the
+  // worker's status check isn't signed in.
   it('lists the homepage giveaway on the worker\'s ambiguous 401', async () => {
     await setStorageItem('gogGames', [{ ...pastGiveaway, platform: Platforms.GOG }]);
     vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
@@ -2853,11 +2995,8 @@ describe('waitForTabToLoad', () => {
     vi.restoreAllMocks();
   });
 
-  // Regression (3.1.0, confirmed live in Firefox 145): right after
-  // tabs.create, Firefox reports the new tab as "complete" on about:blank.
-  // Taking that as the page's load sent the claim message into a page still
-  // loading, so the ~3s of retries ran out and the tab sat there unclaimed
-  // (Epic) or unspun (IndieGala's wheel).
+  // Right after tabs.create, Firefox reports the new tab as "complete" on
+  // about:blank; a message sent then reaches a page still loading.
   it('waits past the about:blank "complete" Firefox reports for a new tab', async () => {
     const states = [
       { status: 'complete', url: 'about:blank' },
@@ -2963,9 +3102,8 @@ describe('checkIndieGalaWheel', () => {
     expect(areDatesDifferent(lastCheck!, new Date().toISOString())).toBe(false);
   });
 
-  // Regression: the flag used to be written before the tab/message attempt,
-  // so a failed open (tab never loads, content script unreachable) still
-  // marked the day as "checked" and silently skipped the wheel until tomorrow.
+  // A failed open (tab never loads, content script unreachable) must not skip
+  // the wheel until tomorrow.
   it('does not record the last-check date when opening the tab fails, so the next call retries', async () => {
     const runner = Object.create(background);
     runner.openTabAndSendActionToContent = async () => {
@@ -2984,9 +3122,8 @@ describe('checkIndieGalaWheel', () => {
   });
 });
 
-// A feature is effective only when its flag is on AND its optional hosts are
-// granted. Updating from a release without these hosts leaves every flag as it
-// was but grants nothing, so the flag alone must never be enough.
+// A feature is effective only when its flag is on AND its hosts are granted: an
+// update from a release without these hosts keeps every flag but grants nothing.
 describe('optional host access', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -3211,6 +3348,32 @@ describe('completePendingAccessRequest', () => {
     expect(await getStorageItem<boolean>('indieGalaWheelCheck')).toBe(true);
   });
 
+  // The popup picks them as Prime Gaming goes on; a request the background finishes must too.
+  it("picks Prime Gaming's Epic and GOG offers for the stores that are on", async () => {
+    await setStorageItem('pendingAccessRequest', { toggle: 'primeGamingCheck', requestedAt: new Date().toISOString() });
+    await setStorageItem('gogCheck', true);
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming', 'gog']);
+
+    await runner.completePendingAccessRequest();
+
+    expect(await getStorageItem<boolean>('primeGamingCheck')).toBe(true);
+    expect(await getStorageItem<boolean>('primeGamingClaimEpic')).toBe(true);
+    expect(await getStorageItem<boolean>('primeGamingClaimGog')).toBe(true);
+  });
+
+  it('leaves Prime Gaming\'s Epic and GOG offers alone for stores that are off', async () => {
+    await setStorageItem('pendingAccessRequest', { toggle: 'primeGamingCheck', requestedAt: new Date().toISOString() });
+    await setStorageItem('epicCheck', false);
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming']);
+
+    await runner.completePendingAccessRequest();
+
+    expect(await getStorageItem<boolean>('primeGamingClaimEpic')).toBeNull();
+    expect(await getStorageItem<boolean>('primeGamingClaimGog')).toBeNull();
+  });
+
   it('does nothing without a pending request', async () => {
     const runner = Object.create(background);
     withAccess(runner, ['primeGaming', 'gog']);
@@ -3236,9 +3399,8 @@ function epicPromotions(...slugs: string[]) {
 
 const epicLink = (slug: string) => `https://store.epicgames.com/en-US/p/${slug}`;
 
-// Holds the first read of one storage key (a run's read before its write) for
-// a moment, long enough for a claim tab's report to be handled in between
-// unless the report has to wait for the run's write.
+// Holds a key's first read (a run's read before its write) long enough for a claim
+// tab's report to be handled in between, unless the report waits for the run's write.
 function holdFirstRead(key: string): Promise<void> {
   let reached: () => void = () => {};
   const isReached = new Promise<void>((resolve) => { reached = resolve; });
@@ -3274,9 +3436,8 @@ describe('getEpicGamesList claiming', () => {
     return { runner, claimed };
   }
 
-  // Regression (3.0 report: "0 games claimed"): a game counted as done as soon
-  // as it was listed, so one failed claim tab (e.g. Epic's redesigned buy
-  // button) meant it was never tried again that week.
+  // Listing a game must not count it as claimed, or one failed claim tab loses it
+  // for the week.
   it('claims a game that was listed before but never confirmed claimed', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a'));
     await setStorageItem('epicGames', [{ title: 'home-19212a', link: epicLink('home-19212a') }]);
@@ -3362,7 +3523,7 @@ describe('getEpicGamesList claiming', () => {
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
   });
 
-  // #103, #106: Epic shows its region gate on these, so a claim tab can do
+  // Epic shows its region gate on these, so a claim tab can do
   // nothing there, and "Claim now" would only reopen it.
   it('skips games a claim tab found unavailable in the region, even when forced', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
@@ -3397,10 +3558,87 @@ describe('getEpicGamesList claiming', () => {
     );
   });
 
+  it("counts a claim a tab confirmed, lists it in Claimed and answers the tab", async () => {
+    const { runner } = epicRunner();
+    await setStorageItem('epicGames', [{ title: 'Julai', platform: 'Epic Games', link: epicLink('julai-03ca17'), img: '' }]);
+
+    const answer = await runner.handleMessage(
+      { target: 'background', action: 'claimConfirmed', data: { platform: 'Epic Games' } },
+      { url: 'https://store.epicgames.com/p/julai-03ca17?lang=en-US' } as never,
+    );
+
+    expect(answer).toBe(true);
+    expect(await getStorageItem('counter')).toBe(1);
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((entry) => entry.title)).toEqual(['Julai']);
+  });
+
+  // The tab then counts the claim itself.
+  it('answers false to a claim report it cannot read', async () => {
+    const { runner } = epicRunner();
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'claimConfirmed', data: { platform: 'Origin' } }, {} as never);
+
+    expect(answer).toBe(false);
+    expect(await getStorageItem('counter')).toBeFalsy();
+  });
+
+  // #159: one such page proves little, so the game is neither marked nor kept from tomorrow's retry.
+  it('logs a claim tab Epic sent to no product page, and marks nothing', async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3';
+    await setStorageItem('epicClaimAttempts', { [epicLink('horn-android-5df7e3')]: '2026-12-13T16:19:00.000Z' });
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNoProductPage' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [epicLink('horn-android-5df7e3')]: '2026-12-13T16:19:00.000Z' });
+    expect(await getStorageItem('epicLoggedIn')).toBeFalsy();
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Epic Games claim store.epicgames.com/site/en-US/p/horn-android-5df7e3: no product page, so tried again tomorrow',
+    );
+  });
+
   it('records nothing for a page that is no product page', async () => {
     const { runner } = epicRunner();
 
     await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+  });
+
+  // Its checkout's total cost something (see epicOrderTotal.ts): nothing was
+  // ordered, and the game is skipped like one behind the region gate.
+  it('records a game whose checkout was not free, once, so it is not tried again', async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/sample-game-411758?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-411758']);
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/sample-game-411758: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed",
+    );
+  });
+
+  // Epic's page itself sells the game: the sale ended, or Epic doesn't give it away here (#186).
+  it('records a game its page sells, once, so it is not tried again while listed', async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-03ca17']);
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/sample-game-03ca17: Epic's page sells it (no free \"Get\"), so it isn't tried again while it's listed",
+    );
+  });
+
+  it('records no priced checkout for a page that is no product page', async () => {
+    const { runner } = epicRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url: 'https://store.epicgames.com/en-US/free-games' } as never);
 
     expect(await getStorageItem('epicUnavailable')).toBeFalsy();
   });
@@ -3416,8 +3654,20 @@ describe('getEpicGamesList claiming', () => {
     expect(await getStorageItem('epicClaimed')).toEqual(['p/pinlody-midnight-gold-0befd9']);
   });
 
-  // PR #110: a run pruned the record from what it had read, so a claim a tab
-  // confirmed between that read and the write was lost, and claimed again.
+  // The tab found the game already in the library: no claim to confirm, but Claimed lists it as
+  // Free Games marks it.
+  it('lists a game its claim tab found in the library in Claimed', async () => {
+    const { runner } = epicRunner();
+    await setStorageItem('epicGames', [{ title: 'Julai', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/julai-03ca17', img: '' }]);
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url: 'https://store.epicgames.com/p/julai-03ca17?lang=en-US' } as never);
+
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((r) => r.title)).toEqual(['Julai']);
+    expect(await getStorageItem('counter')).toBeFalsy();
+  });
+
+  // A run pruning the record from what it read would lose a claim a tab
+  // confirmed between that read and the write.
   it('keeps a claim a tab confirms while a run prunes the record', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
     await setStorageItem('epicClaimed', ['p/last-weeks-game']);
@@ -3457,10 +3707,8 @@ describe('getEpicGamesList claiming', () => {
   });
 });
 
-// Several Epic checkouts at once in background tabs met a captcha on nearly
-// every claim, so Epic's claim tabs open one at a time (see claimPacing.ts):
-// each is waited for until it closes, then a random pause comes before the
-// next one.
+// Several Epic checkouts at once met a captcha on nearly every claim, so Epic's
+// claim tabs open one at a time, each waited for, with a random pause between.
 describe('Epic claims, one at a time', () => {
   const MINUTE = 60_000;
   // Chrome ends an MV3 worker idle for about 30 s; a timer doesn't count.
@@ -3482,10 +3730,8 @@ describe('Epic claims, one at a time', () => {
     vi.unstubAllGlobals();
   });
 
-  // `wait` moves a virtual clock on instead of sleeping. Each claim tab stays
-  // open for `openForMs(url)` of it (Infinity: until the background gives up
-  // on it), an Epic one reports clicking "Get" unless `startsCheckout(url)`
-  // says no, and every extension API call is recorded with its time.
+  // `wait` moves a virtual clock. A tab stays open `openForMs(url)` (Infinity: until given
+  // up on); an Epic one reports clicking "Get" unless `startsCheckout(url)` says no.
   function pacedRunner(openForMs: (url: string) => number = () => MINUTE, startsCheckout: (url: string) => boolean = () => true) {
     const runner = Object.create(background);
     let clock = 0;
@@ -3583,9 +3829,8 @@ describe('Epic claims, one at a time', () => {
     expect(opened[1].at).toBe(3_000);
   });
 
-  // The pause spaces Epic's checkouts. A tab that found the game in the
-  // library, or never got to "Get", started none (seen Dec 12 2026: five
-  // owned games took five minutes).
+  // The pause spaces Epic's checkouts; a tab that found the game in the
+  // library, or never got to "Get", started none.
   it('goes on 3 s after a claim tab that started no checkout, without a pause', async () => {
     const { runner, opened, keepAlive } = pacedRunner(() => 6_000, () => false);
 
@@ -3806,7 +4051,7 @@ describe('Epic claims, one at a time', () => {
 });
 
 // Epic's store search and mobile store, each answering by URL next to the
-// curated feed (shapes as confirmed live, Nov 30 2026).
+// curated feed.
 type EpicAnswer = (url: string) => Response | Promise<Response>;
 
 function saleElement(slug: string, title = slug) {
@@ -3825,6 +4070,12 @@ function saleElement(slug: string, title = slug) {
 const salesAnswer = (...slugs: string[]): EpicAnswer => () =>
   new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: slugs.map((slug) => saleElement(slug)) } } } }));
 
+// Each slug with the countries its offer isn't sold in.
+const blockedSalesAnswer = (blacklists: Record<string, string[]>): EpicAnswer => () =>
+  new Response(JSON.stringify({ data: { Catalog: { searchStore: {
+    elements: Object.entries(blacklists).map(([slug, countriesBlacklist]) => ({ ...saleElement(slug), countriesBlacklist })),
+  } } } }));
+
 // Each platform's copy has its own slug, e.g. a-tiny-sticker-tale-android-7c58b7.
 const mobileAnswer: EpicAnswer = (url) => new Response(JSON.stringify({
   data: [{
@@ -3840,9 +4091,13 @@ const mobileAnswer: EpicAnswer = (url) => new Response(JSON.stringify({
   }],
 }));
 
-function epicSources(answers: { curated: EpicAnswer; sales?: EpicAnswer; mobile?: EpicAnswer }) {
+// `country`: what Epic's edge names on the store's front page (x-egs-edge-ip-country).
+function epicSources(answers: { curated: EpicAnswer; sales?: EpicAnswer; mobile?: EpicAnswer; country?: string }) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url === 'https://store.epicgames.com/') {
+      return new Response(null, { headers: answers.country ? { 'x-egs-edge-ip-country': answers.country } : {} });
+    }
     if (url.startsWith('https://store.epicgames.com/graphql')) return (answers.sales ?? salesAnswer())(url);
     if (url.startsWith('https://egs-platform-service.store.epicgames.com/')) return (answers.mobile ?? mobileAnswer)(url);
     return answers.curated(url);
@@ -3886,7 +4141,7 @@ describe('Epic sales and mobile giveaways', () => {
   };
   const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
 
-  // Issue #16: a publisher's -100% sale never shows up in the curated feed.
+  // A publisher's -100% sale never shows up in the curated feed.
   it('lists and claims a game on a -100% sale after the curated ones', async () => {
     vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales: salesAnswer('contractor-1b1b57') }));
     const { runner, claimed } = epicRunner();
@@ -3896,6 +4151,75 @@ describe('Epic sales and mobile giveaways', () => {
     const expected = [epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')];
     expect(await listedLinks()).toEqual(expected);
     expect(claimed).toEqual([expected]);
+  });
+
+  // #153: publishers block some sales by country, and Epic's region gate stops their claim tab.
+  describe("a sale Epic's list blocks in the visitor's country", () => {
+    const sales = blockedSalesAnswer({ 'pinlody-midnight-gold-0befd9': ['BR', 'DE'], 'contractor-1b1b57': ['KR'] });
+
+    it('is listed as not available, and gets no claim tab', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales, country: 'BR' }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true, true);
+
+      const listed = await getStorageItem<{ link: string; unavailable?: boolean }[]>('epicGames');
+      expect(listed?.map((game) => [game.link, game.unavailable])).toEqual([
+        [epicLink('bread-and-fred-1db362'), undefined],
+        [epicLink('pinlody-midnight-gold-0befd9'), true],
+        [epicLink('contractor-1b1b57'), undefined],
+      ]);
+      expect(claimed).toEqual([[epicLink('bread-and-fred-1db362'), epicLink('contractor-1b1b57')]]);
+    });
+
+    it('marks the curated entry of a game both list', async () => {
+      vi.stubGlobal('fetch', epicSources({
+        curated: curatedAnswer('bread-and-fred-1db362'),
+        sales: blockedSalesAnswer({ 'bread-and-fred-1db362': ['RU'] }),
+        country: 'RU',
+      }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+
+      const listed = await getStorageItem<{ description?: string; unavailable?: boolean }[]>('epicGames');
+      expect(listed).toHaveLength(1);
+      expect(listed?.[0].description).not.toBe('from the store search');
+      expect(listed?.[0].unavailable).toBe(true);
+      expect(claimed).toEqual([]);
+    });
+
+    it('says so in the activity log, once a day', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales, country: 'DE' }));
+      const { runner } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+      await runner.getEpicGamesList(true);
+
+      const notes = (await readActivityLog()).filter((entry) => entry.text.includes('not sold in this region'));
+      expect(notes.map((entry) => entry.text)).toEqual([
+        'Epic Games: not sold in this region by Epic\'s list, so no claim tab opened: store.epicgames.com/en-US/p/pinlody-midnight-gold-0befd9',
+      ]);
+    });
+
+    it('is claimed like any other where the list allows it', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales, country: 'SI' }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+
+      expect(claimed[0]).toContain(epicLink('pinlody-midnight-gold-0befd9'));
+    });
+
+    it('is claimed like any other when the country is not known', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('bread-and-fred-1db362'), sales }));
+      const { runner, claimed } = epicRunner();
+
+      await runner.getEpicGamesList(true);
+
+      expect(claimed[0]).toContain(epicLink('pinlody-midnight-gold-0befd9'));
+    });
   });
 
   it('keeps the curated entry of a game both list', async () => {
@@ -4111,9 +4435,8 @@ describe('Epic sales and mobile giveaways', () => {
   });
 });
 
-// Issue #99: a claim tab's warning ("unfinished", "captcha", ...) clears only
-// when a later claim tab reports OK. With every listed game claimed no tab
-// ever opens, so "Try again" and "Claim now" ran on and the warning stayed.
+// A claim tab's warning clears when a later claim tab reports OK, but with every
+// listed game claimed no tab ever opens, so the warning would stay.
 describe('a claim warning nothing is left to act on', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -4125,7 +4448,7 @@ describe('a claim warning nothing is left to act on', () => {
     vi.unstubAllGlobals();
   });
 
-  // The week of #99: three games, each claimed OK.
+  // Three games, each claimed OK.
   const WEEK = ['julai-03ca17', 'strange-antiquities-e37660', 'next-game-c139be'];
   const CLEARED_LOG = 'Epic Games: every listed game is claimed or not available here, and no claim tab is open, so the claim warning (unfinished) is cleared';
 
@@ -4170,7 +4493,7 @@ describe('a claim warning nothing is left to act on', () => {
     expect(await logTexts()).toContain(CLEARED_LOG);
   });
 
-  // #103: Epic's region gate on two of the week's games; nothing will claim them.
+  // Epic's region gate on two of the week's games; nothing will claim them.
   it('clears it once every listed game is claimed or not available in the region', async () => {
     vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
     await setStorageItem('epicClaimed', ['p/julai-03ca17']);
@@ -4205,6 +4528,20 @@ describe('a claim warning nothing is left to act on', () => {
     await runner.getEpicGamesList(true);
 
     expect(await claimProblem()).toBeNull();
+  });
+
+  // The priced game is settled the moment its tab reports, so this warning would go on the next run, unseen.
+  it('keeps a "not free" warning', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer(...WEEK) }));
+    await setStorageItem('epicClaimed', ['p/julai-03ca17', 'p/strange-antiquities-e37660']);
+    await setStorageItem('epicUnavailable', ['p/next-game-c139be']);
+    await recordHealthError(Platforms.Epic, 'notFree', { key: 'healthEpicNotFree', note: 'Get 0s > total MX$129.99 4s; 4s in all' },
+        new Date(Date.now() - 60_000), 'claim');
+    const { runner } = settledRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect((await claimProblem())?.problem).toBe('notFree');
   });
 
   // A captcha may be waiting there, even for a game no longer listed.
@@ -4260,7 +4597,7 @@ describe('a claim warning nothing is left to act on', () => {
   });
 });
 
-// The captcha warning's "Try again" (see HealthStatus).
+// The captcha warning's "Try again".
 describe('retryEpicClaim', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -4444,6 +4781,104 @@ describe('overlapping runs', () => {
   });
 });
 
+// A run that never ends keeps the popup's buttons disabled, through a browser
+// restart too, until the next scheduled run.
+describe('a run left unfinished', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is looked for whenever the background starts', async () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = vi.fn(async () => {});
+    // fake-browser has no permissions events.
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    await runner.main();
+
+    expect(runner.clearUnfinishedRun).toHaveBeenCalledOnce();
+  });
+
+  it('is cleared when the background starts, and logged', async () => {
+    await setStorageItem('isClaiming', true);
+    await setStorageItem(CLAIM_PROGRESS_KEY, { current: 2, total: 5 });
+    const runner = Object.create(background);
+    vi.mocked(fakeBrowser.action.setBadgeText).mockClear();
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('isClaiming')).toBe(false);
+    expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain('the last run stopped before it ended');
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalled();
+  });
+
+  it('leaves a run this background started alone', async () => {
+    await setStorageItem('isClaiming', true);
+    const runner = Object.create(background);
+    runner.isRunInProgress = true;
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('isClaiming')).toBe(true);
+    expect(await readActivityLog()).toEqual([]);
+  });
+
+  it('logs nothing when the last run ended', async () => {
+    await setStorageItem('isClaiming', false);
+    const runner = Object.create(background);
+
+    await runner.clearUnfinishedRun();
+
+    expect(await readActivityLog()).toEqual([]);
+  });
+
+  // A request that never settles: only its signal ends it.
+  const hangingFetch = (_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+  });
+
+  it('a store request gets a time limit when the caller set none', async () => {
+    vi.stubGlobal('fetch', vi.fn(hangingFetch));
+    const runner = Object.create(background);
+    runner.storeRequestTimeoutMs = 20;
+
+    await expect(runner.fetchStore('https://freebies.indiegala.com/')).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  it("a store request keeps the caller's own time limit", async () => {
+    const fetchMock = vi.fn(async () => new Response('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    const signal = new AbortController().signal;
+
+    await background.fetchStore('https://example.test/', { signal });
+
+    expect((fetchMock.mock.calls[0] as unknown[])[1]).toMatchObject({ signal });
+  });
+
+  it('a store that never answers no longer holds the run open', async () => {
+    vi.stubGlobal('fetch', vi.fn(hangingFetch));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.storeRequestTimeoutMs = 20;
+
+    await runner.getFreeGamesList(false, () =>
+        runner.runStoreCheck(Platforms.IndieGala, true, () => runner.getIndieGalaGamesList(false)));
+
+    expect(await getStorageItem('isClaiming')).toBe(false);
+    expect((await getStorageItem<PlatformHealth>(healthKey(Platforms.IndieGala)))?.lastError?.problem).toBe('network');
+  });
+});
+
 describe('store health', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -4473,8 +4908,8 @@ describe('store health', () => {
 
   const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
 
-  // Regression: after the API failed, a tab opened on the store home page to
-  // scrape it with selectors Epic's redesign removed, which never found anything.
+  // A tab on the store home page finds nothing: Epic's redesign removed the
+  // selectors it would read.
   it('records Epic as unreachable and opens no tab when its API cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
     const { runner, opened } = healthRunner();
@@ -4546,8 +4981,8 @@ describe('store health', () => {
     expect(badges.at(-1)).toBe('!');
   });
 
-  // The toolbar's "!" follows the popup's warning (see activeProblem): a store
-  // that worked within the day before is having a moment (#87, #89-#101).
+  // The toolbar's "!" follows the popup's warning: a store that worked within
+  // the day before is having a moment.
   describe('the "!" after a run where a store could not be reached', () => {
     const HOUR_MS = 60 * 60 * 1000;
 
@@ -4609,8 +5044,8 @@ describe('store health', () => {
     expect(badges).toEqual(['!']);
   });
 
-  // Dec 9 2026: IndieGala's site was down for 8 hours, its freebies page
-  // answering 404 (#89-#96). Its own page would not load either.
+  // While IndieGala's site is down its freebies page answers 404, and its own
+  // page would not load either.
   it('records IndieGala\'s freebies page answering 404 as unreachable, and opens no fallback tab', async () => {
     vi.stubGlobal('fetch', respondWith(404, 'Not Found'));
     const runner = Object.create(background);
@@ -4623,6 +5058,21 @@ describe('store health', () => {
     const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
     expect(health?.lastError).toMatchObject({ problem: 'network', detail: "IndieGala's freebies page answered 404" });
     expect(opened).toEqual([]);
+  });
+
+  // A tab, with the user's session and a real browser, often gets past the check that refused the worker.
+  it("records IndieGala's freebies page answering 403 as unreachable, and still opens the fallback tab", async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+
+    await runner.runStoreCheck(Platforms.IndieGala, true, () => runner.getIndieGalaGamesList(true), INDIEGALA_FREEBIES_URL);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
+    expect(health?.lastError).toMatchObject({ problem: 'network', detail: "IndieGala's freebies page answered 403" });
+    expect(opened).toEqual([INDIEGALA_FREEBIES_URL]);
   });
 
   it('records what a claim tab reports and flags a problem on the toolbar', async () => {
@@ -4740,8 +5190,7 @@ describe('store health', () => {
     expect(problem?.detailKey).toBeUndefined();
   });
 
-  // Regression: a signed-out answer proves GOG is reachable, but used to leave
-  // an earlier "can't reach store" up for good.
+  // A signed-out answer proves GOG is reachable.
   it('clears an earlier GOG warning once GOG answers, even signed out', async () => {
     await recordHealthError(Platforms.GOG, 'network', 'Failed to fetch', new Date(Date.now() - 60_000));
     vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
@@ -4777,8 +5226,8 @@ describe('store health', () => {
     expect(opened).toEqual(['https://store.steampowered.com/']);
   });
 
-  // Regression (3.0 report): a check at browser start, before the network was
-  // up, used up the whole day.
+  // A check at browser start may come before the network is up; it must not
+  // use up the whole day.
   it('does not count a run where no store could be reached, and retries it soon', async () => {
     const runner = Object.create(background);
     runner.runFreeGamesChecks = async function (this: typeof background) {
@@ -4817,9 +5266,8 @@ describe('bringing a captcha tab to the user', () => {
     vi.restoreAllMocks();
   });
 
-  // A captcha only the user can solve, in a tab opened in the background.
-  // Selected and flagged (dock bounce / taskbar flash), but not raised over
-  // whatever the user is doing, and with no notifications permission.
+  // A captcha only the user can solve: selected and flagged (dock bounce / taskbar
+  // flash), but not raised over what the user is doing, and with no notifications permission.
   it('selects the tab in its window and flags the window', async () => {
     const tabUpdates: unknown[] = [];
     const windowUpdates: unknown[] = [];
@@ -4974,7 +5422,7 @@ describe('listing after install', () => {
   });
 });
 
-// "Only list games": every run lists the stores that are switched on and
+// "List only, don't claim": every run lists the stores that are switched on and
 // claims nothing; the user claims what they want from its card.
 describe('list-only mode', () => {
   beforeEach(async () => {
@@ -5398,12 +5846,12 @@ describe('claiming one listed game', () => {
     expect(claimed).toEqual([]);
   });
 
-  // A popup left open from before list-only mode went off: runs claim again
-  // then, and a pick alongside one could open the same claim tab.
-  it('is refused once list-only mode is off', async () => {
+  // Runs claim outside list-only mode, and a pick alongside one could open the same claim tab.
+  it('is refused during a run once list-only mode is off', async () => {
     await setStorageItem('listOnly', false);
     await setStorageItem('epicGames', [epicGame('home-19212a')]);
     const { runner, claimed } = pickRunner();
+    runner.isRunInProgress = true;
 
     await pick(runner, Platforms.Epic, epicLink('home-19212a'));
 
@@ -5489,7 +5937,7 @@ describe('claiming one listed game', () => {
   });
 });
 
-// PR #109: content scripts send their changes to the pending codes here, so
+// Content scripts send their changes to the pending codes here, so
 // changes from several tabs are made one at a time.
 describe('pending codes a content script or the popup changes', () => {
   const entry = {
@@ -5530,7 +5978,7 @@ describe('pending codes a content script or the popup changes', () => {
   });
 });
 
-// Issue #116: a claim tab on Steam's age check asks the background to press
+// A claim tab on Steam's age check asks the background to press
 // the page's own View Page button.
 describe("a Steam claim tab on Steam's age check", () => {
   const AGE_CHECK = 'https://store.steampowered.com/agecheck/app/204450/?snr=1_7_7_2300_150_1';
@@ -5575,5 +6023,319 @@ describe("a Steam claim tab on Steam's age check", () => {
 
     expect(answer).toBe('failed');
     expect(tabs).toEqual([]);
+  });
+});
+
+describe('skip rules', () => {
+  const CLEAN = 'https://store.steampowered.com/app/30/Clean_Game/';
+  const MATURE = 'https://store.steampowered.com/app/40/Mature_Game/';
+  const searchPage = `<div id="application_config" data-config="{&quot;COUNTRY&quot;:&quot;SI&quot;}"></div>
+    <div id="search_result_container">
+    <a class="search_result_row" href="${CLEAN}?snr=1" data-ds-tagids="[19]"><span class="title">Clean Game</span></a>
+    <a class="search_result_row" href="${MATURE}?snr=1" data-ds-tagids="[19]" data-ds-descids="[2,5]"><span class="title">Mature Game</span></a>
+  </div>`;
+
+  type Route = (url: string) => Response | undefined;
+  function stubSteam(route: Route = () => undefined) {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      const routed = route(url);
+      if (routed) return routed;
+      if (url.includes('/dynamicstore/userdata/')) return new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 });
+      if (url.includes('/search/')) return new Response(searchPage, { status: 200 });
+      throw new Error(`unexpected request ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  function claimRecorder() {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+    return { runner, claimed };
+  }
+
+  const lastLogs = async (count: number) => (await readActivityLog()).slice(-count).map((entry) => entry.text);
+  const storedSteam = async () => (await getStorageItem<{ title: string; traits?: object }[]>('steamGames')) ?? [];
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("stores what Steam's search page says about each game, with no rule on", async () => {
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect((await storedSteam()).map((game) => game.traits)).toEqual([
+      { tagIds: [19], contentDescriptorIds: [] },
+      { tagIds: [19], contentDescriptorIds: [2, 5] },
+    ]);
+    expect(claimed).toEqual(['Clean Game', 'Mature Game']);
+  });
+
+  it('claims only the games no rule skips, and logs the others without trying them', async () => {
+    await setStorageItem('skipMature', true);
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game']);
+    expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([CLEAN]);
+    expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (mature content)']);
+  });
+
+  it('skips games on "Claim now" too', async () => {
+    await setStorageItem('skipMature', true);
+    stubSteam();
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true, true);
+
+    expect(claimed).toEqual(['Clean Game']);
+  });
+
+  it('looks up the ratings while a minimum rating is on, through the time-limited store fetch', async () => {
+    await setStorageItem('steamMinPositivePercent', 70);
+    const fetchMock = stubSteam((url) => {
+      if (url.includes('/app/')) return new Response('<html></html>', { status: 200 });
+      if (url.includes('/appreviews/30')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 90, total_reviews: 100 } }), { status: 200 });
+      if (url.includes('/appreviews/40')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 50, total_reviews: 100 } }), { status: 200 });
+      return undefined;
+    });
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game']);
+    expect((await storedSteam()).map((game) => (game.traits as { positivePercent?: number }).positivePercent)).toEqual([90, 50]);
+    const pageCall = fetchMock.mock.calls.find(([input]) => String(input) === 'https://store.steampowered.com/app/30/');
+    expect(pageCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("asks Steam's API about AI disclosures in the visitor's country, while that rule is on and granted", async () => {
+    await setStorageItem('skipAiDisclosed', true);
+    const fetchMock = stubSteam((url) => url.includes('api.steampowered.com')
+        ? new Response(JSON.stringify({ response: { store_items: [
+            { appid: 30, success: 1, extra_details: { content_survey_ai_notes: 'We used AI-generated art.' } },
+            { appid: 40, success: 1, extra_details: {} },
+          ] } }), { status: 200 })
+        : undefined);
+    const { runner, claimed } = claimRecorder();
+    withAccess(runner, ['steamApi']);
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Mature Game']);
+    const apiCall = fetchMock.mock.calls.find(([input]) => String(input).includes('api.steampowered.com'));
+    const input = JSON.parse(new URL(String(apiCall?.[0])).searchParams.get('input_json') ?? '{}');
+    expect(input.context).toEqual({ language: 'english', country_code: 'SI' });
+    expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (AI disclosure)']);
+  });
+
+  it("doesn't ask about AI disclosures without access to Steam's API", async () => {
+    await setStorageItem('skipAiDisclosed', true);
+    const fetchMock = stubSteam();
+    const { runner, claimed } = claimRecorder();
+    withAccess(runner, []);
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game', 'Mature Game']);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('api.steampowered.com'))).toBe(false);
+  });
+
+  it('claims the games and says so when a lookup fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setStorageItem('skipAiDisclosed', true);
+    stubSteam((url) => url.includes('api.steampowered.com') ? new Response('', { status: 403 }) : undefined);
+    const { runner, claimed } = claimRecorder();
+    withAccess(runner, ['steamApi']);
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['Clean Game', 'Mature Game']);
+    expect(await lastLogs(1)).toEqual(['Steam: the AI disclosure lookup failed, so no game was skipped for it']);
+  });
+
+  it('looks each game up once while it stays listed', async () => {
+    await setStorageItem('steamMinPositivePercent', 70);
+    const fetchMock = stubSteam((url) => {
+      if (url.includes('/app/')) return new Response('<html></html>', { status: 200 });
+      if (url.includes('/appreviews/')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 90, total_reviews: 100 } }), { status: 200 });
+      return undefined;
+    });
+    const { runner } = claimRecorder();
+
+    await runner.getSteamGamesList(false);
+    await runner.getSteamGamesList(false);
+
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/appreviews/'))).toHaveLength(2);
+  });
+
+  it('logs the same skipped games once a day', async () => {
+    await setStorageItem('skipMature', true);
+    stubSteam();
+    const { runner } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+    await runner.getSteamGamesList(true);
+
+    const skipLines = (await readActivityLog()).filter((entry) => entry.text.includes('skipped by your rules'));
+    expect(skipLines).toHaveLength(1);
+  });
+
+  describe("a Steam store tab's listing, when the background couldn't read the page", () => {
+    const tabGames = [
+      { title: 'Clean Game', platform: Platforms.Steam, link: CLEAN, img: '', traits: { tagIds: [19], contentDescriptorIds: [] } },
+      { title: 'Mature Game', platform: Platforms.Steam, link: MATURE, img: '', traits: { tagIds: [19], contentDescriptorIds: [2, 5] } },
+    ];
+    const listedByTab = (runner: typeof background) =>
+      runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames: tabGames } });
+
+    it('claims only the games no rule skips, and keeps what it learned for the popup', async () => {
+      await setStorageItem('skipMature', true);
+      const { runner, claimed } = claimRecorder();
+      withAccess(runner, []);
+
+      await listedByTab(runner);
+
+      expect(claimed).toEqual(['Clean Game']);
+      expect((await storedSteam()).map((game) => game.traits)).toEqual([tabGames[0].traits, tabGames[1].traits]);
+      expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (mature content)']);
+    });
+
+    it('looks up the ratings while a minimum rating is on', async () => {
+      await setStorageItem('steamMinPositivePercent', 70);
+      stubSteam((url) => {
+        if (url.includes('/app/')) return new Response('<html></html>', { status: 200 });
+        if (url.includes('/appreviews/30')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 90, total_reviews: 100 } }), { status: 200 });
+        if (url.includes('/appreviews/40')) return new Response(JSON.stringify({ success: 1, query_summary: { total_positive: 50, total_reviews: 100 } }), { status: 200 });
+        return undefined;
+      });
+      const { runner, claimed } = claimRecorder();
+      withAccess(runner, []);
+
+      await listedByTab(runner);
+
+      expect(claimed).toEqual(['Clean Game']);
+    });
+  });
+
+  describe("a card's Claim outside list-only mode", () => {
+    const steamGame = (link: string, traits: object) => ({ title: link.split('/').at(-2), platform: Platforms.Steam, link, img: '', traits });
+
+    function pickRunner() {
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { link: string }[]) => { claimed.push(...games.map((g) => g.link)); };
+      return { runner, claimed };
+    }
+
+    const pick = (runner: typeof background, link: string) =>
+      runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Steam, link } });
+
+    beforeEach(async () => {
+      await setStorageItem('skipMature', true);
+      await setStorageItem('steamGames', [steamGame(CLEAN, { contentDescriptorIds: [] }), steamGame(MATURE, { contentDescriptorIds: [2] })]);
+    });
+
+    it('claims a game the rules skip', async () => {
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, MATURE);
+
+      expect(claimed).toEqual([MATURE]);
+      expect(Object.keys((await getStorageItem<Record<string, string>>('steamClaimAttempts')) ?? {})).toEqual([MATURE]);
+    });
+
+    // A run may have tried it less than a day ago, or the first run may still be waiting.
+    it('claims a game no rule skips too', async () => {
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, CLEAN);
+
+      expect(claimed).toEqual([CLEAN]);
+    });
+
+    it('refuses while a run is going', async () => {
+      const { runner, claimed } = pickRunner();
+      runner.isRunInProgress = true;
+
+      await pick(runner, MATURE);
+
+      expect(claimed).toEqual([]);
+      expect(await lastLogs(1)).toEqual(['Steam: a game picked in the popup was not claimed, a run is going']);
+    });
+  });
+
+  // Epic's list or a claim tab can be wrong for the account (a VPN, an account from another
+  // country), so its card lets the user try.
+  describe("a card's Claim on an Epic game not available in the region", () => {
+    const PINLODY = epicLink('pinlody-midnight-gold-0befd9');
+    const OPEN = epicLink('contractor-1b1b57');
+
+    function pickRunner() {
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { link: string }[]) => { claimed.push(...games.map((g) => g.link)); };
+      runner.openEpicProductKeys = async () => new Set();
+      return { runner, claimed };
+    }
+
+    const pick = (runner: typeof background, link: string) =>
+      runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Epic, link } });
+    const epicGame = (link: string, extra: object = {}) => ({ title: link, platform: Platforms.Epic, link, img: '', ...extra });
+
+    it("claims one Epic's list blocks here", async () => {
+      await setStorageItem('epicGames', [epicGame(PINLODY, { unavailable: true }), epicGame(OPEN)]);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, PINLODY);
+
+      expect(claimed).toEqual([PINLODY]);
+    });
+
+    it('claims one a claim tab found behind the region gate', async () => {
+      await setStorageItem('epicGames', [epicGame(PINLODY), epicGame(OPEN)]);
+      await setStorageItem('epicUnavailable', ['p/pinlody-midnight-gold-0befd9']);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, PINLODY);
+
+      expect(claimed).toEqual([PINLODY]);
+    });
+
+    it('claims an available one too', async () => {
+      await setStorageItem('epicGames', [epicGame(PINLODY, { unavailable: true }), epicGame(OPEN)]);
+      const { runner, claimed } = pickRunner();
+
+      await pick(runner, OPEN);
+
+      expect(claimed).toEqual([OPEN]);
+    });
+  });
+
+  it("leaves skipped games out of list-only mode's waiting count", async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('skipMature', true);
+    await setStorageItem('steamGames', [
+      { title: 'Clean', platform: Platforms.Steam, link: CLEAN, img: '', traits: { contentDescriptorIds: [] } },
+      { title: 'Mature', platform: Platforms.Steam, link: MATURE, img: '', traits: { contentDescriptorIds: [2] } },
+    ]);
+    await setStorageItem('steamCheck', true);
+    const runner = Object.create(background);
+    withAccess(runner, []);
+
+    const result = await runner.readRunResult();
+
+    expect(result.waitingCount).toBe(1);
   });
 });

@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "没有新游戏"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$，$FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "新"
   },
@@ -104,6 +117,24 @@
   },
   "freeGamesTab": {
     "message": "免费游戏"
+  },
+  "claimedTab": {
+    "message": "已领取"
+  },
+  "claimedEmpty": {
+    "message": "扩展领取的游戏会显示在这里。"
+  },
+  "claimedSearchLabel": {
+    "message": "搜索已领取的游戏"
+  },
+  "claimedSearchEmpty": {
+    "message": "没有匹配的已领取游戏。"
+  },
+  "claimedOlderNote": {
+    "message": "4.3 版之前领取的游戏可能不在列表中。"
+  },
+  "claimedExport": {
+    "message": "导出 CSV"
   },
   "autoClaimSwitch": {
     "message": "自动领取"
@@ -124,10 +155,31 @@
     "message": "检查中…"
   },
   "listOnlySwitch": {
-    "message": "仅列出游戏"
+    "message": "仅列出，不领取"
   },
-  "listOnlyHint": {
-    "message": "检查各商店并列出免费游戏，在游戏卡片上逐个领取。"
+  "notifyNewGamesSwitch": {
+    "message": "有新游戏时通知"
+  },
+  "notificationsRequestFailed": {
+    "message": "浏览器不允许此扩展显示通知。请在浏览器的扩展设置中允许，然后重试。"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ 款新的免费游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ 款新的免费游戏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "检查"
@@ -296,6 +348,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Epic 结账未完成，明天会重试"
   },
+  "healthNotFree": {
+    "message": "需要付费"
+  },
+  "healthNotFreeHelp": {
+    "message": "$STORE$ 结账页面显示这款游戏需要付费（扩展原本将其列为免费），因此扩展没有下单，也不会再尝试领取这款游戏。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic 结账页面显示了价格，因此没有下单"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "扩展无法核对 Epic 结账页面上的价格，因此没有下单；明天会重试"
+  },
   "healthEpicCaptcha": {
     "message": "Epic 需要你在打开的标签页中完成验证码才能领取"
   },
@@ -315,7 +385,7 @@
     "message": "不限"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+（$RATING$）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -328,7 +398,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · 自定义",
+    "message": "$PERCENT$%+（自定义）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -349,13 +419,13 @@
     "message": "多半差评"
   },
   "epicSales": {
-    "message": "限时 100% 折扣"
+    "message": "100% 折扣"
   },
   "epicAndroid": {
-    "message": "免费 Android 游戏"
+    "message": "Android 游戏"
   },
   "epicIos": {
-    "message": "免费 iPhone 和 iPad 游戏（仅限欧盟）"
+    "message": "iOS 游戏（仅限欧盟）"
   },
   "accessRequestFailed": {
     "message": "浏览器不允许此扩展访问 $SITE$。请在浏览器的扩展设置中允许此扩展访问该网站，然后重试。",
@@ -680,20 +750,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "开启“$SWITCH$”，只领取你挑选的游戏，在游戏卡片上逐个领取。",
+  "whatsNewSkipGames": {
+    "message": "在设置的“$GROUP$”中，可以不领取含 AI 披露、成人内容、评价较低或带有你所选标签的 Steam 游戏。",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Epic 游戏改为逐个领取，每个之间暂停一会儿，以减少验证码。"
+  "whatsNewSkippedCard": {
+    "message": "跳过的游戏仍留在列表中，你仍可在其卡片上领取。"
   },
-  "whatsNewSteamFixed": {
-    "message": "Steam 领取已修好：免费游戏现在会加入你的账号。"
+  "whatsNewNoStuckCheck": {
+    "message": "商店无响应时，检查不会再卡住。"
   },
   "whatsNewGotIt": {
     "message": "知道了"
@@ -748,5 +818,83 @@
   "welcomeHowItWorks": {
     "message": "运作方式",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "跳过游戏"
+  },
+  "skipRulesOn": {
+    "message": "已开启"
+  },
+  "skipRulesOff": {
+    "message": "已关闭"
+  },
+  "skipRulesHint": {
+    "message": "仅限 Steam 游戏。"
+  },
+  "skipAiDisclosed": {
+    "message": "AI 生成内容披露"
+  },
+  "skipMature": {
+    "message": "成人内容"
+  },
+  "skipTagsLabel": {
+    "message": "标签："
+  },
+  "skipTagHorror": {
+    "message": "恐怖"
+  },
+  "skipTagAnime": {
+    "message": "动漫"
+  },
+  "skipTagVisualNovel": {
+    "message": "视觉小说"
+  },
+  "skipTagDatingSim": {
+    "message": "恋爱模拟"
+  },
+  "skipTagEarlyAccess": {
+    "message": "抢先体验"
+  },
+  "skipTagCasual": {
+    "message": "休闲"
+  },
+  "skipTagPuzzle": {
+    "message": "解谜"
+  },
+  "skipTagSimulation": {
+    "message": "模拟"
+  },
+  "skipTagStrategy": {
+    "message": "策略"
+  },
+  "skipTagSports": {
+    "message": "体育"
+  },
+  "skipTagRacing": {
+    "message": "竞速"
+  },
+  "skipTagShooter": {
+    "message": "射击"
+  },
+  "skipTagSurvival": {
+    "message": "生存"
+  },
+  "skipTagMmo": {
+    "message": "大型多人在线"
+  },
+  "gameSkipped": {
+    "message": "已跳过：$REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "成人内容" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI 披露"
+  },
+  "skipReasonMature": {
+    "message": "成人内容"
+  },
+  "skipReasonRating": {
+    "message": "评价"
   }
 }

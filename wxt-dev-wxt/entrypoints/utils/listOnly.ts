@@ -3,19 +3,15 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {AccessGroup} from "@/entrypoints/utils/optionalAccess.ts";
 import {enabledStores, PlatformFlags} from "@/entrypoints/utils/platformToggles.ts";
 
-// List-only mode (Settings' "Only list games"): every run, scheduled or
-// "Check now", lists the stores that are switched on and claims nothing. The
-// user claims a game from its card's "Claim" (the background's
-// claimListedGame), one at a time. Off by default.
+// List-only mode: runs list the stores and claim nothing; the user claims one game at a time from its card.
 export const LIST_ONLY_KEY = "listOnly";
 
 export function isListOnly(value: unknown): boolean {
     return value === true;
 }
 
-// The stores a card can claim one game from, each with the storage key of its
-// list: the background claims only a game it finds there. Not Prime Gaming:
-// its claims page claims every unclaimed offer in one visit.
+// The background claims only a game it finds in the store's list. Not Prime Gaming: its claims page
+// claims every unclaimed offer in one visit.
 export const PICKABLE_GAME_LISTS = {
     [Platforms.Epic]: "epicGames",
     [Platforms.Steam]: "steamGames",
@@ -31,34 +27,27 @@ export function isPickablePlatform(value: unknown): value is PickablePlatform {
     return PICKABLE.some((platform) => platform === value);
 }
 
-// The stores whose games a card's "Claim" can claim right now: switched on,
-// and GOG and IndieGala with their site access too, since a claim tab there
-// needs their content script, registered only while that access is granted.
-// The popup shows the button only for these, and the background refuses the
-// rest.
+// Site access counts too: a GOG or IndieGala claim tab needs their content script, registered only
+// while that access is granted.
 export function pickablePlatforms(flags: PlatformFlags, granted: ReadonlySet<AccessGroup>): ReadonlySet<PickablePlatform> {
     return new Set(enabledStores(flags, granted).filter(isPickablePlatform));
 }
 
-// Whether a game's card shows "Open", its store page, for users who claim
-// there themselves: list-only mode, from any store, free now and not already
-// on the account. With list-only off the whole card opens the page.
+// For users who claim on the store page themselves, from any store. With list-only off the whole card
+// opens the page.
 export function canOpenFromCard(game: FreeGame, listOnly: boolean): boolean {
     return listOnly && !game.future && game.claimed !== true;
 }
 
-// Whether a game's card shows "Claim": list-only mode, a store it can be
-// claimed from, free now (an upcoming game can't be claimed yet) and not
-// already on the account.
-export function canClaimFromCard(game: FreeGame, listOnly: boolean, platforms: ReadonlySet<PickablePlatform>): boolean {
-    return listOnly && !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
+// In and outside list-only mode: outside it a card claims a game the rules skip, one Epic doesn't sell here,
+// and one a run hasn't claimed yet (it tried less than a day ago, or the first run is still waiting).
+export function canClaimFromCard(game: FreeGame, platforms: ReadonlySet<PickablePlatform>): boolean {
+    return !game.future && game.claimed !== true && isPickablePlatform(game.platform) && platforms.has(game.platform);
 }
 
 export type GamePick = { platform: PickablePlatform; link: string };
 
-// A card's "claimListedGame" message, checked. Null for anything but a
-// pickable store and a link; the link is still only a key into that store's
-// list (see the background's claimListedGame).
+// The link is still only a key into that store's list: the background claims nothing outside it.
 export function parseGamePick(data: unknown): GamePick | null {
     if (typeof data !== "object" || data === null) return null;
     const { platform, link } = data as Record<string, unknown>;

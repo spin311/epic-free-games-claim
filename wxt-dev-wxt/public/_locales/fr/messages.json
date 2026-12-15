@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "aucun nouveau jeu"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nouveau"
   },
@@ -104,6 +117,24 @@
   },
   "freeGamesTab": {
     "message": "Jeux gratuits"
+  },
+  "claimedTab": {
+    "message": "Récupérés"
+  },
+  "claimedEmpty": {
+    "message": "Les jeux récupérés par l'extension s'affichent ici."
+  },
+  "claimedSearchLabel": {
+    "message": "Rechercher un jeu récupéré"
+  },
+  "claimedSearchEmpty": {
+    "message": "Aucun jeu récupéré ne correspond."
+  },
+  "claimedOlderNote": {
+    "message": "Des jeux récupérés avant la version 4.3 peuvent manquer."
+  },
+  "claimedExport": {
+    "message": "Exporter en CSV"
   },
   "autoClaimSwitch": {
     "message": "Récupération auto"
@@ -124,10 +155,31 @@
     "message": "Vérification…"
   },
   "listOnlySwitch": {
-    "message": "Lister les jeux uniquement"
+    "message": "Lister sans récupérer"
   },
-  "listOnlyHint": {
-    "message": "Vérifie les boutiques et liste leurs jeux gratuits ; récupérez chacun depuis sa carte."
+  "notifyNewGamesSwitch": {
+    "message": "Avertir des nouveaux jeux"
+  },
+  "notificationsRequestFailed": {
+    "message": "Le navigateur n'a pas autorisé cette extension à afficher des notifications. Autorisez-les dans les paramètres des extensions du navigateur, puis réessayez."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nouveau jeu gratuit",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nouveaux jeux gratuits",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Vérifier"
@@ -296,6 +348,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "La commande Epic n’a pas abouti ; nouvel essai demain"
   },
+  "healthNotFree": {
+    "message": "Pas gratuit pour vous"
+  },
+  "healthNotFreeHelp": {
+    "message": "La commande sur $STORE$ affichait un prix pour un jeu que l’extension indiquait comme gratuit : l’extension n’a donc rien commandé et ne tentera plus de récupérer ce jeu.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "La commande Epic affichait un prix : rien n’a été commandé"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "L’extension n’a pas pu vérifier le prix de la commande Epic : rien n’a été commandé ; nouvel essai demain"
+  },
   "healthEpicCaptcha": {
     "message": "Epic demande de résoudre un captcha dans son onglet ouvert pour terminer la récupération"
   },
@@ -315,7 +385,7 @@
     "message": "Toutes"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -328,7 +398,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personnalisé",
+    "message": "$PERCENT$%+ (personnalisé)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -349,13 +419,13 @@
     "message": "Plutôt négatives"
   },
   "epicSales": {
-    "message": "Promos à -100 % pour une durée limitée"
+    "message": "Promos à -100 %"
   },
   "epicAndroid": {
-    "message": "Jeux Android offerts"
+    "message": "Jeux Android"
   },
   "epicIos": {
-    "message": "Jeux iPhone et iPad offerts (UE uniquement)"
+    "message": "Jeux iOS (UE uniquement)"
   },
   "accessRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension sur $SITE$. Autorisez l'extension sur ce site dans les paramètres des extensions du navigateur, puis réessayez.",
@@ -680,20 +750,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Activez « $SWITCH$ » pour ne récupérer que les jeux que vous choisissez, chacun depuis sa carte.",
+  "whatsNewSkipGames": {
+    "message": "Utilisez « $GROUP$ » dans les Paramètres pour ne plus récupérer les jeux Steam avec du contenu généré par IA ou pour adultes, une note basse ou les tags de votre choix.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Les jeux Epic sont récupérés un par un, avec une pause entre chacun, pour rencontrer moins de captchas."
+  "whatsNewSkippedCard": {
+    "message": "Un jeu ignoré reste dans votre liste, et vous pouvez toujours le récupérer depuis sa carte."
   },
-  "whatsNewSteamFixed": {
-    "message": "La récupération sur Steam est corrigée : les jeux gratuits sont maintenant ajoutés à votre compte."
+  "whatsNewNoStuckCheck": {
+    "message": "Une vérification ne reste plus bloquée quand une boutique ne répond pas."
   },
   "whatsNewGotIt": {
     "message": "Compris"
@@ -748,5 +818,83 @@
   "welcomeHowItWorks": {
     "message": "Comment ça marche",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Jeux à ignorer"
+  },
+  "skipRulesOn": {
+    "message": "Activé"
+  },
+  "skipRulesOff": {
+    "message": "Désactivé"
+  },
+  "skipRulesHint": {
+    "message": "Jeux Steam uniquement."
+  },
+  "skipAiDisclosed": {
+    "message": "Contenu généré par IA"
+  },
+  "skipMature": {
+    "message": "Contenu pour adultes"
+  },
+  "skipTagsLabel": {
+    "message": "Tags :"
+  },
+  "skipTagHorror": {
+    "message": "Horreur"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Roman graphique"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulation de rencontres"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Accès anticipé"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Casse-tête"
+  },
+  "skipTagSimulation": {
+    "message": "Simulation"
+  },
+  "skipTagStrategy": {
+    "message": "Stratégie"
+  },
+  "skipTagSports": {
+    "message": "Sport"
+  },
+  "skipTagRacing": {
+    "message": "Course"
+  },
+  "skipTagShooter": {
+    "message": "Tir"
+  },
+  "skipTagSurvival": {
+    "message": "Survie"
+  },
+  "skipTagMmo": {
+    "message": "Massivement multijoueur"
+  },
+  "gameSkipped": {
+    "message": "Ignoré : $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "contenu pour adultes" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "IA générative"
+  },
+  "skipReasonMature": {
+    "message": "contenu pour adultes"
+  },
+  "skipReasonRating": {
+    "message": "note"
   }
 }

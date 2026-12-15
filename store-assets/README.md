@@ -1,31 +1,73 @@
 # Store listing images
 
-Ready to upload, all 24-bit RGB PNGs with no alpha:
+Ready to upload, all 24-bit RGB PNGs with no alpha (except the icon):
 
 - `chrome/`: Chrome Web Store. Five 1280×800 screenshots, the 440×280 small promo tile
   and the 1400×560 marquee.
+- `chrome/store-icon-128.png`: the dashboard's "Store icon", a copy of the extension's
+  `wxt-dev-wxt/public/icon/128.png`. The store doesn't take it from the zip: upload it
+  whenever the icon changes, or the listing keeps showing the old one.
 - `chrome/<locale>/`: the same screenshots per language (zh_CN, zh_TW, pt_BR, es,
   es_419, fr, vi, pl, it, sl), with translated captions and the popup as Chrome shows it in that
   language. zh_CN, zh_TW and vi have no `3-prime`. See "Localized screenshots" below.
 - `firefox/`: Firefox Add-ons. The same five screenshots with the popup as Firefox
   renders it (Add-ons has no promo tiles).
 
-They show the real popup (captured from the built extension) in a plain browser
-window on a flat background, with one headline and one line each.
+The README's images (`docs/readme/`) are copies of the marquee and screenshots 2 to 5.
 
-## Rebuilding them
+## The template
 
-Run everything from `wxt-dev-wxt/` (Playwright comes from its `node_modules`):
+Every screenshot is one step of what the extension does, in the same frame:
+
+- a flat purple background (`--canvas` in `source/store.css`), one headline and one line
+  on the left, no labels, arrows, badges or mock page content;
+- the real popup on the right, captured from the built extension, at `UI_SCALE` (1.55):
+  big enough to read in the store's gallery;
+- a browser window only in the first image (where the popup comes from); the others
+  show the popup alone, on the part the caption is about.
+
+`source/layout.js` places a popup without a window like this: one up to 720 px tall is
+centred whole; one a little taller (down to 0.8 of its size) is scaled to 720 px, so no
+image has a sliver of gap; a taller one runs off the bottom with its header in view, if
+the element its `data-focus` names (positions in `raw-ui/<browser>/rects.js`, from
+`tools/views.mjs`) still fits above the bottom; if not, that element goes to the middle.
+Translations change the height, so this is decided per render.
+
+The promo tiles have the icon, the name and a few words; the marquee adds the popup in
+its window. The icon in the tiles and the toolbar is the extension's own
+(`wxt-dev-wxt/public/icon/128.png`). Captions use Mona Sans (SIL Open Font License,
+`source/fonts/OFL.txt`).
+
+## Making them
+
+One command, from `wxt-dev-wxt/`:
 
 ```bash
-npm run build && npm run build:firefox                       # the popup the images show
-node ../store-assets/tools/capture.mjs                       # Chrome captures -> raw-ui/chrome/
-MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 python3 ../store-assets/tools/capture_firefox.py   # -> raw-ui/firefox/
-node ../store-assets/tools/render.mjs                        # -> store-assets/chrome/ and firefox/
+npm run store-images              # everything: English (Chrome, Firefox, README, store icon) and every language
+npm run store-images -- pl it     # only those languages (es_419 renders es)
+npm run store-images -- en        # only the English set
 ```
 
-`capture_firefox.py` needs `pip install selenium pillow` (Selenium Manager fetches
-geckodriver) and Firefox in /Applications.
+It builds the extension, captures the popup in each view and renders the images
+(`tools/make-images.mjs` runs the steps below). Once per machine:
+
+- `npx playwright install chromium` (Playwright comes from `wxt-dev-wxt/node_modules`);
+- `pip install pillow selenium` (Selenium Manager fetches geckodriver), and Firefox in
+  /Applications, for the Firefox captures.
+
+The committed images were made with Chrome for Testing 156; a newer or older Chromium
+can shift anti-aliasing slightly. Look at every image before uploading.
+
+The steps, if you need one on its own (from `wxt-dev-wxt/`, after `npm run build` and
+`npm run build:firefox`):
+
+```bash
+node ../store-assets/tools/capture.mjs                       # Chrome captures -> raw-ui/chrome/
+MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 python3 ../store-assets/tools/capture_firefox.py   # -> raw-ui/firefox/
+node ../store-assets/tools/render.mjs                        # -> chrome/ and firefox/
+node ../store-assets/tools/capture.mjs --locale pt_BR        # -> raw-ui/chrome/pt_BR/
+node ../store-assets/tools/render.mjs --locale pt_BR         # -> chrome/pt_BR/ (--locale all: every language)
+```
 
 - `tools/showcaseGames.mjs` is the games the popup shows: well-known titles that really
   were given away through the store each card names (GTA V, Death Stranding and
@@ -35,21 +77,17 @@ geckodriver) and Firefox in /Applications.
   Epic's offers are dated from the capture day, so they show as current whenever the
   images are made.
 - `tools/views.mjs` is the popup states the images show (storage for each, and the
-  elements the callouts point at), shared by both captures. A screenshot shows only
-  the popup's top 502 px (`SHOWN_POPUP_HEIGHT`): a view whose callouts point lower
-  sets `scrollTo`, and the capture scrolls that element to the bottom of that part,
-  as the Prime view does for Prime Gaming's section.
+  elements a screenshot can focus on), shared by both captures. A view whose part is
+  below the popup's 600 px sets `scrollTo`, and the capture scrolls that element to the
+  bottom of the popup, as the Prime view does for Prime Gaming's section.
 - `tools/capture.mjs` (Chrome) and `tools/capture_firefox.py` (Firefox) load a copy of
   the build with no background (nothing is checked or claimed) and the optional hosts
-  granted, seed storage for each view, and save the popup at 2x plus the positions the
-  callouts point at (`raw-ui/<browser>/rects.js`).
+  granted, seed storage for each view, and save the popup at 2x plus the positions of
+  those elements (`raw-ui/<browser>/rects.js`).
 - `tools/render.mjs` renders each `source/*.html` at its exact size, with Chrome's
   captures and then Firefox's (`?browser=firefox`), and saves it through
-  `tools/finalize.py` (Pillow), which drops the alpha channel.
-
-Captions and callouts are in `source/*.html`; the look is in `source/store.css` and the
-browser window, popup placement and callout lines in `source/layout.js`. Captions use
-Mona Sans (SIL Open Font License, `source/fonts/OFL.txt`), in `source/fonts/`.
+  `tools/finalize.py` (Pillow), which drops the alpha channel. A render fails if a
+  caption leaves the image, is wider than its column, or runs into the window or popup.
 
 ## Localized screenshots
 
@@ -61,8 +99,10 @@ screenshots. A user browsing in that language sees those first, then the global
   in (`tag`), the screenshots it skips (`skip`: `screenshot-3-prime` for zh_CN, zh_TW
   and vi, where Prime Gaming isn't offered) and the locales copied from another one
   (`copies`: es_419 from es).
-- `source/i18n/<locale>.json` holds the captions, keyed by page: `h` headline,
-  `s` subline, `c` the callouts in the page's order. English stays in the HTML.
+- `source/i18n/<locale>.json` holds the captions, keyed by page: `h` headline and `s`
+  subline. English stays in the HTML. Use the words the popup uses in that language
+  (`wxt-dev-wxt/public/_locales/<locale>/messages.json`), and have a native speaker
+  check new text before upload.
 - The popup is captured with Chrome itself running in that language, so it shows the
   translated catalogue and local date and hour formats (zh_TW's hour reads 下午6:00),
   not English text with a swapped catalogue. On macOS Chrome ignores `--lang`, so
@@ -70,38 +110,25 @@ screenshots. A user browsing in that language sees those first, then the global
   and Windows `capture.mjs` passes `--lang=<tag>` (and `LANGUAGE` on Linux). The
   capture stops if `chrome.i18n.getUILanguage()` reports another language. Only the
   macOS route has been run so far.
-- Headlines and sublines stay on one line: one that would wrap shrinks in 0.5 px steps
-  (not below 36 px and 17 px; the render fails past that, so shorten the text). A
-  render also fails if a callout label leaves the image or overlaps the popup or
-  another label.
+- A headline or subline may take up to three lines; past that it shrinks in 0.5 px
+  steps (not below 44 px and 21 px; the render fails past that, so shorten the text).
 - Chinese captions use PingFang SC/TC (Noto Sans SC/TC or Microsoft YaHei/JhengHei
-  elsewhere) for the characters Mona Sans doesn't have; Vietnamese uses Mona Sans'
-  vietnamese subset.
-
-Regenerate one locale, from `wxt-dev-wxt/` after `npm run build`:
-
-```bash
-node ../store-assets/tools/capture.mjs --locale pt_BR   # -> raw-ui/chrome/pt_BR/
-node ../store-assets/tools/render.mjs --locale pt_BR    # -> store-assets/chrome/pt_BR/
-```
-
-All of them (`--locale es` also refreshes `chrome/es_419/`):
-
-```bash
-for l in $(node -p "Object.keys(require('../store-assets/source/i18n/locales.json').locales).join(' ')"); do
-    node ../store-assets/tools/capture.mjs --locale $l
-done
-node ../store-assets/tools/render.mjs --locale all
-```
-
-`STORE_LOCALE=pt_BR` works in place of `--locale pt_BR`. Both scripts use Playwright's
-bundled Chromium (`npx playwright install chromium` once) and `render.mjs` needs Pillow
-(`pip install pillow`). The committed images were made with Chrome for Testing 157; a
-newer or older Chromium can shift anti-aliasing slightly.
+  elsewhere) for the characters Mona Sans doesn't have. They break only at the
+  zero-width spaces (U+200B) the captions put between phrases, so a word is never split
+  across lines. Vietnamese uses Mona Sans' vietnamese subset.
 
 To add a language, run `node store-assets/tools/captions.mjs <locale>` from the
 repository's root (`--tag <Chrome language>` if it isn't the locale with a dash). It
 writes `<locale>.json` with the English captions to translate and adds the locale to
 `locales.json`. `npm test` in `wxt-dev-wxt/` checks every captions file against the
 pages (`entrypoints/tests/storeCaptions.test.ts`), so a contributor's pull request
-needs no rendering; capture and render it before the release.
+needs no rendering; `npm run store-images -- <locale>` makes its images before the release.
+
+## Uploading
+
+- **Chrome** (Developer Dashboard, the item's Store listing): the five screenshots, the
+  small promo tile and the marquee from `chrome/`, the Store icon from
+  `chrome/store-icon-128.png`, and each language's screenshots from `chrome/<locale>/`
+  in that language's listing.
+- **Firefox** (Add-ons Developer Hub, Edit product page, Images): the five screenshots
+  from `firefox/`.

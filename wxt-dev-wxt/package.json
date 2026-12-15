@@ -2,7 +2,7 @@
   "name": "free-game-claimer-for-steam-epic",
   "description": "Automatically claim free games from Epic Games Store, Steam, GOG, IndieGala and Prime Gaming. Just stay signed in.",
   "private": false,
-  "version": "4.2.0",
+  "version": "4.3.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -16,10 +16,11 @@
     "test:watch": "vitest",
     "canary": "vitest run --config vitest.canary.config.ts",
     "release-check": "vitest run --config vitest.release.config.ts",
+    "store-images": "node ../store-assets/tools/make-images.mjs",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "node-html-parser": "^7.0.1",
+    "node-html-parser": "^9.0.22",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -40,6 +41,12 @@
     "adm-zip": "^0.6.1",
     "shell-quote": "^1.9.0",
     "tmp": "^0.2.6",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "wxt": {
+      "minimatch": "^11.0.8",
+      "multimatch": {
+        "minimatch": "^3.1.5"
+      }
+    }
   }
 }

@@ -26,8 +26,7 @@ describe('ClaimFrequency maps', () => {
     expect(ClaimFrequencyMinutes[ClaimFrequency.DAILY]).toBe(1440);
   });
 
-  // BROWSER_START is handled via runtime.onStartup, not alarms, so its
-  // interval is intentionally 0 (never scheduled as a periodic alarm).
+  // BROWSER_START runs from runtime.onStartup, never as a periodic alarm.
   it('marks BROWSER_START with a zero interval', () => {
     expect(ClaimFrequencyMinutes[ClaimFrequency.BROWSER_START]).toBe(0);
   });

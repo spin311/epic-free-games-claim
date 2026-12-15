@@ -3,12 +3,8 @@ import { HEALTH_DETAIL_KEYS } from '@/entrypoints/utils/health';
 import { MessageKey, t } from '@/entrypoints/utils/i18n';
 import { PENDING_REASON_KEYS } from '@/entrypoints/utils/pendingRedemptions';
 
-// These message keys are written to storage (a pending redemption's
-// reasonKey, a store warning's detailKey) and read back by whichever version
-// is installed later. Renaming or removing one makes entries already in
-// users' storage lose their explanation, silently. So this list is pinned:
-// a key may be added, but renaming one needs the old key kept in every
-// catalogue (or a storage migration), not just an edit here.
+// These keys are stored (a pending redemption's reasonKey, a warning's detailKey) and read by later
+// versions, so renaming one needs the old key kept in every catalogue or a storage migration.
 const STORED_PENDING_REASON_KEYS = [
   'pendingReasonGiftNoKey',
   'pendingReasonGiftNotShown',
@@ -30,6 +26,8 @@ const STORED_HEALTH_DETAIL_KEYS = [
   'healthEpicCheckoutUnfinished',
   'healthEpicGate',
   'healthEpicGetButtonMissing',
+  'healthEpicNotFree',
+  'healthEpicOrderUnchecked',
   'healthEpicSecurityCheck',
 ];
 

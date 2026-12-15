@@ -1,14 +1,11 @@
 import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
 
-// A short record of what the extension did lately (runs, store failures,
-// claim tabs and what they found), so a problem report shows what happened
-// rather than only the last error. Written by the background only; English,
-// like the rest of the diagnostics. Public store data only: page addresses
-// without their query, Epic's own labels, error messages, never page text.
+// So a problem report shows what happened, not only the last error. Background-only, in English;
+// public store data only: page addresses without their query, Epic's own labels, never page text.
 export const ACTIVITY_LOG_KEY = "activityLog";
 export const MAX_ACTIVITY_ENTRIES = 30;
-// Room for a stalled claim's checkout steps and screen (see epicCheckoutTrace.ts).
+// Room for a stalled claim's checkout steps and screen.
 export const MAX_ACTIVITY_TEXT = 500;
 
 export interface ActivityEntry {
@@ -25,7 +22,6 @@ export function logActivity(text: string, now: Date = new Date()): Promise<void>
     return append(text, now, () => false);
 }
 
-// Appends unless `isRepeat` says the log already has it.
 function append(text: string, now: Date, isRepeat: (log: ActivityEntry[], entry: ActivityEntry) => boolean): Promise<void> {
     const entry: ActivityEntry = { at: now.toISOString(), text: oneLine(text) };
     writes = writes
@@ -38,24 +34,26 @@ function append(text: string, now: Date, isRepeat: (log: ActivityEntry[], entry:
     return writes;
 }
 
-// The same error from the same place is logged again only after this long,
-// so one that repeats (every alarm, every message) can't fill the log. Read
-// from the log itself: Chrome stops an idle background worker within a
-// minute, and anything kept in memory goes with it.
+// So an error that repeats (every alarm, every message) can't fill the log. Read from the log
+// itself: Chrome stops an idle background worker within a minute, and its memory goes with it.
 export const ERROR_REPEAT_MS = 60 * 60_000;
 // An error logged where it was caught and then thrown on (a message's, which
 // goes back to its sender) can surface again as an unhandled rejection.
 const loggedErrorObjects = new WeakSet<object>();
 
-// A background error nothing else records (an uncaught one, a failed
-// start-up step), with where it happened. Never rejects.
+// For background errors nothing else records (an uncaught one, a failed start-up step). Never rejects.
 export function logError(where: string, error: unknown, now: Date = new Date()): Promise<void> {
     if (typeof error === "object" && error !== null) {
         if (loggedErrorObjects.has(error)) return writes;
         loggedErrorObjects.add(error);
     }
-    return append(`error in ${where}: ${describeError(error)}`, now, (log, entry) =>
-        log.some((logged) => logged.text === entry.text && now.getTime() - Date.parse(logged.at) < ERROR_REPEAT_MS)
+    return logActivityUnlessRecent(`error in ${where}: ${describeError(error)}`, ERROR_REPEAT_MS, now);
+}
+
+// For a line every run would repeat. Never rejects.
+export function logActivityUnlessRecent(text: string, windowMs: number, now: Date = new Date()): Promise<void> {
+    return append(text, now, (log, entry) =>
+        log.some((logged) => logged.text === entry.text && now.getTime() - Date.parse(logged.at) < windowMs)
     );
 }
 
@@ -64,8 +62,7 @@ export async function readActivityLog(): Promise<ActivityEntry[]> {
     return Array.isArray(stored) ? stored.filter(isActivityEntry) : [];
 }
 
-// Newest first, as many lines as fit in `budget` characters (with their
-// line breaks), so the oldest are what a report leaves out.
+// Newest first, so the oldest are what a report's budget leaves out.
 export function formatActivity(entries: readonly ActivityEntry[], budget: number): string[] {
     const lines: string[] = [];
     let used = 0;

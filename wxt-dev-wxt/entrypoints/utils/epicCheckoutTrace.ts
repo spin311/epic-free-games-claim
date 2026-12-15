@@ -1,11 +1,7 @@
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 
-// What an Epic claim tab did after clicking "Get" (see completePurchase in
-// epic.content.ts), and what the checkout showed when it stopped. It goes
-// with the claim's outcome as its note, so a problem report shows which step
-// Epic's checkout stalled on: from Epic's own labels (buttons, dialogs) and
-// the first part of a frame's path only. Never the page's other text, an
-// alert's included (it could name the account), or a query.
+// Goes into problem reports, so only Epic's own labels and the first part of a frame's path:
+// never the page's other text (an alert could name the account) or a query.
 
 export interface CheckoutStep {
     readonly step: string;
@@ -28,8 +24,6 @@ export function startCheckoutTrace(now: number): CheckoutTrace {
     return { start: now, steps: [] };
 }
 
-// A step repeated right after itself (a modal dismissed again) is counted
-// rather than listed twice.
 export function addCheckoutStep(trace: CheckoutTrace, step: string, now: number): CheckoutTrace {
     const last = trace.steps.at(-1);
     if (last?.step === step) {
@@ -38,8 +32,7 @@ export function addCheckoutStep(trace: CheckoutTrace, step: string, now: number)
     return { ...trace, steps: [...trace.steps, { step, at: now, times: 1 }] };
 }
 
-// "Get 0s > Device not supported 2s ×2 > Add to library 5s": each step with
-// the seconds since the first. The latest steps are kept if it's too long.
+// "Get 0s > Device not supported 2s ×2 > Add to library 5s"; the latest steps are kept.
 export function describeCheckoutSteps(trace: CheckoutTrace): string {
     const parts = trace.steps.map(({ step, at, times }) =>
         `${step} ${Math.round((at - trace.start) / 1000)}s${times > 1 ? ` ×${times}` : ""}`
@@ -52,9 +45,6 @@ export function describeCheckoutSteps(trace: CheckoutTrace): string {
     return text || "no steps";
 }
 
-// What's in front when the checkout stopped: each open dialog with its
-// buttons, the frames inside it (a same-origin checkout frame's path and
-// buttons, another site's host), and how many alerts Epic shows.
 export function describeCheckoutScreen(doc: Document): string {
     const dialogs = Array.from(doc.querySelectorAll<HTMLElement>(DIALOG_SELECTOR))
         .filter((dialog) => !dialog.parentElement?.closest(DIALOG_SELECTOR));

@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun.ts";
 import { browser } from "wxt/browser";
 import { FreeGamesResponse } from "@/entrypoints/types/freeGamesResponse.ts";
@@ -10,24 +11,21 @@ import {
     extractProductId,
     fetchFreebies,
 } from "@/entrypoints/utils/indieGalaGiveaway.ts";
-import { findAdultCheckConfirm, getRndInteger, incrementCounter, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
+import { findAdultCheckConfirm, getRndInteger, realClick, wait, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('indiegala');
 
-// Listing is public and normally satisfied by background.ts's direct fetch; this
-// script exists as the fallback path (guaranteed cookies for claiming, and a
-// backup listing path if the background fetch ever fails) — the same role
-// gog.content.ts plays for GOG.
+// background.ts lists freebies with its own fetch; this script is the fallback listing and the
+// claim path, since the page is sure to carry IndieGala's cookies.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
         if (!oncePerPageRun('_myIndieGalaContentScriptInjected' as keyof Window)) {
             return;
         }
-        // On every freebies page, not just the extension's own tabs, like
-        // Epic's and Steam's: a visit after signing in is what clears a stored
-        // "signed out". Never awaited here, so it can't delay a claim.
+        // On every freebies page, not just the extension's tabs: a visit after signing in is what
+        // clears a stored "signed out". Not awaited, so it can't delay a claim.
         const loginStateDetected = detectAndRecordLoginState(Platforms.IndieGala);
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentFreebie });
 
@@ -48,8 +46,7 @@ export default defineContentScript({
                 return;
             }
 
-            // The background stores the popup's list from this, as its own
-            // listing does, and decides the claims from its records.
+            // The background stores this as the popup's list and decides claims from its own records.
             const gamesArr = freebies.map((f) => f.game);
             const freeGamesResponse: FreeGamesResponse = {
                 freeGames: gamesArr,
@@ -60,14 +57,11 @@ export default defineContentScript({
                 action: 'claimFreeGames',
                 data: freeGamesResponse,
             });
-            // Nothing further needed from this tab — background opens its own
-            // claim tab per freebie for whatever this reported.
+            // The background opens its own claim tab per freebie.
             await closeCurrentTab();
         }
 
-        // Runs on the individual product page background.ts opened (game.link),
-        // so the product id and CSRF token are read straight from the live DOM —
-        // no extra fetch needed.
+        // Runs on the product page background.ts opened, whose DOM holds the product id and CSRF token.
         // The tab closes whatever happens: nothing else would close it.
         async function claimCurrentFreebie() {
             try {
@@ -94,12 +88,11 @@ export default defineContentScript({
             const outcome = await claimFreebie(productId, slug, csrfToken);
             // Reported before the counter, which can fail on its own.
             await reportClaim(outcome);
-            if (outcome === "claimed") await incrementCounter();
+            if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.IndieGala});
         }
 
-        // Tells the background whether this freebie is done (see
-        // INDIEGALA_CLAIMED_KEY); without it the freebie is claimed again.
-        // Never throws: the tab must still close after it.
+        // Without this report the background claims the freebie again. Never throws: the tab must
+        // still close after it.
         async function reportClaim(report: ClaimReport) {
             try {
                 await browser.runtime.sendMessage({ target: 'background', action: 'indieGalaClaimResult', data: { outcome: report } });
@@ -108,11 +101,8 @@ export default defineContentScript({
             }
         }
 
-        // Mature-content freebies cover the page with a click-blocking overlay
-        // until dismissed. The claim itself is a plain fetch() and doesn't need
-        // this — CSRF token/product id are already in the DOM either way — but
-        // dismissing it matches what a human visitor would do and keeps a
-        // manually-opened tab from sitting on the gate indefinitely.
+        // The claim's fetch doesn't need the mature-content gate gone; dismissing it acts like a
+        // visitor and keeps a manually opened tab from sitting on the gate.
         async function dismissAdultCheck() {
             const confirm = findAdultCheckConfirm(document);
             if (!confirm) return;

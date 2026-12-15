@@ -8,9 +8,7 @@ interface Props {
     onAnswered: () => void;
 }
 
-// Rendered only when usePromptChoice picked 'sponsor'. A plain card with
-// the donate pink on its count and button, so the milestone reads as a
-// thank-you rather than another settings box.
+// Donate pink on the count and button, so the milestone reads as a thank-you, not another settings box.
 function SponsorMilestonePrompt({claimedCount, onAnswered}: Props) {
     const sponsor = () => {
         onAnswered();

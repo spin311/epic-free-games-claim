@@ -11,16 +11,15 @@ function page(body: string): Document {
 const buyButton = (label: string) =>
   `<section class="_sidebar_96vuv_7"><button type="button" class="eds_370_3ezmi30 _sidebarBuyButton_96vuv_33"><span>${label}</span></button></section>`;
 
-// Epic's post-purchase dialog for a free claim (its purchase bundle, Dec 5
-// 2026): straight to the launcher question, no "It's all yours". Both choices
-// are links, so only the close button is a <button>.
+// Epic's post-purchase dialog for a free claim: straight to the launcher question, no
+// "It's all yours". Both choices are links, so only the close button is a <button>.
 const launcherPrompt =
   `<div role="dialog" aria-labelledby="launcher-onboard-install-prompt-title"><button aria-label="Close"></button>` +
   `<span>Final Step</span><h2 id="launcher-onboard-install-prompt-title">Is Epic Games Launcher installed?</h2>` +
   `<p id="launcher-onboard-install-prompt-body">To install and launch this game, you'll need Epic Games Launcher. Is it installed on this device?</p>` +
   `<a href="https://store.epicgames.com/download">No, get launcher</a><a href="https://store.epicgames.com/library">Yes, it's installed</a></div>`;
 
-// Epic's error after a failed checkout: its text and a "Close" button.
+// Epic's error after a failed checkout.
 const checkoutError =
   `<div role="alertdialog"><p>An error occurred during checkout. Please try again later.</p><button>Close</button></div>`;
 

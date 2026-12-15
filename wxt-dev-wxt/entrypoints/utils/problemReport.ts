@@ -11,6 +11,8 @@ import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts"
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
+import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
+import { describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules } from "@/entrypoints/utils/skipRules.ts";
 import {
     AccessGroup,
     AccessToggle,
@@ -20,11 +22,8 @@ import {
     TOGGLE_ACCESS_GROUPS,
 } from "@/entrypoints/utils/optionalAccess.ts";
 
-// A problem report is a GitHub issue the user opens and submits themselves.
-// The form (.github/ISSUE_TEMPLATE/problem-report.yml) takes the diagnostics
-// below in its "diagnostics" field and the store in its "store" field. Chrome
-// fills them in through the form's address, so GitHub receives them when the
-// tab opens; Firefox copies them to the clipboard instead (see pasteReportUrl).
+// The user submits the issue themselves. On Chrome the address fills the form's "diagnostics" and
+// "store" fields (.github/ISSUE_TEMPLATE/problem-report.yml); Firefox uses the clipboard.
 const NEW_ISSUE_URL = "https://github.com/spin311/epic-free-games-claim/issues/new";
 export const REPORT_TEMPLATE = "problem-report.yml";
 
@@ -35,6 +34,7 @@ const PROBLEM_TITLES: Record<HealthProblem, string> = {
     captcha: "Needs captcha",
     action: "Needs user action",
     unfinished: "Claim unfinished",
+    notFree: "Not free at checkout",
 };
 
 const STORE_TOGGLES: Record<Platforms, string> = {
@@ -45,8 +45,6 @@ const STORE_TOGGLES: Record<Platforms, string> = {
     [Platforms.PrimeGaming]: "primeGamingCheck",
 };
 
-// Where each store keeps its listed games, and (where it has one) its record
-// of when a claim tab last tried each (see excludeRecentlyAttempted).
 const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
     [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
@@ -95,11 +93,8 @@ function reportTitle(context: ReportContext): string {
     return `[${context.platform}] ${PROBLEM_TITLES[context.problem]}`;
 }
 
-// Firefox: FGC declares to Mozilla that it collects no data
-// (data_collection_permissions in wxt.config.ts), so nothing from the browser
-// goes into the form's address. The details go to the clipboard, and the form's
-// Diagnostics field opens empty and required: a prefilled paste note was
-// submitted as it was (#120, #122).
+// Firefox: FGC declares to Mozilla that it collects no data, so nothing goes into the address. The
+// Diagnostics field opens empty and required, since a prefilled paste note was submitted unchanged.
 export function pasteReportUrl(): string {
     const url = new URL(NEW_ISSUE_URL);
     url.searchParams.set("template", REPORT_TEMPLATE);
@@ -112,10 +107,8 @@ export function reportClipboardText(diagnostics: string, context?: ReportContext
     return context ? `${reportTitle(context)}\n${diagnostics}` : diagnostics;
 }
 
-// One stage's record (list check or claim), for the maintainer: the active
-// problem with its diagnostic (or a claim tab's explanation key), and when
-// the store last worked. A "can't reach" the popup doesn't show yet (see
-// activeProblem) is still listed, so a report filed for anything else has it.
+// A "can't reach" the popup doesn't show yet is still listed, so a report filed for anything else
+// has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
@@ -132,7 +125,6 @@ function describeProblem(error: HealthError): string {
     return `${error.problem} at ${error.at}${streak}${detail ? `: ${detail}` : ""}`;
 }
 
-// A claim tab's explanation key, with its note on what the page showed.
 function describeDetail(error: HealthError): string {
     if (error.detailKey && error.detail) return `${error.detailKey} (${error.detail})`;
     return error.detailKey ?? error.detail;
@@ -150,15 +142,15 @@ function describeLogin(state: LoginState): string {
     return "login unknown";
 }
 
-async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGroup>): Promise<string> {
+async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGroup>, rules: SkipRules): Promise<string> {
     const toggle = STORE_TOGGLES[platform];
-    const [isOn, login, check, claim] = await Promise.all([
-        getStorageItem<boolean>(toggle),
+    const [flags, login, check, claim] = await Promise.all([
+        getStorageItems([...PLATFORM_FLAG_KEYS]),
         getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform]),
         getStorageItem<PlatformHealth>(healthKey(platform, "check")),
         getStorageItem<PlatformHealth>(healthKey(platform, "claim")),
     ]);
-    const state = describeToggle(toggle, isOn, granted);
+    const state = describeToggle(toggle, switchedOnStores(flags)[platform], granted);
     if (state === "off") {
         return [`${platform}: off`, `  check: ${describeHealth(check)}`, `  claim: ${describeHealth(claim)}`].join("\n");
     }
@@ -167,12 +159,11 @@ async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGro
         `${platform}: ${state}, ${describeLogin(login)}${extras}`,
         `  check: ${describeHealth(check)}`,
         `  claim: ${describeHealth(claim)}`,
-        `  games: ${await describeGames(platform)}`,
+        `  games: ${await describeGames(platform, rules)}`,
     ].join("\n");
 }
 
-// Epic's extra sources, by the rule the background applies (see
-// resolveEpicExtras): -100% sales default on, the mobile platforms off.
+// Defaults as the background applies them: -100% sales on, the mobile platforms off.
 async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<string> {
     const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
     return [
@@ -182,9 +173,8 @@ async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<st
     ].join("; ");
 }
 
-// This week's free games (public), each claimed, tried (when) or not tried:
-// what tells "never tried" from "tried and failed".
-async function describeGames(platform: Platforms): Promise<string> {
+// Public titles only; the attempt time tells "never tried" from "tried and failed".
+async function describeGames(platform: Platforms, rules: SkipRules): Promise<string> {
     const keys = STORE_GAMES[platform];
     const [games, attempts] = await Promise.all([
         getStorageItem<unknown>(keys.games),
@@ -196,8 +186,10 @@ async function describeGames(platform: Platforms): Promise<string> {
     const tried = (attempts && typeof attempts === "object" ? attempts : {}) as Record<string, unknown>;
     const listed = current.slice(0, MAX_GAMES_LISTED).map((game) => {
         const triedAt = tried[game.link];
+        const skipped = skipReason(game, rules);
         const status = game.claimed ? "claimed"
             : game.unavailable ? "not available here"
+            : skipped ? `skipped: ${describeSkipReason(skipped)}`
             : typeof triedAt === "string" ? `tried ${triedAt}` : "not tried";
         return `${truncate(game.title, MAX_TITLE_LENGTH)}: ${status}`;
     });
@@ -205,9 +197,7 @@ async function describeGames(platform: Platforms): Promise<string> {
     return more > 0 ? `${listed.join("; ")}; and ${more} more` : listed.join("; ");
 }
 
-// Epic keeps its claims and region-locked games apart from its list
-// (EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, by product key), as the popup's
-// GamesList reads them; the other stores mark the list.
+// Epic keeps its claims and region-locked games apart from its list; the other stores mark the list.
 async function withClaimMarks(platform: Platforms, games: FreeGame[]): Promise<FreeGame[]> {
     if (platform !== Platforms.Epic) return games;
     const [claimed, unavailable] = await Promise.all([
@@ -221,9 +211,19 @@ function isListedGame(value: unknown): value is FreeGame {
     return typeof game?.title === "string" && typeof game.link === "string";
 }
 
-// "Doesn't run by itself" reports: whether it's on, how often, whether runs
-// only list (list-only mode claims nothing), when it last ran, and when the
-// browser will next wake it.
+// The AI rule's flag is listed even without its site access, which then keeps it off.
+function describeSkipRules(stored: Partial<Record<string, unknown>>, granted: ReadonlySet<AccessGroup>): string {
+    const rules = readSkipRules(stored, true);
+    const parts = [
+        ...(rules.aiDisclosed ? [`AI disclosure${hasAccessFor(SKIP_AI_KEY, granted) ? "" : " (no site access)"}`] : []),
+        ...(rules.mature ? ["mature content"] : []),
+        ...(rules.minPositivePercent !== null ? [`min rating ${rules.minPositivePercent}%`] : []),
+        ...(rules.tags.length > 0 ? [`tags ${rules.tags.join(", ")}`] : []),
+    ];
+    return `Skip rules: ${parts.join("; ") || "none"}`;
+}
+
+// For "doesn't run by itself" reports.
 async function describeSchedule(): Promise<string> {
     const { active, claimFrequency, claimHour, lastOpened, [FIRST_CLAIM_AT_KEY]: firstClaimAt, [LIST_ONLY_KEY]: listOnly } =
         await getStorageItems(["active", "claimFrequency", "claimHour", "lastOpened", FIRST_CLAIM_AT_KEY, LIST_ONLY_KEY]);
@@ -251,21 +251,21 @@ async function describeAlarms(): Promise<string[]> {
     }
 }
 
-// What a report needs to be acted on: version, browser, language, the
-// schedule and site access, each store's switch, login, last outcomes and
-// current free games, then the recent activity (see activityLog.ts), as much
-// as fits. No account names or codes.
+// No account names or codes.
 export async function collectDiagnostics(
     permissions: Pick<PermissionsApi, "contains"> = browser.permissions
 ): Promise<string> {
     const granted = await readGrantedAccessGroups(permissions);
-    const stores = await Promise.all(Object.values(Platforms).map((platform) => describeStore(platform, granted)));
+    const skipStored = await getStorageItems([...SKIP_RULE_KEYS]);
+    const rules = readSkipRules(skipStored, hasAccessFor(SKIP_AI_KEY, granted));
+    const stores = await Promise.all(Object.values(Platforms).map((platform) => describeStore(platform, granted, rules)));
     const base = [
         `Extension: ${browser.runtime.getManifest().version}`,
         `Browser: ${navigator.userAgent}`,
         `Language: ${browser.i18n.getUILanguage()}`,
         await describeSchedule(),
         `Site access: ${[...granted].sort().join(", ") || "none"}`,
+        describeSkipRules(skipStored, granted),
         ...stores,
     ].join("\n");
     const budget = MAX_DIAGNOSTICS_LENGTH - base.length - ACTIVITY_HEADER.length - 2;
@@ -273,11 +273,8 @@ export async function collectDiagnostics(
     return activity.length > 0 ? [base, ACTIVITY_HEADER, ...activity].join("\n") : base;
 }
 
-// Opens the form in a new tab, once per click: a double click would
-// otherwise open two forms. Never rejects: a report that can't gather
-// everything still opens with what it has, and if the browser won't open a
-// tab from the extension, the page tries window.open. The copy comes before
-// the tab, while the click still allows writing to the clipboard, and gives up
+// Once per click, or a double click opens two forms. Never rejects: a report opens with what it could
+// gather. The copy comes before the tab, while the click still allows clipboard writes, and gives up
 // after 2 s so a write that never settles can't leave the button dead.
 let isOpening = false;
 export async function openProblemReport(

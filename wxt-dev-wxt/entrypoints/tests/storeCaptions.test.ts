@@ -4,11 +4,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Checks the store-screenshot captions in store-assets/source/i18n against the
-// pages they translate, so a translation's pull request is checked without
-// rendering the images (store-assets/README.md, "Localized screenshots").
+// Checks the screenshot captions against the pages they translate, so a translation's
+// pull request is checked without rendering the images.
 
-type Captions = Record<string, { h: string; s: string; c: string[] }>;
+type Captions = Record<string, { h: string; s: string }>;
 type LocaleConfig = { tag: string; skip?: string[] };
 type LocalesFile = { locales: Record<string, LocaleConfig>; copies?: Record<string, string> };
 
@@ -23,7 +22,6 @@ const pages = readdirSync(SOURCE_DIR)
   .map((file) => file.replace(/\.html$/, ''))
   .sort();
 const pageHtml = (page: string) => readFileSync(join(SOURCE_DIR, `${page}.html`), 'utf-8');
-const calloutCount = (page: string) => pageHtml(page).match(/class="callout"/g)?.length ?? 0;
 const englishHeadline = (page: string) => pageHtml(page).match(/<h1>([\s\S]*?)<\/h1>/)?.[1].trim();
 const captionFiles = readdirSync(I18N_DIR).filter((file) => file.endsWith('.json') && file !== 'locales.json');
 
@@ -59,10 +57,10 @@ describe.each(Object.entries(config.locales))('store captions %s', (locale, { ta
     expect(Object.keys(captions).sort()).toEqual(shown);
   });
 
-  it('has a headline, a subline and one label per callout on every screenshot', () => {
+  it('has a headline and a subline, and nothing else, on every screenshot', () => {
     const wrong = shown.filter((page) => {
-      const { h, s, c } = captions[page] ?? {};
-      return !h?.trim() || !s?.trim() || !Array.isArray(c) || c.length !== calloutCount(page) || c.some((label) => !label?.trim());
+      const caption = captions[page] ?? {};
+      return !caption.h?.trim() || !caption.s?.trim() || Object.keys(caption).sort().join() !== 'h,s';
     });
     expect(wrong).toEqual([]);
   });

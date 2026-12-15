@@ -32,6 +32,9 @@ export type EpicElement = {
     offerMappings?: { pageSlug?: string }[];
 
     keyImages?: EpicKeyImage[];
+
+    // Store search only: ISO country codes the offer isn't sold in.
+    countriesBlacklist?: string[] | null;
 };
 
 export type EpicSearchResponse = {

@@ -1,3 +1,4 @@
+import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {browser} from "wxt/browser";
 import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
@@ -8,21 +9,18 @@ import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
 import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
-import {incrementCounter, realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
+import {realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 
-// Confirmed live: redeeming is two steps — "Continue" previews the code's
-// product, then a separate "Redeem" button actually adds it to the library.
-// English labels: the code arrives on GOG_REDEEM_URL, which is pinned to /en/.
+// Redeeming is two steps: "Continue" previews the code's product, "Redeem" adds it to the library.
+// English labels, since the code arrives on GOG_REDEEM_URL, which is pinned to /en/.
 const GOG_SUBMIT_LABELS = ['Continue', 'Redeem'];
 const REDEEM_CONFIRM_TIMEOUT_MS = 15_000;
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('gog');
 
-// Unlike the Epic and Steam scripts this one never touches the page's DOM — GOG
-// exposes the giveaway as JSON. It exists purely so the requests run in a
-// first-party gog.com context, where the session cookie is guaranteed to be
-// attached; the background service worker cannot promise that.
+// The giveaway requests run here because only a first-party gog.com context is sure to attach GOG's
+// session cookie; the background worker can't promise that.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
@@ -30,21 +28,14 @@ export default defineContentScript({
             return;
         }
 
-        // A GOG-linked Prime Gaming claim (see primegaming.content.ts) lands
-        // here with the code in the URL. Confirmed live: a normal signed-in
-        // browser session redeems here without the Cloudflare Turnstile
-        // widget ever presenting an interactive challenge, so this fills the
-        // code and clicks Continue itself — but if Continue never becomes
-        // clickable (an interactive challenge did show up, or anything else
-        // is blocking it), it just stops and leaves the tab open rather than
-        // trying to solve that itself.
+        // A GOG-linked Prime Gaming claim lands here with the code in the URL. If Continue never becomes
+        // clickable (a Turnstile challenge, say), the tab stays open for the user.
         void redeemCurrentCode();
         void recordGogSession();
 
         onClaimMessage({getFreeGames: getFreeGamesList, claimGames: claimCurrentGiveaway});
 
-        // The worker's own check may go out without GOG's cookie, so only a
-        // gog.com page (where the popup's "Log in" link lands) settles it (#120).
+        // The worker's own check may go out without GOG's cookie, so only a gog.com page settles it.
         async function recordGogSession() {
             try {
                 await recordLoginState(Platforms.GOG, await readGogSession());
@@ -57,27 +48,20 @@ export default defineContentScript({
             const code = extractRedeemCodeParam(location.search);
             if (!code) return;
             const title = extractRedeemTitleParam(location.search) ?? "GOG game";
-            // Captured before submitRedeemCode runs: GOG's SPA rewrites the URL
-            // once Continue is clicked (the code becomes part of the path), so
-            // this is the one point where location.href is still the clean,
-            // directly-reusable retry link.
+            // Captured before submitting: GOG's SPA rewrites the URL once Continue is clicked, and the
+            // retry link needs the clean one.
             const retryUrl = location.href;
 
             try {
                 await waitForPageLoad();
                 const input = await waitForElement(document, '#codeInput') as HTMLInputElement | null;
                 if (!input) {
-                    // No signal either way on WHY — could be signed out (GOG's
-                    // own sign-in state can't be read reliably from this page's
-                    // DOM; see loginState.ts's comment on the same problem), a
-                    // slow load, or the page's markup having changed. Whatever
-                    // the cause, the code itself must not be lost.
+                    // Signed out, a slow load or changed markup all look alike here; the code must not be lost.
                     await recordRedeemFallback(code, "GOG", title, retryUrl);
                     return;
                 }
 
-                // Snapshot taken before submitting: the button flow alone can't
-                // tell a real redeem from GOG's UI just moving between steps.
+                // The button flow alone can't tell a real redeem from GOG's UI moving between steps.
                 const ownedBefore = await fetchOwnedGameIds();
                 if (!ownedBefore) {
                     console.warn("[gog] couldn't snapshot owned games; only GOG's success screen can confirm this redeem");
@@ -90,10 +74,8 @@ export default defineContentScript({
                     realClick,
                     wait,
                 );
-                // The button flow is only a hint either way: a "redeemed" one
-                // gets the full wait for GOG to confirm, a "not-redeemed" one
-                // still gets a single look in case GOG's success screen is up
-                // anyway.
+                // The button flow is only a hint: "redeemed" gets the full wait for GOG to confirm, anything
+                // else one look in case GOG's success screen is up anyway.
                 const isRedeemed = await waitForRedeemConfirmation(
                     ownedBefore,
                     () => fetchOwnedGameIds(),
@@ -103,9 +85,8 @@ export default defineContentScript({
                 );
 
                 if (isRedeemed) {
-                    await incrementCounter();
-                    // Clears any earlier failed attempt's leftover entry for
-                    // this same code, now that it's actually been redeemed.
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "GOG"});
+                    // Clears an earlier failed attempt's entry for this code.
                     await removePendingRedemption(code);
                     await closeCurrentTab();
                     return;
@@ -114,11 +95,8 @@ export default defineContentScript({
                 if (outcome === "redeemed") {
                     console.warn("[gog] redeem flow finished without GOG confirming it; keeping the code");
                 }
-                // Not confirmed redeemed: leave the tab exactly where it is so
-                // the user can see whatever's blocking it (captcha, already
-                // used, ...) and finish redeeming themselves — the fallback
-                // record and clipboard copy are extra safety, not a
-                // replacement for that.
+                // The tab stays open so the user sees what's blocking it (captcha, already used) and
+                // finishes; the fallback record and clipboard copy are extra safety.
                 await recordRedeemFallback(code, "GOG", title, retryUrl);
             } catch (error: unknown) {
                 console.error("[gog] redeem attempt failed:", error);
@@ -161,8 +139,7 @@ export default defineContentScript({
                 action: 'claimFreeGames',
                 data: freeGamesResponse
             });
-            // Nothing further needed from this tab — background opens its own
-            // claim tab for whatever this reported.
+            // The background opens its own claim tab for what this reported.
             await closeCurrentTab();
         }
 
@@ -177,9 +154,8 @@ export default defineContentScript({
             }
 
             await recordLoginState(Platforms.GOG, true);
-            // "already-claimed" is a success for the user but not a new game, so
-            // it must not inflate the claimed counter.
-            if (outcome === "claimed") await incrementCounter();
+            // "already-claimed" is not a new game, so it doesn't raise the counter.
+            if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.GOG});
             await closeCurrentTab();
         }
     },

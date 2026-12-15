@@ -35,12 +35,12 @@ export const BASE = {
     whatsNewSeen: WHATS_NEW_VERSION,
 };
 
-// How much of the popup a 1280x800 screenshot shows below the browser's toolbar
-// (source/layout.js places it), in popup px. The rest is below the image.
-export const SHOWN_POPUP_HEIGHT = 502;
+// How much of the popup a view's scrollTo fills, in popup px: all of it (Chrome and
+// Firefox cap a popup at 600 px), since source/layout.js shows the whole popup.
+export const SHOWN_POPUP_HEIGHT = 600;
 
-// name -> storage on top of BASE, the elements the callouts point at, and (scrollTo)
-// an element to scroll to the bottom of the part the image shows, as a user would.
+// name -> storage on top of BASE, the elements a screenshot can focus on (data-focus),
+// and (scrollTo) an element to scroll to the bottom of the popup, as a user would.
 export const VIEWS = {
     "popup-games": {
         data: { activeTab: "free-games" },
@@ -73,7 +73,6 @@ export const VIEWS = {
     },
 };
 
-// Fill the popup's storage with BASE plus the view's own values.
 export function viewStorage(view) {
     return { ...BASE, ...view.data };
 }

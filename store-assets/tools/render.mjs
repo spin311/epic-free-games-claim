@@ -48,7 +48,6 @@ function localeArgument() {
     return name || null;
 }
 
-// Each locale's Chrome screenshots, then the locales copied from them.
 async function renderLocales(names) {
     for (const name of names) {
         const locale = I18N.locales[name];
@@ -77,19 +76,20 @@ async function renderLocales(names) {
     }
 }
 
-// In the page: callout labels must stay inside the image, off the popup and off each other.
-function calloutProblems() {
-    const box = (el) => el.getBoundingClientRect();
-    const shot = box(document.querySelector(".shot"));
-    const popup = box(document.querySelector(".popup"));
-    const overlap = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    const labels = [...document.querySelectorAll(".callout")].map((el) => ({ text: el.textContent, r: box(el) }));
+// In the page: the caption must stay inside the image and clear of the browser window
+// (or of the popup, in the images without one).
+function layoutProblems() {
+    const box = (el) => el?.getBoundingClientRect();
+    const shot = box(document.querySelector(".shot, .tile"));
+    const win = box(document.querySelector(".window") ?? document.querySelector(".popup"));
     const problems = [];
-    labels.forEach((l, i) => {
-        if (l.r.left < shot.left || l.r.right > shot.right || l.r.top < shot.top || l.r.bottom > shot.bottom) problems.push(`"${l.text}" leaves the image`);
-        if (overlap(l.r, popup)) problems.push(`"${l.text}" overlaps the popup`);
-        for (const m of labels.slice(i + 1)) if (overlap(l.r, m.r)) problems.push(`"${l.text}" overlaps "${m.text}"`);
-    });
+    if (document.querySelector(".shot") && !document.querySelector(".caption h1")) problems.push("no caption");
+    for (const el of document.querySelectorAll(".caption h1, .caption p, .tile-caption h1, .tile-caption p")) {
+        const r = box(el);
+        if (r.top < shot.top || r.bottom > shot.bottom) problems.push(`"${el.textContent}" leaves the image`);
+        if (el.scrollWidth > el.clientWidth + 1) problems.push(`"${el.textContent}" is wider than its column`);
+        if (win && r.right > win.left - 24) problems.push(`"${el.textContent}" runs into the browser window or popup`);
+    }
     return problems;
 }
 
@@ -100,10 +100,10 @@ async function renderPage(file, browserName, tmpDir, { locale = null, i18n = nul
     await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 30_000 });
     const ready = await page.evaluate(() => document.body.dataset.ready);
     if (ready !== "1") throw new Error(`${file}${locale ? ` (${locale})` : ""}: ${ready}`);
+    const problems = await page.evaluate(layoutProblems);
+    if (problems.length) throw new Error(`${file}${locale ? ` (${locale})` : ""}: ${problems.join("; ")}`);
     let shrunk = null;
     if (locale) {
-        const problems = await page.evaluate(calloutProblems);
-        if (problems.length) throw new Error(`${file} (${locale}): ${problems.join("; ")}`);
         const fit = JSON.parse(await page.evaluate(() => document.body.dataset.shrunk ?? "{}"));
         shrunk = Object.entries(fit).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(", ") || null;
     }

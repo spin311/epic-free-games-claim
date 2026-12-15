@@ -60,10 +60,8 @@ describe('activeProblem', () => {
   });
 });
 
-// Reports #87, #89-#98, #101: one run that timed out, or IndieGala down for
-// 8 hours on Dec 9 2026, showed "Can't reach store" although the next runs
-// worked. A "can't reach" is shown only once the store has been failing with
-// network errors for about a day (since its first one), or never worked.
+// One run that timed out, or a store down for a few hours, must not show "Can't reach store": it
+// shows once the store has failed with network errors for about a day, or never worked.
 describe('activeProblem for a store that could not be reached', () => {
   const HOUR_MS = 60 * 60 * 1000;
   const at = (iso: string, hours = 0) => new Date(Date.parse(iso) + hours * HOUR_MS);
@@ -235,8 +233,7 @@ describe('claim-stage health', () => {
     fakeBrowser.reset();
   });
 
-  // A working list check says nothing about the claim flow (Epic's redesign
-  // broke only the latter), so it must not clear a claim tab's report.
+  // A working list check says nothing about the claim flow, so it must not clear a claim tab's report.
   it('is kept apart from the store check, so a working check does not clear it', async () => {
     await recordHealthError(Platforms.Epic, 'changed', 'no Get button', new Date('2026-10-29T10:00:00Z'), 'claim');
     await recordHealthOk(Platforms.Epic, new Date('2026-10-29T11:00:00Z'));

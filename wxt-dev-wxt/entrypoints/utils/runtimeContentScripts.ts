@@ -1,14 +1,9 @@
 import type { Browser } from "wxt/browser";
-// Relative, from a module with no runtime imports of its own: wxt.config.ts
-// imports this one outside Vite (see optionalAccess.ts), so it can't use the
-// `@/` alias or pull in `browser`.
+// Relative: wxt.config.ts imports this module outside Vite, so no `@/` alias and no `browser`.
 import { ACCESS_GROUP_ORIGINS, type AccessGroup, LUNA_REGIONAL_HOSTS } from "./optionalAccess.ts";
 
-// The content scripts for optional hosts are `registration: "runtime"`: a
-// static manifest entry's matches count as install-time host permissions. The
-// background registers each one while its group is granted (see
-// syncRuntimeContentScripts). Both defineContentScript and that registration
-// read from here, so the two can't drift apart.
+// Runtime registration: a static manifest entry's matches count as install-time host permissions.
+// defineContentScript and the background's registration both read from here, so they can't drift.
 
 type RegisteredContentScript = Browser.scripting.RegisteredContentScript;
 
@@ -28,10 +23,8 @@ export const RUNTIME_CONTENT_SCRIPTS: Readonly<Record<RuntimeScriptId, RuntimeCo
   gog: { group: "gog", matches: ["https://www.gog.com/*"], runAt: "document_idle", allFrames: false },
   indiegala: { group: "indieGala", matches: ["https://freebies.indiegala.com/*"], runAt: "document_idle", allFrames: false },
   indiegalaWheel: { group: "indieGala", matches: ["https://www.indiegala.com/*"], runAt: "document_idle", allFrames: false },
-  // gaming.amazon.com/home now redirects to luna.amazon.com/claims/home — the
-  // page that actually renders the offer list and per-game claim links lives
-  // on luna.amazon.com, so both hosts must be matched for the script to ever
-  // get injected.
+  // gaming.amazon.com/home redirects to luna.amazon.com/claims/home, which renders the offers, so
+  // both hosts must match.
   primegaming: {
     group: "primeGaming",
     matches: ["https://gaming.amazon.com/*", "https://luna.amazon.com/*"],
@@ -49,8 +42,8 @@ export const RUNTIME_CONTENT_SCRIPTS: Readonly<Record<RuntimeScriptId, RuntimeCo
     runAt: "document_idle",
     allFrames: true,
   },
-  // A submission lands on the legacygames.com/amazon-luna-x-legacy-games-{game}/
-  // page, an error back on the promo page — hence both patterns.
+  // A submission lands on legacygames.com/amazon-luna-x-legacy-games-{game}/, an error back on the
+  // promo page: hence both patterns.
   legacygames: {
     group: "legacyGames",
     matches: ["https://promo.legacygames.com/*", "https://legacygames.com/amazon-luna-x-legacy-games-*"],
@@ -61,19 +54,28 @@ export const RUNTIME_CONTENT_SCRIPTS: Readonly<Record<RuntimeScriptId, RuntimeCo
 
 const RUNTIME_SCRIPT_IDS = Object.keys(RUNTIME_CONTENT_SCRIPTS) as RuntimeScriptId[];
 
-// Every page a script can run on, whichever groups are granted.
 function allMatches(id: RuntimeScriptId): string[] {
   const { matches, extraMatches = [] } = RUNTIME_CONTENT_SCRIPTS[id];
   return [...matches, ...extraMatches.flatMap((extra) => extra.matches)];
 }
 
-// The pages a script runs on with these groups granted.
 function grantedMatches(id: RuntimeScriptId, granted: ReadonlySet<AccessGroup>): string[] {
   const { matches, extraMatches = [] } = RUNTIME_CONTENT_SCRIPTS[id];
   return [...matches, ...extraMatches.filter((extra) => granted.has(extra.group)).flatMap((extra) => extra.matches)];
 }
 
 export const RUNTIME_CONTENT_SCRIPT_MATCHES: readonly string[] = RUNTIME_SCRIPT_IDS.flatMap(allMatches);
+
+// The patterns here have a fixed scheme and host, and "*" only in the path.
+function matchesPattern(url: string, pattern: string): boolean {
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    return new RegExp(`^${escaped}$`).test(url);
+}
+
+export function runtimeScriptForUrl(url: string | undefined): RuntimeScriptId | null {
+    if (!url) return null;
+    return RUNTIME_SCRIPT_IDS.find((id) => allMatches(id).some((pattern) => matchesPattern(url, pattern))) ?? null;
+}
 
 export type RuntimeContentScriptOptions = {
   matches: string[];
@@ -82,9 +84,8 @@ export type RuntimeContentScriptOptions = {
   registration: "runtime";
 };
 
-// Each runtime script's defineContentScript options. Destructured and listed
-// there rather than spread: WXT's build-time option reader expects every
-// option to be a named property and crashes on a spread element.
+// Destructure these in defineContentScript, don't spread them: WXT's build-time option reader
+// crashes on a spread element.
 export function runtimeContentScriptOptions(id: RuntimeScriptId): RuntimeContentScriptOptions {
   const { runAt, allFrames } = RUNTIME_CONTENT_SCRIPTS[id];
   return { matches: allMatches(id), runAt, allFrames, registration: "runtime" };
@@ -117,8 +118,7 @@ export type ContentScriptSyncPlan = {
   register: RegisteredContentScript[];
 };
 
-// Only our own ids are touched. A registration whose config changed (e.g. an
-// update widened its matches) is unregistered and registered again.
+// Only our own ids are touched. A changed registration is unregistered and registered again.
 export function planContentScriptSync(
     granted: ReadonlySet<AccessGroup>,
     registered: readonly RegisteredContentScript[]
@@ -144,7 +144,6 @@ export type ScriptingApi = {
   unregisterContentScripts(filter: { ids: string[] }): Promise<void>;
 };
 
-// Idempotent: a sync with nothing to change makes no register/unregister call.
 // Unregisters first so a changed script's id is free to register again.
 export async function syncRuntimeContentScripts(
     scripting: ScriptingApi,

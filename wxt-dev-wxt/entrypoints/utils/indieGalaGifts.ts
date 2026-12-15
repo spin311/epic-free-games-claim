@@ -1,9 +1,8 @@
 import { parse } from "node-html-parser";
 import { assertStoreOk } from "@/entrypoints/utils/network.ts";
 
-// A Steam key won on the daily wheel lands in the library's "G. Giveaway"
-// tab as a gift link plus a short password (the wheel's own prize text says
-// so). The gift's page shows the key. Markup confirmed live, Nov 2026.
+// A Steam key won on the daily wheel lands in the library's "G. Giveaway" tab as a gift link plus a
+// short password; the gift's page shows the key.
 export const INDIEGALA_LIBRARY_URL = "https://www.indiegala.com/library";
 const INDIEGALA_ORIGIN = "https://www.indiegala.com";
 
@@ -53,8 +52,7 @@ export function giftKeyContainers(root: Document | HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(KEY_CONTAINER));
 }
 
-// One entry per product on the gift page. A key IndieGala hasn't shown yet
-// reads as null; its Steam icon is what says the key is for Steam.
+// A key IndieGala hasn't shown yet reads as null; only its Steam icon says the key is for Steam.
 export function readGiftKeys(root: Document | HTMLElement): GiftKey[] {
   return giftKeyContainers(root).map((container) => {
     const titleEl = container.querySelector<HTMLElement>(".profile-private-page-library-title-row-full");

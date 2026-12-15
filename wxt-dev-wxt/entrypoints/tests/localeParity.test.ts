@@ -5,10 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, CatalogMessage } from './fakeI18n';
 
-// Checks every translation in public/_locales against the English catalog.
-// With English alone it passes trivially; it is there for the day a
-// translation arrives, to catch what would break the popup or the extension.
-
 const LOCALES_DIR = fileURLToPath(new URL('../../public/_locales', import.meta.url));
 const DEFAULT_LOCALE = 'en';
 // addons.mozilla.org rejects longer names; the Chrome Web Store, longer descriptions.
@@ -49,9 +45,8 @@ function definedPlaceholders(entry: CatalogMessage): Record<string, string> {
   );
 }
 
-// Named placeholders are expanded first, then `$$` is a dollar sign. A `$`
-// left after that is a positional substitution the code never passes: "$2"
-// would print as nothing.
+// Named placeholders expand first, then `$$` is a dollar sign; a `$` left after that is a positional
+// substitution the code never passes ("$2" would print as nothing).
 function hasStrayDollar(message: string): boolean {
   return message.replace(NAMED_PLACEHOLDER, '').replace(/\$\$/g, '').includes('$');
 }

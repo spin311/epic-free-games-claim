@@ -20,13 +20,9 @@ const GECKO_SETTINGS: GeckoSettings = {
   // declarativeNetRequestWithHostAccess (the Luna lookup's Origin rewrite)
   // needs Firefox 113.
   strict_min_version: '113.0',
-  // Firefox 140+ shows this at install. "none": FGC needs no data collected
-  // for its operation. Two things do leave the browser, and the AMO reviewer
-  // notes name them: a Legacy Games email the user typed, which goes only into
-  // Legacy Games' own redeem form, and the version and browser in the uninstall
-  // page's address. On Firefox the problem report copies its diagnostics to
-  // the clipboard instead of putting them in the form's address
-  // (utils/problemReport.ts).
+  // Firefox 140+ shows this at install. What does leave the browser (a typed Legacy Games email,
+  // into Legacy's own form; version and browser in the uninstall address) is in the AMO reviewer
+  // notes, and on Firefox the problem report copies its diagnostics to the clipboard instead.
   data_collection_permissions: {
     required: ['none'],
   },
@@ -35,32 +31,30 @@ const GECKO_SETTINGS: GeckoSettings = {
 export default defineConfig({
   outDir: "dist",
   modules: ['@wxt-dev/module-react'],
-  // GPL-3.0 requires the license text to travel with every copy. The repo-root
-  // LICENSE is the only one in git: the hooks below copy it into the extension
-  // output, and briefly into this folder so the sources zip stores it as
-  // LICENSE (a '../LICENSE' entry would climb out of the archive).
+  // GPL-3.0 requires the license text with every copy. The hooks below copy the repo-root LICENSE
+  // into the output, and briefly here so the sources zip stores it as LICENSE, not '../LICENSE'.
   zip: {
     includeSources: ['LICENSE'],
   },
   alias: {
     '@': '.',
   },
-  // Vite 7.2+ drops license comments when it minifies; keep them inline (as
-  // earlier builds did) so the bundles still carry React's MIT notices.
+  // Vite 7.2+ drops license comments when it minifies; keep them inline so the bundles still
+  // carry React's MIT notices.
   vite: () => ({
     esbuild: { legalComments: 'inline' },
   }),
   manifest: {
-    // Text lives in public/_locales/<locale>/messages.json (English is the
-    // fallback); entrypoints/tests/localeParity.test.ts checks every locale,
-    // including the name's 45-character limit on addons.mozilla.org.
+    // localeParity.test.ts checks every catalog, including the name's 45-character limit on
+    // addons.mozilla.org.
     default_locale: 'en',
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     permissions: ['storage', "tabs", "scripting", "alarms", "declarativeNetRequestWithHostAccess"],
-    // Only the hosts 2.6.1 shipped with: Chrome disables an extension on update
-    // until the user approves any new install-time host. Every other host is
-    // optional, requested from the popup (see entrypoints/utils/optionalAccess.ts).
+    // Asked for when the user turns on NotifySwitch.
+    optional_permissions: ['notifications'],
+    // Never add one: Chrome disables an extension on update until the user approves a new
+    // install-time host. Every other host is optional, requested from the popup.
     host_permissions: [
       'https://store.steampowered.com/*',
       "https://store-site-backend-static-ipv4.ak.epicgames.com/*"

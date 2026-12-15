@@ -1,0 +1,986 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Сам забирает бесплатные игры из Epic Games Store, Steam, GOG, IndieGala и Prime Gaming. Просто оставайтесь в аккаунтах."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "ru"
+  },
+  "headerClaimedCount_one": {
+    "message": "Получена $COUNT$ игра",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "Получено $COUNT$ игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_few": {
+    "message": "Получено $COUNT$ игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_many": {
+    "message": "Получено $COUNT$ игр",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Получение…"
+  },
+  "headerClaimingProgress": {
+    "message": "Получение: $CURRENT$ из $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Проверено только что"
+  },
+  "lastCheckToday": {
+    "message": "Проверено в $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Проверено: $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ новая игра",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ новой игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_few": {
+    "message": "$COUNT$ новые игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_many": {
+    "message": "$COUNT$ новых игр",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "новых игр нет"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "Новое"
+  },
+  "sponsorPill": {
+    "message": "Поддержать"
+  },
+  "sponsorPillTooltip": {
+    "message": "Разовый или ежемесячный донат. От $$5 в месяц ваше имя появится в README."
+  },
+  "tabsLabel": {
+    "message": "Разделы"
+  },
+  "settingsTab": {
+    "message": "Настройки"
+  },
+  "freeGamesTab": {
+    "message": "Раздачи"
+  },
+  "claimedTab": {
+    "message": "Полученные"
+  },
+  "claimedEmpty": {
+    "message": "Здесь появятся игры, полученные расширением."
+  },
+  "claimedSearchLabel": {
+    "message": "Поиск по полученным играм"
+  },
+  "claimedSearchEmpty": {
+    "message": "Среди полученных игр совпадений нет."
+  },
+  "claimedOlderNote": {
+    "message": "Игры, полученные до версии 4.3, могут отсутствовать."
+  },
+  "claimedExport": {
+    "message": "Экспорт в CSV"
+  },
+  "autoClaimSwitch": {
+    "message": "Автосбор"
+  },
+  "autoClaimPaused": {
+    "message": "на паузе"
+  },
+  "claimNowButton": {
+    "message": "Забрать"
+  },
+  "claimNowButtonBusy": {
+    "message": "Получение…"
+  },
+  "checkNowButton": {
+    "message": "Проверить"
+  },
+  "checkNowButtonBusy": {
+    "message": "Проверка…"
+  },
+  "listOnlySwitch": {
+    "message": "Только список, не забирать"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Уведомлять о новых играх"
+  },
+  "notificationsRequestFailed": {
+    "message": "Браузер не разрешил расширению показывать уведомления. Разрешите их в настройках расширений браузера и повторите попытку."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ новая бесплатная игра",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ новой бесплатной игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ новые бесплатные игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_many": {
+    "message": "$COUNT$ новых бесплатных игр",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "Проверять"
+  },
+  "scheduleAtLabel": {
+    "message": "в"
+  },
+  "scheduleHourTooltip": {
+    "message": "Ежедневная проверка ждёт этого часа. Если браузер тогда закрыт, она пройдёт при следующем запуске в тот же день."
+  },
+  "scheduleAnyTime": {
+    "message": "Любое время"
+  },
+  "frequencyBrowserStart": {
+    "message": "При запуске браузера"
+  },
+  "frequencyHourly": {
+    "message": "Каждый час"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Каждые 6 часов"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Каждые 12 часов"
+  },
+  "frequencyDaily": {
+    "message": "Раз в день"
+  },
+  "storesLabel": {
+    "message": "Магазины"
+  },
+  "loginLoggedIn": {
+    "message": "Вы вошли"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Вход был выполнен при последнем получении игр"
+  },
+  "loginLogIn": {
+    "message": "Войти"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: вход не выполнен, поэтому бесплатные игры забрать нельзя.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "При последнем получении игр вход не был выполнен, поэтому забрать их нельзя. Нажмите, чтобы войти."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Ещё не проверено. Нажмите, чтобы войти."
+  },
+  "primeNoMembership": {
+    "message": "Нет Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Вход выполнен, но на этом аккаунте Amazon нет подписки Prime, поэтому предложения Prime Gaming забрать нельзя."
+  },
+  "healthNetwork": {
+    "message": "Нет связи"
+  },
+  "healthChanged": {
+    "message": "Сайт изменился"
+  },
+  "healthCaptcha": {
+    "message": "Нужна капча"
+  },
+  "healthAction": {
+    "message": "Нужны вы"
+  },
+  "healthUnfinished": {
+    "message": "Не завершено"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Показать, что не так"
+  },
+  "healthNetworkHelp": {
+    "message": "Расширению не удалось подключиться к $STORE$ даже после повторных попыток. Часто это проходит само. Если проблема повторяется, проверьте, открывается ли $STORE$ в этом браузере и не блокирует ли его VPN, DNS-фильтр или блокировщик рекламы.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ отвечает так, что расширение не может разобрать ответ: вероятно, сайт магазина изменился. Расширению нужно обновление, сообщите о проблеме.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ просит решить капчу в открытой вкладке. Решите её там, и получение игры завершится само.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ просит сначала выполнить действие на странице игры, например подтвердить возраст или пройти проверку безопасности. Сделайте это в открытой вкладке, и получение завершится само, или нажмите «Повторить» после этого.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Получение игры в $STORE$ остановилось до того, как она была добавлена. Нажмите «Повторить», или попытка повторится при следующей проверке.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ просит сначала выполнить действие на странице игры, например подтвердить возраст или пройти проверку безопасности. Сделайте это в открытой вкладке, и получение завершится само, или нажмите «Забрать» на карточке игры после этого.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Получение игры в $STORE$ остановилось до того, как она была добавлена. Чтобы повторить, нажмите «Забрать» на карточке игры.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Сообщить о проблеме"
+  },
+  "reportProblemFooter": {
+    "message": "Сообщить о проблеме"
+  },
+  "dialogClose": {
+    "message": "Закрыть"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Не удалось найти кнопку «Получить» на странице бесплатной игры"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Оформление заказа в Epic не завершилось. Повторная попытка будет завтра"
+  },
+  "healthNotFree": {
+    "message": "Не бесплатно"
+  },
+  "healthNotFreeHelp": {
+    "message": "При оформлении заказа в $STORE$ появилась цена за игру, которую расширение показывало как бесплатную, поэтому оно не разместило заказ и больше не будет пытаться получить эту игру.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "При оформлении заказа в Epic появилась цена, поэтому заказ не размещён"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Расширение не смогло проверить цену при оформлении заказа в Epic, поэтому заказ не размещён. Повторная попытка будет завтра"
+  },
+  "healthEpicCaptcha": {
+    "message": "Чтобы завершить получение, Epic просит решить капчу в открытой вкладке"
+  },
+  "healthEpicGate": {
+    "message": "Epic просит что-то подтвердить на странице игры, например дату рождения"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Вместо страницы игры Epic показал проверку безопасности («Подтвердите, что вы человек»)"
+  },
+  "steamMinRatingLabel": {
+    "message": "Мин. рейтинг"
+  },
+  "steamMinRatingTooltip": {
+    "message": "Пропускать бесплатные игры Steam, отзывы о которых хуже выбранного уровня."
+  },
+  "steamMinRatingAny": {
+    "message": "Любой"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (свой)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Очень положительные"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "В основном положительные"
+  },
+  "steamRatingMixed": {
+    "message": "Смешанные"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "В основном отрицательные"
+  },
+  "epicSales": {
+    "message": "Скидки 100%"
+  },
+  "epicAndroid": {
+    "message": "Игры для Android"
+  },
+  "epicIos": {
+    "message": "Игры для iOS (только ЕС)"
+  },
+  "accessRequestFailed": {
+    "message": "Браузер не разрешил расширению доступ к $SITE$. Разрешите расширению работать на этом сайте в настройках расширений браузера и повторите попытку.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: решите капчу, и получение игры завершится само."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: выполните то, что просит эта страница, и получение игры завершится само."
+  },
+  "captchaTabTitle": {
+    "message": "Капча"
+  },
+  "healthReportIfRepeats": {
+    "message": "Повторяется?"
+  },
+  "healthReportIt": {
+    "message": "Сообщить"
+  },
+  "healthRetry": {
+    "message": "Повторить"
+  },
+  "indieGalaWheel": {
+    "message": "Колесо фортуны"
+  },
+  "indieGalaLastPrize": {
+    "message": "Последний приз: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Ключ Steam активирован: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Игра по ключу Steam уже есть: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon перенаправляет вас на $HOST$. $BUTTON$, чтобы там можно было забирать игры Prime Gaming.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Разрешите доступ"
+  },
+  "primeClaimOffersFor": {
+    "message": "Забирать предложения для:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Выберите хотя бы один вариант, иначе ничего не будет получено."
+  },
+  "legacyEmailLabel": {
+    "message": "Email для Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Неверный email: коды будут подставлены, а завершить нужно вам."
+  },
+  "legacyEmailHint": {
+    "message": "Коды придут на этот email (без рассылки). Оставьте пустым, чтобы завершать вручную."
+  },
+  "gamesEmpty": {
+    "message": "Сейчас нет бесплатных игр."
+  },
+  "gamesFilterEmpty": {
+    "message": "Нет игр, подходящих под фильтр."
+  },
+  "platformFilterLabel": {
+    "message": "Фильтр по магазинам"
+  },
+  "comingNextTitle": {
+    "message": "Скоро ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Скрыть"
+  },
+  "comingNextShow": {
+    "message": "Показать"
+  },
+  "gameClaimedPrime": {
+    "message": "Получено"
+  },
+  "gameInLibrary": {
+    "message": "В библиотеке"
+  },
+  "gameUnavailableRegion": {
+    "message": "Недоступно в вашем регионе"
+  },
+  "gameOpenButton": {
+    "message": "Открыть"
+  },
+  "gameClaimButton": {
+    "message": "Забрать"
+  },
+  "gameClaimStarted": {
+    "message": "Запущено"
+  },
+  "gameFreeUntil": {
+    "message": "Бесплатно до $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "С $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Активируйте вручную"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Копировать"
+  },
+  "pendingCopied": {
+    "message": "Скопировано"
+  },
+  "pendingActivate": {
+    "message": "Активировать"
+  },
+  "pendingTryAgain": {
+    "message": "Повторить"
+  },
+  "pendingDismiss": {
+    "message": "Убрать"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam сообщает, что ключ недействителен"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam сообщает, что ключ уже использован на другом аккаунте"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Слишком много активаций в Steam. Повторите позже"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam сообщает, что эта игра не продаётся в вашей стране"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam сообщает, что сначала нужна другая игра"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Войдите в Steam, затем активируйте ключ"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam не активировал ключ"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Активация в Steam не завершилась"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Выиграно на колесе, но подарок пока не появился в G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Страница подарка не открылась"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "На странице подарка не было ключа"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Это не ключ Steam. Активируйте его там, где указано на IndieGala"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala не показала ключ"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Ключ не считан, он есть на IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Открыть IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Код не считан, он есть на странице Amazon."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Открыть Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "Нравится Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Расширение получило для вас $COUNT$ игру. Ваша оценка поможет другим игрокам найти его.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Расширение получило для вас $COUNT$ игры. Ваша оценка поможет другим игрокам найти его.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_few": {
+    "message": "Расширение получило для вас $COUNT$ игры. Ваша оценка поможет другим игрокам найти его.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_many": {
+    "message": "Расширение получило для вас $COUNT$ игр. Ваша оценка поможет другим игрокам найти его.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Оценить"
+  },
+  "promptNotNow": {
+    "message": "Не сейчас"
+  },
+  "reviewPromptReport": {
+    "message": "Не работает?"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Для вас получена $COUNT$ игра",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Для вас получено $COUNT$ игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_few": {
+    "message": "Для вас получено $COUNT$ игры",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_many": {
+    "message": "Для вас получено $COUNT$ игр",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Бесплатно и сделано в свободное время. Донаты помогают чинить расширение, когда магазины меняются."
+  },
+  "sponsorCardButton": {
+    "message": "Донат от $$2"
+  },
+  "footerContact": {
+    "message": "Контакты"
+  },
+  "badgeUpdated": {
+    "message": "Нов."
+  },
+  "whatsNewTitle": {
+    "message": "Что нового в $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "Используйте «$GROUP$» в настройках, чтобы не забирать игры Steam с информацией об ИИ-контенте, контентом для взрослых, низким рейтингом или выбранными вами метками.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "Пропущенная игра остаётся в вашем списке, и её всё равно можно забрать с карточки."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "Проверка больше не зависает, если магазин не отвечает."
+  },
+  "whatsNewGotIt": {
+    "message": "Понятно"
+  },
+  "whatsNewReadMore": {
+    "message": "Подробнее"
+  },
+  "welcomeTitle": {
+    "message": "Как работает Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Расширение забирает бесплатные игры на аккаунты магазинов, в которые вы вошли в этом браузере. Если вход уже выполнен, делать ничего не нужно."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Первое получение в $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Первое получение завтра в $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Первое получение вот-вот начнётся"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Идёт первое получение…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Автосбор выключен: нажмите «Забрать», чтобы получить игры."
+  },
+  "welcomeGotIt": {
+    "message": "Понятно"
+  },
+  "welcomeHowItWorks": {
+    "message": "Как это работает"
+  },
+  "skipRulesTitle": {
+    "message": "Пропуск игр"
+  },
+  "skipRulesOn": {
+    "message": "Вкл."
+  },
+  "skipRulesOff": {
+    "message": "Выкл."
+  },
+  "skipRulesHint": {
+    "message": "Только игры Steam."
+  },
+  "skipAiDisclosed": {
+    "message": "Информация об ИИ-контенте"
+  },
+  "skipMature": {
+    "message": "Контент для взрослых"
+  },
+  "skipTagsLabel": {
+    "message": "Метки:"
+  },
+  "skipTagHorror": {
+    "message": "Хоррор"
+  },
+  "skipTagAnime": {
+    "message": "Аниме"
+  },
+  "skipTagVisualNovel": {
+    "message": "Визуальная новелла"
+  },
+  "skipTagDatingSim": {
+    "message": "Симулятор свиданий"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Ранний доступ"
+  },
+  "skipTagCasual": {
+    "message": "Казуальная игра"
+  },
+  "skipTagPuzzle": {
+    "message": "Головоломка"
+  },
+  "skipTagSimulation": {
+    "message": "Симулятор"
+  },
+  "skipTagStrategy": {
+    "message": "Стратегия"
+  },
+  "skipTagSports": {
+    "message": "Спорт"
+  },
+  "skipTagRacing": {
+    "message": "Гонки"
+  },
+  "skipTagShooter": {
+    "message": "Шутер"
+  },
+  "skipTagSurvival": {
+    "message": "Выживание"
+  },
+  "skipTagMmo": {
+    "message": "MMO"
+  },
+  "gameSkipped": {
+    "message": "Пропущено: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "ИИ-контент"
+  },
+  "skipReasonMature": {
+    "message": "контент для взрослых"
+  },
+  "skipReasonRating": {
+    "message": "рейтинг"
+  }
+}

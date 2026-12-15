@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CAPTCHA_NOTICE_ID, showCaptchaNotice } from './captchaNotice';
 
 const MESSAGE = 'Free Game Claimer: solve the captcha and the claim will finish by itself.';
-const PREFIX = '⚠ Captcha · ';
+const PREFIX = '⚠ Captcha: ';
 
 describe('showCaptchaNotice', () => {
   beforeEach(() => {
@@ -22,8 +22,7 @@ describe('showCaptchaNotice', () => {
     expect(banner()?.getAttribute('role')).toBe('status');
   });
 
-  // The captcha sits in the middle of the page: the banner keeps to the top
-  // edge, above Epic's own layers, and takes clicks only on itself.
+  // The captcha sits in the middle of the page.
   it('keeps the banner to the top edge, above the page, without covering it', () => {
     showCaptchaNotice(document, MESSAGE, PREFIX);
 
@@ -38,7 +37,7 @@ describe('showCaptchaNotice', () => {
   it('marks the tab title, so the tab stands out among the others', () => {
     showCaptchaNotice(document, MESSAGE, PREFIX);
 
-    expect(document.title).toBe('⚠ Captcha · Contractor: The Clean Up Part II | Epic Games Store');
+    expect(document.title).toBe('⚠ Captcha: Contractor: The Clean Up Part II | Epic Games Store');
   });
 
   it('removes the banner and gives the title back', () => {
@@ -50,8 +49,7 @@ describe('showCaptchaNotice', () => {
     expect(document.title).toBe('Contractor: The Clean Up Part II | Epic Games Store');
   });
 
-  // Epic's app sets its own titles as the checkout moves on: those are left
-  // alone rather than replaced by an older one.
+  // Epic's app sets its own titles as the checkout moves on.
   it("leaves a title the page set meanwhile, and strips the mark if the page kept it", () => {
     const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
     document.title = 'Checkout | Epic Games Store';
@@ -71,14 +69,14 @@ describe('showCaptchaNotice', () => {
     const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
 
     expect(document.querySelectorAll(`#${CAPTCHA_NOTICE_ID}`)).toHaveLength(1);
-    expect(document.title).toBe('⚠ Captcha · Contractor: The Clean Up Part II | Epic Games Store');
+    expect(document.title).toBe('⚠ Captcha: Contractor: The Clean Up Part II | Epic Games Store');
 
     notice.remove();
     expect(document.title).toBe('Contractor: The Clean Up Part II | Epic Games Store');
   });
 
   // Browsers strip and collapse whitespace when reading document.title, so
-  // a page with no title reads back as "⚠ Captcha ·", without the space.
+  // a page with no title reads back as "⚠ Captcha:", without the space.
   it('gives an empty title back, as browsers read titles', () => {
     let stored = '';
     Object.defineProperty(document, 'title', {
@@ -88,7 +86,7 @@ describe('showCaptchaNotice', () => {
     });
     try {
       const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
-      expect(document.title).toBe('⚠ Captcha ·');
+      expect(document.title).toBe('⚠ Captcha:');
 
       notice.remove();
 

@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "không có game mới"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Mới"
   },
@@ -104,6 +117,24 @@
   },
   "freeGamesTab": {
     "message": "Game miễn phí"
+  },
+  "claimedTab": {
+    "message": "Đã nhận"
+  },
+  "claimedEmpty": {
+    "message": "Game mà tiện ích đã nhận sẽ hiện ở đây."
+  },
+  "claimedSearchLabel": {
+    "message": "Tìm game đã nhận"
+  },
+  "claimedSearchEmpty": {
+    "message": "Không có game đã nhận nào khớp."
+  },
+  "claimedOlderNote": {
+    "message": "Có thể thiếu các game đã nhận trước phiên bản 4.3."
+  },
+  "claimedExport": {
+    "message": "Xuất CSV"
   },
   "autoClaimSwitch": {
     "message": "Tự động nhận"
@@ -124,10 +155,31 @@
     "message": "Đang kiểm tra…"
   },
   "listOnlySwitch": {
-    "message": "Chỉ liệt kê game"
+    "message": "Chỉ liệt kê, không nhận"
   },
-  "listOnlyHint": {
-    "message": "Kiểm tra các cửa hàng và liệt kê game miễn phí; bấm Nhận ở từng game để nhận."
+  "notifyNewGamesSwitch": {
+    "message": "Thông báo khi có game mới"
+  },
+  "notificationsRequestFailed": {
+    "message": "Trình duyệt không cho phép tiện ích này hiển thị thông báo. Hãy cho phép trong phần cài đặt tiện ích của trình duyệt rồi thử lại."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ game miễn phí mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ game miễn phí mới",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Kiểm tra"
@@ -296,6 +348,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Bước thanh toán của Epic chưa xong; sẽ thử lại vào ngày mai"
   },
+  "healthNotFree": {
+    "message": "Không miễn phí cho bạn"
+  },
+  "healthNotFreeHelp": {
+    "message": "Bước thanh toán của $STORE$ hiện giá cho một game mà tiện ích ghi là miễn phí, nên tiện ích không đặt hàng và sẽ không thử nhận game đó nữa.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Bước thanh toán của Epic hiện giá, nên không có đơn hàng nào được đặt"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Tiện ích không kiểm tra được giá ở bước thanh toán của Epic, nên không đặt hàng; sẽ thử lại vào ngày mai"
+  },
   "healthEpicCaptcha": {
     "message": "Epic yêu cầu giải captcha trong thẻ đang mở để hoàn tất việc nhận"
   },
@@ -315,7 +385,7 @@
     "message": "Bất kỳ"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -328,7 +398,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Tùy chỉnh",
+    "message": "$PERCENT$%+ (tùy chỉnh)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -349,13 +419,13 @@
     "message": "Khá tiêu cực"
   },
   "epicSales": {
-    "message": "Khuyến mãi giảm 100% có thời hạn"
+    "message": "Giảm giá 100%"
   },
   "epicAndroid": {
-    "message": "Game Android miễn phí"
+    "message": "Game Android"
   },
   "epicIos": {
-    "message": "Game iPhone và iPad miễn phí (chỉ ở EU)"
+    "message": "Game iOS (chỉ ở EU)"
   },
   "accessRequestFailed": {
     "message": "Trình duyệt không cho phép tiện ích này dùng $SITE$. Hãy cho phép tiện ích trên trang đó trong phần cài đặt tiện ích của trình duyệt rồi thử lại.",
@@ -680,20 +750,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Bật \"$SWITCH$\" để chỉ nhận những game bạn chọn, bấm Nhận ở từng game.",
+  "whatsNewSkipGames": {
+    "message": "Dùng \"$GROUP$\" trong Cài đặt để không nhận game Steam có nội dung tạo bởi AI, nội dung người lớn, đánh giá thấp hoặc các thẻ bạn chọn.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Game Epic được nhận lần lượt từng game, có quãng nghỉ giữa các lần, để ít gặp captcha hơn."
+  "whatsNewSkippedCard": {
+    "message": "Game bị bỏ qua vẫn ở trong danh sách của bạn và bạn vẫn có thể bấm Nhận ở game đó."
   },
-  "whatsNewSteamFixed": {
-    "message": "Đã sửa lỗi nhận game Steam: giờ game miễn phí được thêm vào tài khoản của bạn."
+  "whatsNewNoStuckCheck": {
+    "message": "Lần kiểm tra không còn bị treo khi một cửa hàng không phản hồi."
   },
   "whatsNewGotIt": {
     "message": "Đã hiểu"
@@ -748,5 +818,83 @@
   "welcomeHowItWorks": {
     "message": "Cách hoạt động",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Bỏ qua game"
+  },
+  "skipRulesOn": {
+    "message": "Bật"
+  },
+  "skipRulesOff": {
+    "message": "Tắt"
+  },
+  "skipRulesHint": {
+    "message": "Chỉ áp dụng cho game Steam."
+  },
+  "skipAiDisclosed": {
+    "message": "Công bố nội dung tạo bởi AI"
+  },
+  "skipMature": {
+    "message": "Nội dung người lớn"
+  },
+  "skipTagsLabel": {
+    "message": "Thẻ:"
+  },
+  "skipTagHorror": {
+    "message": "Kinh dị"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel"
+  },
+  "skipTagDatingSim": {
+    "message": "Mô phỏng hẹn hò"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Truy cập sớm"
+  },
+  "skipTagCasual": {
+    "message": "Đơn giản"
+  },
+  "skipTagPuzzle": {
+    "message": "Giải đố"
+  },
+  "skipTagSimulation": {
+    "message": "Mô phỏng"
+  },
+  "skipTagStrategy": {
+    "message": "Chiến thuật"
+  },
+  "skipTagSports": {
+    "message": "Thể thao"
+  },
+  "skipTagRacing": {
+    "message": "Đua tốc độ"
+  },
+  "skipTagShooter": {
+    "message": "Bắn súng"
+  },
+  "skipTagSurvival": {
+    "message": "Sinh tồn"
+  },
+  "skipTagMmo": {
+    "message": "Trực tuyến nhiều người chơi"
+  },
+  "gameSkipped": {
+    "message": "Đã bỏ qua: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "nội dung người lớn" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "nội dung AI"
+  },
+  "skipReasonMature": {
+    "message": "nội dung người lớn"
+  },
+  "skipReasonRating": {
+    "message": "đánh giá"
   }
 }

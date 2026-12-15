@@ -11,11 +11,8 @@ import { EPIC_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
 
 function EpicSettings() {
     const [epicCheck, setEpicCheck] = useStorage<boolean>("epicCheck", true);
-    // Defaults as in resolveEpicExtras. Chrome grants the sales search's host
-    // through epic.content.ts, so there it shows on from the start; Firefox
-    // shows it off until a click on it grants store.epicgames.com. Chrome
-    // can't be asked for that host (it isn't declared optional there), so a
-    // user who withheld the extension's site access gets the message below.
+    // Defaults match resolveEpicExtras. Chrome grants this host through epic.content.ts
+    // and can't be asked for it; Firefox shows it off until a click grants it.
     const [epicSalesCheck, setEpicSalesCheck] = useStorage<boolean>("epicSalesCheck", true);
     // One switch per platform: most people own only one kind of phone.
     const [epicAndroidCheck, setEpicAndroidCheck] = useStorage<boolean>("epicAndroidCheck", false);
@@ -30,7 +27,7 @@ function EpicSettings() {
 
     return (
         <div className="platform-group">
-            <Checkbox name="Epic Games" checked={epicCheck} onChange={e => setEpicCheck(e.target.checked)}
+            <Checkbox isName name="Epic Games" checked={epicCheck} onChange={e => setEpicCheck(e.target.checked)}
                       trailing={epicCheck && <><HealthStatus platform={Platforms.Epic}/><LoginStatus state={epicLoggedIn} loginUrl={EPIC_LOGIN_URL} platform={Platforms.Epic}/></>}/>
             {epicCheck && (
                 <div className="sub-options">

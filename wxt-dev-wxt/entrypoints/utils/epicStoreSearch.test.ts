@@ -8,9 +8,8 @@ import {
 import { NetworkError, StoreChangedError } from './network';
 import { Platforms } from '../enums/platforms';
 
-// One element of Epic's store search, shaped like the live answer for
-// "Contractor: The Clean Up Part II" (free in a publisher's -100% sale,
-// Nov 17 - Dec 2 2026; confirmed live Nov 30 2026).
+// Shaped like Epic's live answer for "Contractor: The Clean Up Part II", free in a
+// publisher's -100% sale.
 function saleElement(overrides: Record<string, unknown> = {}) {
   return {
     title: 'Contractor: The Clean Up Part II',
@@ -104,9 +103,7 @@ describe('parseEpicFreeSales', () => {
     expect(parseEpicFreeSales(searchAnswer([noSlug]))).toEqual([]);
   });
 
-  // Issue #99: a claim tab opened for an Android game while the Android
-  // switch was off. Mobile games come only from the mobile store, and only
-  // for the platforms switched on (see epicMobileGiveaways.ts).
+  // Otherwise a claim tab opens for an Android game while the Android switch is off.
   it('skips Android and iOS products: those come only through their own switches', () => {
     const android = saleElement({
       title: 'Hidden Around the World',
@@ -154,6 +151,21 @@ describe('parseEpicFreeSales', () => {
 
     expect(() => parseEpicFreeSales(rejected)).toThrow(/Cannot query field "offerType"/);
   });
+
+  // Epic's own catalog service failing for a moment (seen right after a browser start, the
+  // search working before and after).
+  it("reports Epic's catalog service failing as unreachable, not as a store change", () => {
+    const failed = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 401' }], data: { Catalog: { searchStore: null } } };
+
+    expect(() => parseEpicFreeSales(failed)).toThrow(NetworkError);
+    expect(() => parseEpicFreeSales(failed)).toThrow(/status code 401/);
+  });
+
+  it('still reports a store change when the catalog service rejects the request itself', () => {
+    const rejected = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 400' }], data: { Catalog: { searchStore: null } } };
+
+    expect(() => parseEpicFreeSales(rejected)).toThrow(StoreChangedError);
+  });
 });
 
 describe('fetchEpicFreeSales', () => {
@@ -180,7 +192,42 @@ describe('fetchEpicFreeSales', () => {
     expect(games.map((game) => game.title)).toEqual(['Contractor: The Clean Up Part II']);
   });
 
-  // Epic answers at most 40 a page (asked for 100, Nov 2026).
+  // Publishers block some sales by country (Pinlody Midnight Gold: BR, DE, RU, AU, KR, Dec 13 2026),
+  // and Epic's region gate then stops the claim tab.
+  it('asks for the countries each offer is blocked in', async () => {
+    const fetchImpl = okFetch();
+
+    await fetchEpicFreeSales(fetchImpl);
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).query).toContain('countriesBlacklist');
+  });
+
+  it("marks a sale blocked in the visitor's country as not available", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(searchAnswer([
+      saleElement({ countriesBlacklist: ['BR', 'DE', 'RU'] }),
+      saleElement({ title: 'Open everywhere', catalogNs: { mappings: [{ pageSlug: 'open-everywhere' }] }, offerMappings: [], countriesBlacklist: ['KR'] }),
+    ])), { status: 200 }));
+
+    const games = await fetchEpicFreeSales(fetchImpl, Promise.resolve('BR'));
+
+    expect(games.map((game) => [game.title, game.unavailable])).toEqual([
+      ['Contractor: The Clean Up Part II', true],
+      ['Open everywhere', undefined],
+    ]);
+  });
+
+  it('marks nothing while the country is not known', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(searchAnswer([
+      saleElement({ countriesBlacklist: ['BR'] }),
+    ])), { status: 200 }));
+
+    const games = await fetchEpicFreeSales(fetchImpl, Promise.resolve(null));
+
+    expect(games[0].unavailable).toBeUndefined();
+  });
+
+  // Epic answers at most 40 a page, even when asked for 100.
   function pagedFetch(total: number) {
     return vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const { start } = JSON.parse(String(init?.body)).variables;

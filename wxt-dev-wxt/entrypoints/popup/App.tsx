@@ -5,6 +5,7 @@ import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import GamesList from "@/entrypoints/components/GamesList.tsx";
 import {ActiveTabs} from "@/entrypoints/enums/activeTabs.ts";
 import Settings from "@/entrypoints/components/Settings.tsx";
+import ClaimedList from "@/entrypoints/components/ClaimedList.tsx";
 import Footer from "@/entrypoints/components/Footer.tsx";
 import PopupHeader from "@/entrypoints/components/PopupHeader.tsx";
 import ReviewPrompt from "@/entrypoints/components/ReviewPrompt.tsx";
@@ -29,9 +30,7 @@ function App() {
     // On the Settings tab, how many games wait on the other one.
     const tabNewCount = activeTab === ActiveTabs.MAIN ? newGames.count : 0;
 
-    // In an effect, not the render body: a throw here used to take the whole
-    // popup down with it, and clearing the badge is a side effect either way.
-    // The claims counted so far are seen now (see runResult.ts).
+    // In an effect, not the render body, so a throw can't take the whole popup down.
     useEffect(() => {
         markBadgeSeen().catch((e: unknown) => console.error("Clearing the badge failed:", e));
     }, []);
@@ -44,10 +43,10 @@ function App() {
 
     return (
         <div className="App">
-            {/* choice is undefined until storage is read. One card at a time: no
-                Donate button while a card shows or before the choice is known.
-                Above the tabs, so a card shows on whichever tab opens. */}
-            <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}/>
+            {/* One card at a time: no Donate button while a card shows or before the
+                choice is read. Above the tabs, so a card shows on either tab. */}
+            <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}
+                         onOpenClaimed={() => setActiveTab(ActiveTabs.CLAIMED)}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
             {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
@@ -65,9 +64,14 @@ function App() {
                     {t("freeGamesTab")}
                     {tabNewCount > 0 && <span className="tab-count">{tabNewCount}</span>}
                 </button>
+                <button type="button" onClick={() => setActiveTab(ActiveTabs.CLAIMED)}
+                        className={activeTab === ActiveTabs.CLAIMED ? 'active' : ''}
+                        aria-current={activeTab === ActiveTabs.CLAIMED ? 'page' : undefined}>{t("claimedTab")}
+                </button>
             </nav>
             {activeTab === ActiveTabs.MAIN && <Settings newGamesCount={newGames.count}/>}
             {activeTab === ActiveTabs.FREE_GAMES && <GamesList freeGames={freeGames} newGames={newGames}/>}
+            {activeTab === ActiveTabs.CLAIMED && <ClaimedList/>}
             <Footer/>
         </div>
     );

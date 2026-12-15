@@ -11,9 +11,7 @@ interface Props {
     onAnswered: () => void;
 }
 
-// Rendered only when usePromptChoice picked 'whatsNew': once per release, for
-// users who updated (a fresh install starts with it seen). Says what changed;
-// it changes no setting itself.
+// Shown once per release, only to users who updated: a fresh install starts with it seen.
 function WhatsNewCard({onAnswered}: Props) {
     const dismiss = () => {
         onAnswered();

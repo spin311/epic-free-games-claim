@@ -8,12 +8,12 @@ import {
   RUNTIME_CONTENT_SCRIPTS,
   runtimeContentScriptOptions,
   RuntimeScriptId,
+  runtimeScriptForUrl,
   syncRuntimeContentScripts,
 } from './runtimeContentScripts';
 
 type Registered = Browser.scripting.RegisteredContentScript;
 
-// In-memory stand-in for browser.scripting's dynamic registration calls.
 function fakeScripting(initial: Registered[] = []) {
   let registered = [...initial];
   return {
@@ -82,7 +82,7 @@ describe('contentScriptRegistration', () => {
 describe('planContentScriptSync', () => {
   const idsOf = (scripts: { id: string }[]) => scripts.map((script) => script.id).sort();
 
-  // The claims tab of a French user lands on luna.amazon.fr (3.3.0 report).
+  // The claims tab of a French user lands on luna.amazon.fr.
   it('adds a regional Luna site to the Prime Gaming script once it is granted, and only that one', () => {
     const without = planContentScriptSync(new Set<AccessGroup>(['primeGaming']), []);
     const withFrance = planContentScriptSync(new Set<AccessGroup>(['primeGaming', 'luna.amazon.fr']), []);
@@ -176,5 +176,23 @@ describe('syncRuntimeContentScripts', () => {
   it('covers every runtime script id', () => {
     const ids: RuntimeScriptId[] = ['gog', 'indiegala', 'indiegalaWheel', 'primegaming', 'microsoft', 'legacygames'];
     expect(Object.keys(RUNTIME_CONTENT_SCRIPTS).sort()).toEqual([...ids].sort());
+  });
+});
+
+// A tab that didn't answer gets its store's script added by hand (#172).
+describe('runtimeScriptForUrl', () => {
+  it("names the script a page runs, a regional Luna site's included", () => {
+    expect(runtimeScriptForUrl('https://luna.amazon.co.uk/claims/home')).toBe('primegaming');
+    expect(runtimeScriptForUrl('https://gaming.amazon.com/home')).toBe('primegaming');
+    expect(runtimeScriptForUrl('https://www.indiegala.com/')).toBe('indiegalaWheel');
+    expect(runtimeScriptForUrl('https://freebies.indiegala.com/leaper')).toBe('indiegala');
+    expect(runtimeScriptForUrl('https://www.gog.com/en/')).toBe('gog');
+  });
+
+  it('names none for a page no runtime script runs on', () => {
+    expect(runtimeScriptForUrl('https://www.amazon.com/ap/signin')).toBeNull();
+    expect(runtimeScriptForUrl('https://store.epicgames.com/p/julai-03ca17')).toBeNull();
+    expect(runtimeScriptForUrl('https://luna.amazon.co.uk.example.com/')).toBeNull();
+    expect(runtimeScriptForUrl(undefined)).toBeNull();
   });
 });

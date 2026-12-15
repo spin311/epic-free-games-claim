@@ -15,10 +15,7 @@ export interface ReviewEnv {
     extensionId: string;
 }
 
-/**
- * Review page of the store this copy was installed from, or null when we can't
- * tell (unpacked dev build, a listing that has no review URL here yet).
- */
+/** null when the store this copy came from can't be told, as for an unpacked dev build. */
 export function getReviewUrl({ isFirefox, extensionId }: ReviewEnv): string | null {
     if (isFirefox) return FIREFOX_REVIEW_URL;
     return extensionId === CHROME_STORE_ID ? CHROME_REVIEW_URL : null;

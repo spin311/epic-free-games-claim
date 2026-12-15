@@ -1,5 +1,5 @@
 // Captures the real Chrome popup at 2x in each view of views.mjs for the store images,
-// plus where the elements the callouts point at are (raw-ui/chrome/rects.js).
+// plus where the elements a screenshot can focus on are (raw-ui/chrome/rects.js).
 // Run from wxt-dev-wxt/ after `npm run build`: node ../store-assets/tools/capture.mjs
 // With --locale <name> (a key of source/i18n/locales.json, e.g. pt_BR; or
 // STORE_LOCALE=pt_BR) Chrome itself runs in that UI language, so the popup shows

@@ -1,8 +1,5 @@
-// The games the store images show: well-known titles that really were given away
-// through the store each card names (checked Nov 2026; sources below), so the
-// listing shows what the extension has claimed for people. The dates are
-// illustrative, not the original ones.
-// Art is each game's Steam header image (official key art, like what the stores show).
+// Store images show only titles that really were given away through the store each card
+// names (sources below). The dates are illustrative; art is each game's Steam header image.
 
 const steamHeader = (appId) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
 
@@ -13,9 +10,8 @@ const today = new Date();
 const captureDay = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), 16);
 const epicDay = (offset) => new Date(captureDay + offset * DAY_MS).toISOString();
 
-// Free on the Epic Games Store: GTA V May 14-21 2020, then Civilization VI May 21-28
-// 2020 (the week after, so it's the "upcoming" one); Death Stranding Dec 25 2022 and
-// again in the May 2023 Mega Sale.
+// Free on Epic: GTA V, then Civilization VI the week after (so it's the "upcoming" one),
+// in May 2020; Death Stranding in Dec 2022.
 export const epicGames = [
     {
         title: "Grand Theft Auto V",
@@ -50,8 +46,7 @@ export const futureGames = [
     },
 ];
 
-// Prime Gaming, October 2025, all three as GOG codes: XCOM 2 (Oct 9), Fallout: New
-// Vegas Ultimate Edition (Oct 16), Fallout 3: Game of the Year Edition (Oct 23).
+// Prime Gaming gave these and Fallout: New Vegas as GOG codes in October 2025.
 export const primeGamingGames = [
     {
         title: "Fallout 3: Game of the Year Edition",
@@ -69,8 +64,7 @@ export const primeGamingGames = [
     },
 ];
 
-// Free to keep on Steam: Total War: SHOGUN 2, April 27 - May 1 2020 (Sega's
-// #StayHomeSaveLives giveaway).
+// Free to keep on Steam in Sega's #StayHomeSaveLives giveaway, April 2020.
 export const steamGames = [
     {
         title: "Total War: SHOGUN 2",
@@ -80,7 +74,7 @@ export const steamGames = [
     },
 ];
 
-// Real IndieGala freebies (Nov 2026), read with the extension's own parser.
+// Real IndieGala freebies, read with the extension's own parser.
 export const indieGalaGames = [
     {
         title: "My Darkest Witch",
@@ -96,7 +90,7 @@ export const indieGalaGames = [
     },
 ];
 
-// The Prime Gaming GOG code the pending-redemption screenshot shows (the code is made up).
+// For the pending-redemption screenshot; the code is made up.
 export const pendingRedemption = {
     title: "Fallout: New Vegas Ultimate Edition",
     platform: "GOG",

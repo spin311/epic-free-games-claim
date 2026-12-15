@@ -82,9 +82,8 @@ describe('parseOfferCard', () => {
     expect(parseOfferCard(card, BASE_URL)?.img).toBe('/icon/128.png');
   });
 
-  // Amazon's card grid lazy-loads images, leaving `src` blank/placeholder
-  // until the card scrolls into view — the real URL lives on a data-*
-  // attribute instead, the same pattern Steam's scraper already handles.
+  // Amazon's card grid lazy-loads images: `src` stays blank until the card scrolls into view,
+  // and the real URL is on a data-* attribute.
   it('falls back to a data-src lazy-load attribute when src is empty', () => {
     const card = elFrom(`<div class="item-card__action"><a href="/x"></a><div class="item-card-details__body__primary">T</div><img class="tw-image" data-src="https://images/lazy.png"/></div>`);
     expect(parseOfferCard(card, BASE_URL)?.img).toBe('https://images/lazy.png');
@@ -95,9 +94,7 @@ describe('parseOfferCard', () => {
     expect(parseOfferCard(card, BASE_URL)?.img).toBe('https://images/lazy2.png');
   });
 
-  // Prime's own `link` field was already resolved against baseUrl; the image
-  // field never got the same treatment, so a relative/protocol-relative src
-  // rendered incorrectly inside the extension's popup origin.
+  // A relative or protocol-relative src would otherwise resolve against the popup's own origin.
   it('resolves a relative image URL against the base URL', () => {
     const card = elFrom(`<div class="item-card__action"><a href="/x"></a><div class="item-card-details__body__primary">T</div><img class="tw-image" src="/images/relative.png"/></div>`);
     expect(parseOfferCard(card, BASE_URL)?.img).toBe('https://luna.amazon.com/images/relative.png');
@@ -128,15 +125,14 @@ describe('hasPrimeMembership', () => {
     expect(hasPrimeMembership(doc)).toBe(false);
   });
 
-  // Confirmed live (Oct 2026): Luna's header wraps the label in a <p>, next
-  // to "Sign in" for a signed-out session; a Prime member's header has neither.
+  // Luna's header wraps the label in a <p>, next to "Sign in" for a signed-out session; a
+  // Prime member's header has neither.
   it("reads Luna's header markup, where the label sits inside a <p>", () => {
     expect(hasPrimeMembership(docFrom('<button><p>Sign in</p></button><button><p>Try Prime</p></button>'))).toBe(false);
     expect(hasPrimeMembership(docFrom('<button><p>Claim Games</p></button><button><p>Janez</p></button>'))).toBe(true);
   });
 
-  // Confirmed live (Nov 2026): the label is translated ("Essayer Prime",
-  // "Experimente Amazon Prime", ...), the attribute is the same everywhere.
+  // The label is translated ("Essayer Prime", ...), the attribute is the same everywhere.
   it('is false when Luna\'s "Try Prime" button is present, whatever its language', () => {
     expect(hasPrimeMembership(docFrom('<button data-a-target="try-prime-button"><p>Essayer Prime</p></button>'))).toBe(false);
     expect(hasPrimeMembership(docFrom('<button data-a-target="try-prime-button"><p>Experimente Amazon Prime</p></button>'))).toBe(false);
@@ -154,9 +150,8 @@ describe('readAllowedExternalPlatforms', () => {
     expect([...allowed].sort()).toEqual(['AmazonGames', 'Epic', 'Legacy']);
   });
 
-  // Every live offer goes to some store (Oct 2026: 15 of 15), so Prime
-  // Gaming with nothing picked would claim nothing at all. Amazon Games App
-  // claims into Amazon's own library with no other account, so it starts on.
+  // Every live offer goes to some store, so Prime Gaming with nothing picked would claim
+  // nothing. Amazon Games App needs no other account, so it starts on.
   it('enables only Amazon Games App on a fresh install (no keys stored)', () => {
     expect([...readAllowedExternalPlatforms({})]).toEqual(['AmazonGames']);
   });
@@ -167,8 +162,7 @@ describe('readAllowedExternalPlatforms', () => {
 });
 
 describe('findGetGameButton', () => {
-  // Confirmed live (Oct 2026): the label is localized ("Spiel holen" in
-  // German) but the attribute is not.
+  // The label is localized ("Spiel holen" in German) but the attribute is not.
   it('finds the claim button by its data-a-target in any language', () => {
     const doc = docFrom('<button>Play</button><button data-a-target="buy-box_call-to-action">Spiel holen</button>');
     expect(findGetGameButton(doc)?.textContent).toBe('Spiel holen');
@@ -201,11 +195,8 @@ const CARD_WITH_CLAIM_BUTTON = `
   <button data-a-target="FGWPOffer" class="tw-button">Claim</button>
 </div>`;
 
-// Confirmed live: clicking an external offer navigates to
-// https://luna.amazon.com/claims/{slug}/dp/{itemId}?ingress=amzn — a details
-// page distinct from the offer-list page.
-// Confirmed live: cards carry no icon/alt/title/aria-label naming the
-// platform — only the claim href's slug suffix does.
+// An external offer links to a details page (/claims/{slug}/dp/{itemId}?ingress=amzn). Cards
+// name the platform only in that href's slug suffix, never in an icon, alt or label.
 const EPIC_EXTERNAL_CARD = `
 <div class="item-card__action">
   <a data-a-target="FGWPOffer" href="/claims/space-grunts-epic/dp/amzn1.pg.item.dbfe54c6?ingress=amzn">
@@ -250,12 +241,12 @@ describe('detectExternalPlatform', () => {
     expect(detectExternalPlatform('https://luna.amazon.com/claims/drop-duchy-epic/dp/amzn1.pg.item.ccc?ingress=amzn')).toBe('Epic');
   });
 
-  // Confirmed live: "-aga" is Amazon's own Amazon Games App library.
+  // "-aga" is Amazon's own Amazon Games App library.
   it('detects the Amazon Games App from the claim href\'s slug suffix', () => {
     expect(detectExternalPlatform('/claims/havendock-aga/dp/amzn1.pg.item.ddd?ingress=amzn')).toBe('AmazonGames');
   });
 
-  // Confirmed live: "-legacy" offers are redeemed with a code on Legacy Games.
+  // "-legacy" offers are redeemed with a code on Legacy Games.
   it('detects Legacy Games from the claim href\'s slug suffix', () => {
     expect(detectExternalPlatform('/claims/the-da-vinci-cryptex-legacy/dp/amzn1.pg.item.6cd3?ingress=amzn')).toBe('Legacy');
   });
@@ -360,8 +351,8 @@ describe('claimExternalOfferPage', () => {
     expect(clickFn).toHaveBeenCalledWith(button);
   });
 
-  // Confirmed live (Oct 2026): a successful claim now routes to the offer's
-  // own ".../details" sub-page ("Success, ...") instead of updating in place.
+  // A successful claim routes to the offer's own ".../details" sub-page ("Success, ...")
+  // instead of updating in place.
   it('returns "claimed" when the URL changes to the offer\'s /details success page', async () => {
     let url = DETAILS_URL;
     const button = document.createElement('button');
@@ -386,8 +377,8 @@ describe('claimExternalOfferPage', () => {
     expect(outcome).toBe('link-required');
   });
 
-  // Confirmed live: the header's login signal renders ~300ms before the
-  // "Get game" button, so the button is routinely absent on the first look.
+  // The header's login signal renders ~300ms before the "Get game" button, so the button is
+  // often absent on the first look.
   it('waits for a "Get game" button that renders after the first lookup', async () => {
     const button = document.createElement('button');
     const clickFn = vi.fn();
@@ -410,9 +401,8 @@ describe('claimExternalOfferPage', () => {
     expect(outcome).toBe('claimed');
   });
 
-  // Confirmed live: an already-collected offer still renders "Get game", but
-  // disabled — clicking it does nothing, so it must not be treated as a claim
-  // attempt that then times out.
+  // A collected offer still renders "Get game", disabled: clicking it does nothing, so it must
+  // not count as a claim attempt that then times out.
   it('returns "already-claimed" without clicking when the "Get game" button is disabled', async () => {
     const button = document.createElement('button');
     button.disabled = true;
@@ -447,8 +437,7 @@ describe('claimExternalOfferPage', () => {
   });
 });
 
-// Confirmed live: a collected card (internal or external) carries a
-// <p>Collected</p> marker next to its title.
+// A collected card (internal or external) carries a <p>Collected</p> marker next to its title.
 const COLLECTED_EXTERNAL_CARD = `
 <div class="item-card__action">
   <a data-a-target="FGWPOffer" href="/claims/rims-racing-epic/dp/amzn1.pg.item.2cf?ingress=amzn">
@@ -463,9 +452,8 @@ describe('isCollectedOfferCard', () => {
     expect(isCollectedOfferCard(elFrom(COLLECTED_EXTERNAL_CARD))).toBe(true);
   });
 
-  // Luna's own label in the languages it offers (core.locales.<lang>.js,
-  // smc-item-card-claim-status-collected; read live, Nov 2026). It has no
-  // Chinese or Vietnamese locale: those accounts see the English one.
+  // Luna's own label (core.locales.<lang>.js, smc-item-card-claim-status-collected). It has
+  // no Chinese or Vietnamese locale: those accounts see the English one.
   it.each(['Récupéré', 'Obtenido', 'Coletado', 'Recolhido', 'Eingesammelt', '入手済み'])(
       'is true when the card shows Luna\'s "%s" marker', (label) => {
     expect(isCollectedOfferCard(elFrom(COLLECTED_EXTERNAL_CARD.replace('Collected', label)))).toBe(true);
@@ -480,8 +468,7 @@ describe('isCollectedOfferCard', () => {
   });
 });
 
-// Regression (found live): every manual "Claim now" reopened all 7
-// already-collected external offers, since only unseen titles were filtered.
+// Filtering only unseen titles made every "Claim now" reopen each collected external offer.
 describe('excludeCollectedOffers', () => {
   const offer = (title: string): FreeGame => ({
     title,
@@ -515,15 +502,14 @@ describe('excludeCollectedOffers', () => {
 });
 
 describe('extractRedeemCode', () => {
-  // Confirmed live: a GOG redeem code is one contiguous uppercase alphanumeric
-  // string, no separators — e.g. "YRXG7D62AF07ADCE5B" (19 chars).
+  // A GOG redeem code is one contiguous uppercase alphanumeric string, no separators.
   it('extracts a contiguous uppercase alphanumeric redeem code from the page text', () => {
     const doc = docFrom('<div class="code-panel"><p>Your code:</p><p>YRXG7D62AF07ADCE5B</p></div>');
     expect(extractRedeemCode(doc)).toBe('YRXG7D62AF07ADCE5B');
   });
 
-  // Confirmed live: the post-claim /details page shows the code only as a
-  // readonly input's value (not text content), alongside a hidden csrf input.
+  // The post-claim /details page shows the code only as a readonly input's value (not text
+  // content), alongside a hidden csrf input.
   it('extracts the code from a readonly input value, ignoring hidden inputs', () => {
     const doc = docFrom(
       '<input type="hidden" name="csrf-key" value="ABCDEF1234567890XY">' +
@@ -538,9 +524,8 @@ describe('extractRedeemCode', () => {
     expect(extractRedeemCode(doc)).toBeNull();
   });
 
-  // The Luna item id (amzn1.pg.item.<lowercase-hex-uuid>) appears on every
-  // details page — the pattern must not mistake it for the redeem code,
-  // which GOG issues in uppercase.
+  // The Luna item id (amzn1.pg.item.<lowercase-hex-uuid>) is on every details page; the
+  // pattern must not take it for the redeem code, which GOG issues in uppercase.
   it('does not match a lowercase UUID-style item id', () => {
     const doc = docFrom('<div>amzn1.pg.item.dbfe54c6-6298-46ec-808d-49d3915b9734</div>');
     expect(extractRedeemCode(doc)).toBeNull();
@@ -561,16 +546,14 @@ describe('extractRedeemCode', () => {
     expect(extractRedeemCode(doc)).toBe('YRXG7D62AF07ADCE5B');
   });
 
-  // Confirmed live against a real DOOM Eternal (Windows) claim: Microsoft
-  // codes are hyphen-grouped, unlike GOG's contiguous ones, and a group is
-  // allowed to be all-letters (no digit) — "WXJKR" here has none.
+  // Microsoft codes (from a real DOOM Eternal claim) are hyphen-grouped, unlike GOG's, and a
+  // group may be all letters ("WXJKR" here).
   it('extracts a hyphen-grouped Windows/Xbox redeem code', () => {
     const doc = docFrom('<p>Your code: "DF3FX-WWG3M-WXJKR-94Q6K-H2RMZ"</p>');
     expect(extractRedeemCode(doc)).toBe('DF3FX-WWG3M-WXJKR-94Q6K-H2RMZ');
   });
 
-  // Confirmed live (Oct 2026, The Da Vinci Cryptex): Legacy Games codes are
-  // three hyphenated groups of five, shown in the same readonly inputs.
+  // Legacy Games codes are three hyphenated groups of five, shown in the same readonly inputs.
   it('extracts a three-group Legacy Games code from the details page inputs', () => {
     const doc = docFrom(`
       <p>Success, you received a code to redeem The Da Vinci Cryptex.</p>
@@ -597,11 +580,8 @@ describe('extractRedeemCode', () => {
     expect(extractRedeemCode(doc)).toBeNull();
   });
 
-  // Confirmed live: the details page's "Copy code" button text runs directly
-  // into the code with no whitespace in flattened textContent
-  // ("...H2RMZCopy code"). A trailing \b can't see a boundary between two
-  // word characters ("Z" and "C"), which previously made this a false
-  // negative — regression guard for that.
+  // The "Copy code" button text runs into the code in flattened textContent ("...H2RMZCopy
+  // code"), where a trailing \b sees no boundary between "Z" and "C".
   it('extracts a Windows code even when immediately followed by more letters with no separator', () => {
     const doc = docFrom('<p>Your code: DF3FX-WWG3M-WXJKR-94Q6K-H2RMZ</p><button>Copy code</button>');
     expect(extractRedeemCode(doc)).toBe('DF3FX-WWG3M-WXJKR-94Q6K-H2RMZ');
@@ -651,8 +631,7 @@ describe('claimOfferCard', () => {
     const clickFn = vi.fn();
     const waitFn = vi.fn(async () => {});
 
-    // A tiny timeout keeps this test fast; waitFn never mutates the DOM so the
-    // poll loop must exhaust the deadline and report failure.
+    // waitFn never changes the DOM, so the poll loop must run out the deadline and fail.
     const outcome = await claimOfferCard(card, clickFn, waitFn, 20, 5);
 
     expect(outcome).toBe('failed');
@@ -672,8 +651,8 @@ describe('claimOfferCard', () => {
   });
 });
 
-// The popup's list is written before the claim tabs run, so without this a
-// just-claimed offer kept showing as unclaimed until the next check.
+// The popup's list is written before the claim tabs run, so without this a just-claimed
+// offer shows as unclaimed until the next check.
 describe('markPrimeGameClaimed', () => {
   const LINK = 'https://luna.amazon.com/claims/warbreeds-gog/dp/amzn1.pg.item.886d';
   const games: FreeGame[] = [

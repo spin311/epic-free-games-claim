@@ -1,19 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { enabledStores, resolveEpicExtras, resolvePlatformToggles, signedOutStores } from './platformToggles';
+import { enabledStores, resolveEpicExtras, resolvePlatformToggles, signedOutStores, togglesEnabledWith } from './platformToggles';
 import { Platforms } from '../enums/platforms';
 import { AccessGroup } from './optionalAccess';
 
 describe('resolvePlatformToggles', () => {
-  // Regression: a fresh install has never written any of these keys, so
-  // getStorageItems returns undefined/null for all five — this must not be
-  // read as "enabled" for the two platforms that default off on install, and
-  // (a real bug this caught) must still resolve to "enabled" for Steam/Epic
-  // despite getEpicGamesList/getSteamGamesList's own `= true` default params
-  // never actually firing for a raw `null` argument.
-  // GOG is opt-in like the other optional-access platforms: defaulting it on
-  // meant that granting gog.com for GOG-linked Prime offers also switched on
-  // GOG giveaway claiming as a side effect.
+  // A fresh install has written none of these keys, and the fetchers' own `= true` defaults don't fire
+  // for a raw `null`. GOG is opt-in, so granting gog.com for GOG-linked Prime offers doesn't switch it on.
   it('treats Steam and Epic as enabled by default (unset) but GOG, IndieGala and Prime Gaming as disabled', () => {
     expect(resolvePlatformToggles({})).toEqual({
       claimSteam: true,
@@ -108,5 +101,24 @@ describe('signedOutStores', () => {
 
   it('does not count a store with no answer yet', () => {
     expect(signedOutStores([Platforms.Epic], { [Platforms.Epic]: null })).toEqual([]);
+  });
+});
+
+describe('togglesEnabledWith', () => {
+  const granted = new Set<AccessGroup>(['gog', 'primeGaming', 'indieGala']);
+
+  it("turns IndieGala's wheel on with IndieGala", () => {
+    expect(togglesEnabledWith('indieGalaCheck', {}, granted)).toEqual(['indieGalaWheelCheck']);
+  });
+
+  // Epic is on by default; GOG only once switched on with its site access.
+  it("picks Prime Gaming's Epic and GOG offers for the stores that are on", () => {
+    expect(togglesEnabledWith('primeGamingCheck', {}, granted)).toEqual(['primeGamingClaimEpic']);
+    expect(togglesEnabledWith('primeGamingCheck', { gogCheck: true }, granted)).toEqual(['primeGamingClaimEpic', 'primeGamingClaimGog']);
+    expect(togglesEnabledWith('primeGamingCheck', { epicCheck: false, gogCheck: true }, new Set<AccessGroup>(['primeGaming']))).toEqual([]);
+  });
+
+  it('turns nothing else on with other toggles', () => {
+    expect(togglesEnabledWith('gogCheck', { epicCheck: true }, granted)).toEqual([]);
   });
 });

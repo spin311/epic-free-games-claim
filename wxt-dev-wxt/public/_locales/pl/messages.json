@@ -123,6 +123,19 @@
   "newGamesNone": {
     "message": "brak nowych gier"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nowa"
   },
@@ -140,6 +153,24 @@
   },
   "freeGamesTab": {
     "message": "Darmowe gry"
+  },
+  "claimedTab": {
+    "message": "Odebrane"
+  },
+  "claimedEmpty": {
+    "message": "Tutaj pojawią się gry odebrane przez rozszerzenie."
+  },
+  "claimedSearchLabel": {
+    "message": "Szukaj odebranych gier"
+  },
+  "claimedSearchEmpty": {
+    "message": "Żadna odebrana gra nie pasuje."
+  },
+  "claimedOlderNote": {
+    "message": "Może brakować gier odebranych przed wersją 4.3."
+  },
+  "claimedExport": {
+    "message": "Eksportuj CSV"
   },
   "autoClaimSwitch": {
     "message": "Automatyczne odbieranie"
@@ -160,10 +191,49 @@
     "message": "Sprawdzanie…"
   },
   "listOnlySwitch": {
-    "message": "Tylko wyświetlaj gry"
+    "message": "Tylko wyświetlaj, nie odbieraj"
   },
-  "listOnlyHint": {
-    "message": "Sprawdza sklepy i wyświetla ich darmowe gry; każdą odbierasz przyciskiem na jej kafelku."
+  "notifyNewGamesSwitch": {
+    "message": "Powiadamiaj o nowych grach"
+  },
+  "notificationsRequestFailed": {
+    "message": "Przeglądarka nie zezwoliła rozszerzeniu na wyświetlanie powiadomień. Włącz je w ustawieniach rozszerzenia i spróbuj ponownie."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nowa darmowa gra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ nowe darmowe gry",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_many": {
+    "message": "$COUNT$ nowych darmowych gier",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nowych darmowych gier",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Sprawdzaj"
@@ -332,6 +402,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Zamówienie w Epic nie zostało dokończone; kolejna próba jutro"
   },
+  "healthNotFree": {
+    "message": "Nie za darmo"
+  },
+  "healthNotFreeHelp": {
+    "message": "W zamówieniu w sklepie $STORE$ pojawiła się cena gry, którą rozszerzenie podało jako darmową, więc rozszerzenie niczego nie zamówiło i nie spróbuje już odebrać tej gry.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "W zamówieniu w Epic pojawiła się cena, więc niczego nie zamówiono"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Rozszerzenie nie mogło sprawdzić ceny w zamówieniu Epic, więc niczego nie zamówiło; kolejna próba jutro"
+  },
   "healthEpicCaptcha": {
     "message": "Epic wymaga rozwiązania captchy w otwartej karcie, aby dokończyć odbieranie"
   },
@@ -351,7 +439,7 @@
     "message": "Dowolna"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -364,7 +452,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Własna",
+    "message": "$PERCENT$%+ (własna)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -385,13 +473,13 @@
     "message": "W większości negatywne"
   },
   "epicSales": {
-    "message": "Czasowe przeceny o 100%"
+    "message": "Przeceny o 100%"
   },
   "epicAndroid": {
-    "message": "Darmowe gry na Androida"
+    "message": "Gry na Androida"
   },
   "epicIos": {
-    "message": "Darmowe gry na iPhone'a i iPada (tylko UE)"
+    "message": "Gry na iOS (tylko UE)"
   },
   "accessRequestFailed": {
     "message": "Przeglądarka nie zezwoliła rozszerzeniu na dostęp do $SITE$. Włącz dostęp do tej witryny w ustawieniach rozszerzenia i spróbuj ponownie.",
@@ -752,20 +840,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Włącz „$SWITCH$”, aby odbierać wyłącznie wybrane przez siebie gry, każdą z jej kafelka.",
+  "whatsNewSkipGames": {
+    "message": "W Ustawieniach, w sekcji „$GROUP$”, możesz wyłączyć odbieranie gier ze Steam z oświadczeniem o SI, treściami dla dorosłych, niską oceną lub wybranymi tagami.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Gry z Epic są odbierane po kolei, z przerwą między nimi, żeby rzadziej trafiać na captchę."
+  "whatsNewSkippedCard": {
+    "message": "Pominięta gra zostaje na Twojej liście i nadal możesz ją odebrać na jej kafelku."
   },
-  "whatsNewSteamFixed": {
-    "message": "Naprawiono odbieranie na Steam: darmowe gry trafiają teraz na Twoje konto."
+  "whatsNewNoStuckCheck": {
+    "message": "Sprawdzanie nie zawiesza się już, gdy sklep nie odpowiada."
   },
   "whatsNewGotIt": {
     "message": "Rozumiem"
@@ -811,5 +899,83 @@
   },
   "welcomeHowItWorks": {
     "message": "Jak to działa"
+  },
+  "skipRulesTitle": {
+    "message": "Pomijanie gier"
+  },
+  "skipRulesOn": {
+    "message": "Włączone"
+  },
+  "skipRulesOff": {
+    "message": "Wyłączone"
+  },
+  "skipRulesHint": {
+    "message": "Tylko gry ze Steam."
+  },
+  "skipAiDisclosed": {
+    "message": "Oświadczenie o użyciu SI"
+  },
+  "skipMature": {
+    "message": "Treści dla dorosłych"
+  },
+  "skipTagsLabel": {
+    "message": "Tagi:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Powieść wizualna"
+  },
+  "skipTagDatingSim": {
+    "message": "Symulator randkowania"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Wczesny dostęp"
+  },
+  "skipTagCasual": {
+    "message": "Rekreacyjne"
+  },
+  "skipTagPuzzle": {
+    "message": "Łamigłówki"
+  },
+  "skipTagSimulation": {
+    "message": "Symulatory"
+  },
+  "skipTagStrategy": {
+    "message": "Strategiczne"
+  },
+  "skipTagSports": {
+    "message": "Sportowe"
+  },
+  "skipTagRacing": {
+    "message": "Wyścigowe"
+  },
+  "skipTagShooter": {
+    "message": "Strzelanka"
+  },
+  "skipTagSurvival": {
+    "message": "Survival"
+  },
+  "skipTagMmo": {
+    "message": "MMO"
+  },
+  "gameSkipped": {
+    "message": "Pominięta: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "treści dla dorosłych" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "oświadczenie o SI"
+  },
+  "skipReasonMature": {
+    "message": "treści dla dorosłych"
+  },
+  "skipReasonRating": {
+    "message": "ocena"
   }
 }

@@ -5,22 +5,14 @@ import type { AccessToggle } from "@/entrypoints/utils/optionalAccess.ts";
 
 export const PRIME_GAMING_HOME_URL = "https://gaming.amazon.com/home";
 
-// Internal (in-store, claim-and-keep-forever) offers expose their claim control
-// as a <button data-a-target="FGWPOffer">; external (linked-store) offers expose
-// it as an <a data-a-target="FGWPOffer"> that navigates to a redeem/link-account
-// flow on another site. Only internal offers are in scope (see spec) — this is
-// the exact discriminator vogler/free-games-claimer's prime-gaming.js uses to
-// split the two lists.
+// Internal (claim-in-place) offers carry a <button data-a-target="FGWPOffer">; external
+// (linked-store) offers carry an <a> with the same target, leading to another site.
 export function isInternalOfferCard(card: Element): boolean {
   return card.querySelector('button[data-a-target="FGWPOffer"]') !== null;
 }
 
-// Amazon's card grid lazy-loads images (src is blank/placeholder until a card
-// scrolls into view, the real URL living on a data-* attribute instead — the
-// same pattern Steam's scraper already handles), and cards only ever carry a
-// path-relative or protocol-relative src. Unlike the `link` field, which was
-// already resolved against baseUrl, `img` was read raw and used as-is, which
-// rendered incorrectly inside the extension popup's own origin.
+// Cards lazy-load images (the real URL sits on a data-* attribute until scrolled into
+// view) and carry relative srcs, which would resolve against the popup's own origin.
 function readOfferImage(card: Element, baseUrl: string): string {
   const img = card.querySelector('img.tw-image');
   const raw =
@@ -31,6 +23,10 @@ function readOfferImage(card: Element, baseUrl: string): string {
   return raw ? new URL(raw, baseUrl).toString() : '/icon/128.png';
 }
 
+export function readOfferCardTitle(card: Element): string | undefined {
+  return card.querySelector('.item-card-details__body__primary')?.textContent?.trim() || undefined;
+}
+
 export function parseOfferCard(card: Element, baseUrl: string): FreeGame | null {
   const title = card.querySelector('.item-card-details__body__primary')?.textContent?.trim();
   const href = card.querySelector('a')?.getAttribute('href');
@@ -39,10 +35,8 @@ export function parseOfferCard(card: Element, baseUrl: string): FreeGame | null 
   return {
     title,
     platform: Platforms.PrimeGaming,
-    // All internal claims live on the same home page (no per-game claim page
-    // exists) — background.ts's claim loop dedupes by this shared link so it
-    // opens exactly one tab per claim run, and the content script claims every
-    // unclaimed internal offer it finds in that one visit.
+    // No per-game claim page exists: background.ts dedupes by this shared link to open one
+    // tab per run, and the content script claims every unclaimed internal offer there.
     link: PRIME_GAMING_HOME_URL,
     img: readOfferImage(card, baseUrl),
   };
@@ -59,11 +53,8 @@ export function parseInternalOffers(offerList: Element, baseUrl: string): FreeGa
   return games;
 }
 
-// Offers are opt-in per platform (see EXTERNAL_PLATFORM_STORAGE_KEYS) since
-// claiming most of them means navigating to that store's own account and, if
-// unlinked, its linking flow — a bigger step than an internal in-place claim.
-// AmazonGames is Amazon's own library (claimed in place, no other store), and
-// Legacy redeems a code on Legacy Games with an email the user sets.
+// AmazonGames is Amazon's own library (claimed in place); Legacy redeems a code on
+// Legacy Games with an email the user sets.
 export type ExternalPlatform = "Epic" | "GOG" | "Windows" | "AmazonGames" | "Legacy";
 
 // Typed as access toggles so each key must have an entry in
@@ -85,10 +76,8 @@ export const EXTERNAL_PLATFORM_STORE_NAMES: Record<ExternalPlatform, string> = {
   Legacy: "Legacy Games",
 };
 
-// Confirmed live (Oct 2026): every listed offer goes to one of these stores,
-// so Prime Gaming with none of them on claims nothing at all. Amazon Games App
-// starts on — it claims into Amazon's own library, needing no other account —
-// while the rest navigate to another store's account and stay opt-in.
+// Every listed offer goes to one of these stores, so with none on nothing is claimed. Only Amazon
+// Games App starts on: the rest go through another store's account and maybe its linking flow.
 export const EXTERNAL_PLATFORM_DEFAULTS: Record<ExternalPlatform, boolean> = {
   Epic: false,
   GOG: false,
@@ -97,7 +86,6 @@ export const EXTERNAL_PLATFORM_DEFAULTS: Record<ExternalPlatform, boolean> = {
   Legacy: false,
 };
 
-// An unset key (fresh install) reads as that platform's default.
 export function readAllowedExternalPlatforms(stored: Record<string, unknown>): Set<ExternalPlatform> {
   const allowed = new Set<ExternalPlatform>();
   for (const [platform, key] of Object.entries(EXTERNAL_PLATFORM_STORAGE_KEYS) as [ExternalPlatform, string][]) {
@@ -106,13 +94,8 @@ export function readAllowedExternalPlatforms(stored: Record<string, unknown>): S
   return allowed;
 }
 
-// Confirmed live: cards carry no icon, alt text, title, or aria-label naming
-// the redeem platform anywhere on them — the only signal is the claim slug
-// itself, which Amazon suffixes with the platform: .../claims/drop-duchy-epic/
-// dp/..., .../claims/weakless-gog/dp/..., .../claims/doom-eternal-microsoft/
-// dp/.... Also confirmed live (Oct 2026): .../claims/wall-world-2-aga/dp/...
-// (Amazon Games App; Luna's API flags these isDirectEntitlement) and
-// .../claims/the-da-vinci-cryptex-legacy/dp/... (published by Legacy Games).
+// Nothing on a card names the redeem platform but its claim slug's suffix:
+// .../claims/drop-duchy-epic/dp/..., .../claims/wall-world-2-aga/dp/... (Amazon Games App).
 const EXTERNAL_PLATFORM_SLUG_SUFFIXES: [ExternalPlatform, string][] = [
   ["Epic", "-epic"],
   ["GOG", "-gog"],
@@ -136,10 +119,7 @@ export function primeGameAccessToggle(link: string): AccessToggle {
   return platform ? EXTERNAL_PLATFORM_STORAGE_KEYS[platform] : "primeGamingCheck";
 }
 
-// Unlike internal offers, every external offer has its own distinct claims-page
-// link (confirmed live: /claims/{slug}/dp/{itemId}?ingress=amzn), so — unlike
-// parseOfferCard — the href is actually used, resolved against baseUrl since
-// the card only carries a path-relative one.
+// Unlike internal offers, each external offer has its own claims page, given as a relative href.
 export function parseExternalOfferCard(card: Element, baseUrl: string): FreeGame | null {
   const title = card.querySelector('.item-card-details__body__primary')?.textContent?.trim();
   const href = card.querySelector('a')?.getAttribute('href');
@@ -147,9 +127,7 @@ export function parseExternalOfferCard(card: Element, baseUrl: string): FreeGame
 
   return {
     title,
-    // Still tagged PrimeGaming (the source), not the redeem platform — keeps
-    // it out of the popup's actual Epic-Store-freebies list, which is a
-    // different mechanism entirely.
+    // Tagged by source, not redeem platform, so it stays out of the popup's Epic Store list.
     platform: Platforms.PrimeGaming,
     link: new URL(href, baseUrl).toString(),
     img: readOfferImage(card, baseUrl),
@@ -176,17 +154,12 @@ export function parseExternalOffers(
   return games;
 }
 
-// Confirmed live: an external offer's link opens a /claims/{slug}/dp/{itemId}
-// details page, distinct from the /claims/home list page.
 export function isOfferDetailsPage(pathname: string): boolean {
   return /\/claims\/[^/]+\/dp\//.test(pathname);
 }
 
-// A signed-in non-Prime account is a valid, expected state — not a failure — so
-// callers must check this before treating an empty offer list as "nothing to
-// claim right now" versus "can't claim anything, ever, on this account."
-// Confirmed live (Nov 2026): the "Try Prime" label is translated, its
-// data-a-target isn't; the English label is only a fallback.
+// Without Prime an empty offer list means "never", not "nothing right now". The "Try Prime"
+// label is translated, its data-a-target isn't; the English label is only a fallback.
 export function hasPrimeMembership(doc: Document): boolean {
   if (doc.querySelector('[data-a-target="try-prime-button"]')) return false;
   return !Array.from(doc.querySelectorAll('button')).some(
@@ -196,10 +169,8 @@ export function hasPrimeMembership(doc: Document): boolean {
 
 export type ClaimOutcome = "claimed" | "already-claimed" | "failed";
 
-// Luna's "Collected" in every language it offers, from its own string
-// bundles (core.locales.<lang>.js, key smc-item-card-claim-status-collected;
-// read live, Nov 2026). The card carries no other sign of it, and no URL
-// parameter pins Luna to English. It has no Chinese or Vietnamese locale.
+// Luna's "Collected" in every language it offers (core.locales.<lang>.js, key
+// smc-item-card-claim-status-collected): the card has no other sign, and no URL pins English.
 const COLLECTED_LABELS: ReadonlySet<string> = new Set([
   'collected', // en-US, en-GB
   'eingesammelt', // de-DE
@@ -216,20 +187,14 @@ const COLLECTED_LABELS: ReadonlySet<string> = new Set([
   '入手済み', // ja-JP
 ]);
 
-// Confirmed by vogler/free-games-claimer's prime-gaming.js (internal cards)
-// and live (external cards): a collected offer shows a <p> reading
-// "Collected", in the account's Luna language.
 export function isCollectedOfferCard(card: Element): boolean {
   return Array.from(card.querySelectorAll('p')).some(
       (p) => COLLECTED_LABELS.has((p.textContent ?? '').trim().toLowerCase())
   );
 }
 
-// Keyed by title since FreeGame carries no reference back to its card. A title is only dropped when every
-// card carrying it is collected, so a collected twin can't hide an unclaimed
-// offer. Without this, any run whose previously-seen list is empty (first
-// run, or a manual "Claim now", which clears it) re-opened a claim tab for
-// every already-collected offer.
+// Keyed by title since FreeGame has no link back to its card. A title is dropped only when every
+// card carrying it is collected, so a collected twin can't hide an unclaimed offer.
 export function excludeCollectedOffers(games: FreeGame[], offerList: Element): FreeGame[] {
   const collectedTitles = new Set<string>();
   const unclaimedTitles = new Set<string>();
@@ -241,12 +206,8 @@ export function excludeCollectedOffers(games: FreeGame[], offerList: Element): F
   return games.filter((game) => !collectedTitles.has(game.title) || unclaimedTitles.has(game.title));
 }
 
-// Confirmed by vogler/free-games-claimer's prime-gaming.js: an already-claimed
-// card shows a <p> containing "Collected" text — checked BEFORE clicking so a
-// card claimed on a previous run is reported "already-claimed" and left alone,
-// rather than clicked again and miscounted as freshly "claimed" every run.
-// Polls briefly after a real click because the DOM update isn't necessarily
-// synchronous with the click event.
+// Checked before clicking so an offer claimed on an earlier run isn't counted as "claimed" again.
+// Polled after the click since the card doesn't update synchronously.
 export async function claimOfferCard(
     card: Element,
     clickFn: (el: HTMLElement) => void,
@@ -271,37 +232,17 @@ export async function claimOfferCard(
   return "failed";
 }
 
-// Confirmed live: GOG and Windows/Xbox codes use two different shapes, so
-// this matches either. A GOG code is a single contiguous uppercase
-// alphanumeric string with no separators (e.g. "YRXG7D62AF07ADCE5B", 19
-// chars) — requiring both a letter and a digit (via lookaheads) rules out
-// plain all-caps words and pure numbers; requiring uppercase rules out the
-// lowercase-hex Luna item id that's also present on every details page.
-// Length is a guess bounded around the one confirmed example — may need
-// widening if other games' codes turn out shorter or longer. A Windows/Xbox
-// code is always five uppercase-alphanumeric groups of five separated by
-// hyphens (e.g. "DF3FX-WWG3M-WXJKR-94Q6K-H2RMZ") — Microsoft's own redeem
-// page confirms this shape ("Enter 25-character code" /
-// "xxxxx-xxxxx-xxxxx-xxxxx-xxxxx") — and isn't required to mix letters and
-// digits per group, since a real group can be all-letters. A Legacy Games
-// code is the same shape cut to three groups (confirmed live, Oct 2026:
-// "318NG-31VCU-SK083"); the group count is greedy, so a Windows code always
-// matches whole. No trailing \b:
-// confirmed live, Amazon's details page runs the code's text node directly
-// into the adjacent "Copy code" button's text with no whitespace between
-// them ("...H2RMZCopy code"), and \b can't detect a boundary between two
-// word characters ("Z" and "C") — the fixed-width groups already bound the
-// match correctly without it.
+// Windows/Xbox codes are five hyphenated groups of five, Legacy Games codes three. GOG codes are one
+// uppercase run with a letter and a digit (uppercase skips Luna's hex item id; the length is a guess
+// around one example). No trailing \b on the grouped form: the page runs the code into "Copy code".
 const REDEEM_CODE_PATTERN = /\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){2,4}|\b(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*[0-9])[A-Z0-9]{12,24}\b/;
 
 export function extractRedeemCode(root: Document | HTMLElement): string | null {
-  // Document.textContent is spec'd to return null (only Elements have it) —
-  // callers pass `document` itself, so this must fall back to .body. Duck-typed
-  // rather than `instanceof Document` to stay realm-agnostic in tests.
+  // A Document's textContent is null; duck-typed rather than `instanceof Document`
+  // to stay realm-agnostic in tests.
   const node = 'body' in root && root.body ? root.body : (root as HTMLElement);
-  // Confirmed live: the post-claim /details page shows the code only as a
-  // readonly <input>'s value, which textContent never includes. Hidden inputs
-  // are skipped — the page also carries a base64 csrf-key one.
+  // The /details page shows the code only as a readonly <input>'s value, which textContent
+  // skips. Hidden inputs are left out: the page also carries a base64 csrf-key one.
   const inputValues = Array.from(node.querySelectorAll<HTMLInputElement>('input:not([type="hidden"])'))
       .map((input) => input.value);
   for (const text of [...inputValues, node.textContent ?? '']) {
@@ -311,9 +252,7 @@ export function extractRedeemCode(root: Document | HTMLElement): string | null {
   return null;
 }
 
-// Confirmed live (Oct 2026): the label is localized ("Get game", "Spiel
-// holen", ...) but this attribute is the same in every Luna language; the
-// English label is only a fallback should the attribute ever go away.
+// The label is localized, this attribute isn't; the English label is only a fallback.
 export function findGetGameButton(doc: Document): HTMLButtonElement | null {
   return doc.querySelector<HTMLButtonElement>('button[data-a-target="buy-box_call-to-action"]')
       ?? findButtonByText(doc, 'Get game');
@@ -323,10 +262,8 @@ function claimPagePath(url: string): string {
   return new URL(url).pathname.replace(/\/$/, '').replace(/\/details$/, '');
 }
 
-// The popup's list is written before the claim tabs run, so a claim (or an
-// offer found already collected) marks its own entry rather than leaving it
-// unclaimed until the next check. `claimPageUrl` may be the offer page or its
-// /details success page.
+// The popup's list is written before the claim tabs run, so each claim marks its own entry.
+// `claimPageUrl` may be the offer page or its /details success page.
 export function markPrimeGameClaimed(games: readonly FreeGame[], claimPageUrl: string): FreeGame[] {
   const path = claimPagePath(claimPageUrl);
   return games.map((game) => (claimPagePath(game.link) === path ? { ...game, claimed: true } : game));
@@ -340,25 +277,10 @@ export function readOfferTitle(doc: Document): string | undefined {
 
 export type ExternalClaimOutcome = "claimed" | "already-claimed" | "link-required" | "failed";
 
-// "Get game" on an external offer's details page either claims in place
-// (account already linked to that store) or navigates to Amazon's
-// account-linking flow — confirmed live, but that flow's own markup/copy
-// isn't something confirmable without going through it on a real account, so
-// detection is generic: a URL change away from this details page means we
-// got redirected somewhere else (treated as "link-required" regardless of
-// where — account linking, an external site, anything), while the "Get game"
-// button disappearing on the SAME page means it claimed in place. Neither
-// non-"claimed" outcome may ever throw — the caller must be able to skip an
-// unlinked platform and keep claiming the rest of the run.
-//
-// Confirmed live (Oct 2026): a successful claim routes to the offer's own
-// ".../dp/{itemId}/details" sub-page ("Success, ..."), so a URL change alone
-// no longer implies being sent off to account linking.
-//
-// Confirmed live: the button renders ~300ms AFTER the header's login signal
-// (which is what the caller waits on), so it's polled for rather than looked
-// up once — a single lookup always missed it and every offer silently
-// "failed". An already-collected offer renders the same button, disabled.
+// "Get game" claims in place (store already linked) or goes to Amazon's account linking, whose markup
+// is unknown: so any URL change but to /details is "link-required", and the button vanishing is a claim.
+// No outcome throws, so the caller can skip an unlinked platform and claim the rest.
+// The button renders ~300 ms after the login signal the caller waits on; disabled means collected.
 export async function claimExternalOfferPage(
     findGetGameButton: () => HTMLButtonElement | null,
     clickFn: (el: HTMLElement) => void,

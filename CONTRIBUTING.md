@@ -18,6 +18,7 @@ The extension's text is in `wxt-dev-wxt/public/_locales/<locale>/messages.json`,
 4. Keep every `$NAME$` placeholder and its `placeholders` entry as they are in English. Write a dollar sign as `$$`.
 5. Messages with a count come as `_one` and `_other`. If your language has more forms for whole numbers (Polish has `_few` for 2 to 4 and `_many` for 5 to 21), add those keys as well. `npm test` lists the keys it expects.
 6. Use each store's own words for its buttons and pages (the descriptions say where), keep switch and button labels short, and don't use em dashes.
+   Name game categories, such as Steam's tags, as a store in your language does: Steam's own name for the tag, or another store's name for the same category. If no store has one, keep the English name rather than translating it word for word.
 7. Update the number in "Available in N languages" in `README.md`.
 8. Run `npm ci` once, then `npm test`, in `wxt-dev-wxt/`.
 

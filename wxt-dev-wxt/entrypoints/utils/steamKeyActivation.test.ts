@@ -9,16 +9,15 @@ import {
 } from './steamKeyActivation';
 
 describe('steamActivationUrl', () => {
-  // Steam fills the key in from ?key= (confirmed live, Nov 2026).
+  // Steam fills the key in from ?key=.
   it('opens Steam\'s activation page with the key filled in', () => {
     expect(steamActivationUrl('AAAAA-BBBBB-CCCCC')).toBe('https://store.steampowered.com/account/registerkey?key=AAAAA-BBBBB-CCCCC');
   });
 });
 
 describe('englishSteamActivationUrl', () => {
-  // Steam's refusal messages come from registerkey.js in the page's language
-  // (confirmed live, Nov 2026: ?l=schinese serves them in Chinese), and
-  // ?l=english overrides a Steam_Language cookie without setting one.
+  // Steam's refusal messages come in the page's language, and ?l=english overrides a
+  // Steam_Language cookie without setting one.
   it('opens the activation page in English, whatever language the account uses', () => {
     const url = new URL(englishSteamActivationUrl('AAAAA-BBBBB-CCCCC'));
 

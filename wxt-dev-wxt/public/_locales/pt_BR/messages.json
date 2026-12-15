@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "nenhum jogo novo"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Novo"
   },
@@ -104,6 +117,24 @@
   },
   "freeGamesTab": {
     "message": "Jogos grátis"
+  },
+  "claimedTab": {
+    "message": "Resgatados"
+  },
+  "claimedEmpty": {
+    "message": "Os jogos que a extensão resgatar aparecem aqui."
+  },
+  "claimedSearchLabel": {
+    "message": "Pesquisar jogos resgatados"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nenhum jogo resgatado corresponde."
+  },
+  "claimedOlderNote": {
+    "message": "Podem faltar jogos resgatados antes da versão 4.3."
+  },
+  "claimedExport": {
+    "message": "Exportar CSV"
   },
   "autoClaimSwitch": {
     "message": "Resgate automático"
@@ -124,10 +155,31 @@
     "message": "Verificando…"
   },
   "listOnlySwitch": {
-    "message": "Apenas listar jogos"
+    "message": "Listar sem resgatar"
   },
-  "listOnlyHint": {
-    "message": "Verifica as lojas e lista os jogos grátis; resgate cada um no card dele."
+  "notifyNewGamesSwitch": {
+    "message": "Avisar sobre jogos novos"
+  },
+  "notificationsRequestFailed": {
+    "message": "O navegador não permitiu que esta extensão mostre notificações. Permita-as nas configurações de extensões do navegador e tente de novo."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ jogo grátis novo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ jogos grátis novos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Verificar"
@@ -296,6 +348,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "O checkout da Epic não terminou; nova tentativa amanhã"
   },
+  "healthNotFree": {
+    "message": "Não é grátis para você"
+  },
+  "healthNotFreeHelp": {
+    "message": "O checkout da loja $STORE$ mostrou um preço para um jogo que a extensão listou como grátis, então a extensão não fez o pedido e não vai tentar resgatar esse jogo de novo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "O checkout da Epic mostrou um preço, então nenhum pedido foi feito"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "A extensão não conseguiu conferir o preço no checkout da Epic, então nenhum pedido foi feito; nova tentativa amanhã"
+  },
   "healthEpicCaptcha": {
     "message": "A Epic quer que você resolva um captcha na aba aberta para concluir o resgate"
   },
@@ -315,7 +385,7 @@
     "message": "Qualquer"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -328,7 +398,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personalizado",
+    "message": "$PERCENT$%+ (personalizado)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -349,13 +419,13 @@
     "message": "Bem negativas"
   },
   "epicSales": {
-    "message": "Promoções de 100% por tempo limitado"
+    "message": "Promoções de 100%"
   },
   "epicAndroid": {
-    "message": "Jogos grátis para Android"
+    "message": "Jogos para Android"
   },
   "epicIos": {
-    "message": "Jogos grátis para iPhone e iPad (só na UE)"
+    "message": "Jogos para iOS (só na UE)"
   },
   "accessRequestFailed": {
     "message": "O navegador não permitiu que esta extensão use $SITE$. Permita a extensão nesse site nas configurações de extensões do navegador e tente de novo.",
@@ -680,20 +750,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Ative \"$SWITCH$\" para resgatar só os jogos que você escolher, cada um no card dele.",
+  "whatsNewSkipGames": {
+    "message": "Use \"$GROUP$\" nas Configurações para deixar de resgatar jogos da Steam com conteúdo gerado por IA ou adulto, nota baixa ou os marcadores que você escolher.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Os jogos da Epic são resgatados um de cada vez, com uma pausa entre eles, para aparecerem menos captchas."
+  "whatsNewSkippedCard": {
+    "message": "Um jogo pulado continua na sua lista, e você ainda pode resgatá-lo no card dele."
   },
-  "whatsNewSteamFixed": {
-    "message": "Os resgates na Steam foram corrigidos: os jogos grátis agora são adicionados à sua conta."
+  "whatsNewNoStuckCheck": {
+    "message": "Uma verificação não fica mais travada quando uma loja não responde."
   },
   "whatsNewGotIt": {
     "message": "Entendi"
@@ -748,5 +818,83 @@
   "welcomeHowItWorks": {
     "message": "Como funciona",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Pular jogos"
+  },
+  "skipRulesOn": {
+    "message": "Ativado"
+  },
+  "skipRulesOff": {
+    "message": "Desativado"
+  },
+  "skipRulesHint": {
+    "message": "Só jogos da Steam."
+  },
+  "skipAiDisclosed": {
+    "message": "Conteúdo gerado por IA"
+  },
+  "skipMature": {
+    "message": "Conteúdo adulto"
+  },
+  "skipTagsLabel": {
+    "message": "Marcadores:"
+  },
+  "skipTagHorror": {
+    "message": "Terror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Romance Visual"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulador de Encontros"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Acesso Antecipado"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Quebra-Cabeça"
+  },
+  "skipTagSimulation": {
+    "message": "Simulação"
+  },
+  "skipTagStrategy": {
+    "message": "Estratégia"
+  },
+  "skipTagSports": {
+    "message": "Esportes"
+  },
+  "skipTagRacing": {
+    "message": "Corrida"
+  },
+  "skipTagShooter": {
+    "message": "Tiro"
+  },
+  "skipTagSurvival": {
+    "message": "Sobrevivência"
+  },
+  "skipTagMmo": {
+    "message": "Multijogador Massivo"
+  },
+  "gameSkipped": {
+    "message": "Pulado: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "conteúdo adulto" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "IA generativa"
+  },
+  "skipReasonMature": {
+    "message": "conteúdo adulto"
+  },
+  "skipReasonRating": {
+    "message": "nota"
   }
 }

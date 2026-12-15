@@ -20,7 +20,6 @@ const REQUIRED_HOSTS = [
   'https://store-site-backend-static-ipv4.ak.epicgames.com/*',
 ];
 
-// Fake permissions.contains: true only when every requested origin is granted.
 function containsFor(grantedOrigins: string[]) {
   return vi.fn(async ({ origins = [] }: { origins?: string[] }) =>
       origins.every((origin) => grantedOrigins.includes(origin)));
@@ -172,9 +171,8 @@ describe('toggleWithAccess', () => {
     expect(pending.at(-1)).toBeNull();
   });
 
-  // A denial must leave nothing switched on: a flag set ahead of the answer
-  // would come back to life the next time these hosts are granted for any
-  // other feature.
+  // A flag set ahead of a denied answer would come back to life the next time
+  // these hosts are granted for any other feature.
   it('never turns the flag on when the user denies the request', async () => {
     const values: boolean[] = [];
     const pending: Pending[] = [];
@@ -216,9 +214,8 @@ describe('toggleWithAccess', () => {
     expect(await outcome).toBe('granted');
   });
 
-  // The popup's first read of the granted groups hasn't answered yet: an
-  // empty set then would request the Epic store in Chrome, where it isn't
-  // declared optional and the request throws.
+  // Before the first read of the granted groups answers, an empty set would request
+  // the Epic store in Chrome, where it isn't declared optional and the request throws.
   it('turns nothing on while the granted access is not known yet', async () => {
     const request = vi.fn();
     const values: boolean[] = [];
@@ -291,9 +288,8 @@ describe('toggleToCompleteAfterGrant', () => {
     expect(toggleToCompleteAfterGrant(pending, new Set<AccessGroup>(['gog']), NOW)).toBeNull();
   });
 
-  // A prompt is answered within moments; an older request is more likely one
-  // denied while the popup was closing, which a grant made some other way
-  // (e.g. Firefox's add-on settings) must not revive.
+  // An older request was more likely denied while the popup was closing, and a grant
+  // made some other way (e.g. Firefox's add-on settings) must not revive it.
   it('ignores a request too old to be what this grant answers', () => {
     const pending = { toggle: 'gogCheck', requestedAt: '2026-10-20T11:57:00.000Z' };
     expect(toggleToCompleteAfterGrant(pending, ALL, NOW)).toBeNull();
@@ -325,9 +321,8 @@ describe('withOptionalHostAccess', () => {
     expect(result.optional_permissions).toBeUndefined();
   });
 
-  // Confirmed live, Nov 2026: Chrome counts epic.content.ts's static match as
-  // a granted host, but stops doing so for contains() once the same origin is
-  // also declared optional.
+  // Chrome counts epic.content.ts's static match as a granted host, but not for
+  // contains() once the same origin is also declared optional.
   it('MV3: leaves the Epic store out of the optional hosts, where its content-script match grants it', () => {
     const result = withOptionalHostAccess(generated, 3, runtimeMatches);
 

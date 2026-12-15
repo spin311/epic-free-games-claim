@@ -31,11 +31,11 @@
   },
   "headerClaimingStatus": {
     "message": "Claiming…",
-    "description": "Popup header, after the claimed count (\"47 games claimed · Claiming…\") while a claim run is going on."
+    "description": "Popup header, after the claimed count (\"47 games claimed   Claiming…\", set apart by spacing) while a claim run is going on."
   },
   "headerClaimingProgress": {
     "message": "Claiming $CURRENT$ of $TOTAL$",
-    "description": "Popup header, after the claimed count (\"47 games claimed · Claiming 2 of 5\"), while a run opens claim tabs for two or more games of one store: which one it is on, of how many. $CURRENT$ is that number, $TOTAL$ how many.",
+    "description": "Popup header, after the claimed count (\"47 games claimed   Claiming 2 of 5\", set apart by spacing), while a run opens claim tabs for two or more games of one store: which one it is on, of how many. $CURRENT$ is that number, $TOTAL$ how many.",
     "placeholders": {
       "current": {
         "content": "$1",
@@ -49,11 +49,11 @@
   },
   "lastCheckJustNow": {
     "message": "Checked just now",
-    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". Shown for a check less than a minute ago."
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. What the check found follows it (lastCheckSummary). Shown for a check less than a minute ago."
   },
   "lastCheckToday": {
     "message": "Checked at $TIME$",
-    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". $TIME$ is the time of a check earlier today (14:05).",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. What the check found follows it (lastCheckSummary). $TIME$ is the time of a check earlier today (14:05).",
     "placeholders": {
       "time": {
         "content": "$1",
@@ -63,7 +63,7 @@
   },
   "lastCheckEarlier": {
     "message": "Checked on $DATE$",
-    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. A count of new games follows it after \" · \". $DATE$ is the day and time of an older check (Dec 11, 14:05).",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: when the extension last checked the stores. What the check found follows it (lastCheckSummary). $DATE$ is the day and time of an older check (Dec 11, 14:05).",
     "placeholders": {
       "date": {
         "content": "$1",
@@ -93,7 +93,21 @@
   },
   "newGamesNone": {
     "message": "no new games",
-    "description": "Popup, after when the stores were last checked: no listed game is new since the popup was last opened. Starts lowercase, as it follows \"Checked at 14:05 · \"."
+    "description": "Popup, after when the stores were last checked: no listed game is new since the popup was last opened. Starts lowercase, as it follows \"Checked at 14:05\" in lastCheckSummary."
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "description": "Popup, under the Check now button and at the top of the Free Games tab: $CHECKED$ is when the stores were last checked (\"Checked at 14:05\"), $FOUND$ what that check found (\"2 new games\", \"no new games\"). Use your language's comma.",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
   },
   "gameNewTag": {
     "message": "New",
@@ -119,13 +133,37 @@
     "message": "Free Games",
     "description": "Second of the two tabs at the top of the popup: the games that are free now. Each tab gets half of the popup's 360 px width."
   },
+  "claimedTab": {
+    "message": "Claimed",
+    "description": "Third tab: the games the extension has claimed, newest first."
+  },
+  "claimedEmpty": {
+    "message": "Games the extension claims show up here.",
+    "description": "Claimed tab, while no game is listed."
+  },
+  "claimedSearchLabel": {
+    "message": "Search claimed games",
+    "description": "Claimed tab: placeholder and label of the search field above the list, shown once the list is long. It filters the list by game title."
+  },
+  "claimedSearchEmpty": {
+    "message": "No claimed game matches.",
+    "description": "Claimed tab, when no game title matches the search."
+  },
+  "claimedOlderNote": {
+    "message": "Games claimed before version 4.3 may be missing.",
+    "description": "Claimed tab, under the list: the list began with version 4.3, so the claimed count in the header can be higher than the list."
+  },
+  "claimedExport": {
+    "message": "Export CSV",
+    "description": "Claimed tab: button that downloads the list as a CSV file."
+  },
   "autoClaimSwitch": {
     "message": "Auto-claim",
     "description": "Settings: label of the on/off switch for scheduled checks. Shares a row with the Claim now button."
   },
   "autoClaimPaused": {
     "message": "paused",
-    "description": "Settings: shown after the Auto-claim switch while it is off, as \"· paused\"."
+    "description": "Settings: shown after the Auto-claim switch, in grey, while it is off."
   },
   "claimNowButton": {
     "message": "Claim now",
@@ -137,19 +175,43 @@
   },
   "checkNowButton": {
     "message": "Check now",
-    "description": "The Claim now button's label while \"Only list games\" is on: it checks every store and lists what's free, claiming nothing. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
+    "description": "The Claim now button's label while \"List only, don't claim\" is on: it checks every store and lists what's free, claiming nothing. Shares a row with the Auto-claim switch and doesn't wrap: keep it short."
   },
   "checkNowButtonBusy": {
     "message": "Checking…",
-    "description": "The Check now button's label while a check is going on (the button is disabled), and the popup header's status then (\"47 games claimed · Checking…\"). Keep it short."
+    "description": "The Check now button's label while a check is going on (the button is disabled), and the popup header's status then (\"47 games claimed   Checking…\"). Keep it short."
   },
   "listOnlySwitch": {
-    "message": "Only list games",
+    "message": "List only, don't claim",
     "description": "Settings: label of the on/off switch under Auto-claim. While it is on, checks list the stores' free games and claim nothing; the user claims each game from its card in the Free Games tab."
   },
-  "listOnlyHint": {
-    "message": "Checks the stores and lists their free games; claim each one from its card.",
-    "description": "Settings: hint under the \"Only list games\" switch. A game's card is its entry in the Free Games tab, which then has a Claim button (gameClaimButton)."
+  "notifyNewGamesSwitch": {
+    "message": "Notify about new games",
+    "description": "Settings: label of the on/off switch under \"List only, don't claim\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."
+  },
+  "notificationsRequestFailed": {
+    "message": "The browser didn't let this extension show notifications. Allow them in the browser's extension settings, then try again.",
+    "description": "Settings, under the \"Notify about new games\" switch: shown when the browser refused to ask for, or grant, the permission to show notifications."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ new free game",
+    "description": "Desktop notification title: how many free games a check found that no notification named before. Its text lists the games, one per line. Form for counts your language treats as singular.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ new free games",
+    "description": "Desktop notification title: how many free games a check found that no notification named before. Its text lists the games, one per line. Form for counts your language treats as all other counts.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Check",
@@ -240,7 +302,7 @@
   },
   "healthAction": {
     "message": "Needs you",
-    "description": "Settings: warning after a ⚠ sign on a store's row: a claim is waiting for the user to do something on the store's page (confirm their age, pass a security check). Also put before the page's title in its browser tab (as \"⚠ Needs you · <title>\"). Doesn't wrap: keep it short."
+    "description": "Settings: warning after a ⚠ sign on a store's row: a claim is waiting for the user to do something on the store's page (confirm their age, pass a security check). Also put before the page's title in its browser tab (as \"⚠ Needs you: <title>\"). Doesn't wrap: keep it short."
   },
   "healthUnfinished": {
     "message": "Claim unfinished",
@@ -295,14 +357,14 @@
   },
   "healthActionHelpListOnly": {
     "message": "$STORE$ wants you to do something on a game's page first, such as confirm your age or pass a security check. Do it in the open tab and the claim finishes by itself, or press Claim on the game's card once you have.",
-    "description": "Explanation of the \"Needs you\" warning while \"Only list games\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
+    "description": "Explanation of the \"Needs you\" warning while \"List only, don't claim\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
   "healthUnfinishedHelpListOnly": {
     "message": "A claim on $STORE$ stopped before the game was added. Press Claim on the game's card to try again.",
-    "description": "Explanation of the \"Claim unfinished\" warning while \"Only list games\" is on; the dialog has no Try again then, and no check claims the game later. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
+    "description": "Explanation of the \"Claim unfinished\" warning while \"List only, don't claim\" is on; the dialog has no Try again then, and no check claims the game later. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
@@ -327,6 +389,25 @@
     "message": "Epic's checkout didn't finish; it's retried tomorrow",
     "description": "Tooltip on Epic's \"Claim unfinished\" warning: what went wrong."
   },
+  "healthNotFree": {
+    "message": "Not free for you",
+    "description": "Settings: warning after a ⚠ sign on a store's row: a game the extension listed as free costs something for this account at the store's checkout, so nothing was bought. Doesn't wrap: keep it short."
+  },
+  "healthNotFreeHelp": {
+    "message": "$STORE$'s checkout showed a price for a game the extension listed as free, so the extension placed no order and won't try that game again.",
+    "description": "Explanation of the \"Not free for you\" warning. $STORE$ is the store's name.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic's checkout showed a price, so no order was placed",
+    "description": "Tooltip on Epic's \"Not free for you\" warning: what went wrong."
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "The extension couldn't check the price in Epic's checkout, so no order was placed; it's retried tomorrow",
+    "description": "Tooltip on Epic's \"Store changed\" warning: the checkout's total could not be read, so the extension didn't place the order."
+  },
   "healthEpicCaptcha": {
     "message": "Epic wants a captcha solved in its open tab to finish a claim",
     "description": "Tooltip on Epic's \"Needs captcha\" warning: what the user has to do."
@@ -341,7 +422,7 @@
   },
   "steamMinRatingLabel": {
     "message": "Min. rating",
-    "description": "Settings, under Steam: label before the dropdown for the lowest review score a free Steam game needs to be claimed."
+    "description": "Settings, in Skip games: label before the dropdown for the lowest review score a free Steam game needs to be claimed."
   },
   "steamMinRatingTooltip": {
     "message": "Skip free Steam games whose reviews are less positive than this.",
@@ -352,15 +433,15 @@
     "description": "First option of the Min. rating dropdown: claim every free Steam game, whatever its reviews."
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
-    "description": "Option of the Min. rating dropdown: this share of positive reviews or more, then Steam's name for that score.",
+    "message": "$PERCENT$%+ ($RATING$)",
+    "description": "Option of the Min. rating dropdown: this share of positive reviews or more, then Steam's name for that score in brackets.",
     "placeholders": {
       "percent": { "content": "$1", "example": "80" },
       "rating": { "content": "$2", "example": "Very Positive" }
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Custom",
+    "message": "$PERCENT$%+ (custom)",
     "description": "Option of the Min. rating dropdown for a value an older version stored that matches none of the presets.",
     "placeholders": {
       "percent": { "content": "$1", "example": "73" }
@@ -383,16 +464,16 @@
     "description": "Steam's name for a review score, in the Min. rating dropdown. Use the wording Steam's store shows in your language."
   },
   "epicSales": {
-    "message": "Limited-time 100%-off sales",
-    "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games)."
+    "message": "100%-off sales",
+    "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games). Kept short: \"limited-time\" is left out."
   },
   "epicAndroid": {
-    "message": "Free Android games",
-    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free Android games. Keep the name Android."
+    "message": "Android games",
+    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free Android games. Keep the name Android. \"Free\" is left out: everything under Epic Games is free."
   },
   "epicIos": {
-    "message": "Free iPhone and iPad games (EU only)",
-    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU."
+    "message": "iOS games (EU only)",
+    "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU. Keep the name iOS; \"free\" is left out: everything under Epic Games is free."
   },
   "accessRequestFailed": {
     "message": "The browser didn't let this extension use $SITE$. Allow the extension on that site in the browser's extension settings, then try again.",
@@ -411,7 +492,7 @@
   },
   "captchaTabTitle": {
     "message": "Captcha",
-    "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha · <title>\"): the usual word for a captcha. Keep it short."
+    "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha: <title>\"): the usual word for a captcha. Keep it short."
   },
   "healthReportIfRepeats": {
     "message": "Keeps happening?",
@@ -487,7 +568,7 @@
   },
   "legacyEmailHint": {
     "message": "Codes go to this email (no newsletter). Leave empty to finish each one yourself.",
-    "description": "Under the Legacy Games email field: what the address is used for."
+    "description": "Settings: info tip next to the Legacy Games email field, shown on hover or tap: what the address is used for."
   },
   "gamesEmpty": {
     "message": "No free games right now.",
@@ -530,11 +611,11 @@
   },
   "gameOpenButton": {
     "message": "Open",
-    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on, above Claim: opens the game's store page, for users who claim it there themselves. Keep it short."
+    "description": "Button on a game's card in the Free Games tab while \"List only, don't claim\" is on, above Claim: opens the game's store page, for users who claim it there themselves. Keep it short."
   },
   "gameClaimButton": {
     "message": "Claim",
-    "description": "Button on a game's card in the Free Games tab while \"Only list games\" is on: claims that one game. Keep it short."
+    "description": "Button on a game's card in the Free Games tab, on a game not yet on the account from a store the extension can claim from: claims that one game now. Keep it short."
   },
   "gameClaimStarted": {
     "message": "Started",
@@ -728,20 +809,20 @@
       "version": { "content": "$1", "example": "4.0" }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Turn on \"$SWITCH$\" to claim only the games you pick, each from its card.",
-    "description": "What's new card, first point: the new switch under Auto-claim. While it is on, nothing is claimed by itself, and each game's card in the Free Games tab has a Claim button. $SWITCH$ is that switch's name (listOnlySwitch); keep the quotation marks around it.",
+  "whatsNewSkipGames": {
+    "message": "Use \"$GROUP$\" in Settings to stop claiming Steam games with an AI disclosure, mature content, a low rating or tags you choose.",
+    "description": "What's new card, first point: the new folded group of rules in Settings. While a rule is on, runs don't claim the Steam games it matches. $GROUP$ is that group's name (skipRulesTitle); keep the quotation marks around it. Name the rules with the words of the group's own texts (skipAiDisclosed, skipMature, steamMinRatingLabel, skipTagsLabel).",
     "placeholders": {
-      "switch": { "content": "$1", "example": "Only list games" }
+      "group": { "content": "$1", "example": "Skip games" }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Epic games are claimed one at a time, with a pause between them, to run into fewer captchas.",
-    "description": "What's new card, second point: Epic's claim tabs now open one after another, with a pause of 30 to 90 seconds, meant to make Epic ask for a captcha less often. One short sentence."
+  "whatsNewSkippedCard": {
+    "message": "A skipped game stays in your list, and you can still claim it from its card.",
+    "description": "What's new card, second point: a game the rules skip stays in the Free Games tab, marked as skipped, and its card has a Claim button. One short sentence."
   },
-  "whatsNewSteamFixed": {
-    "message": "Steam claims are fixed: free games now get added to your account.",
-    "description": "What's new card, third point: before this release Steam's free-to-keep games were often not added to the account; now they are. One short sentence."
+  "whatsNewNoStuckCheck": {
+    "message": "A check no longer gets stuck when a store doesn't answer.",
+    "description": "What's new card, third point: before, a check or claim run whose store never answered stayed in progress for good, and the popup's buttons stayed disabled. Now it ends. One short sentence."
   },
   "whatsNewGotIt": {
     "message": "Got it",
@@ -798,5 +879,108 @@
   "welcomeHowItWorks": {
     "message": "How it works",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "Skip games",
+    "description": "Settings: title of a folded group of rules that keep a free game from being claimed automatically."
+  },
+  "skipRulesOn": {
+    "message": "On",
+    "description": "Settings: shown after \"Skip games\" while at least one rule is on."
+  },
+  "skipRulesOff": {
+    "message": "Off",
+    "description": "Settings: shown after \"Skip games\" while no rule is on."
+  },
+  "skipRulesHint": {
+    "message": "Steam games only.",
+    "description": "Settings, first line in Skip games: what the rules cover."
+  },
+  "skipAiDisclosed": {
+    "message": "Generative AI disclosure",
+    "description": "Settings, in Skip games: checkbox to skip games whose developer disclosed on Steam that generative AI was used to make them. Turning it on asks for access to api.steampowered.com. No \"With\": it follows the group's title, Skip games."
+  },
+  "skipMature": {
+    "message": "Mature content",
+    "description": "Settings, in Skip games: checkbox to skip games Steam marks with mature content (nudity, sexual content, violence, gore). No \"With\": it follows the group's title, Skip games."
+  },
+  "skipTagsLabel": {
+    "message": "Tags:",
+    "description": "Settings, in Skip games: label above the store tags a user can tick. A game with any of the checked tags is skipped."
+  },
+  "skipTagHorror": {
+    "message": "Horror",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagAnime": {
+    "message": "Anime",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagDatingSim": {
+    "message": "Dating Sim",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagEarlyAccess": {
+    "message": "Early Access",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagCasual": {
+    "message": "Casual",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagPuzzle": {
+    "message": "Puzzle",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagSimulation": {
+    "message": "Simulation",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagStrategy": {
+    "message": "Strategy",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagSports": {
+    "message": "Sports",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagRacing": {
+    "message": "Racing",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagShooter": {
+    "message": "Shooter",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagSurvival": {
+    "message": "Survival",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "skipTagMmo": {
+    "message": "Massively Multiplayer",
+    "description": "Settings, in Skip games: a Steam store tag. Use the name Steam's store shows for this tag in your language. If Steam has none in your language, use another store's name for the same category, or keep the English name: don't translate it word for word."
+  },
+  "gameSkipped": {
+    "message": "Skipped: $REASON$",
+    "description": "On a game in the Free Games tab, in its meta line: the user's Skip games rules keep this game from being claimed automatically, and why.",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "mature content" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI disclosure",
+    "description": "Why a game is skipped, after \"Skipped:\": its developer disclosed the use of generative AI."
+  },
+  "skipReasonMature": {
+    "message": "mature content",
+    "description": "Why a game is skipped, after \"Skipped:\": Steam marks it with mature content."
+  },
+  "skipReasonRating": {
+    "message": "rating",
+    "description": "Why a game is skipped, after \"Skipped:\": its reviews are below the minimum rating set."
   }
 }

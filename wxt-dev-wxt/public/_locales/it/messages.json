@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "nessun nuovo gioco"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Nuovo"
   },
@@ -104,6 +117,24 @@
   },
   "freeGamesTab": {
     "message": "Giochi gratuiti"
+  },
+  "claimedTab": {
+    "message": "Riscattati"
+  },
+  "claimedEmpty": {
+    "message": "Qui compaiono i giochi riscattati dall'estensione."
+  },
+  "claimedSearchLabel": {
+    "message": "Cerca tra i giochi riscattati"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nessun gioco riscattato corrisponde."
+  },
+  "claimedOlderNote": {
+    "message": "Potrebbero mancare giochi riscattati prima della versione 4.3."
+  },
+  "claimedExport": {
+    "message": "Esporta CSV"
   },
   "autoClaimSwitch": {
     "message": "Riscatto automatico"
@@ -124,10 +155,31 @@
     "message": "Controllo…"
   },
   "listOnlySwitch": {
-    "message": "Solo elenco giochi"
+    "message": "Elenca senza riscattare"
   },
-  "listOnlyHint": {
-    "message": "Controlla gli store ed elenca i giochi gratuiti; riscatti tu ognuno dal suo riquadro."
+  "notifyNewGamesSwitch": {
+    "message": "Avvisa dei nuovi giochi"
+  },
+  "notificationsRequestFailed": {
+    "message": "Il browser non ha permesso a questa estensione di mostrare notifiche. Consentile nelle impostazioni delle estensioni del browser, poi riprova."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nuovo gioco gratuito",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nuovi giochi gratuiti",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Controlla"
@@ -296,6 +348,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "L'ordine su Epic non si è concluso; si riprova domani"
   },
+  "healthNotFree": {
+    "message": "Non gratis per te"
+  },
+  "healthNotFreeHelp": {
+    "message": "L'ordine su $STORE$ mostrava un prezzo per un gioco che l'estensione indicava come gratuito, quindi l'estensione non ha effettuato l'ordine e non riproverà con quel gioco.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "L'ordine su Epic mostrava un prezzo, quindi non è stato effettuato"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "L'estensione non ha potuto verificare il prezzo dell'ordine su Epic, quindi non l'ha effettuato; si riprova domani"
+  },
   "healthEpicCaptcha": {
     "message": "Epic chiede di risolvere un captcha nella sua scheda aperta per completare un riscatto"
   },
@@ -315,7 +385,7 @@
     "message": "Qualsiasi"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -328,7 +398,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Personalizzato",
+    "message": "$PERCENT$%+ (personalizzato)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -349,13 +419,13 @@
     "message": "Perlopiù negative"
   },
   "epicSales": {
-    "message": "Sconti del 100% a tempo limitato"
+    "message": "Sconti del 100%"
   },
   "epicAndroid": {
-    "message": "Giochi Android gratuiti"
+    "message": "Giochi Android"
   },
   "epicIos": {
-    "message": "Giochi iPhone e iPad gratuiti (solo UE)"
+    "message": "Giochi iOS (solo UE)"
   },
   "accessRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di usare $SITE$. Consenti l'estensione su quel sito nelle impostazioni delle estensioni del browser, poi riprova.",
@@ -680,20 +750,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Attiva \"$SWITCH$\" per riscattare soltanto i giochi che scegli, ciascuno dal suo riquadro.",
+  "whatsNewSkipGames": {
+    "message": "Usa \"$GROUP$\" nelle Impostazioni per non riscattare più i giochi Steam con contenuti generati dall'IA o per adulti, un voto basso o le etichette che scegli.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "I giochi Epic vengono riscattati uno alla volta, con una pausa tra un gioco e l'altro, così compaiono meno captcha."
+  "whatsNewSkippedCard": {
+    "message": "Un gioco saltato resta nel tuo elenco e puoi comunque riscattarlo dal suo riquadro."
   },
-  "whatsNewSteamFixed": {
-    "message": "Risolto il riscatto su Steam: ora i giochi gratuiti vengono aggiunti al tuo account."
+  "whatsNewNoStuckCheck": {
+    "message": "Un controllo non resta più bloccato quando uno store non risponde."
   },
   "whatsNewGotIt": {
     "message": "Ho capito"
@@ -739,5 +809,83 @@
   },
   "welcomeHowItWorks": {
     "message": "Come funziona"
+  },
+  "skipRulesTitle": {
+    "message": "Giochi da saltare"
+  },
+  "skipRulesOn": {
+    "message": "Attivato"
+  },
+  "skipRulesOff": {
+    "message": "Disattivato"
+  },
+  "skipRulesHint": {
+    "message": "Solo giochi Steam."
+  },
+  "skipAiDisclosed": {
+    "message": "Contenuti generati dall'IA"
+  },
+  "skipMature": {
+    "message": "Contenuti per adulti"
+  },
+  "skipTagsLabel": {
+    "message": "Etichette:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Racconti visivi"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulatori di appuntamenti"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Accesso anticipato"
+  },
+  "skipTagCasual": {
+    "message": "Passatempo"
+  },
+  "skipTagPuzzle": {
+    "message": "Rompicapo"
+  },
+  "skipTagSimulation": {
+    "message": "Simulazione"
+  },
+  "skipTagStrategy": {
+    "message": "Strategia"
+  },
+  "skipTagSports": {
+    "message": "Sport"
+  },
+  "skipTagRacing": {
+    "message": "Corse"
+  },
+  "skipTagShooter": {
+    "message": "Sparatutto"
+  },
+  "skipTagSurvival": {
+    "message": "Sopravvivenza"
+  },
+  "skipTagMmo": {
+    "message": "Multigiocatore di massa"
+  },
+  "gameSkipped": {
+    "message": "Saltato: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "contenuti per adulti" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "IA generativa"
+  },
+  "skipReasonMature": {
+    "message": "contenuti per adulti"
+  },
+  "skipReasonRating": {
+    "message": "voto"
   }
 }

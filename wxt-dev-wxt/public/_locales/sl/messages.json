@@ -123,6 +123,19 @@
   "newGamesNone": {
     "message": "ni novih iger"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "Novo"
   },
@@ -140,6 +153,24 @@
   },
   "freeGamesTab": {
     "message": "Brezplačne igre"
+  },
+  "claimedTab": {
+    "message": "Prevzete"
+  },
+  "claimedEmpty": {
+    "message": "Tu se prikažejo igre, ki jih prevzame razširitev."
+  },
+  "claimedSearchLabel": {
+    "message": "Iskanje prevzetih iger"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nobena prevzeta igra ne ustreza."
+  },
+  "claimedOlderNote": {
+    "message": "Igre, prevzete pred različico 4.3, morda manjkajo."
+  },
+  "claimedExport": {
+    "message": "Izvozi CSV"
   },
   "autoClaimSwitch": {
     "message": "Samodejni prevzem"
@@ -160,10 +191,49 @@
     "message": "Preverjanje…"
   },
   "listOnlySwitch": {
-    "message": "Igre samo prikaži"
+    "message": "Samo prikaži, brez prevzema"
   },
-  "listOnlyHint": {
-    "message": "Pregleda trgovine in izpiše njihove brezplačne igre. Vsako prevzemite na seznamu."
+  "notifyNewGamesSwitch": {
+    "message": "Obvesti o novih igrah"
+  },
+  "notificationsRequestFailed": {
+    "message": "Brskalnik tej razširitvi ni dovolil prikazovanja obvestil. Dovolite jih v nastavitvah razširitev v brskalniku in poskusite znova."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nova brezplačna igra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_two": {
+    "message": "$COUNT$ novi brezplačni igri",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ nove brezplačne igre",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ novih brezplačnih iger",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Preveri"
@@ -334,6 +404,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Nakup v Epicu se ni končal; jutri bo nov poskus"
   },
+  "healthNotFree": {
+    "message": "Ni brezplačno"
+  },
+  "healthNotFreeHelp": {
+    "message": "Trgovina $STORE$ je pri nakupu pokazala ceno igre, ki jo je razširitev navedla kot brezplačno, zato razširitev ni oddala naročila in te igre ne bo več poskusila prevzeti.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic je pri nakupu pokazal ceno, zato naročilo ni bilo oddano"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Razširitev ni mogla preveriti cene pri nakupu v Epicu, zato naročila ni oddala; jutri bo nov poskus"
+  },
   "healthEpicCaptcha": {
     "message": "Epic želi, da v odprtem zavihku rešite captcho, da se prevzem konča"
   },
@@ -347,13 +435,13 @@
     "message": "Min. ocena"
   },
   "steamMinRatingTooltip": {
-    "message": "Preskoči brezplačne igre na Steamu, katerih ocene so manj pozitivne od te."
+    "message": "Izpusti brezplačne igre na Steamu, katerih ocene so manj pozitivne od te."
   },
   "steamMinRatingAny": {
     "message": "Katera koli"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -366,7 +454,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Po meri",
+    "message": "$PERCENT$%+ (po meri)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -387,13 +475,13 @@
     "message": "Večinoma negativne"
   },
   "epicSales": {
-    "message": "Časovno omejeni 100-odstotni popusti"
+    "message": "100-odstotni popusti"
   },
   "epicAndroid": {
-    "message": "Brezplačne igre za Android"
+    "message": "Igre za Android"
   },
   "epicIos": {
-    "message": "Brezplačne igre za iPhone in iPad (samo EU)"
+    "message": "Igre za iOS (samo EU)"
   },
   "accessRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil uporabe strani $SITE$. V nastavitvah razširitev v brskalniku dovolite razširitev na tej strani in poskusite znova.",
@@ -754,20 +842,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "Vklopite »$SWITCH$«, da prevzamete samo igre, ki jih izberete, vsako na njeni kartici.",
+  "whatsNewSkipGames": {
+    "message": "Pod »$GROUP$« v nastavitvah lahko izpustite igre na Steamu z navedeno uporabo UI, vsebino za odrasle, nizko oceno ali izbranimi oznakami.",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Igre Epic se prevzemajo ena za drugo, s premorom vmes, da Epic redkeje zahteva captcho."
+  "whatsNewSkippedCard": {
+    "message": "Izpuščena igra ostane na vašem seznamu in jo lahko še vedno prevzamete na njeni kartici."
   },
-  "whatsNewSteamFixed": {
-    "message": "Prevzemanje na Steamu je popravljeno: brezplačne igre se zdaj dodajo v vaš račun."
+  "whatsNewNoStuckCheck": {
+    "message": "Preverjanje se ne zatakne več, ko trgovina ne odgovori."
   },
   "whatsNewGotIt": {
     "message": "Razumem"
@@ -813,5 +901,83 @@
   },
   "welcomeHowItWorks": {
     "message": "Kako deluje"
+  },
+  "skipRulesTitle": {
+    "message": "Izpusti igre"
+  },
+  "skipRulesOn": {
+    "message": "Vklopljeno"
+  },
+  "skipRulesOff": {
+    "message": "Izklopljeno"
+  },
+  "skipRulesHint": {
+    "message": "Samo igre na Steamu."
+  },
+  "skipAiDisclosed": {
+    "message": "Navedena uporaba generativne UI"
+  },
+  "skipMature": {
+    "message": "Vsebina za odrasle"
+  },
+  "skipTagsLabel": {
+    "message": "Oznake:"
+  },
+  "skipTagHorror": {
+    "message": "Grozljivke"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel igre"
+  },
+  "skipTagDatingSim": {
+    "message": "Dating Sim igre"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Zgodnji dostop"
+  },
+  "skipTagCasual": {
+    "message": "Casual igre"
+  },
+  "skipTagPuzzle": {
+    "message": "Miselne igre"
+  },
+  "skipTagSimulation": {
+    "message": "Simulacijske igre"
+  },
+  "skipTagStrategy": {
+    "message": "Strateške igre"
+  },
+  "skipTagSports": {
+    "message": "Športne igre"
+  },
+  "skipTagRacing": {
+    "message": "Dirkalne igre"
+  },
+  "skipTagShooter": {
+    "message": "Strelske igre"
+  },
+  "skipTagSurvival": {
+    "message": "Igre preživetja"
+  },
+  "skipTagMmo": {
+    "message": "Massively Multiplayer igre"
+  },
+  "gameSkipped": {
+    "message": "Izpuščeno: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "vsebina za odrasle" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "uporaba UI"
+  },
+  "skipReasonMature": {
+    "message": "vsebina za odrasle"
+  },
+  "skipReasonRating": {
+    "message": "ocena"
   }
 }

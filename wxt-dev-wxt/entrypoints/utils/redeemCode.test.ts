@@ -126,12 +126,8 @@ describe('submitRedeemCode', () => {
         expect(clickFn).toHaveBeenCalledWith(button);
     });
 
-    // Confirmed live against Microsoft's real redeem flow: Next -> a
-    // *different* Confirm button on a re-rendered page -> success. Neither
-    // intermediate button disappearing briefly (a re-render gap) nor the
-    // first click alone may count as done.
-    // Confirmed live on GOG: Vue patches the step-1 "Continue" <button> in
-    // place into step 2's "Redeem" — same element instance, new label.
+    // GOG's Vue turns the step-1 "Continue" button into step 2's "Redeem" in place: same
+    // element, new label, so the first click alone must not count as done.
     it('clicks the same element again once its label changes to the next step', async () => {
         const input = makeInput();
         const button = document.createElement('button');
@@ -158,9 +154,8 @@ describe('submitRedeemCode', () => {
         expect(clickFn).toHaveBeenCalledTimes(2);
     });
 
-    // Re-clicking on a label change must stay bounded: a button that keeps
-    // flipping labels (e.g. Redeem -> Continue -> Redeem after errors) must not
-    // be submitted over and over for the whole timeout window.
+    // A button that keeps flipping labels (Redeem -> Continue -> Redeem after errors) must
+    // not be submitted over and over for the whole timeout.
     it('caps how many times it clicks a button that keeps changing label', async () => {
         const button = document.createElement('button');
         button.textContent = 'Continue';
@@ -194,7 +189,7 @@ describe('submitRedeemCode', () => {
         const clickFn = vi.fn((el: HTMLElement) => {
             clicks++;
             if (el === nextButton) {
-                // Simulate the SPA swapping in a confirm step after "Next".
+                // Microsoft's flow renders a different Confirm button after "Next".
                 currentButton = confirmButton;
             } else if (el === confirmButton) {
                 currentButton = null;
@@ -222,9 +217,8 @@ describe('submitRedeemCode', () => {
         const button = document.createElement('button');
         let ticks = 0;
 
-        // No button for the first two polls (page still rendering), then it
-        // shows up — since nothing has been clicked yet, this must not be
-        // mistaken for "the button disappeared after succeeding".
+        // No button while the page renders: before any click, that isn't the button
+        // disappearing after success.
         const outcome = await submitRedeemCode(
             'ABC123',
             input,

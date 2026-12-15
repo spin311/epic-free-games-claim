@@ -87,6 +87,19 @@
   "newGamesNone": {
     "message": "沒有新遊戲"
   },
+  "lastCheckSummary": {
+    "message": "$CHECKED$，$FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
   "gameNewTag": {
     "message": "新"
   },
@@ -104,6 +117,24 @@
   },
   "freeGamesTab": {
     "message": "免費遊戲"
+  },
+  "claimedTab": {
+    "message": "已領取"
+  },
+  "claimedEmpty": {
+    "message": "擴充功能領取的遊戲會顯示在這裡。"
+  },
+  "claimedSearchLabel": {
+    "message": "搜尋已領取的遊戲"
+  },
+  "claimedSearchEmpty": {
+    "message": "沒有符合的已領取遊戲。"
+  },
+  "claimedOlderNote": {
+    "message": "4.3 版之前領取的遊戲可能不在清單中。"
+  },
+  "claimedExport": {
+    "message": "匯出 CSV"
   },
   "autoClaimSwitch": {
     "message": "自動領取"
@@ -124,10 +155,31 @@
     "message": "檢查中…"
   },
   "listOnlySwitch": {
-    "message": "僅列出遊戲"
+    "message": "僅列出，不領取"
   },
-  "listOnlyHint": {
-    "message": "檢查各商店並列出免費遊戲，在遊戲卡片上逐一領取。"
+  "notifyNewGamesSwitch": {
+    "message": "有新遊戲時通知"
+  },
+  "notificationsRequestFailed": {
+    "message": "瀏覽器不允許此擴充功能顯示通知。請在瀏覽器的擴充功能設定中允許，然後再試一次。"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ 款新的免費遊戲",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ 款新的免費遊戲",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "檢查"
@@ -296,6 +348,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Epic 結帳未完成，明天會重試"
   },
+  "healthNotFree": {
+    "message": "需要付費"
+  },
+  "healthNotFreeHelp": {
+    "message": "$STORE$ 結帳頁面顯示這款遊戲需要付費（擴充功能原本將其列為免費），因此擴充功能沒有下單，也不會再嘗試領取這款遊戲。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic 結帳頁面顯示了價格，因此沒有下單"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "擴充功能無法核對 Epic 結帳頁面上的價格，因此沒有下單；明天會重試"
+  },
   "healthEpicCaptcha": {
     "message": "Epic 需要你在開啟的分頁中完成驗證碼才能領取"
   },
@@ -315,7 +385,7 @@
     "message": "不限"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+（$RATING$）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -328,7 +398,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · 自訂",
+    "message": "$PERCENT$%+（自訂）",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -349,13 +419,13 @@
     "message": "大多負評"
   },
   "epicSales": {
-    "message": "限時 100% 折扣"
+    "message": "100% 折扣"
   },
   "epicAndroid": {
-    "message": "免費 Android 遊戲"
+    "message": "Android 遊戲"
   },
   "epicIos": {
-    "message": "免費 iPhone 與 iPad 遊戲（僅限歐盟）"
+    "message": "iOS 遊戲（僅限歐盟）"
   },
   "accessRequestFailed": {
     "message": "瀏覽器不允許此擴充功能存取 $SITE$。請在瀏覽器的擴充功能設定中允許此擴充功能存取該網站，然後再試一次。",
@@ -680,20 +750,20 @@
       }
     }
   },
-  "whatsNewListOnly": {
-    "message": "開啟「$SWITCH$」，只領取你挑選的遊戲，在遊戲卡片上逐一領取。",
+  "whatsNewSkipGames": {
+    "message": "在設定的「$GROUP$」中，可以不領取含 AI 聲明、成人內容、評價較低或含有你所選標籤的 Steam 遊戲。",
     "placeholders": {
-      "switch": {
+      "group": {
         "content": "$1",
-        "example": "Only list games"
+        "example": "Skip games"
       }
     }
   },
-  "whatsNewEpicOneByOne": {
-    "message": "Epic 遊戲改為逐一領取，每個之間暫停一下，以減少驗證碼。"
+  "whatsNewSkippedCard": {
+    "message": "略過的遊戲仍留在清單中，你仍可在其卡片上領取。"
   },
-  "whatsNewSteamFixed": {
-    "message": "Steam 領取已修好：免費遊戲現在會加入你的帳號。"
+  "whatsNewNoStuckCheck": {
+    "message": "商店沒有回應時，檢查不會再卡住。"
   },
   "whatsNewGotIt": {
     "message": "知道了"
@@ -748,5 +818,83 @@
   "welcomeHowItWorks": {
     "message": "運作方式",
     "description": "Link on the welcome card to the setup page on the website. Shares a row with the buttons: keep it short."
+  },
+  "skipRulesTitle": {
+    "message": "略過遊戲"
+  },
+  "skipRulesOn": {
+    "message": "已開啟"
+  },
+  "skipRulesOff": {
+    "message": "已關閉"
+  },
+  "skipRulesHint": {
+    "message": "僅限 Steam 遊戲。"
+  },
+  "skipAiDisclosed": {
+    "message": "AI 生成內容聲明"
+  },
+  "skipMature": {
+    "message": "成人內容"
+  },
+  "skipTagsLabel": {
+    "message": "標籤："
+  },
+  "skipTagHorror": {
+    "message": "恐怖"
+  },
+  "skipTagAnime": {
+    "message": "日本動畫"
+  },
+  "skipTagVisualNovel": {
+    "message": "視覺小說"
+  },
+  "skipTagDatingSim": {
+    "message": "戀愛模擬"
+  },
+  "skipTagEarlyAccess": {
+    "message": "搶先體驗"
+  },
+  "skipTagCasual": {
+    "message": "休閒"
+  },
+  "skipTagPuzzle": {
+    "message": "解謎"
+  },
+  "skipTagSimulation": {
+    "message": "模擬"
+  },
+  "skipTagStrategy": {
+    "message": "策略"
+  },
+  "skipTagSports": {
+    "message": "運動"
+  },
+  "skipTagRacing": {
+    "message": "競速"
+  },
+  "skipTagShooter": {
+    "message": "射擊"
+  },
+  "skipTagSurvival": {
+    "message": "生存"
+  },
+  "skipTagMmo": {
+    "message": "大型多人"
+  },
+  "gameSkipped": {
+    "message": "已略過：$REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "成人內容" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI 聲明"
+  },
+  "skipReasonMature": {
+    "message": "成人內容"
+  },
+  "skipReasonRating": {
+    "message": "評價"
   }
 }

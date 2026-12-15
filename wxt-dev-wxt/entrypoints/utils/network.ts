@@ -1,13 +1,11 @@
 import { wait } from "@/entrypoints/utils/helpers.ts";
 
-// Delays between attempts. Kept short in total: a check can run right after
-// browser start, before the network is up, and an MV3 service worker is shut
-// down after ~30s without extension activity.
+// Kept short in total: a check can run right after browser start, before the network is up,
+// and an MV3 service worker is shut down after ~30 s without extension activity.
 export const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
 
-// The request never got an answer (offline, DNS, connection reset), even
-// after the retries. Separate from a store's real answer so the health status
-// can say "can't reach the store" rather than "the store changed".
+// No answer even after the retries. Kept apart from a store's real answer so the health
+// status can say "can't reach the store" rather than "the store changed".
 export class NetworkError extends Error {
     constructor(message: string, options?: { cause?: unknown }) {
         super(message, options);
@@ -15,8 +13,16 @@ export class NetworkError extends Error {
     }
 }
 
-// The store answered in a shape the extension doesn't recognise: a page or
-// API change the extension needs an update for (see health.ts).
+// A 403: a rate limit or bot check refusing the worker for now (#166, #168). Reported like an unreachable
+// store, but a tab, with the user's session in a real browser, may still get through.
+export class StoreRefusedError extends NetworkError {
+    constructor(message: string) {
+        super(message);
+        this.name = "StoreRefusedError";
+    }
+}
+
+// The store answered in a shape the extension doesn't recognise: it needs an update.
 export class StoreChangedError extends Error {
     constructor(message: string) {
         super(message);
@@ -39,17 +45,15 @@ function isRetryableStatus(status: number): boolean {
     return status === 429 || status >= 500;
 }
 
-// fetch() with retries for what's usually transient. Matches fetch's
-// signature, so it can stand in wherever a `fetchImpl` is accepted.
+// Matches fetch's signature, so it can stand in wherever a `fetchImpl` is accepted.
 export async function fetchWithRetry(
     input: RequestInfo | URL,
     init?: RequestInit,
     delays: readonly number[] = RETRY_DELAYS_MS,
     waitFn: (ms: number) => Promise<void> = wait,
 ): Promise<Response> {
-    // Why the last attempt failed. A caller's time limit (one signal for all
-    // attempts) can run out mid-retry, and its timeout error says nothing
-    // about why the retries were needed: this does.
+    // A caller's time limit can run out mid-retry, and its timeout error says nothing
+    // about why the retries were needed.
     let lastFailure: string | null = null;
     for (let attempt = 0; ; attempt++) {
         try {
@@ -70,8 +74,7 @@ export async function fetchWithRetry(
 }
 
 function stoppedByCaller(abortError: unknown, lastFailure: string | null): NetworkError {
-    // Nothing failed before: the store never answered in time, and the
-    // timeout is the whole story.
+    // Nothing failed before: the timeout is the whole story.
     const message = lastFailure ? `${lastFailure} (retried until the time limit)` : messageOf(abortError);
     return new NetworkError(message, { cause: abortError });
 }
@@ -91,11 +94,11 @@ function describeUrl(input: RequestInfo | URL): string {
     }
 }
 
-// A non-OK answer, after fetchWithRetry's retries: 429/5xx means the store
-// is struggling (reported like an unreachable one); anything else, that it
-// changed.
+// After the retries, 429/5xx means the store is struggling and 403 that it refuses the worker for now:
+// both are reported like an unreachable store. Any other non-OK answer means it changed.
 export function assertStoreOk(response: Response, what: string): Response {
     if (response.ok) return response;
     const message = `${what} answered ${response.status}`;
+    if (response.status === 403) throw new StoreRefusedError(message);
     throw isRetryableStatus(response.status) ? new NetworkError(message) : new StoreChangedError(message);
 }

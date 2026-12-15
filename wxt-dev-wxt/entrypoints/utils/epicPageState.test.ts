@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { describeEpicPage, isEpicPageSettled, isEpicUserCheck, readEpicPage, readEpicPageContent } from './epicPageState';
 
-// Markup trimmed from Epic's live pages (Nov 30 2026): the buy button keeps
-// its CSS-module class in every state; content gates are a full-screen
-// dialog over an inert page; Cloudflare's check replaces the whole page.
+// Trimmed from Epic's pages: the buy button keeps its CSS-module class in every state,
+// a gate is a full-screen dialog over an inert page, Cloudflare's check replaces the page.
 function page(body: string, title = 'Game | Epic Games Store', url = 'https://store.epicgames.com/p/some-game?lang=en-US'): Document {
   const doc = document.implementation.createHTMLDocument();
   doc.title = title; // happy-dom ignores createHTMLDocument's title
@@ -23,16 +22,14 @@ const dateOfBirthGate =
   `<input aria-label="Month" placeholder="MM"><input aria-label="Day" placeholder="DD"><input aria-label="Year" placeholder="YYYY"></div>` +
   `<a href="/">Back to Store</a><button type="button" disabled>Continue</button></section></div>`;
 
-// Epic's region gate (#103, #106; its message from #103's screenshot). The
-// claim tabs noted its heading as "Back to Store", so the message is the
-// gate's label as well as its text.
+// Epic's region gate. Its heading reads as "Back to Store", so the message is
+// the gate's label as well as its text.
 const REGION_MESSAGE = 'This content is currently unavailable in your platform or region.';
 const regionGate =
   `<div class="_takeover_1q1t6_27"><section data-testid="content-gate" role="dialog" aria-label="${REGION_MESSAGE}">` +
   `<h2>${REGION_MESSAGE}</h2><a href="/">Back to Store</a></section></div>`;
 
-// The header's sign-in marker (see loginState.ts); server-rendered, so there
-// before the buy button.
+// The header's sign-in marker is server-rendered, so it is there before the buy button.
 const header = (isLoggedIn: boolean) => `<egs-navigation isloggedin="${isLoggedIn}"></egs-navigation>`;
 
 const cloudflareCheck =
@@ -66,6 +63,14 @@ describe('readEpicPage', () => {
     expect(readEpicPage(page(gate)).kind).toBe('unavailable');
   });
 
+  // #159: a mobile giveaway's claim tab ended on /site/en-US/p/<slug> minutes
+  // after two claims went through, and its header was read as signed out.
+  it("reads a /site/ page as no product page, whatever that page's header says", () => {
+    const sitePage = 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3';
+    expect(readEpicPage(page(header(false) + '<h1>Page not found</h1>', 'Epic Games Store', sitePage))).toEqual({ kind: 'notFound' });
+    expect(readEpicPage(page(header(true), 'Epic Games Store', sitePage))).toEqual({ kind: 'notFound' });
+  });
+
   it('still reads a signed-out store before the region gate', () => {
     expect(readEpicPage(page(header(false) + regionGate)).kind).toBe('signedOut');
   });
@@ -82,21 +87,35 @@ describe('readEpicPage', () => {
 
   it('reads a buy button with another label', () => {
     expect(readEpicPage(page(buyButton('Unavailable')))).toEqual({ kind: 'otherButton', label: 'Unavailable' });
-    expect(readEpicPage(page(buyButton('Buy Now')))).toEqual({ kind: 'otherButton', label: 'Buy Now' });
+    expect(readEpicPage(page(buyButton('Obter')))).toEqual({ kind: 'otherButton', label: 'Obter' });
   });
 
   it('treats a buy button saying "Loading" as loading', () => {
     expect(readEpicPage(page(buyButton('Loading')))).toEqual({ kind: 'loading' });
   });
 
+  // A signed-in account's page can come in its own language despite ?lang=en-US (#189, #193).
+  it('reads "In Library" and "Loading" in the languages Epic shows', () => {
+    for (const label of ['В библиотеке', 'Na Biblioteca', 'In der Bibliothek', 'Dans la bibliothèque', '已在库中']) {
+      expect(readEpicPage(page(buyButton(label))).kind).toBe('owned');
+    }
+    for (const label of ['Загрузка', 'Carregando', 'Wird geladen']) {
+      expect(readEpicPage(page(buyButton(label))).kind).toBe('loading');
+    }
+  });
+
+  // A sale that ended, or a game Epic sells in this country: not a change in the store (#186).
+  it('reads "Buy Now", in any of its languages, as a priced game', () => {
+    expect(readEpicPage(page(buyButton('Buy Now')))).toEqual({ kind: 'priced', label: 'Buy Now' });
+    expect(readEpicPage(page(buyButton('Купить сейчас')))).toEqual({ kind: 'priced', label: 'Купить сейчас' });
+  });
+
   it('reads anything else as unknown', () => {
     expect(readEpicPage(page('<h1>Page not found</h1>')).kind).toBe('unknown');
   });
 
-  // Epic shows the date-of-birth gate only to a signed-out visitor (its
-  // pdp-main bundle, Dec 4 2026: signed in, it asks the account's age
-  // controls instead), and there "Get" only leads to its sign-in page, which
-  // ends the claim (seen live in 4.1.0: "Get 0s > page left 0s").
+  // Epic shows the date-of-birth gate only to a signed-out visitor, and there
+  // "Get" only leads to its sign-in page, which ends the claim.
   it('reads a signed-out store as signed out, ahead of the date-of-birth gate over it', () => {
     expect(readEpicPage(page(header(false) + dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'signedOut' });
     expect(readEpicPage(page(header(false) + buyButton('Get')))).toEqual({ kind: 'signedOut' });
@@ -132,8 +151,10 @@ describe('isEpicPageSettled', () => {
     expect(isEpicPageSettled({ kind: 'securityCheck' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'signedOut' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'unavailable' })).toBe(true);
+    expect(isEpicPageSettled({ kind: 'notFound' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'otherButton', label: 'Unavailable' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'loading' })).toBe(false);
+    expect(isEpicPageSettled({ kind: 'priced', label: 'Buy Now' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'unknown' })).toBe(false);
   });
 });
@@ -147,6 +168,11 @@ describe('isEpicUserCheck', () => {
 });
 
 describe('describeEpicPage', () => {
+  it("says where a /site/ page was, without its query", () => {
+    const doc = page('', 'Epic Games Store', 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3?lang=en-US');
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('no product page, at store.epicgames.com/site/en-US/p/horn-android-5df7e3');
+  });
+
   it('says a region gate is one', () => {
     const doc = page(regionGate);
     expect(describeEpicPage(readEpicPage(doc), doc)).toBe('not available in this region or platform');
@@ -172,6 +198,17 @@ describe('describeEpicPage', () => {
   it('quotes another button label', () => {
     const doc = page(buyButton('Unavailable'));
     expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Unavailable"');
+  });
+
+  it("names the page's language when it isn't English", () => {
+    const doc = page(buyButton('Obter'));
+    doc.documentElement.lang = 'pt-BR';
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Obter", page in pt-BR');
+  });
+
+  it('says a priced game is sold, not free', () => {
+    const doc = page(buyButton('Buy Now'));
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Buy Now": sold, not free');
   });
 
   it('gives the title and path of an unknown page, without the query', () => {

@@ -97,7 +97,8 @@ input {
 }
 
 select,
-input[type="email"] {
+input[type="email"],
+input[type="search"] {
   min-width: 0;
   height: 28px;
   padding: 0 8px;
@@ -144,13 +145,36 @@ select {
 }
 
 .app-title p {
+  display: flex;
+  flex-wrap: wrap;
+  /* Spacing, not a separator character, sets the run's status apart from the claimed count. */
+  column-gap: 10px;
   min-height: 1.4em;
   color: var(--muted);
   font-size: 12px;
 }
 
+/* Where the row is too narrow, "Claiming 2 of 5" moves to the next line whole. */
 .app-claiming {
   color: var(--warn);
+  white-space: nowrap;
+}
+
+/* The claimed count opens the Claimed tab: plain text until hovered. */
+.header-claimed {
+  white-space: nowrap;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.header-claimed:hover,
+.header-claimed:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .sponsor-button {
@@ -352,11 +376,55 @@ select {
   height: 28px;
 }
 
-/* "Only list games" and its hint, which lines up with the switch's label. */
-.list-only {
+/* The row anchors ListOnlySwitch's info tip, and NotifySwitch's failed-request warning wraps
+   under the label. */
+.switch-row {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.switch-row .hint {
+  flex-basis: 100%;
+}
+
+.info-tip__button {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--faint);
+  cursor: help;
+}
+
+.info-tip__button:hover,
+.info-tip__button:focus-visible {
+  color: var(--text);
+}
+
+/* The tip spans its row, under it, so it never runs past the popup's edge. */
+.info-tip__text {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--header);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.info-tip:hover .info-tip__text,
+.info-tip__button:focus + .info-tip__text {
+  display: block;
 }
 
 .switch-hint {
@@ -492,6 +560,40 @@ select {
   color: var(--warn);
 }
 
+.group.skip-rules {
+  display: block;
+}
+
+.skip-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.skip-rules-state {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.skip-rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.skip-tags {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.skip-tags legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--muted);
+}
+
 /* Prime Gaming's request for the user's regional Luna site. */
 .hint.regional-access {
   padding-left: 23px;
@@ -520,7 +622,11 @@ select {
   font-size: 12px;
 }
 
-.legacy-email label {
+.legacy-email-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
 }
 
@@ -815,7 +921,6 @@ button.health-status:hover {
   flex-direction: column;
 }
 
-/* The card holds the game's link and, in list-only mode, its Claim button. */
 .game-card {
   display: flex;
   align-items: center;
@@ -843,20 +948,27 @@ button.health-status:hover {
   color: var(--text);
 }
 
-/* List-only mode: Open above Claim, the same width. */
-.game-actions {
+/* Fixed width, so a game's state sits at the same place on every card. */
+.game-side {
   flex: none;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  width: 76px;
+  text-align: center;
 }
 
 .game-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: auto;
+  min-height: 28px;
+  padding: 3px 6px;
   color: var(--text);
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .game-action:hover {
@@ -913,20 +1025,37 @@ button.health-status:hover {
   line-height: 1.25;
 }
 
+/* A line each, instead of a separator character. */
 .game-meta {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.game-store {
+  font-weight: 600;
+}
+
+.game-reason {
   color: var(--muted);
   font-size: 12px;
 }
 
 .game-claimed {
   color: var(--brand);
+  font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-/* The Coming next section: the heading and its hide/show toggle share a row,
+.game-skipped {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* Coming next: the heading and its hide/show toggle share a row,
    the list below takes the full width. */
-.upcoming-section {
+.folded-section {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -934,7 +1063,7 @@ button.health-status:hover {
   margin-top: 6px;
 }
 
-.upcoming-section .game-list {
+.folded-section .game-list {
   flex: 0 0 100%;
 }
 
@@ -951,6 +1080,45 @@ button.health-status:hover {
   font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The Claimed tab: one section a month, smaller images than the free games. */
+.claimed-month .game-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claimed-month + .claimed-month {
+  margin-top: 8px;
+}
+
+.claimed-card img {
+  width: 72px;
+  height: 40px;
+}
+
+.game-side-date {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.claimed-search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.claimed-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chip-total {
+  color: var(--muted);
 }
 
 /* Already on the account: still listed while live, dimmed so the rest stand out. */
