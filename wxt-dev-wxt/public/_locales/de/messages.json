@@ -1,0 +1,896 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Sichern Sie automatisch Gratis-Spiele von Epic Games Store, Steam, GOG, IndieGala und Prime Gaming. Bleiben Sie einfach angemeldet."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "de"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ Spiel gesichert",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ Spiele gesichert",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Wird gesichert…"
+  },
+  "headerClaimingProgress": {
+    "message": "Sichere $CURRENT$ von $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Gerade geprüft"
+  },
+  "lastCheckToday": {
+    "message": "Geprüft um $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Geprüft am $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ neues Spiel",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ neue Spiele",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "keine neuen Spiele"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "Neu"
+  },
+  "sponsorPill": {
+    "message": "Spenden"
+  },
+  "sponsorPillTooltip": {
+    "message": "Einmalig oder monatlich. Ab 5 $$ im Monat steht Ihr Name im README."
+  },
+  "tabsLabel": {
+    "message": "Bereiche"
+  },
+  "settingsTab": {
+    "message": "Einstellungen"
+  },
+  "freeGamesTab": {
+    "message": "Gratis-Spiele"
+  },
+  "claimedTab": {
+    "message": "Gesichert"
+  },
+  "claimedEmpty": {
+    "message": "Spiele, die die Erweiterung sichert, erscheinen hier."
+  },
+  "claimedSearchLabel": {
+    "message": "Gesicherte Spiele durchsuchen"
+  },
+  "claimedSearchEmpty": {
+    "message": "Kein gesichertes Spiel gefunden."
+  },
+  "claimedOlderNote": {
+    "message": "Spiele, die vor Version 4.3 gesichert wurden, fehlen hier eventuell."
+  },
+  "claimedExport": {
+    "message": "CSV exportieren"
+  },
+  "autoClaimSwitch": {
+    "message": "Automatisch sichern"
+  },
+  "autoClaimPaused": {
+    "message": "pausiert"
+  },
+  "claimNowButton": {
+    "message": "Jetzt sichern"
+  },
+  "claimNowButtonBusy": {
+    "message": "Wird gesichert…"
+  },
+  "checkNowButton": {
+    "message": "Jetzt prüfen"
+  },
+  "checkNowButtonBusy": {
+    "message": "Wird geprüft…"
+  },
+  "listOnlySwitch": {
+    "message": "Nur auflisten, nicht sichern"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Über neue Spiele benachrichtigen"
+  },
+  "notificationsRequestFailed": {
+    "message": "Der Browser hat der Erweiterung nicht erlaubt, Benachrichtigungen anzuzeigen. Erlauben Sie sie in den Erweiterungseinstellungen des Browsers und versuchen Sie es erneut."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ neues Gratis-Spiel",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ neue Gratis-Spiele",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "Prüfen"
+  },
+  "scheduleAtLabel": {
+    "message": "um"
+  },
+  "scheduleHourTooltip": {
+    "message": "Die tägliche Prüfung wartet auf diese Stunde; ist der Browser dann geschlossen, läuft sie beim nächsten Öffnen an diesem Tag."
+  },
+  "scheduleAnyTime": {
+    "message": "Jederzeit"
+  },
+  "frequencyBrowserStart": {
+    "message": "Beim Browserstart"
+  },
+  "frequencyHourly": {
+    "message": "Jede Stunde"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Alle 6 Stunden"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Alle 12 Stunden"
+  },
+  "frequencyDaily": {
+    "message": "Einmal täglich"
+  },
+  "storesLabel": {
+    "message": "Stores"
+  },
+  "loginLoggedIn": {
+    "message": "Angemeldet"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Zum Zeitpunkt des letzten Sicherungslaufs angemeldet"
+  },
+  "loginLogIn": {
+    "message": "Anmelden"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: nicht angemeldet, daher können die Gratis-Spiele nicht gesichert werden.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "Zum Zeitpunkt des letzten Sicherungslaufs nicht angemeldet: Gratis-Spiele können nicht gesichert werden. Klicken Sie, um sich anzumelden."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Noch nicht geprüft. Klicken Sie, um sich anzumelden."
+  },
+  "primeNoMembership": {
+    "message": "Kein Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Angemeldet, aber dieses Amazon-Konto hat keine Prime-Mitgliedschaft, daher können Prime Gaming Angebote nicht gesichert werden."
+  },
+  "healthNetwork": {
+    "message": "Netzwerkfehler"
+  },
+  "healthChanged": {
+    "message": "Store geändert"
+  },
+  "healthCaptcha": {
+    "message": "Captcha nötig"
+  },
+  "healthAction": {
+    "message": "Aktion nötig"
+  },
+  "healthUnfinished": {
+    "message": "Unvollständig"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Zeigen, was nicht stimmt"
+  },
+  "healthNetworkHelp": {
+    "message": "Die Erweiterung konnte keine Verbindung zu $STORE$ herstellen, auch nach mehreren Versuchen. Oft löst sich das von selbst. Wenn es bleibt, prüfen Sie, ob $STORE$ in diesem Browser öffnet, und ob ein VPN, DNS-Filter oder Werbeblocker es blockiert.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ hat so geantwortet, dass die Erweiterung es nicht erkennt; wahrscheinlich hat sich der Store geändert. Die Erweiterung braucht ein Update: Bitte melden Sie das Problem.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ möchte ein Captcha im offenen Tab gelöst haben. Lösen Sie es dort, dann beendet sich die Sicherung von selbst.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ möchte zuerst etwas auf einer Spielseite von Ihnen, zum Beispiel Ihr Alter bestätigen oder eine Sicherheitsprüfung bestehen. Erledigen Sie es im offenen Tab, dann beendet sich die Sicherung von selbst, oder drücken Sie danach \"Erneut versuchen\".",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Eine Sicherung bei $STORE$ endete, bevor das Spiel hinzugefügt wurde. Drücken Sie Erneut versuchen, oder es wird beim nächsten Lauf erneut versucht.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ möchte zuerst etwas auf einer Spielseite von Ihnen, zum Beispiel Ihr Alter bestätigen oder eine Sicherheitsprüfung bestehen. Erledigen Sie es im offenen Tab, dann beendet sich die Sicherung von selbst, oder drücken Sie danach \"Sichern\" auf der Spielkarte.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Eine Sicherung bei $STORE$ endete, bevor das Spiel hinzugefügt wurde. Drücken Sie \"Sichern\" auf der Spielkarte, um es erneut zu versuchen.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Dieses Problem melden"
+  },
+  "reportProblemFooter": {
+    "message": "Ein Problem melden"
+  },
+  "dialogClose": {
+    "message": "Schließen"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Die Schaltfläche \"Holen\" auf der Seite eines Gratis-Spiels wurde nicht gefunden"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Epics Bezahlvorgang wurde nicht abgeschlossen; morgen wird es erneut versucht"
+  },
+  "healthNotFree": {
+    "message": "Nicht gratis"
+  },
+  "healthNotFreeHelp": {
+    "message": "Der Bezahlvorgang von $STORE$ zeigte einen Preis für ein Spiel, das die Erweiterung als gratis aufgelistet hatte. Daher hat die Erweiterung keine Bestellung aufgegeben und versucht dieses Spiel nicht erneut.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epics Bezahlvorgang zeigte einen Preis, daher wurde keine Bestellung aufgegeben"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Die Erweiterung konnte den Preis in Epics Bezahlvorgang nicht prüfen, daher wurde keine Bestellung aufgegeben; morgen wird es erneut versucht"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic möchte ein Captcha im offenen Tab gelöst haben, um eine Sicherung abzuschließen"
+  },
+  "healthEpicGate": {
+    "message": "Epic bittet um eine Bestätigung auf einer Spielseite, zum Beispiel Ihr Geburtsdatum"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic zeigte eine Sicherheitsprüfung (\"Bestätigen Sie, dass Sie ein Mensch sind\") statt einer Spielseite"
+  },
+  "steamMinRatingLabel": {
+    "message": "Min. Bewertung"
+  },
+  "steamMinRatingTooltip": {
+    "message": "Gratis-Spiele von Steam überspringen, deren Rezensionen weniger positiv sind."
+  },
+  "steamMinRatingAny": {
+    "message": "Beliebig"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (eigene)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Sehr positiv"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Größtenteils positiv"
+  },
+  "steamRatingMixed": {
+    "message": "Gemischt"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Größtenteils negativ"
+  },
+  "epicSales": {
+    "message": "100%-Rabatte"
+  },
+  "epicAndroid": {
+    "message": "Android-Spiele"
+  },
+  "epicIos": {
+    "message": "iOS-Spiele (nur EU)"
+  },
+  "accessRequestFailed": {
+    "message": "Der Browser hat der Erweiterung keinen Zugriff auf $SITE$ erlaubt. Erlauben Sie die Erweiterung auf dieser Seite in den Erweiterungseinstellungen des Browsers und versuchen Sie es erneut.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: Lösen Sie das Captcha, dann beendet sich die Sicherung von selbst."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: Tun Sie, was diese Seite verlangt, dann beendet sich die Sicherung von selbst."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Passiert das öfter?"
+  },
+  "healthReportIt": {
+    "message": "Melden"
+  },
+  "healthRetry": {
+    "message": "Erneut versuchen"
+  },
+  "indieGalaWheel": {
+    "message": "Glücksrad"
+  },
+  "indieGalaLastPrize": {
+    "message": "Letzter Gewinn: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Steam-Key aktiviert: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Steam-Key bereits vorhanden: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon leitet Sie zu $HOST$ weiter. $BUTTON$, damit Prime-Gaming-Spiele dort gesichert werden können.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Zugriff erlauben"
+  },
+  "primeClaimOffersFor": {
+    "message": "Angebote sichern für:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Wählen Sie mindestens eines, sonst wird nichts gesichert."
+  },
+  "legacyEmailLabel": {
+    "message": "Legacy Games E-Mail"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Keine gültige E-Mail: Codes werden ausgefüllt, damit Sie sie abschließen können."
+  },
+  "legacyEmailHint": {
+    "message": "Codes gehen an diese E-Mail (kein Newsletter). Leer lassen, um jeden selbst abzuschließen."
+  },
+  "gamesEmpty": {
+    "message": "Gerade keine Gratis-Spiele."
+  },
+  "gamesFilterEmpty": {
+    "message": "Keine Spiele passen zu diesem Filter."
+  },
+  "platformFilterLabel": {
+    "message": "Nach Plattform filtern"
+  },
+  "comingNextTitle": {
+    "message": "Als Nächstes ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Ausblenden"
+  },
+  "comingNextShow": {
+    "message": "Anzeigen"
+  },
+  "gameClaimedPrime": {
+    "message": "Gesichert"
+  },
+  "gameInLibrary": {
+    "message": "In Bibliothek"
+  },
+  "gameUnavailableRegion": {
+    "message": "In Ihrer Region nicht verfügbar"
+  },
+  "gameOpenButton": {
+    "message": "Öffnen"
+  },
+  "gameClaimButton": {
+    "message": "Sichern"
+  },
+  "gameClaimStarted": {
+    "message": "Gestartet"
+  },
+  "gameFreeUntil": {
+    "message": "Gratis bis $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "Ab $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Manuell einlösen"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Kopieren"
+  },
+  "pendingCopied": {
+    "message": "Kopiert"
+  },
+  "pendingActivate": {
+    "message": "Aktivieren"
+  },
+  "pendingTryAgain": {
+    "message": "Erneut versuchen"
+  },
+  "pendingDismiss": {
+    "message": "Verwerfen"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam sagt, der Key ist ungültig"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam sagt, ein anderes Konto hat diesen Key bereits benutzt"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Steam möchte nach zu vielen Aktivierungen eine Pause; versuchen Sie es später erneut"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam sagt, dieses Spiel wird in Ihrem Land nicht verkauft"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam sagt, dafür wird zuerst ein anderes Spiel benötigt"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Melden Sie sich bei Steam an und aktivieren Sie ihn dann"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam hat ihn nicht aktiviert"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Die Aktivierung bei Steam wurde nicht abgeschlossen"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Am Glücksrad gewonnen; das Geschenk erschien noch nicht in G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Die Geschenkseite wurde nicht geöffnet"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "Die Geschenkseite zeigte keinen Key"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Kein Steam-Key; lösen Sie ihn dort ein, wo IndieGala es sagt"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala zeigte den Key nicht"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Key nicht gelesen; er ist bei IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Bei IndieGala öffnen"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Code nicht gelesen; er ist auf Amazons Seite."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Bei Amazon öffnen"
+  },
+  "reviewPromptTitle": {
+    "message": "Gefällt Ihnen Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Es hat $COUNT$ Spiel für Sie gesichert. Eine kurze Bewertung hilft anderen Spielern, es zu finden.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Es hat $COUNT$ Spiele für Sie gesichert. Eine kurze Bewertung hilft anderen Spielern, es zu finden.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Bewerten"
+  },
+  "promptNotNow": {
+    "message": "Nicht jetzt"
+  },
+  "reviewPromptReport": {
+    "message": "Funktioniert nicht? Melden"
+  },
+  "sponsorCardTitle_one": {
+    "message": "$COUNT$ Spiel für Sie gesichert",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "$COUNT$ Spiele für Sie gesichert",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Kostenlos und in meiner Freizeit gebaut. Spenden halten es am Laufen, wenn sich Stores ändern."
+  },
+  "sponsorCardButton": {
+    "message": "Ab $$2 spenden"
+  },
+  "footerContact": {
+    "message": "Kontakt"
+  },
+  "badgeUpdated": {
+    "message": "Neu"
+  },
+  "whatsNewTitle": {
+    "message": "Neu in $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "Nutzen Sie \"$GROUP$\" in den Einstellungen, um Steam-Spiele mit KI-Offenlegung, nicht jugendfreien Inhalten, niedriger Bewertung oder Tags Ihrer Wahl nicht mehr zu sichern.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "Ein übersprungenes Spiel bleibt in Ihrer Liste, und Sie können es weiterhin über seine Karte sichern."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "Eine Prüfung bleibt nicht mehr hängen, wenn ein Store nicht antwortet."
+  },
+  "whatsNewGotIt": {
+    "message": "Verstanden"
+  },
+  "whatsNewReadMore": {
+    "message": "Mehr lesen"
+  },
+  "welcomeTitle": {
+    "message": "So funktioniert Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Es sichert Gratis-Spiele mit den Store-Konten, bei denen Sie in diesem Browser angemeldet sind. Wenn Sie schon angemeldet sind, müssen Sie nichts tun."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Erste Sicherung um $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Erste Sicherung morgen um $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Die erste Sicherung beginnt gleich"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Erste Sicherung läuft…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Automatisch sichern ist aus: Drücken Sie Jetzt sichern, um zu sichern."
+  },
+  "welcomeGotIt": {
+    "message": "Verstanden"
+  },
+  "welcomeHowItWorks": {
+    "message": "So funktioniert es"
+  },
+  "skipRulesTitle": {
+    "message": "Spiele überspringen"
+  },
+  "skipRulesOn": {
+    "message": "An"
+  },
+  "skipRulesOff": {
+    "message": "Aus"
+  },
+  "skipRulesHint": {
+    "message": "Nur Steam-Spiele."
+  },
+  "skipAiDisclosed": {
+    "message": "Offenlegung von KI-generierten Inhalten"
+  },
+  "skipMature": {
+    "message": "Nicht jugendfreie Inhalte"
+  },
+  "skipTagsLabel": {
+    "message": "Tags:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel"
+  },
+  "skipTagDatingSim": {
+    "message": "Dating-Simulation"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Early Access"
+  },
+  "skipTagCasual": {
+    "message": "Gelegenheitsspiel"
+  },
+  "skipTagPuzzle": {
+    "message": "Rätsel"
+  },
+  "skipTagSimulation": {
+    "message": "Simulation"
+  },
+  "skipTagStrategy": {
+    "message": "Strategie"
+  },
+  "skipTagSports": {
+    "message": "Sport"
+  },
+  "skipTagRacing": {
+    "message": "Rennspiel"
+  },
+  "skipTagShooter": {
+    "message": "Shooter"
+  },
+  "skipTagSurvival": {
+    "message": "Survival"
+  },
+  "skipTagMmo": {
+    "message": "MMO"
+  },
+  "gameSkipped": {
+    "message": "Übersprungen: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "KI-Offenlegung"
+  },
+  "skipReasonMature": {
+    "message": "nicht jugendfreie Inhalte"
+  },
+  "skipReasonRating": {
+    "message": "Bewertung"
+  }
+}
