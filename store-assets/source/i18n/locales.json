@@ -39,6 +39,12 @@
     },
     "sk": {
       "tag": "sk"
+    },
+    "ru": {
+      "tag": "ru"
+    },
+    "uk": {
+      "tag": "uk"
     }
   },
   "skipReasons": {
