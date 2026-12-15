@@ -39,6 +39,9 @@
     },
     "ru": {
       "tag": "ru"
+    },
+    "uk": {
+      "tag": "uk"
     }
   },
   "skipReasons": {
