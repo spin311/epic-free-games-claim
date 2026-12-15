@@ -69,28 +69,55 @@ export function findButtonByText(root: Document | HTMLElement, text: string): HT
 // Epic launcher), and other "Get" buttons on the page are add-ons'.
 const EPIC_BUY_BUTTON_SELECTOR = '[data-testid="purchase-cta-button"], button[class*="_sidebarBuyButton_"]';
 
-function findEpicBuyButtonsByLabel(root: Document | HTMLElement, label: string): HTMLButtonElement[] {
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>(EPIC_BUY_BUTTON_SELECTOR));
-    return buttons.filter((btn) => (btn.textContent ?? '').trim().toLowerCase() === label);
+// Epic's own labels in its 16 store languages (its messages epic.purchase.action.in_library, .buy_now and
+// epic.common.action.loading, read Dec 15 2026). A signed-in account's page can come in the account's
+// language despite ?lang=en-US (#189, #193). "Get" stays English only: the checkout is read in English.
+const EPIC_OWNED_LABELS = labelSet([
+    'In Library', 'في المكتبة', 'In der Bibliothek', 'In Bibliothek', 'En la biblioteca', 'En biblioteca',
+    'Dans la bibliothèque', 'Nella libreria', 'ライブラリに所有', '라이브러리에 있음', 'W bibliotece', 'Na Biblioteca',
+    'В библиотеке', 'ในไลบรารี', 'Kütüphanede', '已在库中', '在收藏庫中',
+]);
+export const EPIC_LOADING_LABELS = labelSet([
+    'Loading', 'جارٍ التحميل', 'Wird geladen', 'Cargando', 'Chargement', 'Caricamento in corso', 'ロード中',
+    '불러오는 중', 'Ładowanie', 'Carregando', 'Загрузка', 'กำลังโหลด', 'Yükleniyor', '正在载入', '正在載入',
+]);
+export const EPIC_BUY_NOW_LABELS = labelSet([
+    'Buy Now', 'اشترِ الآن', 'Jetzt kaufen', 'Comprar ahora', 'Cómpralo ya', 'Acheter', 'Compra ora', '今すぐ購入',
+    '지금 구매', 'Kup teraz', 'Compre agora', 'Купить сейчас', 'ซื้อเลยตอนนี้', 'Hemen Kap', '立即购买', '立即購買',
+]);
+
+function labelSet(labels: string[]): ReadonlySet<string> {
+    return new Set(labels.map(normalizeEpicLabel));
 }
 
-function findEpicBuyButtonByLabel(root: Document | HTMLElement, label: string): HTMLButtonElement | null {
-    return findEpicBuyButtonsByLabel(root, label)[0] ?? null;
+export function normalizeEpicLabel(text: string): string {
+    return text.replace(/\s+/g, ' ').trim().toLowerCase();
 }
+
+function findEpicBuyButtonsByLabel(root: Document | HTMLElement, labels: ReadonlySet<string>): HTMLButtonElement[] {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>(EPIC_BUY_BUTTON_SELECTOR));
+    return buttons.filter((btn) => labels.has(normalizeEpicLabel(btn.textContent ?? '')));
+}
+
+function findEpicBuyButtonByLabel(root: Document | HTMLElement, labels: ReadonlySet<string>): HTMLButtonElement | null {
+    return findEpicBuyButtonsByLabel(root, labels)[0] ?? null;
+}
+
+const EPIC_GET_LABELS = labelSet(['Get']);
 
 export function findEpicGetButton(root: Document | HTMLElement): HTMLButtonElement | null {
-    return findEpicBuyButtonByLabel(root, 'get');
+    return findEpicBuyButtonByLabel(root, EPIC_GET_LABELS);
 }
 
 // Only the buy button itself saying so counts: no buy button at all means the
 // page changed (or never rendered), which is a failure to retry.
 export function isEpicGameOwned(root: Document | HTMLElement): boolean {
-    return findEpicBuyButtonByLabel(root, 'in library') !== null;
+    return findEpicBuyButtonByLabel(root, EPIC_OWNED_LABELS) !== null;
 }
 
 // An owned add-on's button counts too.
 export function countEpicOwnedButtons(root: Document | HTMLElement): number {
-    return findEpicBuyButtonsByLabel(root, 'in library').length;
+    return findEpicBuyButtonsByLabel(root, EPIC_OWNED_LABELS).length;
 }
 
 // Epic's pages always carry a 0x0 hCaptcha frame, and a solved challenge's frame keeps its size but

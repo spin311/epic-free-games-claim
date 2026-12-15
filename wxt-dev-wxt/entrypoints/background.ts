@@ -1173,6 +1173,13 @@ export const background = {
       if (!key) return;
       await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
       await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed`);
+    } else if (request.action === "epicClaimPriced") {
+      // Its page says "Buy Now": the sale ended, or Epic doesn't give it away in this country.
+      const url = sender?.url;
+      const key = url ? epicProductKey(url) : null;
+      if (!key) return;
+      await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: Epic's page sells it (no free "Get"), so it isn't tried again while it's listed`);
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);

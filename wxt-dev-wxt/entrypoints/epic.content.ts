@@ -171,6 +171,13 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'priced') {
+                // No warning: nothing the user or the extension can do while Epic sells it.
+                console.warn(`[claimer] Epic sells this game (${page.label}); not claiming`);
+                await reportPriced();
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind !== 'get') {
                 // Not marked claimed, so the background retries it tomorrow.
                 await reportNoGetButton(page);
@@ -330,6 +337,15 @@ export default defineContentScript({
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimNotFree' });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the priced order:', error);
+            }
+        }
+
+        // Never throws: the tab must still close after it.
+        async function reportPriced() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPriced' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the priced game:', error);
             }
         }
 

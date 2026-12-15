@@ -325,7 +325,12 @@ from the repo root (in `checks.yml`).
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
-  `describeEpicPage`'s note, never the page's body text. Epic's region gate ("This content is currently
+  `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). The buy
+  button's "In Library", "Loading" and "Buy Now" are matched in Epic's 16 store languages (`helpers.ts`, Epic's own
+  messages read Dec 15 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189,
+  #193; unverified why). "Get" is matched in English only, since the checkout is read in English. "Buy Now" is
+  `priced` (a sale that ended, #186): the tab sends `epicClaimPriced` and the game joins `epicUnavailable`, with no
+  warning. Epic's region gate ("This content is currently
   unavailable in your platform or region.", #103/#106, read from the gate's label and text, since claim
   tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background

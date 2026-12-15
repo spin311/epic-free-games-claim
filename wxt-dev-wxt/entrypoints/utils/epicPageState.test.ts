@@ -87,11 +87,27 @@ describe('readEpicPage', () => {
 
   it('reads a buy button with another label', () => {
     expect(readEpicPage(page(buyButton('Unavailable')))).toEqual({ kind: 'otherButton', label: 'Unavailable' });
-    expect(readEpicPage(page(buyButton('Buy Now')))).toEqual({ kind: 'otherButton', label: 'Buy Now' });
+    expect(readEpicPage(page(buyButton('Obter')))).toEqual({ kind: 'otherButton', label: 'Obter' });
   });
 
   it('treats a buy button saying "Loading" as loading', () => {
     expect(readEpicPage(page(buyButton('Loading')))).toEqual({ kind: 'loading' });
+  });
+
+  // A signed-in account's page can come in its own language despite ?lang=en-US (#189, #193).
+  it('reads "In Library" and "Loading" in the languages Epic shows', () => {
+    for (const label of ['В библиотеке', 'Na Biblioteca', 'In der Bibliothek', 'Dans la bibliothèque', '已在库中']) {
+      expect(readEpicPage(page(buyButton(label))).kind).toBe('owned');
+    }
+    for (const label of ['Загрузка', 'Carregando', 'Wird geladen']) {
+      expect(readEpicPage(page(buyButton(label))).kind).toBe('loading');
+    }
+  });
+
+  // A sale that ended, or a game Epic sells in this country: not a change in the store (#186).
+  it('reads "Buy Now", in any of its languages, as a priced game', () => {
+    expect(readEpicPage(page(buyButton('Buy Now')))).toEqual({ kind: 'priced', label: 'Buy Now' });
+    expect(readEpicPage(page(buyButton('Купить сейчас')))).toEqual({ kind: 'priced', label: 'Купить сейчас' });
   });
 
   it('reads anything else as unknown', () => {
@@ -138,6 +154,7 @@ describe('isEpicPageSettled', () => {
     expect(isEpicPageSettled({ kind: 'notFound' })).toBe(true);
     expect(isEpicPageSettled({ kind: 'otherButton', label: 'Unavailable' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'loading' })).toBe(false);
+    expect(isEpicPageSettled({ kind: 'priced', label: 'Buy Now' })).toBe(false);
     expect(isEpicPageSettled({ kind: 'unknown' })).toBe(false);
   });
 });
@@ -181,6 +198,17 @@ describe('describeEpicPage', () => {
   it('quotes another button label', () => {
     const doc = page(buyButton('Unavailable'));
     expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Unavailable"');
+  });
+
+  it("names the page's language when it isn't English", () => {
+    const doc = page(buyButton('Obter'));
+    doc.documentElement.lang = 'pt-BR';
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Obter", page in pt-BR');
+  });
+
+  it('says a priced game is sold, not free', () => {
+    const doc = page(buyButton('Buy Now'));
+    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Buy Now": sold, not free');
   });
 
   it('gives the title and path of an unknown page, without the query', () => {

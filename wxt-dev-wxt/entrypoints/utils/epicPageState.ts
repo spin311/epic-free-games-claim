@@ -1,4 +1,10 @@
-import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.ts";
+import {
+    EPIC_BUY_NOW_LABELS,
+    EPIC_LOADING_LABELS,
+    findEpicGetButton,
+    isEpicGameOwned,
+    normalizeEpicLabel,
+} from "@/entrypoints/utils/helpers.ts";
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 import { isEpicSitePage, readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 
@@ -6,6 +12,7 @@ import { isEpicSitePage, readEpicLoginState } from "@/entrypoints/utils/loginSta
 // (signed in, Epic asks the account's age controls). Only the user can pass a "gate" or Cloudflare's
 // "securityCheck" (which reloads the page once passed); no one can pass the region gate ("unavailable").
 // "notFound", a /site/ page (isEpicSitePage), proves little on one sighting (#159): tried again tomorrow.
+// "priced": the page sells the game ("Buy Now"), as after a sale ends (#186).
 export type EpicPageState =
     | { kind: "get"; button: HTMLButtonElement }
     | { kind: "owned" }
@@ -15,6 +22,7 @@ export type EpicPageState =
     | { kind: "notFound" }
     | { kind: "securityCheck" }
     | { kind: "loading" }
+    | { kind: "priced"; label: string }
     | { kind: "otherButton"; label: string }
     | { kind: "unknown" };
 
@@ -50,7 +58,9 @@ export function readEpicPageContent(doc: Document): EpicPageState {
     if (isEpicGameOwned(doc)) return { kind: "owned" };
     const label = buyButtonLabel(doc);
     if (label === null) return { kind: "unknown" };
-    return label.toLowerCase() === "loading" ? { kind: "loading" } : { kind: "otherButton", label };
+    const normalized = normalizeEpicLabel(label);
+    if (EPIC_LOADING_LABELS.has(normalized)) return { kind: "loading" };
+    return EPIC_BUY_NOW_LABELS.has(normalized) ? { kind: "priced", label } : { kind: "otherButton", label };
 }
 
 // Another label or no button may still be the page loading, so it's waited out.
@@ -83,8 +93,10 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
             return "Cloudflare security check";
         case "loading":
             return "still loading";
+        case "priced":
+            return `buy button "${state.label}": sold, not free`;
         case "otherButton":
-            return `buy button "${state.label}"`;
+            return `buy button "${state.label}"${pageLanguageNote(doc)}`;
         case "unknown":
             return `no buy button; page "${clean(doc.title)}" at ${pageAddress(doc)}`;
     }
@@ -116,6 +128,11 @@ function leafTexts(root: HTMLElement): string[] {
 function buyButtonLabel(doc: Document): string | null {
     const button = doc.querySelector<HTMLElement>(BUY_BUTTON_SELECTOR);
     return button ? clean(button.textContent ?? "") : null;
+}
+
+function pageLanguageNote(doc: Document): string {
+    const lang = clean(doc.documentElement?.lang ?? "");
+    return lang && !/^en\b/i.test(lang) ? `, page in ${lang}` : "";
 }
 
 function pageAddress(doc: Document): string {

@@ -3601,6 +3601,20 @@ describe('getEpicGamesList claiming', () => {
     );
   });
 
+  // Epic's page itself sells the game: the sale ended, or Epic doesn't give it away here (#186).
+  it('records a game its page sells, once, so it is not tried again while listed', async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-03ca17']);
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/sample-game-03ca17: Epic's page sells it (no free \"Get\"), so it isn't tried again while it's listed",
+    );
+  });
+
   it('records no priced checkout for a page that is no product page', async () => {
     const { runner } = epicRunner();
 
