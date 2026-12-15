@@ -1,0 +1,22 @@
+{
+  "screenshot-1-games": {
+    "h": "Beş mağazadan ücretsiz oyunları alır",
+    "s": "Epic Games, Steam, GOG, Prime Gaming ve IndieGala."
+  },
+  "screenshot-2-settings": {
+    "h": "Mağazaları ve saati seçin",
+    "s": "İsterseniz her saat başı kontrol etsin."
+  },
+  "screenshot-3-prime": {
+    "h": "Prime Gaming oyunları seçtiğiniz yere gider",
+    "s": "Amazon Games, Epic, GOG, Microsoft Store veya Legacy Games."
+  },
+  "screenshot-4-library": {
+    "h": "Şimdi ve yakında ücretsiz olanları görün",
+    "s": "Kütüphanenizde zaten bulunan oyunlarla birlikte."
+  },
+  "screenshot-5-pending": {
+    "h": "Kodları kullanana kadar saklar",
+    "s": "Bir mağaza captcha isterse kod burada bekler."
+  }
+}

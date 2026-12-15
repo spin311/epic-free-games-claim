@@ -51,6 +51,12 @@
     },
     "ar": {
       "tag": "ar"
+    },
+    "ja": {
+      "tag": "ja"
+    },
+    "tr": {
+      "tag": "tr"
     }
   },
   "skipReasons": {

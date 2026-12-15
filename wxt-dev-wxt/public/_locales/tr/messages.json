@@ -1,0 +1,896 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Epic Games Store, Steam, GOG, IndieGala ve Prime Gaming'den ücretsiz oyunları otomatik olarak alın. Giriş yapmış olmanız yeterli."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "tr"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ oyun alındı",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ oyun alındı",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Alınıyor…"
+  },
+  "headerClaimingProgress": {
+    "message": "Alınıyor: $CURRENT$/$TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Son kontrol: az önce"
+  },
+  "lastCheckToday": {
+    "message": "Son kontrol: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Son kontrol: $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ yeni oyun",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ yeni oyun",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "yeni oyun yok"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "Yeni"
+  },
+  "sponsorPill": {
+    "message": "Bağış yap"
+  },
+  "sponsorPillTooltip": {
+    "message": "Tek seferlik veya aylık. Ayda 5 dolardan itibaren adınız README'de yer alır."
+  },
+  "tabsLabel": {
+    "message": "Bölümler"
+  },
+  "settingsTab": {
+    "message": "Ayarlar"
+  },
+  "freeGamesTab": {
+    "message": "Ücretsiz Oyunlar"
+  },
+  "claimedTab": {
+    "message": "Alınanlar"
+  },
+  "claimedEmpty": {
+    "message": "Uzantının aldığı oyunlar burada görünür."
+  },
+  "claimedSearchLabel": {
+    "message": "Alınan oyunlarda ara"
+  },
+  "claimedSearchEmpty": {
+    "message": "Eşleşen alınan oyun yok."
+  },
+  "claimedOlderNote": {
+    "message": "4.3 sürümünden önce alınan oyunlar eksik olabilir."
+  },
+  "claimedExport": {
+    "message": "CSV dışa aktar"
+  },
+  "autoClaimSwitch": {
+    "message": "Otomatik alım"
+  },
+  "autoClaimPaused": {
+    "message": "duraklatıldı"
+  },
+  "claimNowButton": {
+    "message": "Şimdi al"
+  },
+  "claimNowButtonBusy": {
+    "message": "Alınıyor…"
+  },
+  "checkNowButton": {
+    "message": "Kontrol et"
+  },
+  "checkNowButtonBusy": {
+    "message": "Kontrol ediliyor…"
+  },
+  "listOnlySwitch": {
+    "message": "Yalnızca listele, alma"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Yeni oyunları bildir"
+  },
+  "notificationsRequestFailed": {
+    "message": "Tarayıcı bu uzantının bildirim göstermesine izin vermedi. Tarayıcının uzantı ayarlarından bildirimlere izin verip tekrar deneyin."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ yeni ücretsiz oyun",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ yeni ücretsiz oyun",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "Kontrol"
+  },
+  "scheduleAtLabel": {
+    "message": "saat"
+  },
+  "scheduleHourTooltip": {
+    "message": "Günün kontrolü bu saati bekler; tarayıcı o saatte kapalıysa o gün tekrar açtığınızda çalışır."
+  },
+  "scheduleAnyTime": {
+    "message": "Fark etmez"
+  },
+  "frequencyBrowserStart": {
+    "message": "Başlangıçta"
+  },
+  "frequencyHourly": {
+    "message": "Her saat"
+  },
+  "frequencyEvery6Hours": {
+    "message": "6 saatte bir"
+  },
+  "frequencyEvery12Hours": {
+    "message": "12 saatte bir"
+  },
+  "frequencyDaily": {
+    "message": "Günde 1"
+  },
+  "storesLabel": {
+    "message": "Mağazalar"
+  },
+  "loginLoggedIn": {
+    "message": "Giriş yapıldı"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Son alma denemesinde giriş yapılmıştı"
+  },
+  "loginLogIn": {
+    "message": "Giriş yap"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: giriş yapılmamış, bu yüzden ücretsiz oyunları alınamaz.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "Son alma denemesinde giriş yapılmamıştı: ücretsiz oyunlar alınamaz. Giriş yapmak için tıklayın."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Henüz kontrol edilmedi. Giriş yapmak için tıklayın."
+  },
+  "primeNoMembership": {
+    "message": "Prime yok"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Giriş yapılmış, ancak bu Amazon hesabında Prime üyeliği yok, bu yüzden Prime Gaming teklifleri alınamaz."
+  },
+  "healthNetwork": {
+    "message": "Ulaşılamıyor"
+  },
+  "healthChanged": {
+    "message": "Mağaza değişti"
+  },
+  "healthCaptcha": {
+    "message": "Captcha gerekli"
+  },
+  "healthAction": {
+    "message": "İşlem gerekli"
+  },
+  "healthUnfinished": {
+    "message": "Yarım kaldı"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Sorunun ne olduğunu göster"
+  },
+  "healthNetworkHelp": {
+    "message": "Uzantı, tekrar denemelere rağmen $STORE$ mağazasına bağlanamadı. Bu genellikle kendiliğinden düzelir. Sürüyorsa $STORE$ sitesinin bu tarayıcıda açıldığını ve bir VPN, DNS filtresi veya reklam engelleyicinin onu engellemediğini kontrol edin.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ mağazası, uzantının tanımadığı bir yanıt verdi; muhtemelen mağaza değişti. Uzantının güncellenmesi gerekiyor: lütfen sorunu bildirin.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ mağazası açık sekmede bir captcha çözülmesini istiyor. Orada çözün, alım kendiliğinden tamamlanır.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ mağazası önce bir oyun sayfasında bir şey yapmanızı istiyor, örneğin yaşınızı onaylamanızı veya güvenlik kontrolünü geçmenizi. Açık sekmede yapın, alım kendiliğinden tamamlanır, ya da yaptıktan sonra \"Tekrar dene\" düğmesine basın.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "$STORE$ üzerindeki bir alma işlemi oyun eklenmeden durdu. Tekrar dene düğmesine basın, ya da bir sonraki çalışmada tekrar denenir.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ mağazası önce bir oyun sayfasında bir şey yapmanızı istiyor, örneğin yaşınızı onaylamanızı veya güvenlik kontrolünü geçmenizi. Açık sekmede yapın, alım kendiliğinden tamamlanır, ya da yaptıktan sonra oyunun kartındaki \"Al\" düğmesine basın.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "$STORE$ üzerindeki bir alma işlemi oyun eklenmeden durdu. Tekrar denemek için oyunun kartındaki \"Al\" düğmesine basın.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Bu sorunu bildir"
+  },
+  "reportProblemFooter": {
+    "message": "Sorun bildir"
+  },
+  "dialogClose": {
+    "message": "Kapat"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Ücretsiz bir oyunun sayfasında \"Al\" düğmesi bulunamadı"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Epic'in ödeme işlemi tamamlanmadı; yarın tekrar denenecek"
+  },
+  "healthNotFree": {
+    "message": "Ücretsiz değil"
+  },
+  "healthNotFreeHelp": {
+    "message": "Uzantının ücretsiz olarak listelediği bir oyun $STORE$ ödeme ekranında ücretli göründü; bu yüzden sipariş verilmedi ve bu oyun tekrar denenmeyecek.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic ödeme ekranında fiyat göründüğü için sipariş verilmedi"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Uzantı Epic ödeme ekranındaki fiyatı kontrol edemediği için sipariş verilmedi; yarın tekrar denenecek"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic, alımı tamamlamak için açık sekmede captcha çözülmesini istiyor"
+  },
+  "healthEpicGate": {
+    "message": "Epic, bir oyun sayfasında bir şeyi onaylamanızı istiyor, örneğin doğum tarihinizi"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic, oyun sayfası yerine bir güvenlik kontrolü gösterdi (\"İnsan olduğunuzu doğrulayın\")"
+  },
+  "steamMinRatingLabel": {
+    "message": "Min. puan"
+  },
+  "steamMinRatingTooltip": {
+    "message": "İncelemeleri bundan daha az olumlu olan ücretsiz Steam oyunları atlanır."
+  },
+  "steamMinRatingAny": {
+    "message": "Tümü"
+  },
+  "steamMinRatingOption": {
+    "message": "%$PERCENT$+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "%$PERCENT$+ (özel)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Çok Olumlu"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Çoğunlukla Olumlu"
+  },
+  "steamRatingMixed": {
+    "message": "Karışık"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Çoğunlukla Olumsuz"
+  },
+  "epicSales": {
+    "message": "%100 indirimler"
+  },
+  "epicAndroid": {
+    "message": "Android oyunları"
+  },
+  "epicIos": {
+    "message": "iOS oyunları (yalnızca AB)"
+  },
+  "accessRequestFailed": {
+    "message": "Tarayıcı, bu uzantının $SITE$ sitesini kullanmasına izin vermedi. Tarayıcının uzantı ayarlarından bu sitede uzantıya izin verin ve tekrar deneyin.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: captcha'yı çözün, alım kendiliğinden tamamlanacak."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: bu sayfanın istediğini yapın, alım kendiliğinden tamamlanacak."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Tekrar mı oluyor?"
+  },
+  "healthReportIt": {
+    "message": "Bildir"
+  },
+  "healthRetry": {
+    "message": "Tekrar dene"
+  },
+  "indieGalaWheel": {
+    "message": "Şans Çarkı"
+  },
+  "indieGalaLastPrize": {
+    "message": "Son ödül: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Steam anahtarı etkinleştirildi: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Oyun zaten Steam'de var: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon sizi $HOST$ adresine yönlendiriyor. Prime Gaming oyunlarının orada alınabilmesi için $BUTTON$.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Erişime izin ver"
+  },
+  "primeClaimOffersFor": {
+    "message": "Şunlar için teklifleri al:"
+  },
+  "primePickAtLeastOne": {
+    "message": "En az birini seçin, yoksa hiçbir şey alınmaz."
+  },
+  "legacyEmailLabel": {
+    "message": "Legacy Games e-postası"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Geçerli bir e-posta değil: tamamlayabilmeniz için kodlar doldurulur."
+  },
+  "legacyEmailHint": {
+    "message": "Kodlar bu e-postaya gelir (bülten yok). Her birini kendiniz tamamlamak için boş bırakın."
+  },
+  "gamesEmpty": {
+    "message": "Şu anda ücretsiz oyun yok."
+  },
+  "gamesFilterEmpty": {
+    "message": "Bu filtreye uyan oyun yok."
+  },
+  "platformFilterLabel": {
+    "message": "Platforma göre filtrele"
+  },
+  "comingNextTitle": {
+    "message": "Sıradakiler ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Gizle"
+  },
+  "comingNextShow": {
+    "message": "Göster"
+  },
+  "gameClaimedPrime": {
+    "message": "Alındı"
+  },
+  "gameInLibrary": {
+    "message": "Kütüphanede"
+  },
+  "gameUnavailableRegion": {
+    "message": "Bölgenizde kullanılamıyor"
+  },
+  "gameOpenButton": {
+    "message": "Aç"
+  },
+  "gameClaimButton": {
+    "message": "Al"
+  },
+  "gameClaimStarted": {
+    "message": "Başlatıldı"
+  },
+  "gameFreeUntil": {
+    "message": "$DATE$ tarihine kadar ücretsiz",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "$DATE$ tarihinden itibaren",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Elle kullanılacak kodlar"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Kopyala"
+  },
+  "pendingCopied": {
+    "message": "Kopyalandı"
+  },
+  "pendingActivate": {
+    "message": "Etkinleştir"
+  },
+  "pendingTryAgain": {
+    "message": "Yinele"
+  },
+  "pendingDismiss": {
+    "message": "Kaldır"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam anahtarın geçersiz olduğunu söylüyor"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam bu anahtarın başka bir hesap tarafından kullanıldığını söylüyor"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Steam çok fazla etkinleştirmeden sonra mola istiyor; daha sonra tekrar deneyin"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam bu oyunun ülkenizde satılmadığını söylüyor"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam önce başka bir oyunun gerektiğini söylüyor"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Steam'e giriş yapın, sonra etkinleştirin"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam anahtarı etkinleştirmedi"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Steam'de etkinleştirme tamamlanmadı"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Çarkta kazanıldı; hediyesi henüz G. Giveaway'de görünmedi"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Hediye sayfası açılmadı"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "Hediye sayfasında anahtar yoktu"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Steam anahtarı değil; IndieGala'nın söylediği yerde kullanın"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala anahtarı göstermedi"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Anahtar okunamadı; IndieGala'da."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "IndieGala'da aç"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Kod okunamadı; Amazon'un sayfasında."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Amazon'da aç"
+  },
+  "reviewPromptTitle": {
+    "message": "Free Game Claimer hoşunuza gitti mi?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Sizin için $COUNT$ oyun aldı. Kısa bir puanlama, diğer oyuncuların bulmasına yardımcı olur.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Sizin için $COUNT$ oyun aldı. Kısa bir puanlama, diğer oyuncuların bulmasına yardımcı olur.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Puan ver"
+  },
+  "promptNotNow": {
+    "message": "Şimdi değil"
+  },
+  "reviewPromptReport": {
+    "message": "Çalışmıyor mu? Bildir"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Sizin için $COUNT$ oyun aldı",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Sizin için $COUNT$ oyun aldı",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Ücretsiz ve boş zamanımda yapıldı. Bağışlar, mağazalar değiştikçe çalışmaya devam etmesini sağlar."
+  },
+  "sponsorCardButton": {
+    "message": "Bağış yap ($$2+)"
+  },
+  "footerContact": {
+    "message": "İletişim"
+  },
+  "badgeUpdated": {
+    "message": "Yeni"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$ sürümündeki yenilikler",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "Ayarlar'daki \"$GROUP$\" ile üretken yapay zeka bildirimi, yetişkin içerik, düşük min. puan veya seçtiğiniz etiketlere sahip Steam oyunlarının alınmasını durdurabilirsiniz.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "Atlanan bir oyun listenizde kalır ve kartından yine de alabilirsiniz."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "Bir mağaza yanıt vermediğinde kontrol artık takılı kalmıyor."
+  },
+  "whatsNewGotIt": {
+    "message": "Anladım"
+  },
+  "whatsNewReadMore": {
+    "message": "Devamını oku"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer nasıl çalışır"
+  },
+  "welcomeText": {
+    "message": "Bu tarayıcıda giriş yaptığınız mağaza hesaplarıyla ücretsiz oyunları alır. Zaten giriş yaptıysanız yapmanız gereken bir şey yok."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "İlk alım: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "İlk alım: yarın $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "İlk alım birazdan başlıyor"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "İlk alım sürüyor…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Otomatik al kapalı: almak için Şimdi al düğmesine basın."
+  },
+  "welcomeGotIt": {
+    "message": "Anladım"
+  },
+  "welcomeHowItWorks": {
+    "message": "Nasıl çalışır"
+  },
+  "skipRulesTitle": {
+    "message": "Oyunları atla"
+  },
+  "skipRulesOn": {
+    "message": "Açık"
+  },
+  "skipRulesOff": {
+    "message": "Kapalı"
+  },
+  "skipRulesHint": {
+    "message": "Yalnızca Steam oyunları için."
+  },
+  "skipAiDisclosed": {
+    "message": "Üretken yapay zeka bildirimi"
+  },
+  "skipMature": {
+    "message": "Yetişkin içerik"
+  },
+  "skipTagsLabel": {
+    "message": "Etiketler:"
+  },
+  "skipTagHorror": {
+    "message": "Korku"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Görsel Roman"
+  },
+  "skipTagDatingSim": {
+    "message": "Flört Simülasyonu"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Erken Erişim"
+  },
+  "skipTagCasual": {
+    "message": "Basit Eğlence"
+  },
+  "skipTagPuzzle": {
+    "message": "Bulmaca"
+  },
+  "skipTagSimulation": {
+    "message": "Simülasyon"
+  },
+  "skipTagStrategy": {
+    "message": "Strateji"
+  },
+  "skipTagSports": {
+    "message": "Spor"
+  },
+  "skipTagRacing": {
+    "message": "Yarış"
+  },
+  "skipTagShooter": {
+    "message": "Nişancı"
+  },
+  "skipTagSurvival": {
+    "message": "Hayatta Kalma"
+  },
+  "skipTagMmo": {
+    "message": "Devasa Çok Oyunculu"
+  },
+  "gameSkipped": {
+    "message": "Atlandı: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "yapay zeka bildirimi"
+  },
+  "skipReasonMature": {
+    "message": "yetişkin içerik"
+  },
+  "skipReasonRating": {
+    "message": "puan"
+  }
+}
