@@ -20,6 +20,15 @@
       }
     }
   },
+  "headerClaimedCount_other": {
+    "message": "Отримано $COUNT$ гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
   "headerClaimedCount_few": {
     "message": "Отримано $COUNT$ гри",
     "placeholders": {
@@ -31,15 +40,6 @@
   },
   "headerClaimedCount_many": {
     "message": "Отримано $COUNT$ ігор",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "47"
-      }
-    }
-  },
-  "headerClaimedCount_other": {
-    "message": "Отримано $COUNT$ гри",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -93,6 +93,15 @@
       }
     }
   },
+  "newGamesCount_other": {
+    "message": "$COUNT$ нової гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "newGamesCount_few": {
     "message": "$COUNT$ нові гри",
     "placeholders": {
@@ -111,17 +120,21 @@
       }
     }
   },
-  "newGamesCount_other": {
-    "message": "$COUNT$ нової гри",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
   "newGamesNone": {
     "message": "нових ігор немає"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
   },
   "gameNewTag": {
     "message": "Нове"
@@ -140,6 +153,24 @@
   },
   "freeGamesTab": {
     "message": "Роздачі"
+  },
+  "claimedTab": {
+    "message": "Отримані"
+  },
+  "claimedEmpty": {
+    "message": "Тут з’являться ігри, які отримає розширення."
+  },
+  "claimedSearchLabel": {
+    "message": "Пошук отриманих ігор"
+  },
+  "claimedSearchEmpty": {
+    "message": "Жодна отримана гра не відповідає запиту."
+  },
+  "claimedOlderNote": {
+    "message": "Ігор, отриманих до версії 4.3, може не бути в списку."
+  },
+  "claimedExport": {
+    "message": "Експорт CSV"
   },
   "autoClaimSwitch": {
     "message": "Автозбір"
@@ -160,7 +191,49 @@
     "message": "Перевірка…"
   },
   "listOnlySwitch": {
-    "message": "Лише список ігор"
+    "message": "Лише список, не отримувати"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Сповіщати про нові ігри"
+  },
+  "notificationsRequestFailed": {
+    "message": "Браузер не дозволив цьому розширенню показувати сповіщення. Дозвольте їх у налаштуваннях розширень браузера й спробуйте ще раз."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ нова безкоштовна гра",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ нової безкоштовної гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ нові безкоштовні гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_many": {
+    "message": "$COUNT$ нових безкоштовних ігор",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
   },
   "scheduleCheckLabel": {
     "message": "Перевіряти"
@@ -331,6 +404,24 @@
   "healthEpicCheckoutUnfinished": {
     "message": "Оформлення замовлення в Epic не завершилося. Повторна спроба буде завтра"
   },
+  "healthNotFree": {
+    "message": "Для вас платно"
+  },
+  "healthNotFreeHelp": {
+    "message": "Під час оформлення замовлення в $STORE$ з’явилася ціна за гру, яку розширення показувало як безкоштовну, тому розширення не оформило замовлення й більше не пробуватиме отримати цю гру.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Під час оформлення замовлення в Epic з’явилася ціна, тому замовлення не оформлено"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Розширенню не вдалося перевірити ціну під час оформлення замовлення в Epic, тому замовлення не оформлено; повторна спроба завтра"
+  },
   "healthEpicCaptcha": {
     "message": "Щоб завершити отримання, Epic просить розв’язати капчу у відкритій вкладці"
   },
@@ -350,7 +441,7 @@
     "message": "Будь-який"
   },
   "steamMinRatingOption": {
-    "message": "$PERCENT$%+ · $RATING$",
+    "message": "$PERCENT$%+ ($RATING$)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -363,7 +454,7 @@
     }
   },
   "steamMinRatingCustom": {
-    "message": "$PERCENT$%+ · Власний",
+    "message": "$PERCENT$%+ (власне значення)",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -384,13 +475,13 @@
     "message": "Здебільшого негативні"
   },
   "epicSales": {
-    "message": "Тимчасові роздачі зі знижкою 100%"
+    "message": "Знижки 100%"
   },
   "epicAndroid": {
-    "message": "Безплатні ігри для Android"
+    "message": "Ігри для Android"
   },
   "epicIos": {
-    "message": "Безплатні ігри для iPhone та iPad (лише ЄС)"
+    "message": "Ігри для iOS (лише ЄС)"
   },
   "accessRequestFailed": {
     "message": "Браузер не дозволив розширенню доступ до $SITE$. Дозвольте розширенню працювати на цьому сайті в налаштуваннях розширень браузера та спробуйте ще раз.",
@@ -658,6 +749,15 @@
       }
     }
   },
+  "reviewPromptBody_other": {
+    "message": "Розширення отримало для вас $COUNT$ гри. Ваша оцінка допоможе іншим гравцям знайти його.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
   "reviewPromptBody_few": {
     "message": "Розширення отримало для вас $COUNT$ гри. Ваша оцінка допоможе іншим гравцям знайти його.",
     "placeholders": {
@@ -669,15 +769,6 @@
   },
   "reviewPromptBody_many": {
     "message": "Розширення отримало для вас $COUNT$ ігор. Ваша оцінка допоможе іншим гравцям знайти його.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "5"
-      }
-    }
-  },
-  "reviewPromptBody_other": {
-    "message": "Розширення отримало для вас $COUNT$ гри. Ваша оцінка допоможе іншим гравцям знайти його.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -703,6 +794,15 @@
       }
     }
   },
+  "sponsorCardTitle_other": {
+    "message": "Для вас отримано $COUNT$ гри",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
   "sponsorCardTitle_few": {
     "message": "Для вас отримано $COUNT$ гри",
     "placeholders": {
@@ -714,15 +814,6 @@
   },
   "sponsorCardTitle_many": {
     "message": "Для вас отримано $COUNT$ ігор",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "20"
-      }
-    }
-  },
-  "sponsorCardTitle_other": {
-    "message": "Для вас отримано $COUNT$ гри",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -750,6 +841,21 @@
         "example": "4.0"
       }
     }
+  },
+  "whatsNewSkipGames": {
+    "message": "Скористайтеся розділом «$GROUP$» у налаштуваннях, щоб не отримувати ігри Steam із заявою про генеративний ШІ, вмістом для дорослих, низькою оцінкою або вибраними вами позначками.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "Пропущена гра залишається у списку, і її все одно можна отримати з картки."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "Перевірка більше не зависає, коли магазин не відповідає."
   },
   "whatsNewGotIt": {
     "message": "Зрозуміло"
@@ -795,5 +901,86 @@
   },
   "welcomeHowItWorks": {
     "message": "Як це працює"
+  },
+  "skipRulesTitle": {
+    "message": "Пропускати ігри"
+  },
+  "skipRulesOn": {
+    "message": "Увімкнено"
+  },
+  "skipRulesOff": {
+    "message": "Вимкнено"
+  },
+  "skipRulesHint": {
+    "message": "Лише для ігор Steam."
+  },
+  "skipAiDisclosed": {
+    "message": "Заява про генеративний ШІ"
+  },
+  "skipMature": {
+    "message": "Вміст для дорослих"
+  },
+  "skipTagsLabel": {
+    "message": "Позначки:"
+  },
+  "skipTagHorror": {
+    "message": "Жахи"
+  },
+  "skipTagAnime": {
+    "message": "Аніме"
+  },
+  "skipTagVisualNovel": {
+    "message": "Візуальна новела"
+  },
+  "skipTagDatingSim": {
+    "message": "Симулятор побачень"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Дочасний доступ"
+  },
+  "skipTagCasual": {
+    "message": "Казуальна гра"
+  },
+  "skipTagPuzzle": {
+    "message": "Головоломка"
+  },
+  "skipTagSimulation": {
+    "message": "Симулятор"
+  },
+  "skipTagStrategy": {
+    "message": "Стратегія"
+  },
+  "skipTagSports": {
+    "message": "Спорт"
+  },
+  "skipTagRacing": {
+    "message": "Перегони"
+  },
+  "skipTagShooter": {
+    "message": "Стрілянка"
+  },
+  "skipTagSurvival": {
+    "message": "Виживання"
+  },
+  "skipTagMmo": {
+    "message": "Масова багатокористувацька"
+  },
+  "gameSkipped": {
+    "message": "Пропущено: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "заява про ШІ"
+  },
+  "skipReasonMature": {
+    "message": "вміст для дорослих"
+  },
+  "skipReasonRating": {
+    "message": "оцінка"
   }
 }
