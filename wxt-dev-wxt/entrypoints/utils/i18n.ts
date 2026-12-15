@@ -25,6 +25,18 @@ export function applyDocumentLanguage(doc: Document): void {
     doc.documentElement.lang = catalogLocale();
 }
 
+// Languages written right to left: the popup mirrors its layout for them.
+const RTL_LANGUAGES = new Set(["ar", "arc", "ckb", "dv", "fa", "he", "ks", "ku", "ps", "sd", "ug", "ur", "yi"]);
+
+export function isRtlLocale(tag: string): boolean {
+    return RTL_LANGUAGES.has(languageOf(tag));
+}
+
+// <html dir> for the popup: the layout mirrors when the catalogue is right to left.
+export function applyDocumentDirection(doc: Document): void {
+    doc.documentElement.dir = isRtlLocale(catalogLocale()) ? "rtl" : "ltr";
+}
+
 const languageOf = (tag: string): string => tag.split(/[-_]/)[0].toLowerCase();
 
 /**
