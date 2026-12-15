@@ -128,7 +128,7 @@
     "message": "Alınan oyunlarda ara"
   },
   "claimedSearchEmpty": {
-    "message": "Eşleşen alınan oyun yok."
+    "message": "Aramanızla eşleşen oyun bulunamadı."
   },
   "claimedOlderNote": {
     "message": "4.3 sürümünden önce alınan oyunlar eksik olabilir."
@@ -221,7 +221,7 @@
     "message": "Giriş yap"
   },
   "signedOutNotice": {
-    "message": "$STORE$: giriş yapılmamış, bu yüzden ücretsiz oyunları alınamaz.",
+    "message": "$STORE$: Oturum açmadığınız için ücretsiz oyunlar alınamıyor.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -351,7 +351,7 @@
     "message": "Epic'in ödeme işlemi tamamlanmadı; yarın tekrar denenecek"
   },
   "healthNotFree": {
-    "message": "Ücretsiz değil"
+    "message": "Size ücretsiz değil"
   },
   "healthNotFreeHelp": {
     "message": "Uzantının ücretsiz olarak listelediği bir oyun $STORE$ ödeme ekranında ücretli göründü; bu yüzden sipariş verilmedi ve bu oyun tekrar denenmeyecek.",
@@ -381,7 +381,7 @@
     "message": "Min. puan"
   },
   "steamMinRatingTooltip": {
-    "message": "İncelemeleri bundan daha az olumlu olan ücretsiz Steam oyunları atlanır."
+    "message": "Olumlu inceleme oranı belirlediğiniz değerin altında olan ücretsiz Steam oyunları atlanır."
   },
   "steamMinRatingAny": {
     "message": "Tümü"
@@ -442,7 +442,7 @@
     "message": "Free Game Claimer: captcha'yı çözün, alım kendiliğinden tamamlanacak."
   },
   "epicActionNotice": {
-    "message": "Free Game Claimer: bu sayfanın istediğini yapın, alım kendiliğinden tamamlanacak."
+    "message": "Free Game Claimer: Sayfada istenen işlemi tamamlayın. Oyun otomatik olarak alınacak."
   },
   "captchaTabTitle": {
     "message": "Captcha"
@@ -486,7 +486,7 @@
     }
   },
   "indieGalaSteamKeyOwned": {
-    "message": "Oyun zaten Steam'de var: $GAME$ ($DATE$)",
+    "message": "Oyun zaten Steam kütüphanenizde: $GAME$ ($DATE$)",
     "placeholders": {
       "game": {
         "content": "$1",
@@ -499,7 +499,7 @@
     }
   },
   "primeRegionalAccess": {
-    "message": "Amazon sizi $HOST$ adresine yönlendiriyor. Prime Gaming oyunlarının orada alınabilmesi için $BUTTON$.",
+    "message": "Amazon sizi $HOST$ adresine yönlendiriyor. Uzantının bu siteden Prime Gaming oyunlarını alabilmesi için erişim izni gerekiyor. $BUTTON$",
     "placeholders": {
       "host": {
         "content": "$1",
@@ -527,7 +527,7 @@
     "message": "you@example.com"
   },
   "legacyEmailInvalid": {
-    "message": "Geçerli bir e-posta değil: tamamlayabilmeniz için kodlar doldurulur."
+    "message": "Geçersiz e-posta adresi. Kodlar otomatik olarak doldurulur ancak işlemi sizin tamamlamanız gerekir."
   },
   "legacyEmailHint": {
     "message": "Kodlar bu e-postaya gelir (bülten yok). Her birini kendiniz tamamlamak için boş bırakın."
@@ -639,13 +639,13 @@
     "message": "Steam bu anahtarın başka bir hesap tarafından kullanıldığını söylüyor"
   },
   "pendingReasonSteamRateLimited": {
-    "message": "Steam çok fazla etkinleştirmeden sonra mola istiyor; daha sonra tekrar deneyin"
+    "message": "Çok fazla etkinleştirme işlemi nedeniyle Steam geçici bir kısıtlama uyguladı. Daha sonra tekrar deneyin."
   },
   "pendingReasonSteamRegion": {
     "message": "Steam bu oyunun ülkenizde satılmadığını söylüyor"
   },
   "pendingReasonSteamNeedsBaseGame": {
-    "message": "Steam önce başka bir oyunun gerektiğini söylüyor"
+    "message": "Bu ek içeriği etkinleştirmek için önce ana oyuna sahip olmanız gerekiyor."
   },
   "pendingReasonSteamSignedOut": {
     "message": "Steam'e giriş yapın, sonra etkinleştirin"
@@ -657,7 +657,7 @@
     "message": "Steam'de etkinleştirme tamamlanmadı"
   },
   "pendingReasonGiftNotShown": {
-    "message": "Çarkta kazanıldı; hediyesi henüz G. Giveaway'de görünmedi"
+    "message": "Şans Çarkı'nda kazandığınız ödül henüz G. Giveaway sekmesinde görünmüyor."
   },
   "pendingReasonGiftPageNotOpened": {
     "message": "Hediye sayfası açılmadı"
@@ -672,13 +672,13 @@
     "message": "IndieGala anahtarı göstermedi"
   },
   "pendingIndieGalaKeyNotRead": {
-    "message": "Anahtar okunamadı; IndieGala'da."
+    "message": "Anahtar okunamadı. Anahtarı IndieGala'da görüntüleyebilirsiniz."
   },
   "pendingOpenOnIndieGala": {
     "message": "IndieGala'da aç"
   },
   "pendingAmazonCodeNotRead": {
-    "message": "Kod okunamadı; Amazon'un sayfasında."
+    "message": "Kod okunamadı. Kodu Amazon'da görüntüleyebilirsiniz."
   },
   "pendingOpenOnAmazon": {
     "message": "Amazon'da aç"
@@ -732,7 +732,7 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Ücretsiz ve boş zamanımda yapıldı. Bağışlar, mağazalar değiştikçe çalışmaya devam etmesini sağlar."
+    "message": "Bu ücretsiz uzantıyı boş zamanlarımda geliştiriyorum. Bağışlarınız, mağazalardaki değişikliklere rağmen uzantının çalışmaya devam etmesini sağlıyor."
   },
   "sponsorCardButton": {
     "message": "Bağış yap ($$2+)"
@@ -753,7 +753,7 @@
     }
   },
   "whatsNewSkipGames": {
-    "message": "Ayarlar'daki \"$GROUP$\" ile üretken yapay zeka bildirimi, yetişkin içerik, düşük min. puan veya seçtiğiniz etiketlere sahip Steam oyunlarının alınmasını durdurabilirsiniz.",
+    "message": "Ayarlardaki \"$GROUP$\" bölümünden üretken yapay zekâ kullanımı beyan edilen, yetişkinlere yönelik içerik barındıran, puanı belirlediğiniz sınırın altında kalan veya seçtiğiniz etiketlere sahip Steam oyunlarının otomatik olarak alınmasını engelleyebilirsiniz.",
     "placeholders": {
       "group": {
         "content": "$1",
@@ -804,7 +804,7 @@
     "message": "İlk alım sürüyor…"
   },
   "welcomeAutoClaimOff": {
-    "message": "Otomatik al kapalı: almak için Şimdi al düğmesine basın."
+    "message": "Otomatik alım kapalı. Oyunları almak için \"Şimdi al\" düğmesine tıklayın."
   },
   "welcomeGotIt": {
     "message": "Anladım"
@@ -825,7 +825,7 @@
     "message": "Yalnızca Steam oyunları için."
   },
   "skipAiDisclosed": {
-    "message": "Üretken yapay zeka bildirimi"
+    "message": "Üretken yapay zekâ kullanım beyanı"
   },
   "skipMature": {
     "message": "Yetişkin içerik"
@@ -885,7 +885,7 @@
     }
   },
   "skipReasonAi": {
-    "message": "yapay zeka bildirimi"
+    "message": "yapay zekâ kullanım beyanı"
   },
   "skipReasonMature": {
     "message": "yetişkin içerik"
