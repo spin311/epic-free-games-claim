@@ -2020,7 +2020,11 @@ export const background = {
     for (const [platform, isEffective, recheck] of rechecks) {
       if (!isEffective) continue;
       try {
-        if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform])) === true) continue;
+        const isSignedIn = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform])) === true;
+        // The account may since have been swapped for one with Prime (#185).
+        const isWithoutPrime = platform === Platforms.PrimeGaming
+            && (await getStorageItem<boolean>(PRIME_MEMBERSHIP_KEY)) === false;
+        if (isSignedIn && !isWithoutPrime) continue;
         await recheck();
       } catch (e) {
         console.error(`recheckLogins failed for ${platform}:`, e);

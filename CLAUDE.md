@@ -306,7 +306,8 @@ from the repo root (in `checks.yml`).
   worker's request may lack the cookie and a negative proves nothing; Prime Gaming also records its
   membership, `true` when the lookup finds Prime and `false` for a signed-in account without it. It
   writes no game list, health or `lastOpened`, opens no claim tab and claims nothing; it is throttled to once
-  per 2 minutes (`loginRecheckAt`) and skipped during a run). Its Prime part (`recheckPrimeLogin`) stores the
+  per 2 minutes (`loginRecheckAt`) and skipped during a run). Prime Gaming is rechecked while recorded signed in
+  without Prime too, since the user may have switched to an account with it (#185). Its Prime part (`recheckPrimeLogin`) stores the
   country's Luna site when Amazon sends the lookup on to one without access (`missingLunaRegionalHost`, whose
   hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158); switching Prime
   Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle). Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed

@@ -2057,6 +2057,26 @@ describe('recheckLogins', () => {
     expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
   });
 
+  // Signed in to an account without Prime, then to one with it: "No Prime" stayed until the next run (#185).
+  it('looks again at a signed-in account recorded without Prime', async () => {
+    await enableAll();
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', false);
+    const { runner, calls } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(calls.prime).toBe(1);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+  });
+
+  it('leaves a signed-in Prime member alone', async () => {
+    await enableAll();
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', true);
+    const { runner, calls } = recheckRunner();
+    await runner.recheckLogins(NOW);
+    expect(calls.prime).toBe(0);
+  });
+
   it('clears a stale "no Prime" when the lookup finds Prime', async () => {
     await enableAll();
     await setStorageItem('primeGamingHasPrime', false);
