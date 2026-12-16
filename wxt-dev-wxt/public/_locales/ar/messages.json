@@ -716,6 +716,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "إخفاء"
+  },
+  "gameUnhideButton": {
+    "message": "إظهار"
+  },
+  "hiddenTitle": {
+    "message": "المخفية ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "الألعاب المخفية يُحصَل عليها كالمعتاد."
+  },
   "comingNextHide": {
     "message": "إخفاء"
   },

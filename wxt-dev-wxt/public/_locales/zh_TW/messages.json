@@ -606,6 +606,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "隱藏"
+  },
+  "gameUnhideButton": {
+    "message": "取消隱藏"
+  },
+  "hiddenTitle": {
+    "message": "已隱藏 ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "已隱藏的遊戲仍會領取。"
+  },
   "comingNextHide": {
     "message": "隱藏"
   },

@@ -606,6 +606,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "Ocultar"
+  },
+  "gameUnhideButton": {
+    "message": "Reexibir"
+  },
+  "hiddenTitle": {
+    "message": "Ocultos ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Jogos ocultos continuam sendo resgatados."
+  },
   "comingNextHide": {
     "message": "Ocultar"
   },

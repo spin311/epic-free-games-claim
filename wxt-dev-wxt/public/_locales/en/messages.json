@@ -657,6 +657,25 @@
       "count": { "content": "$1", "example": "2" }
     }
   },
+  "gameHideButton": {
+    "message": "Hide",
+    "description": "Small button on a game's card in the Free Games tab, under its Claim button: moves the game to the Hidden section. It is still claimed. One short word."
+  },
+  "gameUnhideButton": {
+    "message": "Unhide",
+    "description": "Button on a game's card in the Hidden section of the Free Games tab: moves it back to the list. Hiding never changed whether it is claimed. Keep it short."
+  },
+  "hiddenTitle": {
+    "message": "Hidden ($COUNT$)",
+    "description": "Free Games tab: heading of the section at the bottom that lists the games the user hid. $COUNT$ is how many, shown in brackets as in comingNextTitle.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Hidden games are still claimed.",
+    "description": "Free Games tab: info tip next to the Hidden heading (hiddenTitle), shown on hover or tap. Hiding only changes the popup list: the game is still claimed, counted and exported."
+  },
   "comingNextHide": {
     "message": "Hide",
     "description": "Free Games tab: button next to the Coming next heading that collapses the list. One short word."

@@ -662,6 +662,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "Skrij"
+  },
+  "gameUnhideButton": {
+    "message": "Prikaži znova"
+  },
+  "hiddenTitle": {
+    "message": "Skrite ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Skrite igre se še vedno prevzamejo."
+  },
   "comingNextHide": {
     "message": "Skrij"
   },

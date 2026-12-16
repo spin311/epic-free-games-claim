@@ -608,6 +608,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "Gizle"
+  },
+  "gameUnhideButton": {
+    "message": "Göster"
+  },
+  "hiddenTitle": {
+    "message": "Gizlenenler ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Gizlenen oyunlar yine de alınır."
+  },
   "comingNextHide": {
     "message": "Gizle"
   },

@@ -606,6 +606,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "Ẩn"
+  },
+  "gameUnhideButton": {
+    "message": "Bỏ ẩn"
+  },
+  "hiddenTitle": {
+    "message": "Đã ẩn ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Trò chơi đã ẩn vẫn được nhận."
+  },
   "comingNextHide": {
     "message": "Ẩn"
   },

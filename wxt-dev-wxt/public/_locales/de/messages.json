@@ -608,6 +608,21 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "Ausblenden"
+  },
+  "gameUnhideButton": {
+    "message": "Einblenden"
+  },
+  "hiddenTitle": {
+    "message": "Ausgeblendet ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Ausgeblendete Spiele werden weiterhin gesichert."
+  },
   "comingNextHide": {
     "message": "Ausblenden"
   },

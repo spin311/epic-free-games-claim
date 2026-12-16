@@ -23,12 +23,14 @@ interface GameCardProps {
     skipped?: SkipReason | null;
     // A run is going, which the background's claim waits out.
     isRunning?: boolean;
+    onHide?: () => void;
+    onUnhide?: () => void;
 }
 
 // The link and the right column sit side by side: a button inside the link would be invalid
 // markup, and its click would open the page too. The column holds the game's state or its
 // buttons, so "In library" is at the same place on every card.
-function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false}: GameCardProps) {
+function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false, onHide, onUnhide}: GameCardProps) {
     const titleId = useId();
     const description = cardDescription(game);
     const dateLabel = gameDateLabel(game);
@@ -36,7 +38,7 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
     // The background claims in its own tab and never answers when done, so the
     // click only shows as started; a message that never arrived frees the button.
     const [isStarted, setIsStarted] = useState(false);
-    const hasSide = game.claimed === true || canOpen || canClaim;
+    const hasSide = game.claimed === true || canOpen || canClaim || onHide !== undefined || onUnhide !== undefined;
 
     function claim() {
         setIsStarted(true);
@@ -78,6 +80,16 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                         <button type="button" className="btn btn-secondary game-action" onClick={claim}
                                 disabled={isStarted || isRunning} aria-describedby={titleId}>
                             {t(isStarted ? "gameClaimStarted" : "gameClaimButton")}
+                        </button>
+                    )}
+                    {onUnhide && (
+                        <button type="button" className="btn btn-secondary game-action" onClick={onUnhide} aria-describedby={titleId}>
+                            {t("gameUnhideButton")}
+                        </button>
+                    )}
+                    {onHide && (
+                        <button type="button" className="link-button game-hide" onClick={onHide} aria-describedby={titleId}>
+                            {t("gameHideButton")}
                         </button>
                     )}
                 </div>

@@ -1066,7 +1066,18 @@ button.health-status:hover {
   font-weight: 600;
 }
 
-/* Coming next: the heading and its hide/show toggle share a row,
+.game-hide {
+  align-self: center;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.game-hide:hover {
+  color: var(--text);
+}
+
+/* Coming next and Hidden: the heading and its hide/show toggle share a row,
    the list below takes the full width. */
 .folded-section {
   display: flex;
@@ -1074,6 +1085,12 @@ button.health-status:hover {
   align-items: baseline;
   justify-content: space-between;
   margin-top: 6px;
+}
+
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .folded-section .game-list {
