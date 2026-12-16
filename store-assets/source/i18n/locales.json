@@ -54,6 +54,9 @@
     },
     "tr": {
       "tag": "tr"
+    },
+    "ja": {
+      "tag": "ja"
     }
   },
   "skipReasons": {
