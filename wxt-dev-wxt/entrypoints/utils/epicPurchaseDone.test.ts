@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { checkoutDeadlineAfterClick, readEpicPurchaseDone } from './epicPurchaseDone';
 import { countEpicOwnedButtons } from './helpers';
+import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
 
 function page(body: string): Document {
   const doc = document.implementation.createHTMLDocument();
   doc.body.innerHTML = body;
+  splitTextLikeReact(doc.body);
   return doc;
 }
 

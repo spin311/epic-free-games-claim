@@ -40,6 +40,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
+| Live claim | `npm run live-claim` (after `npm run build`; real Chrome, test profile `~/.fgc-test/chrome-profile`, you sign in by hand; see `RELEASING.md`) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 
@@ -356,7 +357,8 @@ from the repo root (in `checks.yml`).
   disagree or a sign or number stands alone in its element, so a name or title that reads as a price ("TOP
   10", "Game v1.25", "007") refuses that order. Text is read a line per run between elements, not per text node:
   Epic's server-rendered React writes each value in a sentence as its own text node between `<!-- -->` marks, which
-  HTML test fixtures never have (re-parsed text merges). 4.3.0 read a line per text node, and every 4.3.0 report
+  HTML test fixtures never have (re-parsed text merges); tests of code that reads Epic's pages build them with
+  `entrypoints/tests/reactDom.ts`, which cuts the text the same way. 4.3.0 read a line per text node, and every 4.3.0 report
   that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. Every "Total" row must read, and its row holds one price and
   nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
   ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried

@@ -46,7 +46,12 @@ They need Firefox installed and `npx playwright install chromium`.
 2. Both CI jobs pass on the pull request.
 3. `npm run canary` passes on a home connection. Epic blocks GitHub's runners, so CI skips its checks.
 4. Test the zips by hand in Chrome and Firefox with signed-in store accounts: each changed feature, and one
-   claim on each store whose code changed. For popup changes, also Firefox for Android.
+   claim on each store whose code changed. A claim counts only when the game lands in the library: a check
+   that stops before the order proves nothing about the order. For Epic, `npm run live-claim` runs a whole
+   claim with the Chrome build on the lasting test profile (sign in by hand in its window). It exits 0 only
+   when a claim was confirmed and no problem was recorded, and 2 when the account already had every game. If
+   Epic blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
+   For popup changes, also Firefox for Android.
 5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
    Firefox Add-ons asks for.
 

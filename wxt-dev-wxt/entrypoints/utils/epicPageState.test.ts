@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { describeEpicPage, isEpicPageSettled, isEpicUserCheck, readEpicPage, readEpicPageContent } from './epicPageState';
+import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
 
 // Trimmed from Epic's pages: the buy button keeps its CSS-module class in every state,
 // a gate is a full-screen dialog over an inert page, Cloudflare's check replaces the page.
@@ -7,6 +8,7 @@ function page(body: string, title = 'Game | Epic Games Store', url = 'https://st
   const doc = document.implementation.createHTMLDocument();
   doc.title = title; // happy-dom ignores createHTMLDocument's title
   doc.body.innerHTML = body;
+  splitTextLikeReact(doc.body);
   Object.defineProperty(doc, 'location', { value: new URL(url) });
   return doc;
 }

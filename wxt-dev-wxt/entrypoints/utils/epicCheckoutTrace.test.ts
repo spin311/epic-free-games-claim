@@ -5,10 +5,12 @@ import {
   describeCheckoutSteps,
   startCheckoutTrace,
 } from './epicCheckoutTrace';
+import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
 
 function page(body: string): Document {
   const doc = document.implementation.createHTMLDocument();
   doc.body.innerHTML = body;
+  splitTextLikeReact(doc.body);
   return doc;
 }
 
