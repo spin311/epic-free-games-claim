@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { buildHash } from "./buildHash.mjs";
 
 const [buildArg = "dist/chrome-mv3", maxMinutes = "60"] = process.argv.slice(2);
 const BUILD = resolve(buildArg);
@@ -97,6 +98,7 @@ if (chromeRunning()) {
 const ClassicLevel = levelDb();
 rmSync(LOADED, { recursive: true, force: true });
 cpSync(BUILD, LOADED, { recursive: true });
+const hash = buildHash(BUILD);
 const version = JSON.parse(readFileSync(join(LOADED, "manifest.json"), "utf8")).version;
 const watchStart = new Date().toISOString();
 startChrome(["chrome://extensions/", "https://store.epicgames.com/en-US/"]);
@@ -131,4 +133,8 @@ const problems = problemsSince(stored, watchStart);
 if (!runLine) { log(`FAIL: no run ended within ${maxMinutes} minutes`); process.exitCode = 1; }
 else if (problems.length > 0) { log("FAIL:", problems.join("; ")); process.exitCode = 1; }
 else if (claims === 0) { log("NOTHING CLAIMED: the account had every listed game. Claim with an account that lacks one."); process.exitCode = 2; }
-else log(`PASS: ${claims} claims confirmed, no problem left. You can close Chrome.`);
+else {
+    log(`PASS: ${claims} claims confirmed, no problem left. You can close Chrome.`);
+    log("Paste this line into the release pull request's description (the release gate checks it):");
+    console.log(`live-claim: PASS ${version} build ${hash} (${claims} ${claims === 1 ? "claim" : "claims"})`);
+}

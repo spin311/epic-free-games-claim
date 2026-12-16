@@ -53,6 +53,10 @@ They need Firefox installed and `npx playwright install chromium`.
    press "Claim now"; the script reads the result from the extension's storage on disk. It exits 0 only when
    a claim was confirmed and no problem is left, and 2 when the account already had every game. If Epic
    blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
+   On a pass it prints `live-claim: PASS <version> build <hash>`: paste that line into the pull request's
+   description. On any pull request that changes the version, `.github/workflows/release-gate.yml` builds the
+   branch's last commit, hashes the Chrome build (`release/buildHash.mjs`) and fails unless the description
+   has that line with the same hash, so run the live claim after the last commit.
    For popup changes, also Firefox for Android.
 5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
    Firefox Add-ons asks for.
