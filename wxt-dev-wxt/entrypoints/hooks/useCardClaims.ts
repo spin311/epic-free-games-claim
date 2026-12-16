@@ -7,9 +7,10 @@ import {canClaimFromCard, pickablePlatforms} from "@/entrypoints/utils/listOnly.
 export function useCardClaims(): (game: FreeGame) => boolean {
     const steamCheck = useStorageValue<boolean>("steamCheck");
     const epicCheck = useStorageValue<boolean>("epicCheck");
+    const fabCheck = useStorageValue<boolean>("fabCheck");
     const gogCheck = useStorageValue<boolean>("gogCheck");
     const indieGalaCheck = useStorageValue<boolean>("indieGalaCheck");
     const {granted} = useOptionalAccess();
-    const platforms = pickablePlatforms({steamCheck, epicCheck, gogCheck, indieGalaCheck}, granted);
+    const platforms = pickablePlatforms({steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck}, granted);
     return (game) => canClaimFromCard(game, platforms);
 }

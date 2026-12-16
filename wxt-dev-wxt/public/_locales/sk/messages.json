@@ -508,6 +508,18 @@
   "epicIos": {
     "message": "Hry pre iOS (len EÚ)"
   },
+  "fabAssets": {
+    "message": "Assety z Fab"
+  },
+  "fabLicense": {
+    "message": "Licencia"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Prehliadač tomuto rozšíreniu nedovolil používať $SITE$. Povoľte rozšírenie na tejto stránke v nastaveniach rozšírení prehliadača a skúste to znova.",
     "placeholders": {

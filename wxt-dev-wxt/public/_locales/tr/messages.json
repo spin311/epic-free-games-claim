@@ -481,6 +481,18 @@
   "epicIos": {
     "message": "iOS oyunları (yalnızca AB)"
   },
+  "fabAssets": {
+    "message": "Fab varlıkları"
+  },
+  "fabLicense": {
+    "message": "Lisans"
+  },
+  "fabLicenseProfessional": {
+    "message": "Profesyonel"
+  },
+  "fabLicensePersonal": {
+    "message": "Kişisel"
+  },
   "accessRequestFailed": {
     "message": "Tarayıcı, bu uzantının $SITE$ sitesini kullanmasına izin vermedi. Tarayıcının uzantı ayarlarından bu sitede uzantıya izin verin ve tekrar deneyin.",
     "placeholders": {

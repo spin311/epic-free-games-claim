@@ -479,6 +479,18 @@
   "epicIos": {
     "message": "Giochi iOS (solo UE)"
   },
+  "fabAssets": {
+    "message": "Asset di Fab"
+  },
+  "fabLicense": {
+    "message": "Licenza"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professionale"
+  },
+  "fabLicensePersonal": {
+    "message": "Personale"
+  },
   "accessRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di usare $SITE$. Consenti l'estensione su quel sito nelle impostazioni delle estensioni del browser, poi riprova.",
     "placeholders": {

@@ -533,6 +533,18 @@
   "epicIos": {
     "message": "Gry na iOS (tylko UE)"
   },
+  "fabAssets": {
+    "message": "Zasoby Fab"
+  },
+  "fabLicense": {
+    "message": "Licencja"
+  },
+  "fabLicenseProfessional": {
+    "message": "Profesjonalne"
+  },
+  "fabLicensePersonal": {
+    "message": "Osobiste"
+  },
   "accessRequestFailed": {
     "message": "Przeglądarka nie zezwoliła rozszerzeniu na dostęp do $SITE$. Włącz dostęp do tej witryny w ustawieniach rozszerzenia i spróbuj ponownie.",
     "placeholders": {

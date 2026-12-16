@@ -535,6 +535,18 @@
   "epicIos": {
     "message": "Igre za iOS (samo EU)"
   },
+  "fabAssets": {
+    "message": "Vsebine Fab"
+  },
+  "fabLicense": {
+    "message": "Licenca"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil uporabe strani $SITE$. V nastavitvah razširitev v brskalniku dovolite razširitev na tej strani in poskusite znova.",
     "placeholders": {

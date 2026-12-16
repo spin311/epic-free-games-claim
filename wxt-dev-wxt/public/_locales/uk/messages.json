@@ -535,6 +535,18 @@
   "epicIos": {
     "message": "Ігри для iOS (лише ЄС)"
   },
+  "fabAssets": {
+    "message": "Асети Fab"
+  },
+  "fabLicense": {
+    "message": "Ліцензія"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Браузер не дозволив розширенню доступ до $SITE$. Дозвольте розширенню працювати на цьому сайті в налаштуваннях розширень браузера та спробуйте ще раз.",
     "placeholders": {

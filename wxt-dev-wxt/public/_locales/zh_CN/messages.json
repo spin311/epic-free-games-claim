@@ -479,6 +479,18 @@
   "epicIos": {
     "message": "iOS 游戏（仅限欧盟）"
   },
+  "fabAssets": {
+    "message": "Fab 资源"
+  },
+  "fabLicense": {
+    "message": "许可证"
+  },
+  "fabLicenseProfessional": {
+    "message": "专业"
+  },
+  "fabLicensePersonal": {
+    "message": "个人"
+  },
   "accessRequestFailed": {
     "message": "浏览器不允许此扩展访问 $SITE$。请在浏览器的扩展设置中允许此扩展访问该网站，然后重试。",
     "placeholders": {

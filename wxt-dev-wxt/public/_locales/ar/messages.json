@@ -589,6 +589,18 @@
   "epicIos": {
     "message": "ألعاب iOS في الاتحاد الأوروبي فقط"
   },
+  "fabAssets": {
+    "message": "أصول Fab"
+  },
+  "fabLicense": {
+    "message": "الترخيص"
+  },
+  "fabLicenseProfessional": {
+    "message": "احترافي"
+  },
+  "fabLicensePersonal": {
+    "message": "شخصي"
+  },
   "accessRequestFailed": {
     "message": "لم يسمح المتصفح لهذا الامتداد باستخدام $SITE$. اسمح للامتداد في ذلك الموقع من إعدادات الامتدادات في المتصفح، ثم حاول مرة أخرى.",
     "placeholders": {

@@ -479,6 +479,18 @@
   "epicIos": {
     "message": "Jeux iOS (UE uniquement)"
   },
+  "fabAssets": {
+    "message": "Assets Fab"
+  },
+  "fabLicense": {
+    "message": "Licence"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professionnelle"
+  },
+  "fabLicensePersonal": {
+    "message": "Personnelle"
+  },
   "accessRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension sur $SITE$. Autorisez l'extension sur ce site dans les paramètres des extensions du navigateur, puis réessayez.",
     "placeholders": {

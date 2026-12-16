@@ -535,6 +535,22 @@
     "message": "iOS games (EU only)",
     "description": "Settings, under Epic Games: checkbox to also claim Epic's weekly free iPhone and iPad games. Epic sells iOS games in the EU only, hence the note; use the usual short name for the EU. Keep the name iOS; \"free\" is left out: everything under Epic Games is free."
   },
+  "fabAssets": {
+    "message": "Fab assets",
+    "description": "Settings, under Epic Games: checkbox to also list and claim the limited-time free assets on Fab (3D models, textures, sound and similar content for game developers). Keep the name Fab untranslated."
+  },
+  "fabLicense": {
+    "message": "License",
+    "description": "Settings, under the Fab assets checkbox: label of the dropdown that picks which Fab license to claim a free asset under. Use Fab's own word for it on the site."
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional",
+    "description": "Settings: option of the Fab license dropdown, for commercial use. Use Fab's own name for this license in the language; keep English if Fab shows it in English."
+  },
+  "fabLicensePersonal": {
+    "message": "Personal",
+    "description": "Settings: option of the Fab license dropdown, for personal and non-commercial use. Use Fab's own name for this license in the language; keep English if Fab shows it in English."
+  },
   "accessRequestFailed": {
     "message": "The browser didn't let this extension use $SITE$. Allow the extension on that site in the browser's extension settings, then try again.",
     "description": "Settings, under a store: shown when the browser refused to grant this extension a site it needs (e.g. the user limited the extension's site access). $SITE$ is the site's host name.",

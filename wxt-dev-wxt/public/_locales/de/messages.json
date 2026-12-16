@@ -481,6 +481,18 @@
   "epicIos": {
     "message": "iOS-Spiele (nur EU)"
   },
+  "fabAssets": {
+    "message": "Fab-Assets"
+  },
+  "fabLicense": {
+    "message": "Lizenz"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professionell"
+  },
+  "fabLicensePersonal": {
+    "message": "Privat"
+  },
   "accessRequestFailed": {
     "message": "Der Browser hat der Erweiterung keinen Zugriff auf $SITE$ erlaubt. Erlauben Sie die Erweiterung auf dieser Seite in den Erweiterungseinstellungen des Browsers und versuchen Sie es erneut.",
     "placeholders": {

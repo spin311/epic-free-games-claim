@@ -479,6 +479,18 @@
   "epicIos": {
     "message": "iOS 遊戲（僅限歐盟）"
   },
+  "fabAssets": {
+    "message": "Fab 資源"
+  },
+  "fabLicense": {
+    "message": "授權"
+  },
+  "fabLicenseProfessional": {
+    "message": "專業"
+  },
+  "fabLicensePersonal": {
+    "message": "個人"
+  },
   "accessRequestFailed": {
     "message": "瀏覽器不允許此擴充功能存取 $SITE$。請在瀏覽器的擴充功能設定中允許此擴充功能存取該網站，然後再試一次。",
     "placeholders": {

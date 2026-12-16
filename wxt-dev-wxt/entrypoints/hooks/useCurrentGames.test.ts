@@ -97,3 +97,33 @@ describe('useUpcomingGames', () => {
     expect(titles(hidden.current)).toEqual([]);
   });
 });
+
+describe('useCurrentGames with Fab', () => {
+  const fabGames = [game('Asset1', Platforms.Fab), game('Asset2', Platforms.Fab), game('Asset3', Platforms.Fab)];
+
+  it('lists Fab assets only while Epic and Fab are on with fab.com granted', async () => {
+    await setStorageItem('fabGames', fabGames);
+
+    const off = renderHook(useCurrentGames);
+    await settle();
+    expect(titles(off.current)).not.toContain('Asset1');
+    act(() => root?.unmount());
+
+    await setStorageItem('fabCheck', true);
+    const withoutAccess = renderHook(useCurrentGames);
+    await settle();
+    expect(titles(withoutAccess.current)).not.toContain('Asset1');
+    act(() => root?.unmount());
+
+    grantedOrigins = [...ACCESS_GROUP_ORIGINS.fab];
+    const on = renderHook(useCurrentGames);
+    await settle();
+    expect(titles(on.current).filter((title) => title.startsWith('Asset'))).toHaveLength(3);
+    act(() => root?.unmount());
+
+    await setStorageItem('epicCheck', false);
+    const epicOff = renderHook(useCurrentGames);
+    await settle();
+    expect(titles(epicOff.current)).not.toContain('Asset1');
+  });
+});

@@ -7,9 +7,10 @@ import { enabledStores } from "@/entrypoints/utils/platformToggles.ts";
 export function useEnabledStores(): Platforms[] {
     const steamCheck = useStorageValue<boolean>("steamCheck");
     const epicCheck = useStorageValue<boolean>("epicCheck");
+    const fabCheck = useStorageValue<boolean>("fabCheck");
     const gogCheck = useStorageValue<boolean>("gogCheck");
     const indieGalaCheck = useStorageValue<boolean>("indieGalaCheck");
     const primeGamingCheck = useStorageValue<boolean>("primeGamingCheck");
     const {granted} = useOptionalAccess();
-    return enabledStores({steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck}, granted);
+    return enabledStores({steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck}, granted);
 }
