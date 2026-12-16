@@ -41,6 +41,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
 | Live claim | `npm run live-claim` (after `npm run build`; plain Google Chrome on the test profile `~/.fgc-test/chrome-profile`, no debugging connection: you load the build, sign in and press Claim now, it reads the result from disk; see `RELEASING.md`). On a pass it prints a `live-claim: PASS <version> build <hash>` line; a pull request that changes the version fails `release-gate.yml` until its description has that line for its own build (`release/buildHash.mjs`) |
+| Capture build | `npm run build:capture` (`dist/chrome-mv3-capture`; saves each checkout the order guard reads, for `entrypoints/tests/fixtures/epic-checkout/`, see its README; the production build has none of it) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 

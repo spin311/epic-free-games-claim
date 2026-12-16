@@ -1,0 +1,95 @@
+import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {OrderTotal, OrderTotalReading} from "@/entrypoints/utils/epicOrderTotal.ts";
+
+// Only the capture build (npm run build:capture) saves checkouts, for the test fixtures in
+// entrypoints/tests/fixtures/epic-checkout/; npm run live-claim writes them to disk.
+export const CHECKOUT_CAPTURES_KEY = "checkoutCaptures";
+const MAX_CAPTURES = 10;
+
+export const NAME_PLACEHOLDER = "PlayerName1234";
+export const EMAIL_PLACEHOLDER = "user@example.com";
+const INITIAL_PLACEHOLDER = "P";
+// The account's display name and its initial sit in `.purchase-avatar` (Dec 14 2026).
+const AVATAR = '[class*="avatar"], [class*="Avatar"]';
+// A shorter name would also replace parts of the checkout's own words.
+const MIN_NAME_LENGTH = 3;
+const EMAIL_ADDRESS = /\S+@\S+/g;
+const EMPTIED = "script, style, noscript, svg";
+const URL_ATTRIBUTES = ["href", "src", "action"];
+
+export interface CheckoutCapture {
+    html: string;
+    total: OrderTotal | null;
+    text: string;
+    page: string;
+    at: string;
+}
+
+export async function saveCheckoutCapture(doc: Document, reading: OrderTotalReading): Promise<void> {
+    try {
+        const html = checkoutSnapshot(doc);
+        const saved = (await getStorageItem<CheckoutCapture[]>(CHECKOUT_CAPTURES_KEY)) ?? [];
+        if (saved.at(-1)?.html === html) return;
+        const capture: CheckoutCapture = {
+            html,
+            total: reading.total,
+            text: reading.text,
+            page: `${location.origin}${location.pathname}`,
+            at: new Date().toISOString(),
+        };
+        await setStorageItem(CHECKOUT_CAPTURES_KEY, [...saved, capture].slice(-MAX_CAPTURES));
+    } catch (error: unknown) {
+        console.error('[claimer] Could not save the checkout capture:', error);
+    }
+}
+
+// The document as markup that parses back into the same text nodes: React's <!-- --> marks stay, and
+// an empty <!----> goes between two text nodes the page had side by side, which markup would merge.
+export function checkoutSnapshot(doc: Document): string {
+    const root = doc.documentElement.cloneNode(true) as HTMLElement;
+    root.querySelectorAll(EMPTIED).forEach((element) => element.replaceChildren());
+    root.querySelectorAll("[style]").forEach((element) => element.removeAttribute("style"));
+    const names = scrubAvatars(root);
+    for (const text of textNodes(root)) text.data = scrubbed(text.data, names);
+    for (const element of Array.from(root.querySelectorAll("*"))) scrubAttributes(element, names);
+    for (const text of textNodes(root)) {
+        if (text.previousSibling?.nodeType === 3 /* Node.TEXT_NODE */) text.before(doc.createComment(""));
+    }
+    return root.outerHTML;
+}
+
+// Each innermost element's text as a whole: a name split into text nodes is still one name.
+function scrubAvatars(root: Element): string[] {
+    const names = new Set<string>();
+    for (const avatar of Array.from(root.querySelectorAll(AVATAR))) {
+        const leaves = [avatar, ...Array.from(avatar.querySelectorAll("*"))].filter((element) => element.children.length === 0);
+        for (const leaf of leaves) {
+            const shown = (leaf.textContent ?? "").trim();
+            if (!shown || shown === NAME_PLACEHOLDER || shown === INITIAL_PLACEHOLDER) continue;
+            if (shown.length >= MIN_NAME_LENGTH) names.add(shown);
+            leaf.replaceChildren(shown.length === 1 ? INITIAL_PLACEHOLDER : NAME_PLACEHOLDER);
+        }
+    }
+    return [...names];
+}
+
+function scrubAttributes(element: Element, names: string[]): void {
+    for (const attribute of Array.from(element.attributes)) {
+        const value = URL_ATTRIBUTES.includes(attribute.name) ? attribute.value.replace(/[?#].*$/s, "") : attribute.value;
+        const clean = scrubbed(value, names);
+        if (clean !== attribute.value) element.setAttribute(attribute.name, clean);
+    }
+}
+
+function scrubbed(text: string, names: string[]): string {
+    const withoutNames = names.reduce((current, name) => current.replaceAll(name, NAME_PLACEHOLDER), text);
+    return withoutNames.replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER);
+}
+
+function textNodes(root: Node): Text[] {
+    const doc = root.ownerDocument ?? (root as Document);
+    const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+    const texts: Text[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node as Text);
+    return texts;
+}

@@ -3,12 +3,14 @@
 // Cloudflare's "Just a moment..." on product pages), so Chrome starts as a user would start it and nothing drives
 // it: you load the build, sign in and press "Claim now". The result is read from the extension's storage on disk.
 // Usage, after `npm run build`: npm run live-claim -- [unpacked build] [max minutes]
+// The capture build (`npm run build:capture`, then `npm run live-claim -- dist/chrome-mv3-capture`) also saves
+// each checkout the order guard read; they are written to ~/.fgc-test/captures/<version>/ after the run.
 // Exit code: 0 a claim confirmed and no problem left, 1 a problem or no run, 2 nothing was left to claim.
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { buildHash } from "./buildHash.mjs";
 
 const [buildArg = "dist/chrome-mv3", maxMinutes = "60"] = process.argv.slice(2);
@@ -20,6 +22,7 @@ const LOADED = join(HOME, "build");
 const TOOLS = join(HOME, "tools");
 const POLL_MS = 5000;
 const STORES = ["epic", "steam", "gog", "indieGala", "primeGaming"];
+const IS_CAPTURE_BUILD = basename(BUILD).endsWith("-capture");
 
 const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,6 +93,24 @@ function problemsSince(stored, since) {
         .map((key) => `${key}: ${stored[key].lastError.problem} (${stored[key].lastError.detail})`);
 }
 
+// The capture build's checkouts from this run, numbered on from those already in the version's folder.
+function writeCaptures(stored, since, version) {
+    const captures = (stored.checkoutCaptures ?? []).filter((capture) => capture.at >= since);
+    if (captures.length === 0) return;
+    const folder = join(HOME, "captures", version);
+    mkdirSync(folder, { recursive: true });
+    let n = Math.max(0, ...readdirSync(folder).map((file) => Number.parseInt(file, 10)).filter(Number.isFinite));
+    for (const capture of captures) {
+        n += 1;
+        const note = [capture.page, capture.at, `read as ${capture.total ?? "unreadable"}`, capture.text]
+            .filter(Boolean).join(", ").replace(/-{2,}/g, "-");
+        writeFileSync(join(folder, `${n}-${capture.total ?? "null"}.html`), `<!DOCTYPE html>\n<!-- ${note} -->\n${capture.html}\n`);
+    }
+    log(`${captures.length} checkout ${captures.length === 1 ? "capture" : "captures"} written to ${folder}`);
+    log("A person checks each one for anything that names the account before copying it into the repo:");
+    log("see wxt-dev-wxt/entrypoints/tests/fixtures/epic-checkout/README.md.");
+}
+
 if (!existsSync(join(BUILD, "manifest.json"))) throw new Error(`no build at ${BUILD}: run npm run build first`);
 if (chromeRunning()) {
     log("Chrome is running with the test profile. Quit it first, so it reads the new build when it starts.");
@@ -128,6 +149,7 @@ while (Date.now() < deadline) {
 }
 
 for (const entry of (stored.activityLog ?? []).filter((e) => e.at >= watchStart)) log("log:", entry.text.slice(0, 300));
+writeCaptures(stored, watchStart, version);
 const claims = (stored.counter ?? 0) - (baseline ?? 0);
 const problems = problemsSince(stored, watchStart);
 if (!runLine) { log(`FAIL: no run ended within ${maxMinutes} minutes`); process.exitCode = 1; }
@@ -135,6 +157,10 @@ else if (problems.length > 0) { log("FAIL:", problems.join("; ")); process.exitC
 else if (claims === 0) { log("NOTHING CLAIMED: the account had every listed game. Claim with an account that lacks one."); process.exitCode = 2; }
 else {
     log(`PASS: ${claims} claims confirmed, no problem left. You can close Chrome.`);
-    log("Paste this line into the release pull request's description (the release gate checks it):");
-    console.log(`live-claim: PASS ${version} build ${hash} (${claims} ${claims === 1 ? "claim" : "claims"})`);
+    if (IS_CAPTURE_BUILD) {
+        log("This was the capture build: the release gate needs a pass with the build from npm run build.");
+    } else {
+        log("Paste this line into the release pull request's description (the release gate checks it):");
+        console.log(`live-claim: PASS ${version} build ${hash} (${claims} ${claims === 1 ? "claim" : "claims"})`);
+    }
 }

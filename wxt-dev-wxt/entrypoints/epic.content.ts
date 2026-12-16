@@ -36,6 +36,7 @@ import {
     readOrderTotal,
 } from "@/entrypoints/utils/epicOrderTotal.ts";
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
+import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -486,6 +487,8 @@ export default defineContentScript({
                     const label = (order.textContent ?? '').trim();
                     const reading = readOrderTotal(order.ownerDocument);
                     const step = checkoutOrderStep(orderLabel, reading.total);
+                    // Real checkouts for the reader's tests; the production build drops this code.
+                    if (import.meta.env.MODE === 'capture' && step !== 'wait') await saveCheckoutCapture(order.ownerDocument, reading);
                     if (step === 'notFree') {
                         traceStep(`total ${reading.text}`);
                         return { kind: 'notFree', total: reading.text };
@@ -498,6 +501,7 @@ export default defineContentScript({
                         unreadSince ??= Date.now();
                         if (Date.now() - unreadSince >= TOTAL_WAIT_MS) {
                             traceStep('no total');
+                            if (import.meta.env.MODE === 'capture') await saveCheckoutCapture(order.ownerDocument, reading);
                             return { kind: 'refused' };
                         }
                         await wait(250);
