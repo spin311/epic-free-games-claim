@@ -1,7 +1,7 @@
 # Releasing Free Game Claimer
 
 More than 20,000 people run this extension, most of them on Chrome (Firefox Add-ons counts about 900 a day).
-An update reaches all of them within a day or two, and no store can roll one back. These rules and steps keep
+An update reaches all of them within a day or two, and only Chrome can roll one back. These rules and steps keep
 an update from breaking what already works for them.
 
 ## Rules for every change
@@ -47,38 +47,60 @@ They need Firefox installed and `npx playwright install chromium`.
 3. `npm run canary` passes on a home connection. Epic blocks GitHub's runners, so CI skips its checks.
 4. Test the zips by hand in Chrome and Firefox with signed-in store accounts: each changed feature, and one
    claim on each store whose code changed. A claim counts only when the game lands in the library: a check
-   that stops before the order proves nothing about the order. For Epic, `npm run live-claim` runs a whole
-   claim with the Chrome build on the lasting test profile (sign in by hand in its window). It exits 0 only
-   when a claim was confirmed and no problem was recorded, and 2 when the account already had every game. If
-   Epic blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
+   that stops before the order proves nothing about the order. For Epic, `npm run live-claim` copies the
+   Chrome build to `~/.fgc-test/build` and starts Google Chrome on the lasting test profile with no debugging
+   connection, since Epic's checks catch one. You load the build there once ("Load unpacked"), sign in and
+   press "Claim now"; the script reads the result from the extension's storage on disk. It exits 0 only when
+   a claim was confirmed and no problem is left, and 2 when the account already had every game. If Epic
+   blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
+   On a pass it prints `live-claim: PASS <version> build <hash>`: paste that line into the pull request's
+   description. On any pull request that changes the version, `.github/workflows/release-gate.yml` builds the
+   pull request merged with main, hashes the Chrome build (`release/buildHash.mjs`) and fails unless the
+   description has that line with the same hash. So rebase onto main first and run the live claim on the last
+   commit.
+   A release that changes Epic's claim code runs the capture build first (`npm run build:capture`, then
+   `npm run live-claim -- dist/chrome-mv3-capture`): its claim tabs save each checkout page and stop before
+   ordering, so the production build's live claim still has the games to claim. Add the checked captures to
+   `entrypoints/tests/fixtures/epic-checkout/` (see its README).
    For popup changes, also Firefox for Android.
 5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
    Firefox Add-ons asks for.
 
 ## Rollout
 
-How fast a release goes out depends on what it is for.
+How fast a release goes out depends on what it is for and what it changes.
 
-A fix for a problem users have now (open issues, problem reports) goes to everyone at once: Chrome at 100%,
-and Firefox Add-ons and Edge the same day. Each day of waiting leaves the problem with the users who have it.
-CI and the manual test of the fix are what protect this release, so skip neither, and watch the issues for
-the first day.
+A release that changes claiming (the store content scripts, the claim logic in `background.ts` and the
+utilities they use) goes to Chrome at 10% for a day first, even when it also fixes reported problems: a fix
+that reaches everyone at once can break claiming for everyone (4.3.0, #202). Only a critical fix skips that
+day: claims failing for many users now, or an order or charge that must not happen.
+
+A fix for a problem users have now (open issues, problem reports) that doesn't change claiming, or a critical
+one that does, goes to everyone at once: Chrome at 100%, and Firefox Add-ons and Edge the same day. Each day of
+waiting leaves the problem with the users who have it. CI and the manual test of the fix are what protect this
+release, so skip neither, and watch the issues for the first day.
 
 A release of new features or changes nobody is waiting for goes out in steps:
 
 1. Chrome Web Store: publish to 10% of current users (Distribution, Percentage rollout; offered to items
    with more than 10,000 weekly users). New installs get the new version at once.
-2. Wait two days. Watch new issues and problem reports naming the version, and the uninstall numbers.
+2. Wait two days, or one day for a release that only fixes claiming. Watch new issues and problem reports
+   naming the version (the problem-report watch opens an alert issue when three name the same problem), and
+   the uninstall numbers.
 3. Raise Chrome to 100%, which needs no new review. Then submit to Firefox Add-ons and Edge. Firefox Add-ons
    has no staged rollout.
 
-A release with both goes out like a fix. When its new features are big, a patch with only the fix can go
-first, so the fix isn't held back and the features still get their steps.
+A release with both goes out like a fix, unless it changes claiming. When its new features are big, a patch
+with only the fix can go first, so the fix isn't held back and the features still get their steps.
 
 Either way, create the GitHub release with the zips once the stores have it.
 
 ## When an update breaks something
 
-No store can go back to an older version. Publish a fix as the next patch version, or the previous release's
-code with a higher version number, to 100%. On Chrome, publishing it ends the broken version's partial
-rollout. Keep each release's zips until the next release is out.
+The Chrome Web Store can roll back without a review: "Roll back to previous version" on the Package page
+publishes the last published version again, under a higher version number you give it, within a minute by
+Google's docs (https://developer.chrome.com/docs/webstore/rollback). It discards any version in review and any
+partial rollout, and the old version then runs on the data the broken one stored, so check that it still reads
+it. Firefox Add-ons and Edge have no rollback: publish a fix as the next patch version, or the previous
+release's code with a higher version number, to 100%. On Chrome, publishing a fix ends the broken version's
+partial rollout. Keep each release's zips until the next release is out.

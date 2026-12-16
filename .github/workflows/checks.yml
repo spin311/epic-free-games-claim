@@ -32,6 +32,8 @@ jobs:
         working-directory: .
         run: node --test .github/scripts/*.test.mjs
       - run: npm run build
+      # The release gate compares this hash with a live claim's on a Mac, so a Linux build must hash the same.
+      - run: node release/buildHash.mjs dist/chrome-mv3
       - run: npm run build:firefox
 
   release-checks:

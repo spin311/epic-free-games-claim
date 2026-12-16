@@ -40,7 +40,8 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
-| Live claim | `npm run live-claim` (after `npm run build`; real Chrome, test profile `~/.fgc-test/chrome-profile`, you sign in by hand; see `RELEASING.md`) |
+| Live claim | `npm run live-claim` (after `npm run build`; plain Google Chrome on the test profile `~/.fgc-test/chrome-profile`, no debugging connection: you load the build, sign in and press Claim now, it reads the result from disk; see `RELEASING.md`). On a pass it prints a `live-claim: PASS <version> build <hash>` line; a pull request that changes the version fails `release-gate.yml` until its description has that line for its own build (`release/buildHash.mjs`) |
+| Capture build | `npm run build:capture` (`dist/chrome-mv3-capture`; saves each checkout the order guard reads, for `entrypoints/tests/fixtures/epic-checkout/`, see its README; the production build has none of it) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 
@@ -473,7 +474,8 @@ from the repo root (in `checks.yml`).
 - **Current users (20,000+):** every change keeps `RELEASING.md`'s rules: no new required permission, host or
   content-script match; stored data stays readable (add a newly stored key to `release/userState.ts` once it
   ships); new settings start with today's behavior; popup changes checked in Firefox too. A release that
-  fixes what users report goes to everyone at once; one with only new features goes to Chrome at 10% first.
+  changes claiming goes to Chrome at 10% for a day first unless it fixes a critical bug; other fixes go to
+  everyone at once; one with only new features goes to Chrome at 10% first (`RELEASING.md`, Rollout).
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).

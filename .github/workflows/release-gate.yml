@@ -1,0 +1,71 @@
+name: Release gate
+
+# A pull request that bumps the version is a release: it passes only with the line
+# `npm run live-claim` prints after a confirmed claim with this very build (RELEASING.md).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  live-claim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: wxt-dev-wxt
+    steps:
+      # The pull request merged with main, as the squash merge will be: a branch behind main fails until rebased.
+      - uses: actions/checkout@v4
+      - name: Compare the version with the base branch's
+        id: version
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF"
+          version=$(node -p "require('./package.json').version")
+          base=$(git show FETCH_HEAD:wxt-dev-wxt/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$version" = "$base" ]; then
+            echo "Version $version is the base branch's: not a release, nothing to check."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $base -> $version: a release."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wxt-dev-wxt/package-lock.json
+      - if: steps.version.outputs.changed == 'true'
+        run: npm ci
+      - if: steps.version.outputs.changed == 'true'
+        run: npm run build
+      - name: Look for the live claim's line in the description
+        if: steps.version.outputs.changed == 'true'
+        env:
+          # Through the environment, never in the script: the description is anyone's text.
+          PR_BODY: ${{ github.event.pull_request.body }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          hash=$(node release/buildHash.mjs dist/chrome-mv3)
+          echo "Chrome build hash: $hash"
+          expected="live-claim: PASS $VERSION build $hash"
+          if printf '%s\n' "$PR_BODY" | grep -qF -- "$expected"; then
+            echo "Found: $expected"
+            exit 0
+          fi
+          echo "::error::The description has no \"$expected\" line."
+          echo "This pull request changes the version to $VERSION, so it needs a live claim with this commit's build."
+          echo "From wxt-dev-wxt/ on this commit: npm ci && npm run build && npm run live-claim"
+          echo "When it passes, paste the line it prints into this pull request's description. Editing the description runs this check again."
+          echo "A different hash means the live claim ran another build: rebuild from this commit and run it again."
+          exit 1
