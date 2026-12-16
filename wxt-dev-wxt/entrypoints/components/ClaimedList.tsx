@@ -3,7 +3,7 @@ import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
-import {ALL_PLATFORMS, isShownByFilter, platformsWithGames} from "@/entrypoints/utils/platformFilter.ts";
+import {ALL_PLATFORMS, isFromStores, platformsWithGames, showsStoreChips} from "@/entrypoints/utils/platformFilter.ts";
 import {
     CLAIM_HISTORY_KEY,
     CLAIMED_SEARCH_MIN,
@@ -60,8 +60,10 @@ function ClaimedList() {
     const [query, setQuery] = useState("");
     const isSearchShown = history.length >= CLAIMED_SEARCH_MIN;
     const chipPlatforms = platformsWithGames(history);
-    const shown = history.filter((record) => isShownByFilter(record, chipPlatforms, visiblePlatforms)
+    const shown = history.filter((record) => isFromStores(record, visiblePlatforms)
         && (!isSearchShown || matchesTitleSearch(record.title, query)));
+    const isSearchMiss = isSearchShown && query.trim() !== "" && shown.length === 0;
+    const isFilteredOut = !isSearchMiss && history.length > 0 && shown.length === 0;
     // The count includes claims from before the list existed.
     const hasUnlisted = counter > history.length;
 
@@ -72,13 +74,14 @@ function ClaimedList() {
                 <input type="search" className="claimed-search" placeholder={t("claimedSearchLabel")} aria-label={t("claimedSearchLabel")}
                        value={query} onChange={(e) => setQuery(e.target.value)}/>
             )}
-            {chipPlatforms.length > 1 && (
+            {showsStoreChips(chipPlatforms, visiblePlatforms) && (
                 <div className="filter-bar">
                     <PlatformFilter platforms={chipPlatforms} visiblePlatforms={visiblePlatforms}
                                     onChange={setVisiblePlatforms} totals={storeTotals(history)}/>
                 </div>
             )}
-            {isSearchShown && query.trim() !== "" && shown.length === 0 && <p className="empty-state">{t("claimedSearchEmpty")}</p>}
+            {isSearchMiss && <p className="empty-state">{t("claimedSearchEmpty")}</p>}
+            {isFilteredOut && <p className="empty-state">{t("gamesFilterEmpty")}</p>}
             {groupByMonth(shown, formatLocale()).map((group) => (
                 <section key={group.key} className="claimed-month" aria-label={group.label}>
                     <h2 className="section-heading">{group.label}</h2>

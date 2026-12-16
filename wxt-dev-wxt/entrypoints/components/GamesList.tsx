@@ -4,12 +4,12 @@ import {ManualClaimBtn} from "@/entrypoints/components/ManualClaimBtn.tsx";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
-import {ALL_PLATFORMS, isShownByFilter, platformsWithGames, withClaimedLast} from "@/entrypoints/utils/platformFilter.ts";
+import {ALL_PLATFORMS, isFromStores, platformsWithGames, showsStoreChips, VISIBLE_PLATFORMS_KEY, withClaimedLast} from "@/entrypoints/utils/platformFilter.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {useCardClaims} from "@/entrypoints/hooks/useCardClaims.ts";
 import {NewGames} from "@/entrypoints/hooks/useNewGames.ts";
+import {useUpcomingGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
-import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {canOpenFromCard, isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 import {useSkipRules} from "@/entrypoints/hooks/useSkipRules.ts";
@@ -24,11 +24,11 @@ interface GamesListProps {
 const cardKey = (game: FreeGame) => `${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`;
 
 function GamesList({freeGames, newGames}: GamesListProps) {
-    const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? []);
+    const futureGames = useUpcomingGames();
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
-    const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("visiblePlatforms", ALL_PLATFORMS);
+    const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>(VISIBLE_PLATFORMS_KEY, ALL_PLATFORMS);
     const chipPlatforms = platformsWithGames([...freeGames, ...futureGames]);
-    const isVisible = (game: FreeGame) => isShownByFilter(game, chipPlatforms, visiblePlatforms);
+    const isVisible = (game: FreeGame) => isFromStores(game, visiblePlatforms);
     const shownGames = withClaimedLast(freeGames.filter(isVisible));
     const shownFutureGames = futureGames.filter(isVisible);
     const skipRules = useSkipRules();
@@ -53,7 +53,7 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                 </div>
             ) : (
                 <>
-                    {chipPlatforms.length > 1 && (
+                    {showsStoreChips(chipPlatforms, visiblePlatforms) && (
                         <div className="filter-bar">
                             <PlatformFilter platforms={chipPlatforms} visiblePlatforms={visiblePlatforms} onChange={setVisiblePlatforms}/>
                         </div>

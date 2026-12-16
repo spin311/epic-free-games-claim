@@ -129,6 +129,15 @@ describe('notifyNewGames', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  // Settings decide the stores; the chips only pick what the Free Games list shows.
+  it('names a game from a store hidden by the Free Games chips', async () => {
+    await setStorageItem('visiblePlatforms', [Platforms.Steam]);
+
+    await runner().notifyNewGames();
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ message: 'Fresh (Epic Games)' }));
+  });
+
   it("leaves out Epic's region-blocked games", async () => {
     await setStorageItem('epicGames', [KNOWN, epicGame('Blocked', { unavailable: true })]);
 

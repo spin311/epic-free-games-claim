@@ -157,7 +157,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   finishes a fresh remembered request (`pendingNotificationsRequest`, `completePendingNotificationsRequest`). At the
   end of every run (`getFreeGamesList`), `notifyNewGames` shows one notification naming the games listed that no
   notice named before (`notifiedGames`, by `gameKey`, capped at 300): free now, available here, not skipped, from
-  stores that are on, claimed ones included; title "3 new free games", up to five "Title (Store)" lines. The record
+  stores that are on (the Free Games chips don't count), claimed ones included; title "3 new free games", up to five "Title (Store)" lines. The record
   starts from what is listed when the switch goes on (`handleNotifySwitch`, from `storage.onChanged`; during a run,
   whose lists "Claim now" empties and refills, the run's end starts it) and goes when it goes off, so switching on
   never names games listed meanwhile; a missing record is started silently. With the switch on but the permission
@@ -180,8 +180,14 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   each (`platformLabel`, short store names from `utils/platformFilter.ts`' `shortStoreName`, and `gameDateLabel`).
   No "·" separator anywhere a user sees it (it reads as machine-made): spacing, a translated template
   (`lastCheckSummary`) or brackets instead. Its description is left out when it only repeats the title
-  (`cardDescription`). The store chips show only stores with a listed game, and none for one store
-  (`platformsWithGames`; `isShownByFilter` then shows every game, so a store hidden earlier can't empty the list).
+  (`cardDescription`). Free Games, "Coming next" and the "new" count show only stores that are on
+  (`hooks/useEnabledStores.ts`: the switch and its site access, the background's rule; `useCurrentGames`,
+  `useUpcomingGames`), though the background still lists Epic and Steam while they're off. Until 4.3.1 every stored
+  list showed, so a store switched off still filled the list (Discussions #194). The store chips (`visiblePlatforms`)
+  pick among those stores: only stores with a listed game, and none for one store that is shown (`platformsWithGames`,
+  `showsStoreChips`); a hidden store stays hidden and keeps its chip, the only way to show it again (4.3.0 showed
+  every game while one store had games). Claimed lists every store's claims; its chips (`claimedVisiblePlatforms`)
+  follow the same rule.
   Game titles and store names carry `translate="no"` (cards, Claimed, chips, pending codes, the store checkboxes'
   `isName`): Firefox's page translation renamed them on Android ("Vapor", "Cuerno", #167).
   Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
@@ -208,7 +214,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
-  with no record yet nothing is tagged; upcoming games never are). The tag is plain text after the title, and on
+  with no record yet nothing is tagged; upcoming games never are; stores that are off or hidden by the chips aren't counted). The tag is plain text after the title, and on
   the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now, 2
   new games", atop the Free Games tab) reads `lastCheckAt`, which every run that
   reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only). Under Check now

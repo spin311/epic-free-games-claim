@@ -1,7 +1,7 @@
 import './App.css';
 import {useEffect} from "react";
 import {markBadgeSeen} from "@/entrypoints/utils/runResult.ts";
-import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
+import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import GamesList from "@/entrypoints/components/GamesList.tsx";
 import {ActiveTabs} from "@/entrypoints/enums/activeTabs.ts";
 import Settings from "@/entrypoints/components/Settings.tsx";
@@ -19,6 +19,7 @@ import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
 import {usePreloadImages} from "@/entrypoints/hooks/usePreloadImages.ts";
 import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
+import {isFromStores, readVisiblePlatforms, VISIBLE_PLATFORMS_KEY} from "@/entrypoints/utils/platformFilter.ts";
 import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 
 function App() {
@@ -26,7 +27,9 @@ function App() {
     const {choice, claimedCount, answered} = usePromptChoice();
     // Read here for both tabs: what's new is decided once, as the popup opens.
     const freeGames = useCurrentGames();
-    const newGames = useNewGames(freeGames);
+    const visiblePlatforms = readVisiblePlatforms(useStorageValue<unknown>(VISIBLE_PLATFORMS_KEY));
+    // Counts what the Free Games list shows, after its chips.
+    const newGames = useNewGames(freeGames.filter((game) => isFromStores(game, visiblePlatforms)));
     usePreloadImages(freeGames.map((game) => cardImageUrl(game.img)));
     // On the Settings tab, how many games wait on the other one.
     const tabNewCount = activeTab === ActiveTabs.MAIN ? newGames.count : 0;

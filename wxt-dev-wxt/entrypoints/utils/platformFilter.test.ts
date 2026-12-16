@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Platforms } from '../enums/platforms';
 import { FreeGame } from '../types/freeGame';
-import { ALL_PLATFORMS, isShownByFilter, platformsWithGames, shortStoreName, withClaimedLast } from './platformFilter';
+import { ALL_PLATFORMS, isFromStores, platformsWithGames, readVisiblePlatforms, shortStoreName, showsStoreChips, withClaimedLast } from './platformFilter';
 
 const game = (platform: Platforms): FreeGame => ({ title: 'A game', platform, link: 'https://example.com/a', img: '' });
 
@@ -27,20 +27,51 @@ describe('platformsWithGames', () => {
   });
 });
 
-describe('isShownByFilter', () => {
-  it('follows the picked chips while there are two stores or more', () => {
-    const chips = [Platforms.Epic, Platforms.Steam];
-    expect(isShownByFilter(game(Platforms.Epic), chips, [Platforms.Epic])).toBe(true);
-    expect(isShownByFilter(game(Platforms.Steam), chips, [Platforms.Epic])).toBe(false);
+describe('isFromStores', () => {
+  it('follows the picked chips', () => {
+    expect(isFromStores(game(Platforms.Epic), [Platforms.Epic])).toBe(true);
+    expect(isFromStores(game(Platforms.Steam), [Platforms.Epic])).toBe(false);
   });
 
-  // No chip is shown then, so a store hidden earlier couldn't be shown again.
-  it('shows every game when only one store has games', () => {
-    expect(isShownByFilter(game(Platforms.Epic), [Platforms.Epic], [Platforms.Steam])).toBe(true);
+  // 4.3.0 showed every game while one store had games, so a user who had hidden Epic saw only Epic.
+  it('keeps a hidden store hidden when it is the only one with games', () => {
+    expect(isFromStores(game(Platforms.Epic), [Platforms.Steam])).toBe(false);
   });
 
   it('starts with every store picked', () => {
     expect(ALL_PLATFORMS).toEqual([Platforms.Epic, Platforms.PrimeGaming, Platforms.Steam, Platforms.GOG, Platforms.IndieGala]);
+  });
+});
+
+describe('showsStoreChips', () => {
+  it('shows them while two stores or more have games', () => {
+    expect(showsStoreChips([Platforms.Epic, Platforms.Steam], ALL_PLATFORMS)).toBe(true);
+  });
+
+  it('leaves them out for one store that is shown', () => {
+    expect(showsStoreChips([Platforms.Epic], ALL_PLATFORMS)).toBe(false);
+    expect(showsStoreChips([], ALL_PLATFORMS)).toBe(false);
+  });
+
+  // Its chip is the only way to show it again.
+  it('shows them for one store that is hidden', () => {
+    expect(showsStoreChips([Platforms.Epic], [Platforms.Steam])).toBe(true);
+  });
+});
+
+describe('readVisiblePlatforms', () => {
+  it('reads the stored pick', () => {
+    expect(readVisiblePlatforms([Platforms.Steam, Platforms.GOG])).toEqual([Platforms.Steam, Platforms.GOG]);
+  });
+
+  it('shows every store when nothing usable is stored', () => {
+    expect(readVisiblePlatforms(undefined)).toEqual(ALL_PLATFORMS);
+    expect(readVisiblePlatforms(null)).toEqual(ALL_PLATFORMS);
+    expect(readVisiblePlatforms('Steam')).toEqual(ALL_PLATFORMS);
+  });
+
+  it('drops values that are not stores', () => {
+    expect(readVisiblePlatforms([Platforms.Steam, 3, 'Origin'])).toEqual([Platforms.Steam]);
   });
 });
 
