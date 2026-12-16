@@ -474,7 +474,8 @@ from the repo root (in `checks.yml`).
 - **Current users (20,000+):** every change keeps `RELEASING.md`'s rules: no new required permission, host or
   content-script match; stored data stays readable (add a newly stored key to `release/userState.ts` once it
   ships); new settings start with today's behavior; popup changes checked in Firefox too. A release that
-  fixes what users report goes to everyone at once; one with only new features goes to Chrome at 10% first.
+  changes claiming goes to Chrome at 10% for a day first unless it fixes a critical bug; other fixes go to
+  everyone at once; one with only new features goes to Chrome at 10% first (`RELEASING.md`, Rollout).
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).

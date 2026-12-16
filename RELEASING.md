@@ -68,23 +68,30 @@ They need Firefox installed and `npx playwright install chromium`.
 
 ## Rollout
 
-How fast a release goes out depends on what it is for.
+How fast a release goes out depends on what it is for and what it changes.
 
-A fix for a problem users have now (open issues, problem reports) goes to everyone at once: Chrome at 100%,
-and Firefox Add-ons and Edge the same day. Each day of waiting leaves the problem with the users who have it.
-CI and the manual test of the fix are what protect this release, so skip neither, and watch the issues for
-the first day.
+A release that changes claiming (the store content scripts, the claim logic in `background.ts` and the
+utilities they use) goes to Chrome at 10% for a day first, even when it also fixes reported problems: a fix
+that reaches everyone at once can break claiming for everyone (4.3.0, #202). Only a critical fix skips that
+day: claims failing for many users now, or an order or charge that must not happen.
+
+A fix for a problem users have now (open issues, problem reports) that doesn't change claiming, or a critical
+one that does, goes to everyone at once: Chrome at 100%, and Firefox Add-ons and Edge the same day. Each day of
+waiting leaves the problem with the users who have it. CI and the manual test of the fix are what protect this
+release, so skip neither, and watch the issues for the first day.
 
 A release of new features or changes nobody is waiting for goes out in steps:
 
 1. Chrome Web Store: publish to 10% of current users (Distribution, Percentage rollout; offered to items
    with more than 10,000 weekly users). New installs get the new version at once.
-2. Wait two days. Watch new issues and problem reports naming the version, and the uninstall numbers.
+2. Wait two days, or one day for a release that only fixes claiming. Watch new issues and problem reports
+   naming the version (the problem-report watch opens an alert issue when three name the same problem), and
+   the uninstall numbers.
 3. Raise Chrome to 100%, which needs no new review. Then submit to Firefox Add-ons and Edge. Firefox Add-ons
    has no staged rollout.
 
-A release with both goes out like a fix. When its new features are big, a patch with only the fix can go
-first, so the fix isn't held back and the features still get their steps.
+A release with both goes out like a fix, unless it changes claiming. When its new features are big, a patch
+with only the fix can go first, so the fix isn't held back and the features still get their steps.
 
 Either way, create the GitHub release with the zips once the stores have it.
 
