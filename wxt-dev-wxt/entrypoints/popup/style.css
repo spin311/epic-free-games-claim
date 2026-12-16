@@ -230,7 +230,7 @@ select {
 
 /* New games waiting on the Free Games tab, shown from Settings. */
 .tab-count {
-  margin-left: 5px;
+  margin-inline-start: 5px;
   color: var(--brand);
   font-weight: 650;
 }
@@ -428,7 +428,7 @@ select {
 }
 
 .switch-hint {
-  padding-left: 44px;
+  padding-inline-start: 44px;
 }
 
 /* A switch drawn on the native checkbox, so it keeps its keyboard and form behaviour. */
@@ -449,7 +449,7 @@ select {
   content: "";
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -463,6 +463,11 @@ select {
 
 .switch:checked::after {
   transform: translateX(14px);
+}
+
+/* The knob slides the other way when the popup is mirrored. */
+[dir="rtl"] .switch:checked::after {
+  transform: translateX(-14px);
 }
 
 /* ---------- Store rows ---------- */
@@ -517,7 +522,7 @@ select {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-left: 23px;
+  padding-inline-start: 23px;
 }
 
 .option-grid {
@@ -570,7 +575,7 @@ select {
 }
 
 .skip-rules-state {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--muted);
   font-weight: 400;
 }
@@ -596,7 +601,7 @@ select {
 
 /* Prime Gaming's request for the user's regional Luna site. */
 .hint.regional-access {
-  padding-left: 23px;
+  padding-inline-start: 23px;
   color: var(--warn);
 }
 
@@ -672,7 +677,7 @@ select {
 }
 
 .health-status {
-  margin-right: 6px;
+  margin-inline-end: 6px;
   color: var(--danger);
   font-size: 12px;
   font-weight: 600;
@@ -865,7 +870,7 @@ button.health-status:hover {
 
 .whats-new-list {
   margin: 4px 0 10px;
-  padding-left: 16px;
+  padding-inline-start: 16px;
   color: var(--muted);
 }
 
@@ -1193,7 +1198,7 @@ button.health-status:hover {
 
 .pending-redemption-actions {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 6px;

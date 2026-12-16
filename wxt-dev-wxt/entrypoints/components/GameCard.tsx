@@ -54,7 +54,7 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                 <div className="game-body">
                     <p className="game-title" id={titleId}>
                         {/* Names stay as the store wrote them: the browser's page translation renamed games (#167). */}
-                        <span translate="no">{game.title}</span>
+                        <span translate="no" dir="auto">{game.title}</span>
                         {isNew && <> <span className="game-new">{t("gameNewTag")}</span></>}
                     </p>
                     <p className="game-meta">
@@ -62,7 +62,7 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                         {dateLabel && <span>{dateLabel}</span>}
                     </p>
                     {reason && <p className={`game-reason${skipped ? " game-skipped" : ""}`}>{reason}</p>}
-                    {description && <p className="game-description">{description}</p>}
+                    {description && <p className="game-description" dir="auto">{description}</p>}
                 </div>
             </a>
             {hasSide && (

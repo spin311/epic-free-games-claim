@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { applyDocumentLanguage, formatLocale, SLOT, splitAtSlot, t, tPlural } from './i18n';
+import { applyDocumentDirection, applyDocumentLanguage, formatLocale, isRtlLocale, SLOT, splitAtSlot, t, tPlural } from './i18n';
 
 // The English catalog comes from the shared test setup (entrypoints/tests/setup.ts).
 const englishGetMessage = fakeBrowser.i18n.getMessage;
@@ -152,5 +152,39 @@ describe('applyDocumentLanguage', () => {
     vi.spyOn(fakeBrowser.i18n, 'getUILanguage').mockReturnValue('de');
     applyDocumentLanguage(document);
     expect(document.documentElement.lang).toBe('en');
+  });
+});
+
+describe('isRtlLocale', () => {
+  it('is true for Arabic and Urdu', () => {
+    expect(isRtlLocale('ar')).toBe(true);
+    expect(isRtlLocale('ur')).toBe(true);
+  });
+
+  it('is false for a left-to-right language', () => {
+    expect(isRtlLocale('en')).toBe(false);
+    expect(isRtlLocale('de')).toBe(false);
+  });
+
+  it('reads a region-specific tag', () => {
+    expect(isRtlLocale('ar-EG')).toBe(true);
+  });
+});
+
+// A right-to-left catalogue mirrors the popup, so the layout has to follow it.
+describe('applyDocumentDirection', () => {
+  afterEach(() => {
+    document.documentElement.dir = '';
+  });
+
+  it('mirrors the page for an RTL catalogue', () => {
+    useCatalogLocale('ar');
+    applyDocumentDirection(document);
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('keeps left to right for the English catalogue', () => {
+    applyDocumentDirection(document);
+    expect(document.documentElement.dir).toBe('ltr');
   });
 });
