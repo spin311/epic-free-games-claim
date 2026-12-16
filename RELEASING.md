@@ -55,11 +55,13 @@ They need Firefox installed and `npx playwright install chromium`.
    blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
    On a pass it prints `live-claim: PASS <version> build <hash>`: paste that line into the pull request's
    description. On any pull request that changes the version, `.github/workflows/release-gate.yml` builds the
-   branch's last commit, hashes the Chrome build (`release/buildHash.mjs`) and fails unless the description
-   has that line with the same hash, so run the live claim after the last commit.
-   A release that changes Epic's claim code also runs the live claim with the capture build
-   (`npm run build:capture`) and adds its checked captures to `entrypoints/tests/fixtures/epic-checkout/` (see its
-   README).
+   pull request merged with main, hashes the Chrome build (`release/buildHash.mjs`) and fails unless the
+   description has that line with the same hash. So rebase onto main first and run the live claim on the last
+   commit.
+   A release that changes Epic's claim code runs the capture build first (`npm run build:capture`, then
+   `npm run live-claim -- dist/chrome-mv3-capture`): its claim tabs save each checkout page and stop before
+   ordering, so the production build's live claim still has the games to claim. Add the checked captures to
+   `entrypoints/tests/fixtures/epic-checkout/` (see its README).
    For popup changes, also Firefox for Android.
 5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
    Firefox Add-ons asks for.

@@ -21,10 +21,8 @@ jobs:
       run:
         working-directory: wxt-dev-wxt
     steps:
-      # The branch's own commit, not the merge with main: the build the live claim ran.
+      # The pull request merged with main, as the squash merge will be: a branch behind main fails until rebased.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
       - name: Compare the version with the base branch's
         id: version
         env:

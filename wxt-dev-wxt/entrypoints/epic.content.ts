@@ -489,6 +489,11 @@ export default defineContentScript({
                     const step = checkoutOrderStep(orderLabel, reading.total);
                     // Real checkouts for the reader's tests; the production build drops this code.
                     if (import.meta.env.MODE === 'capture' && step !== 'wait') await saveCheckoutCapture(order.ownerDocument, reading);
+                    // Stops before ordering, so the production build's live claim still has the game to claim.
+                    if (import.meta.env.MODE === 'capture' && step === 'click') {
+                        traceStep('captured, not ordered');
+                        return { kind: 'refused' };
+                    }
                     if (step === 'notFree') {
                         traceStep(`total ${reading.text}`);
                         return { kind: 'notFree', total: reading.text };

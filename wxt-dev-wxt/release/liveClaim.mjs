@@ -152,15 +152,15 @@ for (const entry of (stored.activityLog ?? []).filter((e) => e.at >= watchStart)
 writeCaptures(stored, watchStart, version);
 const claims = (stored.counter ?? 0) - (baseline ?? 0);
 const problems = problemsSince(stored, watchStart);
-if (!runLine) { log(`FAIL: no run ended within ${maxMinutes} minutes`); process.exitCode = 1; }
+if (IS_CAPTURE_BUILD) {
+    // Its claim tabs stop before ordering, so a "changed" warning and no claims are what it should end with.
+    log(runLine ? "Capture run done. Check the captures, then run the live claim with the build from npm run build." : `No run ended within ${maxMinutes} minutes.`);
+    process.exitCode = runLine ? 0 : 1;
+} else if (!runLine) { log(`FAIL: no run ended within ${maxMinutes} minutes`); process.exitCode = 1; }
 else if (problems.length > 0) { log("FAIL:", problems.join("; ")); process.exitCode = 1; }
 else if (claims === 0) { log("NOTHING CLAIMED: the account had every listed game. Claim with an account that lacks one."); process.exitCode = 2; }
 else {
     log(`PASS: ${claims} claims confirmed, no problem left. You can close Chrome.`);
-    if (IS_CAPTURE_BUILD) {
-        log("This was the capture build: the release gate needs a pass with the build from npm run build.");
-    } else {
-        log("Paste this line into the release pull request's description (the release gate checks it):");
-        console.log(`live-claim: PASS ${version} build ${hash} (${claims} ${claims === 1 ? "claim" : "claims"})`);
-    }
+    log("Paste this line into the release pull request's description (the release gate checks it):");
+    console.log(`live-claim: PASS ${version} build ${hash} (${claims} ${claims === 1 ? "claim" : "claims"})`);
 }
