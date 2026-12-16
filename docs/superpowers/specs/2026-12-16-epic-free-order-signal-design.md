@@ -22,6 +22,10 @@ PR #257, issues #231, #189, #193.
 2. No paid order is ever placed.
 3. When a claim still stops, one report says what was on screen, so the next Epic change can be fixed from it.
 
+**Priority (Svit, 16 Dec 2026):** no free Epic game may be skipped because of a guard, even when something on Epic's
+pages changes: most users come now, and a free game every day. So a guard may hold a claim back, never drop a game.
+Goal 2 still wins over goal 1 at the one point where they meet, the click that places the order (part 3).
+
 ## Non-goals
 
 - Other stores' claim flows, the listing sources (curated feed, store search, mobile shelf), Fab and Hide (4.4.0).
@@ -31,6 +35,7 @@ PR #257, issues #231, #189, #193.
 ## Anti-goals
 
 - Clicking a button we can't identify as Epic's own free-order button.
+- A game dropped for its whole listing because of one reading of a page.
 - Shipping a change to the claim without a whole live claim through the built extension.
 
 ## What Epic itself tells us
@@ -39,6 +44,8 @@ Read from Epic's code and pages on 16 Dec 2026 unless noted.
 
 1. **Product page:** the buy button says "Get" only for FreeToPlay and DiscountedToFree offers, worked out for the
    signed-in account; a priced offer says "Buy Now" (store bundle, read 30 Nov 2026). The claim clicks only "Get".
+   "Get" must stay a positive match: after it Epic may finish the order at once (point 2), with no checkout for the
+   claim to check, so clicking an unrecognised buy button could place an order nothing looked at.
 2. **Quick purchase:** after "Get", Epic tries a quick purchase. Most claims finish there (the "launcher prompt"
    traces) and never open a checkout. The checkout frame opens only when Epic sends the claim there.
 3. **Checkout button:** Epic's checkout app (`payment-web-node`, chunk `index.epic-web-purchase-node-v3.*.js` on
@@ -126,16 +133,20 @@ checkout labels, so an edition's or add-on's button there can't block a claim. (
 All four are checked again right before the click, as `isStillFreeOrder` does now. After the click, a paid-order
 button showing up still ends the claim, as now.
 
-- **Not free, for good:** only a Total row that reads a non-zero price (after a short settle time) ends the claim as
-  "not free" and puts the game in `epicUnavailable`, as today. Epic's live paid checkout shows one (14 Dec: "Total
-  €3.99" and "Pay Now").
-- **Paid label without a paid total:** never clicked, and the claim ends as "not clicked", retried tomorrow, as
-  today. This covers a brief "Pay Now" while Epic's pricing loads (its code falls back to `pay.now` until then; the
-  claim waits the settle time for it to turn into the free label) and the labels Epic picks before it looks at the
-  total: Apple Pay or Google Pay confirm, `confirm.selection`, subscription and add-funds keys. A wrong verdict there
-  must not mark a free game unavailable, since a daily game is free for only 24 hours. (Builder's note, my call.)
-- **Unknown label:** a button that reads neither is never clicked. At the checkout's deadline the claim ends with
-  the labels seen and the page's language, so the report shows what changed, and the game is retried tomorrow.
+**Nothing ends the checkout early but the click.** Epic's code shows "Pay Now" until its pricing call answers, and
+the summary may show a price meanwhile, so a paid label or a non-zero Total seen early proves nothing. The claim keeps
+reading until the checkout's deadline (60 s from "Get", at least 30 s after its last click, as now) and clicks the
+moment the four hold. Only at the deadline does it say why it didn't:
+- a Total row reading a non-zero price: the "not free" warning (Epic's live paid checkout shows one, 14 Dec: "Total
+  €3.99" and "Pay Now");
+- otherwise: "not clicked", with the labels seen and the page's language, so the report shows what changed.
+
+Either way the game is tried again (part 8); neither marks it unavailable.
+
+- **Never clicked:** a paid-order label (Pay Now, Apple Pay or Google Pay confirm, `confirm.selection`, subscription
+  and add-funds keys), and a button that reads neither label. This is the one place goal 2 wins over the priority: a
+  wrong click there can charge a saved card. What keeps it from skipping games is that the free label is read in every
+  language (parts 1 and 2), not that the claim clicks what it can't read.
 - **Removed:** the whole-page price scan (`readPrices`) and the 10 s "no total" refusal it caused.
 
 Why this places no paid order: the claim only reaches a checkout after Epic showed "Get", which Epic shows only on
@@ -168,6 +179,26 @@ checkouts and its scrubbing land under their name. This change builds on it and 
 independent review's small points on its reader (an IP followed by a full stop, tests that pass without the fix) no
 longer matter once the scan is gone; the IPv6 scrub is in part 6.
 
+### 8. A held claim drops no game
+
+Today three of the claim's own readings put a game in `epicUnavailable`, so no run tries it again while it is listed:
+the region gate, "Buy Now" on the product page (`priced`) and a priced checkout (`notFree`). The last two are our
+reading of a page at one moment. A daily game whose tab opens a minute before Epic unlocks it shows "Buy Now", and
+would be dropped for its whole day. So:
+- Only Epic saying no one here can have it settles a game: the region gate, and the store search's country block
+  (`unavailable` in the list). Both stay as they are.
+- `priced` and `notFree` hold the claim like any other stop: logged (and `notFree` warned, as now), the attempt
+  stands, and the game is tried again.
+- The update to 4.3.2 empties `epicUnavailable` once, since it can hold games that 4.3.0 and 4.3.1 dropped on one
+  reading. A region-gated game then costs one more tab, which puts it back. (My call.)
+- Tried again sooner when time runs out: an attempted Epic game waits a day before the next try, as now, unless its
+  free window ends within a day of the attempt; then it waits 3 hours. With the Daily check (the default) nothing
+  changes; with hourly, 6-hour or 12-hour checks a daily game gets several tries in its 24 hours. This is the claim's
+  retry rule, not the schedule; part "Not in this change" still waits for 4.4.0. (My call; it can move to 4.4.0.)
+
+Left as they are: the signed-out pause (Epic's own header says so, and the popup's sign-in notice shows it) and the
+open-tab rule.
+
 ### Not in this change: a daily game that unlocks after the day's run
 
 Today a Daily check is due once per calendar day, so a game free for 24 hours from 17:00 CET is missed by a user whose
@@ -179,7 +210,10 @@ Epic game has unlocked since the last run goes in 4.4.0 with Fab and Hide, not i
 Unit tests:
 - The messages reader: both shapes, escaped and not, JSON escapes, a missing key, and a key mentioned in other text.
 - The order decision: free, paid and unknown; a brief "Pay Now" that turns into the free label; a paid button in
-  another frame; a disabled paid button; a paid Total row; an unreadable Total row that doesn't block.
+  another frame; a disabled paid button; a paid Total row; an unreadable Total row that doesn't block; a non-zero
+  Total that turns into the free layout before the deadline is claimed.
+- Held claims: `priced` and `notFree` leave `epicUnavailable` alone and keep the attempt; the region gate still adds
+  to it; the update empties it once; a game ending within a day is retried after 3 hours, others after a day.
 
 Real pages (`fixtures/epic-checkout`, built with `tests/reactDom.ts` where text is written by hand):
 - #257's two captures and the handmade free checkout claim.
@@ -212,7 +246,6 @@ release time.
 
 - The parser for the checkout's messages script, once its shape is seen live.
 - File and function names, including whether `epicOrderTotal.ts` keeps its name.
-- The settle time for a paid label (a few seconds).
 - Built-in translations of the checkout's labels, if a checkout in other languages can be read; otherwise English plus
   the page's messages.
 - Which other confirmation and region-gate keys exist.
@@ -224,3 +257,7 @@ release time.
 - Epic draws "Add to library" on an order that costs money: the claim would click it. Covered by the four checks above.
 - A wrong parse of the messages script yields a wrong label: a wrong free label can only match Epic's own button text,
   and every paid check still applies.
+- A game Epic really sells to this account (`priced`, `notFree`) now gets a tab on every try while listed, and a
+  `notFree` warning each time. None has been reported since the guard shipped; the cost is a tab a day.
+- An account whose checkout picks Apple Pay or Google Pay before the zero total would never be clicked. Unknown
+  whether Epic shows that on a free order; the report would name the label.
