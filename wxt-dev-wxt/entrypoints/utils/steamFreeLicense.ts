@@ -11,9 +11,17 @@ export type SteamFreeLicenseOutcome = (typeof STEAM_FREE_LICENSE_OUTCOMES)[numbe
 export async function addFreeLicenseInMainWorld(subId: number): Promise<SteamFreeLicenseOutcome> {
   const form = document.querySelector<HTMLFormElement>(`form[name="add_to_cart_${subId}"]`);
   // The form's "action" input hides form.action, so read the attribute.
-  const address = form?.getAttribute("action") ?? "";
-  // Only the free-license form: a paid package's form fills the cart.
-  if (!form || !address.includes("/freelicense/")) return "no-form";
+  const action = form?.getAttribute("action");
+  if (!form || !action) return "no-form";
+  let address: URL;
+  try {
+    address = new URL(action, document.baseURI);
+  } catch {
+    return "no-form";
+  }
+  // Only Steam's own free-license form: a paid package's form fills the cart, and
+  // the request carries the account's cookies, so it goes nowhere else.
+  if (address.origin !== "https://store.steampowered.com" || !address.pathname.startsWith("/freelicense/")) return "no-form";
 
   const body = new URLSearchParams();
   for (const [name, value] of new FormData(form)) {
@@ -21,7 +29,7 @@ export async function addFreeLicenseInMainWorld(subId: number): Promise<SteamFre
   }
   try {
     // A hung request would keep the claim tab open; its "failed" closes it.
-    const response = await fetch(address, { method: "POST", body, credentials: "same-origin", signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(address.href, { method: "POST", body, credentials: "same-origin", signal: AbortSignal.timeout(30_000) });
     if (response.redirected && new URL(response.url).pathname.startsWith("/login")) return "signed-out";
     return response.ok ? "sent" : "failed";
   } catch {

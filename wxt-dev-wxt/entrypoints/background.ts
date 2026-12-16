@@ -780,7 +780,7 @@ export const background = {
   async claimGames(
       games: FreeGame[],
       shouldContinue: () => Promise<boolean> = async () => true,
-      { pickedByUser = false }: { pickedByUser?: boolean } = {}
+      { pickedByUser = false, beforeOpen }: { pickedByUser?: boolean; beforeOpen?: (game: FreeGame) => Promise<void> } = {}
   ) {
     if (games.length === 0) return;
     // A card's pick taken before the run may still have its tab open: two checkouts never run at once.
@@ -809,6 +809,7 @@ export const background = {
           this.claimTabsThisRun++;
           await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
         }
+        await beforeOpen?.(game);
         const tabId = await this.openClaimTab(game);
         // A tab that never got its message was closed already: nothing to wait for.
         const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
@@ -1402,22 +1403,20 @@ export const background = {
     const openKeys = await this.openEpicProductKeys();
     const pending = listed.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
     const now = new Date();
-    let toClaim: FreeGame[] = [];
-    // Recorded before claiming, so even a run that dies mid-claim still
-    // counts as an attempt and can't turn into a reopen-every-run loop.
-    await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) => {
-      const attempts = stored ?? {};
-      toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
-      const stillListed = isComplete ? listed : [...listed, ...Object.keys(attempts).map((link) => ({ link }))];
-      return updateClaimAttempts(attempts, toClaim, stillListed, now);
-    });
+    // A listing a source failed couldn't name every game, so it drops no one's record.
+    const attempts = await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) =>
+        isComplete && stored ? updateClaimAttempts(stored, [], listed, now) : stored);
+    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts ?? {}, now);
     const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
     // Stops once a claim tab found the store signed out: the rest would only
     // land on Epic's sign-in page. "Claim now" skips the gate above, not this.
-    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()));
+    // Each attempt is stamped as its tab opens, not up front: games a stop held
+    // back weren't tried. An opened tab counts even if the run dies in it.
+    const stampAttempt = (game: FreeGame) => this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
+    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()), { beforeOpen: stampAttempt });
   },
 
   // A claim warning otherwise clears only when a later claim tab reports OK, and

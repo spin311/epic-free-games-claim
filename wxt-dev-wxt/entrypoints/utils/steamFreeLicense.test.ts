@@ -93,6 +93,54 @@ describe('addFreeLicenseInMainWorld', () => {
     expect(await addFreeLicenseInMainWorld(1929633)).toBe('no-form');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  // The form as served, its action swapped, on a page at `pageAddress`.
+  function showFormWithAction(action: string, pageAddress = 'https://store.steampowered.com/app/204450/') {
+    document.body.innerHTML = `<base href="${pageAddress}">${FREE_LICENSE_FORM}`;
+    document.forms[0].setAttribute('action', action);
+  }
+
+  it('posts a relative action to the Steam address it resolves to', async () => {
+    showFormWithAction('/freelicense/addfreelicense/?l=english');
+    fetchMock.mockResolvedValue(answer());
+
+    expect(await addFreeLicenseInMainWorld(1929633)).toBe('sent');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://store.steampowered.com/freelicense/addfreelicense/?l=english');
+  });
+
+  it.each([
+    ['another site', 'https://example.com/freelicense/addfreelicense/'],
+    ['plain http', 'http://store.steampowered.com/freelicense/addfreelicense/'],
+    ['another port', 'https://store.steampowered.com:8443/freelicense/addfreelicense/'],
+    ['a Steam subdomain', 'https://help.steampowered.com/freelicense/addfreelicense/'],
+    ['the path only in its query', 'https://store.steampowered.com/cart/?next=/freelicense/'],
+    ['the path deeper down', 'https://store.steampowered.com/cart/freelicense/'],
+    ['a path that climbs out', 'https://store.steampowered.com/freelicense/../cart/addtocart'],
+    ['an address that does not parse', 'https://[store/freelicense/'],
+    ['no address', ''],
+  ])('is "no-form" and sends nothing for an action on %s', async (_, action) => {
+    showFormWithAction(action);
+
+    expect(await addFreeLicenseInMainWorld(1929633)).toBe('no-form');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // scripting.executeScript sends the function's source alone, without its module.
+  it('works rebuilt from its own source', async () => {
+    const isolated = new Function(`return (${addFreeLicenseInMainWorld.toString()})`)();
+    showFormWithAction('/freelicense/addfreelicense/');
+    fetchMock.mockResolvedValue(answer());
+
+    expect(await isolated(1929633)).toBe('sent');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://store.steampowered.com/freelicense/addfreelicense/');
+  });
+
+  it('is "no-form" for a relative action on a page that is not Steam\'s', async () => {
+    showFormWithAction('/freelicense/addfreelicense/', 'https://example.com/app/204450/');
+
+    expect(await addFreeLicenseInMainWorld(1929633)).toBe('no-form');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('parseSteamFreeLicenseOutcome', () => {

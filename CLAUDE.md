@@ -40,6 +40,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
+| Live claim | `npm run live-claim` (after `npm run build`; real Chrome, test profile `~/.fgc-test/chrome-profile`, you sign in by hand; see `RELEASING.md`) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 
@@ -214,7 +215,7 @@ from the repo root (in `checks.yml`).
   `claimSteamGames` leaves skipped games out before stamping attempts (`withoutSkipped`, which logs "1 game
   skipped by your rules (mature content)" once a day while the line stays the same, `logActivityUnlessRecent`),
   "Claim now" too; the badge's list-only count leaves them out; problem reports
-  have a `Skip rules:` line and "skipped: <rule>" per game), `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out during it (its page header). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  have a `Skip rules:` line and "skipped: <rule>" per game), `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world (only to the action it resolves to on `https://store.steampowered.com/freelicense/`, else "no-form"; the function is sent as source, so it stays self-contained) and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out during it (its page header). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
   -100% sales, issue #16: full games and bundles that normally cost something; never an Android or
   iOS product, told apart only by its page slug's `-android-`/`-ios-` + 6-hex ending
@@ -322,7 +323,7 @@ from the repo root (in `checks.yml`).
   header's `isloggedin="false"`, read before any gate: there "Get" only leads to Epic's sign-in page,
   which ends the script, and the date-of-birth gate is the signed-out one, so the tab sends
   `epicClaimSignedOut` and closes; the background records Epic signed out and drops that game's
-  `epicClaimAttempts` entry so the first run after sign-in claims it), one of Epic's full-screen
+  `epicClaimAttempts` entry so the first run after sign-in claims it; a run stamps each game's attempt only as its tab opens (`claimGames`' `beforeOpen`), so the games after a signed-out tab, never opened, aren't held for a day either), one of Epic's full-screen
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
@@ -354,7 +355,11 @@ from the repo root (in `checks.yml`).
   beside a currency sign, or a currency code and a space, as en-US writes every currency Epic sells in, or
   with cents; a display name like "Joe12" is none): free only when every one reads zero, unreadable when they
   disagree or a sign or number stands alone in its element, so a name or title that reads as a price ("TOP
-  10", "Game v1.25", "007") refuses that order. Every "Total" row must read, and its row holds one price and
+  10", "Game v1.25", "007") refuses that order. Text is read a line per run between elements, not per text node:
+  Epic's server-rendered React writes each value in a sentence as its own text node between `<!-- -->` marks, which
+  HTML test fixtures never have (re-parsed text merges); tests of code that reads Epic's pages build them with
+  `entrypoints/tests/reactDom.ts`, which cuts the text the same way. 4.3.0 read a line per text node, and every 4.3.0 report
+  that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. Every "Total" row must read, and its row holds one price and
   nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
   ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried
   again. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an

@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { checkoutOrderStep, findOrderButton, isStillFreeOrder, parseOrderTotal, readOrderTotal } from './epicOrderTotal';
+import { reactPage } from '@/entrypoints/tests/reactDom';
 
-function page(body: string): Document {
+// Every checkout here is cut into text nodes the way Epic's React cuts its pages.
+const page = reactPage;
+
+function plainPage(body: string): Document {
   const doc = document.implementation.createHTMLDocument();
   doc.body.innerHTML = body;
   return doc;
@@ -92,6 +96,19 @@ describe('readOrderTotal', () => {
 
   it("reads Epic's live free checkout, which has no total row, from its price", () => {
     expect(readOrderTotal(page(LIVE_FREE_CHECKOUT))).toEqual({ total: 'free', text: '€0.00' });
+  });
+
+  // Epic's store renders on the server with React, which writes each value put
+  // into a sentence as a text node of its own, between <!-- --> marks.
+  it('reads a free checkout whose sentence and price are split into text nodes', () => {
+    const split = LIVE_FREE_CHECKOUT
+      .replace('<span>€0.00</span>', '<span>€<!-- -->0.00</span>')
+      .replace('you are over 18, are', 'you are over <!-- -->18<!-- -->, are');
+    expect(readOrderTotal(page(split))).toEqual({ total: 'free', text: '€0.00' });
+  });
+
+  it('reads a price split into text nodes as paid', () => {
+    expect(readOrderTotal(page(freeLayout('MX$<!-- -->129.99'))).total).toBe('paid');
   });
 
   it('reads a free layout with a price as paid', () => {
@@ -337,5 +354,13 @@ describe('checkoutOrderStep', () => {
     expect(checkoutOrderStep('place order', null)).toBe('refuse');
     expect(checkoutOrderStep('pay now', 'free')).toBe('refuse');
     expect(checkoutOrderStep('pay now', null)).toBe('refuse');
+  });
+});
+
+// The same checkouts as one text node per run of text, as an HTML string parses: the reading
+// must not depend on how the page cut its text.
+describe('readOrderTotal on pages cut differently', () => {
+  it.each([['free', () => LIVE_FREE_CHECKOUT], ['paid', () => LIVE_PAID_CHECKOUT]])('reads the live %s checkout the same either way', (_, html) => {
+    expect(readOrderTotal(page(html()))).toEqual(readOrderTotal(plainPage(html())));
   });
 });
