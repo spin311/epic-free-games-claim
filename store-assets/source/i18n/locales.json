@@ -57,6 +57,9 @@
     },
     "cs": {
       "tag": "cs"
+    },
+    "ja": {
+      "tag": "ja"
     }
   },
   "skipReasons": {
