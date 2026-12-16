@@ -1,0 +1,1076 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "احصل تلقائيًا على الألعاب المجانية من Epic Games Store وSteam وGOG وIndieGala وPrime Gaming. كل ما عليك هو البقاء مسجلًا للدخول."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "ar"
+  },
+  "headerClaimedCount_one": {
+    "message": "تم الحصول على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_zero": {
+    "message": "تم الحصول على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_two": {
+    "message": "تم الحصول على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_few": {
+    "message": "تم الحصول على $COUNT$ ألعاب",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_many": {
+    "message": "تم الحصول على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "تم الحصول على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "جارٍ الحصول على الألعاب…"
+  },
+  "headerClaimingProgress": {
+    "message": "جارٍ الحصول على $CURRENT$ من $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "تم الفحص الآن"
+  },
+  "lastCheckToday": {
+    "message": "تم الفحص في $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "تم الفحص في $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ لعبة جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_zero": {
+    "message": "$COUNT$ لعبة جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_two": {
+    "message": "$COUNT$ لعبة جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_few": {
+    "message": "$COUNT$ ألعاب جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_many": {
+    "message": "$COUNT$ لعبة جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ لعبة جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "لا ألعاب جديدة"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$، $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "جديد"
+  },
+  "sponsorPill": {
+    "message": "تبرع"
+  },
+  "sponsorPillTooltip": {
+    "message": "تبرع مرة واحدة أو شهريًا. ابتداءً من $$5 شهريًا، يظهر اسمك في README."
+  },
+  "tabsLabel": {
+    "message": "الأقسام"
+  },
+  "settingsTab": {
+    "message": "الإعدادات"
+  },
+  "freeGamesTab": {
+    "message": "الألعاب المجانية"
+  },
+  "claimedTab": {
+    "message": "المحصّلة"
+  },
+  "claimedEmpty": {
+    "message": "تظهر هنا الألعاب التي يحصل عليها الامتداد."
+  },
+  "claimedSearchLabel": {
+    "message": "ابحث في الألعاب المحصّلة"
+  },
+  "claimedSearchEmpty": {
+    "message": "لا توجد لعبة محصّلة مطابقة."
+  },
+  "claimedOlderNote": {
+    "message": "قد تكون الألعاب المحصّلة قبل الإصدار 4.3 مفقودة."
+  },
+  "claimedExport": {
+    "message": "تصدير CSV"
+  },
+  "autoClaimSwitch": {
+    "message": "الحصول التلقائي"
+  },
+  "autoClaimPaused": {
+    "message": "متوقف"
+  },
+  "claimNowButton": {
+    "message": "احصل الآن"
+  },
+  "claimNowButtonBusy": {
+    "message": "جارٍ الحصول…"
+  },
+  "checkNowButton": {
+    "message": "افحص الآن"
+  },
+  "checkNowButtonBusy": {
+    "message": "جارٍ الفحص…"
+  },
+  "listOnlySwitch": {
+    "message": "عرض فقط، بدون حصول"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "إشعار بالألعاب الجديدة"
+  },
+  "notificationsRequestFailed": {
+    "message": "لم يسمح المتصفح لهذا الامتداد بإظهار الإشعارات. اسمح بها في إعدادات الامتدادات في المتصفح، ثم حاول مرة أخرى."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ لعبة مجانية جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_zero": {
+    "message": "$COUNT$ لعبة مجانية جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_two": {
+    "message": "$COUNT$ لعبة مجانية جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ ألعاب مجانية جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_many": {
+    "message": "$COUNT$ لعبة مجانية جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ لعبة مجانية جديدة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "الفحص"
+  },
+  "scheduleAtLabel": {
+    "message": "في"
+  },
+  "scheduleHourTooltip": {
+    "message": "ينتظر فحص اليوم هذه الساعة؛ إذا كان المتصفح مغلقًا حينها، يعمل عند فتحه في ذلك اليوم."
+  },
+  "scheduleAnyTime": {
+    "message": "أي وقت"
+  },
+  "frequencyBrowserStart": {
+    "message": "عند بدء المتصفح"
+  },
+  "frequencyHourly": {
+    "message": "كل ساعة"
+  },
+  "frequencyEvery6Hours": {
+    "message": "كل 6 ساعات"
+  },
+  "frequencyEvery12Hours": {
+    "message": "كل 12 ساعة"
+  },
+  "frequencyDaily": {
+    "message": "مرة كل يوم"
+  },
+  "storesLabel": {
+    "message": "المتاجر"
+  },
+  "loginLoggedIn": {
+    "message": "مسجل الدخول"
+  },
+  "loginLoggedInTooltip": {
+    "message": "تم تسجيل الدخول في آخر عملية حصول"
+  },
+  "loginLogIn": {
+    "message": "تسجيل الدخول"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: لم تسجّل الدخول، لذا لا يمكن الحصول على ألعابه المجانية.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "لم تسجّل الدخول في آخر عملية حصول، لذا لا يمكن الحصول على الألعاب المجانية. اضغط لتسجيل الدخول."
+  },
+  "loginUncheckedTooltip": {
+    "message": "لم يتم الفحص بعد. اضغط لتسجيل الدخول."
+  },
+  "primeNoMembership": {
+    "message": "لا يوجد Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "مسجل الدخول، لكن حساب Amazon هذا ليس لديه عضوية Prime، لذا لا يمكن الحصول على عروض Prime Gaming."
+  },
+  "healthNetwork": {
+    "message": "تعذر الوصول للمتجر"
+  },
+  "healthChanged": {
+    "message": "تغيّر المتجر"
+  },
+  "healthCaptcha": {
+    "message": "يلزم كابتشا"
+  },
+  "healthAction": {
+    "message": "يحتاج إليك"
+  },
+  "healthUnfinished": {
+    "message": "حصول غير مكتمل"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "اعرض التفاصيل"
+  },
+  "healthNetworkHelp": {
+    "message": "تعذر على الامتداد الاتصال بـ $STORE$، حتى بعد إعادة المحاولة. غالبًا ما تُحل هذه المشكلة من تلقاء نفسها. إذا تكررت، تحقق من أن $STORE$ يفتح في هذا المتصفح، ومن عدم حجبه بواسطة VPN أو مرشح DNS أو مانع إعلانات.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "أجاب $STORE$ بطريقة لا يتعرف عليها الامتداد، فمن المحتمل أن المتجر تغيّر. يحتاج الامتداد إلى تحديث: يُرجى الإبلاغ عن ذلك.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "يطلب $STORE$ حل كابتشا في تبويبه المفتوح. حلها هناك وسيكتمل الحصول من تلقاء نفسه.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "يطلب $STORE$ أن تفعل شيئًا في صفحة اللعبة أولًا، مثل تأكيد عمرك أو اجتياز فحص أمني. افعل ذلك في التبويب المفتوح وسيكتمل الحصول من تلقاء نفسه، أو اضغط \"حاول مرة أخرى\" بعد ذلك.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "توقف حصول على $STORE$ قبل إضافة اللعبة. اضغط حاول مرة أخرى، أو ستُعاد المحاولة في التشغيل التالي.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "يطلب $STORE$ أن تفعل شيئًا في صفحة اللعبة أولًا، مثل تأكيد عمرك أو اجتياز فحص أمني. افعل ذلك في التبويب المفتوح وسيكتمل الحصول من تلقاء نفسه، أو اضغط «احصل» على بطاقة اللعبة بعد ذلك.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "توقف حصول على $STORE$ قبل إضافة اللعبة. اضغط «احصل» على بطاقة اللعبة للمحاولة مرة أخرى.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "أبلغ عن هذه المشكلة"
+  },
+  "reportProblemFooter": {
+    "message": "الإبلاغ عن مشكلة"
+  },
+  "dialogClose": {
+    "message": "إغلاق"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "تعذر العثور على زر \"احصل على\" في صفحة لعبة مجانية"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "لم تكتمل عملية الشراء في Epic؛ ستُعاد المحاولة غدًا"
+  },
+  "healthNotFree": {
+    "message": "غير متاحة مجانًا لك"
+  },
+  "healthNotFreeHelp": {
+    "message": "أظهرت عملية الشراء في $STORE$ سعرًا للعبة كان الامتداد قد أدرجها كمجانية، لذا لم يقدم الامتداد أي طلب ولن يحاول تلك اللعبة مرة أخرى.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "أظهرت عملية الشراء في Epic سعرًا، لذا لم يُقدَّم أي طلب"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "تعذر على الامتداد التحقق من السعر في عملية الشراء في Epic، لذا لم يُقدَّم أي طلب؛ ستُعاد المحاولة غدًا"
+  },
+  "healthEpicCaptcha": {
+    "message": "يطلب Epic حل كابتشا في تبويبه المفتوح لإكمال الحصول"
+  },
+  "healthEpicGate": {
+    "message": "يطلب Epic تأكيد شيء في صفحة اللعبة، مثل تاريخ ميلادك"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "عرض Epic فحصًا أمنيًا (\"تحقق من أنك إنسان\") بدلًا من صفحة اللعبة"
+  },
+  "steamMinRatingLabel": {
+    "message": "أدنى تقييم"
+  },
+  "steamMinRatingTooltip": {
+    "message": "تخطَّ ألعاب Steam المجانية التي تقل تقييماتها الإيجابية عن هذا الحد."
+  },
+  "steamMinRatingAny": {
+    "message": "أي"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (مخصص)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "إيجابية جدًا"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "إيجابية في الغالب"
+  },
+  "steamRatingMixed": {
+    "message": "مختلطة"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "سلبية في الغالب"
+  },
+  "epicSales": {
+    "message": "تخفيضات بنسبة ١٠٠٪"
+  },
+  "epicAndroid": {
+    "message": "ألعاب Android"
+  },
+  "epicIos": {
+    "message": "ألعاب iOS في الاتحاد الأوروبي فقط"
+  },
+  "accessRequestFailed": {
+    "message": "لم يسمح المتصفح لهذا الامتداد باستخدام $SITE$. اسمح للامتداد في ذلك الموقع من إعدادات الامتدادات في المتصفح، ثم حاول مرة أخرى.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: حل الكابتشا وسيكتمل الحصول من تلقاء نفسه."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: افعل ما تطلبه هذه الصفحة وسيكتمل الحصول من تلقاء نفسه."
+  },
+  "captchaTabTitle": {
+    "message": "كابتشا"
+  },
+  "healthReportIfRepeats": {
+    "message": "تتكرر المشكلة؟"
+  },
+  "healthReportIt": {
+    "message": "أبلغ عنها"
+  },
+  "healthRetry": {
+    "message": "حاول مرة أخرى"
+  },
+  "indieGalaWheel": {
+    "message": "عجلة الحظ"
+  },
+  "indieGalaLastPrize": {
+    "message": "آخر جائزة: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "تم تفعيل مفتاح Steam: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "مفتاح Steam مملوك مسبقًا: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "يرسلك Amazon إلى $HOST$. $BUTTON$ حتى يمكن الحصول على ألعاب Prime Gaming هناك.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "السماح بالوصول"
+  },
+  "primeClaimOffersFor": {
+    "message": "الحصول على العروض من:"
+  },
+  "primePickAtLeastOne": {
+    "message": "اختر واحدة على الأقل، وإلا لن يتم الحصول على أي لعبة."
+  },
+  "legacyEmailLabel": {
+    "message": "بريد Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "بريد غير صالح: ستملأ الأكواد يدويًا لتكملها."
+  },
+  "legacyEmailHint": {
+    "message": "تصل الأكواد إلى هذا البريد (بدون رسائل إخبارية). اتركه فارغًا لإكمال كل كود بنفسك."
+  },
+  "gamesEmpty": {
+    "message": "لا ألعاب مجانية الآن."
+  },
+  "gamesFilterEmpty": {
+    "message": "لا توجد ألعاب مطابقة لهذا الفلتر."
+  },
+  "platformFilterLabel": {
+    "message": "تصفية حسب المنصة"
+  },
+  "comingNextTitle": {
+    "message": "قريبًا ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "إخفاء"
+  },
+  "comingNextShow": {
+    "message": "إظهار"
+  },
+  "gameClaimedPrime": {
+    "message": "تم الحصول عليها"
+  },
+  "gameInLibrary": {
+    "message": "في المكتبة"
+  },
+  "gameUnavailableRegion": {
+    "message": "غير متاحة في منطقتك"
+  },
+  "gameOpenButton": {
+    "message": "فتح"
+  },
+  "gameClaimButton": {
+    "message": "احصل"
+  },
+  "gameClaimStarted": {
+    "message": "بدأ"
+  },
+  "gameFreeUntil": {
+    "message": "مجانية حتى $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "من $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "يحتاج تفعيلًا يدويًا"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "نسخ"
+  },
+  "pendingCopied": {
+    "message": "تم النسخ"
+  },
+  "pendingActivate": {
+    "message": "تفعيل"
+  },
+  "pendingTryAgain": {
+    "message": "حاول مرة أخرى"
+  },
+  "pendingDismiss": {
+    "message": "تجاهل"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "يقول Steam إن المفتاح غير صالح"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "يقول Steam إن حسابًا آخر استخدم هذا المفتاح"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "يطلب Steam توقفًا بعد عمليات تفعيل كثيرة؛ حاول لاحقًا"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "يقول Steam إن هذه اللعبة غير متاحة في بلدك"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "يقول Steam إن هذا يحتاج لعبة أخرى أولًا"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "سجل الدخول إلى Steam، ثم فعّله"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "لم يفعّله Steam"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "لم يكتمل التفعيل على Steam"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "فُزت بها على العجلة؛ لم تظهر هديتها في G. Giveaway بعد"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "لم تُفتح صفحة الهدية"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "لم تُظهر صفحة الهدية أي مفتاح"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "ليس مفتاح Steam؛ فعّله حيث يوضح IndieGala"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "لم يُظهر IndieGala المفتاح"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "لم يُقرأ المفتاح؛ إنه على IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "افتح على IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "لم يُقرأ الكود؛ إنه على صفحة Amazon."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "افتح على Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "هل تستمتع بـ Free Game Claimer؟"
+  },
+  "reviewPromptBody_one": {
+    "message": "حصلت لك على $COUNT$ لعبة. تقييم سريع يساعد لاعبين آخرين على العثور عليه.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_zero": {
+    "message": "حصلت لك على $COUNT$ لعبة. تقييم سريع يساعد لاعبين آخرين على العثور عليه.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_two": {
+    "message": "حصلت لك على $COUNT$ لعبة. تقييم سريع يساعد لاعبين آخرين على العثور عليه.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_few": {
+    "message": "حصلت لك على $COUNT$ ألعاب. تقييم سريع يساعد لاعبين آخرين على العثور عليه.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_many": {
+    "message": "حصلت لك على $COUNT$ لعبة. تقييم سريع يساعد لاعبين آخرين على العثور عليه.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "حصلت لك على $COUNT$ لعبة. تقييم سريع يساعد لاعبين آخرين على العثور عليه.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "قيّمه"
+  },
+  "promptNotNow": {
+    "message": "ليس الآن"
+  },
+  "reviewPromptReport": {
+    "message": "لا يعمل؟ أبلغ عنه"
+  },
+  "sponsorCardTitle_one": {
+    "message": "حصلت لك على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_zero": {
+    "message": "حصلت لك على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_two": {
+    "message": "حصلت لك على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_few": {
+    "message": "حصلت لك على $COUNT$ ألعاب",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_many": {
+    "message": "حصلت لك على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "حصلت لك على $COUNT$ لعبة",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "مجاني وبُني في وقت فراغي. التبرعات تُبقيه يعمل عندما تتغير المتاجر."
+  },
+  "sponsorCardButton": {
+    "message": "تبرع من $$2"
+  },
+  "footerContact": {
+    "message": "تواصل"
+  },
+  "badgeUpdated": {
+    "message": "جديد"
+  },
+  "whatsNewTitle": {
+    "message": "الجديد في $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "استخدم \"$GROUP$\" في الإعدادات لإيقاف الحصول على ألعاب Steam التي تحتوي على إفصاح عن الذكاء الاصطناعي أو محتوى للبالغين أو تقييم منخفض أو وسوم تختارها.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "اللعبة المتخطاة تبقى في قائمتك، ويمكنك الحصول عليها من بطاقتها."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "لم يعد الفحص يتوقف عند عدم استجابة أحد المتاجر."
+  },
+  "whatsNewGotIt": {
+    "message": "فهمت"
+  },
+  "whatsNewReadMore": {
+    "message": "اقرأ المزيد"
+  },
+  "welcomeTitle": {
+    "message": "كيف يعمل Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "يحصل على الألعاب المجانية باستخدام حسابات المتاجر التي سجلت الدخول إليها في هذا المتصفح. إذا كنت مسجلًا للدخول بالفعل، فلا شيء عليك فعله."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "أول حصول في $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "أول حصول غدًا في $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "أول حصول يبدأ بعد لحظات"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "أول حصول قيد التشغيل…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "الحصول التلقائي متوقف: اضغط احصل الآن للحصول."
+  },
+  "welcomeGotIt": {
+    "message": "فهمت"
+  },
+  "welcomeHowItWorks": {
+    "message": "كيف يعمل"
+  },
+  "skipRulesTitle": {
+    "message": "تخطي الألعاب"
+  },
+  "skipRulesOn": {
+    "message": "مفعّل"
+  },
+  "skipRulesOff": {
+    "message": "متوقف"
+  },
+  "skipRulesHint": {
+    "message": "ألعاب Steam فقط."
+  },
+  "skipAiDisclosed": {
+    "message": "إفصاح عن الذكاء الاصطناعي التوليدي"
+  },
+  "skipMature": {
+    "message": "محتوى للبالغين"
+  },
+  "skipTagsLabel": {
+    "message": "الوسوم:"
+  },
+  "skipTagHorror": {
+    "message": "رعب"
+  },
+  "skipTagAnime": {
+    "message": "أنمي"
+  },
+  "skipTagVisualNovel": {
+    "message": "رواية بصرية"
+  },
+  "skipTagDatingSim": {
+    "message": "محاكاة مواعدة"
+  },
+  "skipTagEarlyAccess": {
+    "message": "وصول مبكر"
+  },
+  "skipTagCasual": {
+    "message": "كاجوال"
+  },
+  "skipTagPuzzle": {
+    "message": "ألغاز"
+  },
+  "skipTagSimulation": {
+    "message": "محاكاة"
+  },
+  "skipTagStrategy": {
+    "message": "استراتيجية"
+  },
+  "skipTagSports": {
+    "message": "رياضة"
+  },
+  "skipTagRacing": {
+    "message": "سباقات"
+  },
+  "skipTagShooter": {
+    "message": "تصويب"
+  },
+  "skipTagSurvival": {
+    "message": "بقاء"
+  },
+  "skipTagMmo": {
+    "message": "جماعية ضخمة"
+  },
+  "gameSkipped": {
+    "message": "متخطاة: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "إفصاح عن الذكاء الاصطناعي"
+  },
+  "skipReasonMature": {
+    "message": "محتوى للبالغين"
+  },
+  "skipReasonRating": {
+    "message": "التقييم"
+  }
+}

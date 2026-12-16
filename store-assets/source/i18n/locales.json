@@ -48,6 +48,9 @@
     },
     "de": {
       "tag": "de"
+    },
+    "ar": {
+      "tag": "ar"
     }
   },
   "skipReasons": {
