@@ -1,6 +1,7 @@
 # Epic claims: let Epic decide what is free, in any wording or language
 
-Date: 16 Dec 2026. Status: design, approach chosen by Svit (B below). Related: PR #257, issues #231, #189, #193.
+Date: 16 Dec 2026. Status: design, approach chosen by Svit (B below); ships as 4.3.2, the claim fix only. Related:
+PR #257, issues #231, #189, #193.
 
 ## Why
 
@@ -24,6 +25,7 @@ Date: 16 Dec 2026. Status: design, approach chosen by Svit (B below). Related: P
 ## Non-goals
 
 - Other stores' claim flows, the listing sources (curated feed, store search, mobile shelf), Fab and Hide (4.4.0).
+- The schedule (when checks run). 4.3.2 is only the claim fix; the daily-unlock rule goes in 4.4.0.
 - Solving captchas or content gates for the user.
 
 ## Anti-goals
@@ -161,18 +163,16 @@ a display name could be among them.
 
 ### 7. PR #257
 
-Proposed: merge it first as the contributor's PR, with its "Closes" list cut to #231, so its real captured checkouts
-and its scrubbing land under their name. This change then removes the price scan it patched. The independent review's
-small points on its reader (an IP followed by a full stop, tests that pass without the fix) no longer matter once the
-scan is gone; the IPv6 scrub is in part 6.
+Merged first as the contributor's PR, with its "Closes" list cut to #231 (Svit, 16 Dec 2026), so its real captured
+checkouts and its scrubbing land under their name. This change builds on it and removes the price scan it patched. The
+independent review's small points on its reader (an IP followed by a full stop, tests that pass without the fix) no
+longer matter once the scan is gone; the IPv6 scrub is in part 6.
 
-### 8. Proposed: a daily game that unlocks after the day's run
+### Not in this change: a daily game that unlocks after the day's run
 
-Today a Daily check is due once per calendar day. A game free for 24 hours from 17:00 CET is missed by a user whose
-browser runs the check at 10:00 one day and next at 19:00 the day after. Proposed rule, for every frequency: a check
-is also due when a listed upcoming Epic game's start time has passed since the last run, and the background sets a
-one-shot alarm a few minutes after the next known start when that is sooner than the next regular check. An open
-browser then claims each daily game within minutes of its unlock, and a closed one at its next start.
+Today a Daily check is due once per calendar day, so a game free for 24 hours from 17:00 CET is missed by a user whose
+browser checks at 10:00 one day and next at 19:00 the day after. A rule that makes a check due once a listed upcoming
+Epic game has unlocked since the last run goes in 4.4.0 with Fab and Hide, not in this bugfix (Svit, 16 Dec 2026).
 
 ## Testing
 
