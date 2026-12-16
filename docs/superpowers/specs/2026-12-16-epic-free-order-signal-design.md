@@ -177,7 +177,9 @@ a display name could be among them.
 Merged first as the contributor's PR, with its "Closes" list cut to #231 (Svit, 16 Dec 2026), so its real captured
 checkouts and its scrubbing land under their name. This change builds on it and removes the price scan it patched. The
 independent review's small points on its reader (an IP followed by a full stop, tests that pass without the fix) no
-longer matter once the scan is gone; the IPv6 scrub is in part 6.
+longer matter once the scan is gone; the IPv6 scrub is in part 6. Merged 16 Dec 2026 as fbf6c8c. The CLAUDE.md
+paragraph it added quotes a real-looking address (201.252.…); 4.3.2 rewrites that paragraph and uses the documentation
+address 203.0.113.73.
 
 ### 8. A held claim drops no game
 
