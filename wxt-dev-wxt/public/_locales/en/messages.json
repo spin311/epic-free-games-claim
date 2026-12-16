@@ -273,11 +273,11 @@
     }
   },
   "loginSignedOutTooltip": {
-    "message": "Not signed in as of the last claim run — free games can't be claimed. Click to log in.",
+    "message": "Not signed in as of the last claim run, so free games can't be claimed. Click to log in.",
     "description": "Tooltip on \"Log in\" when the last check found the user signed out."
   },
   "loginUncheckedTooltip": {
-    "message": "Not checked yet — click to log in.",
+    "message": "Not checked yet. Click to log in.",
     "description": "Tooltip on \"Log in\" before any check has run."
   },
   "primeNoMembership": {
