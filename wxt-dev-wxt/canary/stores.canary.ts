@@ -35,6 +35,7 @@ import { fetchSteamAiDisclosures, parseSteamCountry } from '@/entrypoints/utils/
 import { GOG_HOMEPAGE_URL, GOG_STATUS_URL, parseGiveawayFromHomepage } from '@/entrypoints/utils/gogGiveaway';
 import { fetchFreebies, INDIEGALA_FREEBIES_URL } from '@/entrypoints/utils/indieGalaGiveaway';
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from '@/entrypoints/utils/primeGamingApi';
+import { FAB_BLADE_URL, fabListingUid, parseFabFreeContent } from '@/entrypoints/utils/fabGiveaway';
 import { fetchWithRetry } from '@/entrypoints/utils/network';
 
 const PAGE_HYDRATION_TIMEOUT_MS = 45_000;
@@ -272,6 +273,84 @@ describe('IndieGala', () => {
     const freebies = await fetchFreebies(async () => response);
 
     expect(freebies.length).toBeGreaterThan(0);
+  });
+});
+
+const FAB_LISTINGS_URL = 'https://www.fab.com/i/listings/';
+const FAB_STATES_URL = 'https://www.fab.com/i/users/me/listings-states?listing_ids=';
+// Frostscape: a listing that exists, for the sign-in check in a period with nothing free.
+const FAB_FIXTURE_UID = 'd998e898-995e-4287-a765-7f60df233438';
+const FAB_MAX_LISTING_READS = 3;
+
+type FabBlade = { response: Response; uids: string[] };
+
+// One blade read for the three checks, so a run asks Fab once.
+let fabBlade: Promise<FabBlade> | null = null;
+
+function readFabBlade(): Promise<FabBlade> {
+  fabBlade ??= (async () => {
+    const response = await storeFetch(FAB_BLADE_URL, { headers: { Accept: 'application/json' } });
+    if (response.status === 403 || response.status === 429) return { response, uids: [] };
+    const games = parseFabFreeContent(await response.json());
+    return { response, uids: games.flatMap((game) => fabListingUid(game.link) ?? []) };
+  })();
+  return fabBlade;
+}
+
+describe('Fab', () => {
+  // An empty period parses to [], which is normal, so the licence check below proves the shape.
+  it('lists the period with the parser the extension uses', async (ctx) => {
+    const { response } = await readFabBlade();
+    skipIfBlocked(response, 'Fab', ctx.skip);
+
+    expect(response.status).toBe(200);
+  });
+
+  // Exactly 401: the extension reads any other answer as "signed in".
+  it('answers listings-states signed out with 401', async (ctx) => {
+    const { response: blade, uids } = await readFabBlade();
+    skipIfBlocked(blade, 'Fab', ctx.skip);
+
+    const response = await storeFetch(`${FAB_STATES_URL}${uids[0] ?? FAB_FIXTURE_UID}`, {
+      headers: { Accept: 'application/json' },
+    });
+    skipIfBlocked(response, 'Fab', ctx.skip);
+
+    expect(response.status).toBe(401);
+  });
+
+  it('gives each listed asset licences with an offer id and a numeric price', async (ctx) => {
+    const { response: blade, uids } = await readFabBlade();
+    skipIfBlocked(blade, 'Fab', ctx.skip);
+    if (uids.length === 0) {
+      warnSkipped('Fab lists nothing free right now; its licence check was skipped');
+      ctx.skip();
+    }
+
+    for (const uid of uids.slice(0, FAB_MAX_LISTING_READS)) {
+      const response = await storeFetch(`${FAB_LISTINGS_URL}${uid}`, { headers: { Accept: 'application/json' } });
+      skipIfBlocked(response, 'Fab', ctx.skip);
+      const listing = (await response.json()) as { licenses?: unknown };
+      const licenses = (Array.isArray(listing.licenses) ? listing.licenses : []) as Array<{
+        offerId?: unknown;
+        priceTier?: { price?: unknown; discountedPrice?: unknown } | null;
+      }>;
+
+      expect(licenses.length, `licences of ${uid}`).toBeGreaterThan(0);
+      for (const { offerId, priceTier } of licenses) {
+        expect(offerId, `offerId of ${uid}`).toMatch(/^[0-9a-f]{32}$/i);
+        expect(typeof priceTier, `priceTier of ${uid}`).toBe('object');
+        expect(typeof priceTier?.price, `price of ${uid}`).toBe('number');
+        // null sits beside readable ones on a reference-only licence.
+        expect([null, 'number'], `discountedPrice of ${uid}`).toContain(
+          priceTier?.discountedPrice === null ? null : typeof priceTier?.discountedPrice,
+        );
+      }
+      expect(
+        licenses.some((licence) => licence.priceTier?.discountedPrice === 0),
+        `a licence of ${uid} at discountedPrice 0`,
+      ).toBe(true);
+    }
   });
 });
 
