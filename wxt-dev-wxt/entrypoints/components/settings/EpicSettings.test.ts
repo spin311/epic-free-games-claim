@@ -78,4 +78,14 @@ describe('EpicSettings Fab', () => {
 
     expect(fabSwitch()).toBeNull();
   });
+
+  it('shows the switch off, with no licence select or status, while fab.com access is not granted', async () => {
+    grantedOrigins = [];
+    await setStorageItem('fabCheck', true);
+    await renderSettings();
+
+    expect(fabSwitch()?.checked).toBe(false);
+    expect(licenseSelect()).toBeNull();
+    expect(container.querySelector('label[for="fab-assets"]')?.parentElement?.querySelector('.health-status, .login-status')).toBeNull();
+  });
 });
