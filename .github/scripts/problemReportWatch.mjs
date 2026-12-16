@@ -25,7 +25,7 @@ const MARKER_PATTERN = /<!-- problem-report-watch (\{.*?\}) -->/;
 // The lines problemReport.ts writes into the diagnostics.
 const ISO_TIME = String.raw`\d{4}-\d{2}-\d{2}T[\d:.]+Z`;
 const VERSION_LINE = /^Extension: (\d+(?:\.\d+)+)$/;
-const STORE_LINE = /^(Steam|Epic Games|GOG|IndieGala|Prime Gaming): (on|off)\b/;
+const STORE_LINE = /^(Steam|Epic Games|Fab|GOG|IndieGala|Prime Gaming): (on|off)\b/;
 const HEALTH_LINE = /^(check|claim): (.*)$/;
 // describeHealth writes the problem the popup shows as "<problem> at <time>[: <detail>]". A resolved record
 // starts "OK", and one not shown yet (a recent network error or missing buy button) "OK" or "never OK".

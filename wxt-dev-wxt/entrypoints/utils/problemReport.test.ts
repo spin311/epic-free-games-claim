@@ -495,6 +495,36 @@ describe('collectDiagnostics', () => {
 
     expect(await collectDiagnostics(grantedGog)).toContain('GOG: on, login unknown');
   });
+
+  it("gives Fab's switch, sign-in, health and assets, and Fab off while Epic Games is", async () => {
+    const grantedFab = {
+      contains: async ({ origins }: { origins?: string[] }) =>
+        JSON.stringify(origins) === JSON.stringify(ACCESS_GROUP_ORIGINS.fab),
+    };
+    await setStorageItem('fabCheck', true);
+    await setStorageItem('fabLoggedIn', true);
+    await setStorageItem(HEALTH_KEYS[Platforms.Fab], {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: "Fab's free content list has no tiles", at: '2026-12-16T05:30:00.000Z' },
+    });
+    await setStorageItem('fabGames', [
+      { title: 'Frostscape', link: 'https://www.fab.com/listings/d998e898-995e-4287-a765-7f60df233438', claimed: true },
+      { title: 'Rocks', link: 'https://www.fab.com/listings/26d11592-c261-4c4f-be68-30f25f0d837d' },
+    ]);
+    await setStorageItem('fabClaimAttempts', { 'https://www.fab.com/listings/26d11592-c261-4c4f-be68-30f25f0d837d': '2026-12-16T05:00:00.000Z' });
+
+    const text = await collectDiagnostics(grantedFab);
+
+    expect(text).toContain([
+      'Fab: on, logged in',
+      "  check: changed at 2026-12-16T05:30:00.000Z: Fab's free content list has no tiles (never OK)",
+      '  claim: no record',
+      '  games: Frostscape: claimed; Rocks: tried 2026-12-16T05:00:00.000Z',
+    ].join('\n'));
+    expect(await collectDiagnostics(grantedNothing)).toContain('Fab: on, no site access');
+    await setStorageItem('epicCheck', false);
+    expect(await collectDiagnostics(grantedFab)).toContain('Fab: off');
+  });
 });
 
 describe('report size', () => {
@@ -527,6 +557,13 @@ describe('problem-report issue form', () => {
 
     expect(form).toMatch(/^\s+id: store$/m);
     expect(form).toMatch(/^\s+id: diagnostics$/m);
+  });
+
+  it('names every store in the Store field', () => {
+    const form = readFileSync(fileURLToPath(new URL(`../../../.github/ISSUE_TEMPLATE/${REPORT_TEMPLATE}`, import.meta.url)), 'utf8');
+    const field = form.slice(form.indexOf('id: store'), form.indexOf('id: what-happened'));
+
+    for (const platform of Object.values(Platforms)) expect(field).toContain(platform);
   });
 
   // So a Firefox report can't go out without the pasted diagnostics.

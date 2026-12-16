@@ -39,7 +39,7 @@ describe('isFromStores', () => {
   });
 
   it('starts with every store picked', () => {
-    expect(ALL_PLATFORMS).toEqual([Platforms.Epic, Platforms.PrimeGaming, Platforms.Steam, Platforms.GOG, Platforms.IndieGala]);
+    expect(ALL_PLATFORMS).toEqual([Platforms.Epic, Platforms.Fab, Platforms.PrimeGaming, Platforms.Steam, Platforms.GOG, Platforms.IndieGala]);
   });
 });
 

@@ -4,6 +4,7 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 // The Free Games tab's own list order.
 export const ALL_PLATFORMS: Platforms[] = [
     Platforms.Epic,
+    Platforms.Fab,
     Platforms.PrimeGaming,
     Platforms.Steam,
     Platforms.GOG,

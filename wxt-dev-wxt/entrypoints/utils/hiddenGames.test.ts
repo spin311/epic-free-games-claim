@@ -69,7 +69,7 @@ describe("hideGame", () => {
     });
 
     it("keeps entries for games no longer listed", () => {
-        expect(readHiddenGames(hideGame([], {platform: Platforms.GOG, link: "l", title: "T"}))).toHaveLength(1);
+        expect(readHiddenGames(hideGame([], {platform: Platforms.Fab, link: "l", title: "T"}))).toHaveLength(1);
     });
 });
 

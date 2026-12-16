@@ -36,6 +36,7 @@ import {
   withIndieGalaClaimStatus,
 } from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import {INDIEGALA_WHEEL_URL} from "@/entrypoints/utils/indieGalaWheel.ts";
+import {FAB_CLAIMED_KEY, FAB_GAMES_KEY, fetchFabFreeContent, withFabClaimStatus} from "@/entrypoints/utils/fabGiveaway.ts";
 import {registerKeyInMainWorld, STEAM_ACTIVATION_PAGE} from "@/entrypoints/utils/steamKeyActivation.ts";
 import {
   collectWonSteamKeys,
@@ -705,11 +706,11 @@ export const background = {
   // In list-only mode no store claims (no claim tab, wheel spin or Prime Gaming
   // code); login state, health and the log are as on any run.
   async runFreeGamesChecks(force: boolean = false) {
-    const { steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck, indieGalaWheelCheck, [LIST_ONLY_KEY]: listOnly } =
+    const { steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck, indieGalaWheelCheck, [LIST_ONLY_KEY]: listOnly } =
         await getStorageItems([
-          "steamCheck", "epicCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "indieGalaWheelCheck", LIST_ONLY_KEY,
+          "steamCheck", "epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "indieGalaWheelCheck", LIST_ONLY_KEY,
         ]);
-    const toggles = resolvePlatformToggles({ steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck });
+    const toggles = resolvePlatformToggles({ steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck });
     this.listOnlyThisRun = isListOnly(listOnly);
     // Asked by both tracks before each store: switched on during the run (Epic's
     // claims can take minutes), list-only mode stops the claims still to come.
@@ -718,6 +719,7 @@ export const background = {
     // update) counts as off.
     const granted = await this.readGrantedAccess();
     const { claimSteam, claimEpic } = toggles;
+    const claimFab = toggles.claimFab && hasAccessFor("fabCheck", granted);
     const claimGog = toggles.claimGog && hasAccessFor("gogCheck", granted);
     const canReachIndieGala = hasAccessFor("indieGalaCheck", granted);
     const claimIndieGala = toggles.claimIndieGala && canReachIndieGala;
@@ -745,6 +747,7 @@ export const background = {
   async runOtherStores(checks: OtherStoreChecks, force: boolean, shouldClaim: () => Promise<boolean>) {
     const { claimSteam, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
     await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
+    if (claimFab) await this.runStoreCheck(Platforms.Fab, true, async () => this.getFabGamesList(await shouldClaim(), force));
     // Skipped entirely when off: unlike the other stores' public APIs, GOG's
     // needs the user's session and can fail (signed out, transport errors).
     if (claimGog) {
@@ -2465,6 +2468,21 @@ export const background = {
     if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
   },
 
+  // Lists only: Fab claims nothing yet. An empty period is stored too, so the last period's assets
+  // don't stay listed.
+  async getFabGamesList(_shouldClaim: boolean = true, _force: boolean = false) {
+    const listed = await fetchFabFreeContent((input, init) => this.fetchStore(input, init));
+    await this.storeFabList(listed);
+  },
+
+  // The marks are read in the list's turn, as storeIndieGalaList's.
+  async storeFabList(listed: FreeGame[]) {
+    await updateStorageItem<FreeGame[]>(FAB_GAMES_KEY, async () => {
+      const claimed = await getStorageItem<unknown>(FAB_CLAIMED_KEY);
+      return withFabClaimStatus(listed, Array.isArray(claimed) ? claimed.filter((uid): uid is string => typeof uid === "string") : []);
+    });
+  },
+
   // Not while IndieGala is recorded signed out: every tab would get "login".
   // `force` ("Claim now") skips the day and the signed-out gate, not the stop.
   async claimIndieGalaFreebies(listed: FreeGame[], force: boolean = false) {
@@ -2885,6 +2903,7 @@ export const background = {
     await setStorageItem("epicGames", []);
     await setStorageItem("futureGames", []);
     await setStorageItem("steamGames", []);
+    await updateStorageItem<FreeGame[]>(FAB_GAMES_KEY, () => []);
     await setStorageItem("gogGames", []);
     await updateStorageItem<FreeGame[]>("indieGalaGames", () => []);
     await setStorageItem("primeGamingGames", []);

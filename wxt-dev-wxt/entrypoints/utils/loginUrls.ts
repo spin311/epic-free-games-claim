@@ -1,5 +1,6 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
+import { FAB_LOGIN_URL } from "@/entrypoints/utils/fabGiveaway.ts";
 
 // Only sign-in pages: the store's own page or the popup's recheck records the state, and nothing is claimed.
 
@@ -34,6 +35,8 @@ export function storeLoginUrl(platform: Platforms, primeRegionalHost: unknown): 
             return EPIC_LOGIN_URL;
         case Platforms.Steam:
             return STEAM_LOGIN_URL;
+        case Platforms.Fab:
+            return FAB_LOGIN_URL;
         case Platforms.GOG:
             return GOG_LOGIN_URL;
         case Platforms.IndieGala:

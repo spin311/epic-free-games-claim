@@ -50,6 +50,19 @@ test("reads the version and the active problem from a real 4.3.0 report", () => 
   assert.deepEqual(parseReport(fixtures.get(202).body), { version: "4.3.0", problems: [EPIC_ORDER_PROBLEM] });
 });
 
+test("reads a Fab problem from Fab's own store line", () => {
+  const body = [
+    "### Diagnostics",
+    "Extension: 4.4.0",
+    "Fab: on, logged in",
+    "  check: changed at 2026-12-16T05:19:35.474Z: Fab's free content list answered 404 (last OK 2026-12-15T05:19:00.038Z)",
+  ].join("\n");
+  assert.deepEqual(parseReport(body), {
+    version: "4.4.0",
+    problems: [{ store: "Fab", stage: "check", problem: "changed", detailKey: null }],
+  });
+});
+
 test("a report without the diagnostics has no version and counts for nothing", () => {
   for (const number of [195, 206, 210]) assert.equal(parseReport(fixtures.get(number).body), null, `#${number}`);
 });

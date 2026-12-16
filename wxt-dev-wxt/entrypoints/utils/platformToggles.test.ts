@@ -7,10 +7,11 @@ import { AccessGroup } from './optionalAccess';
 describe('resolvePlatformToggles', () => {
   // A fresh install has written none of these keys, and the fetchers' own `= true` defaults don't fire
   // for a raw `null`. GOG is opt-in, so granting gog.com for GOG-linked Prime offers doesn't switch it on.
-  it('treats Steam and Epic as enabled by default (unset) but GOG, IndieGala and Prime Gaming as disabled', () => {
+  it('treats Steam and Epic as enabled by default (unset) but Fab, GOG, IndieGala and Prime Gaming as disabled', () => {
     expect(resolvePlatformToggles({})).toEqual({
       claimSteam: true,
       claimEpic: true,
+      claimFab: false,
       claimGog: false,
       claimIndieGala: false,
       claimPrimeGaming: false,
@@ -89,6 +90,15 @@ describe('enabledStores', () => {
 
   it('leaves out a store switched off', () => {
     expect(enabledStores({ steamCheck: false, epicCheck: false }, all)).toEqual([]);
+  });
+
+  // Fab sits under Epic Games in Settings, whose sub-switches show only while Epic is on.
+  it('counts Fab only with Epic on, its switch on and fab.com granted', () => {
+    const granted = new Set<AccessGroup>(['fab']);
+    expect(enabledStores({ fabCheck: true }, granted)).toContain(Platforms.Fab);
+    expect(enabledStores({ fabCheck: true, epicCheck: false }, granted)).not.toContain(Platforms.Fab);
+    expect(enabledStores({ fabCheck: true }, new Set())).not.toContain(Platforms.Fab);
+    expect(enabledStores({}, granted)).not.toContain(Platforms.Fab);
   });
 });
 

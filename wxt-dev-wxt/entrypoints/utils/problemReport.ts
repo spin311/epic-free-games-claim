@@ -13,6 +13,7 @@ import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts"
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
+import { FAB_CLAIM_ATTEMPTS_KEY, FAB_GAMES_KEY } from "@/entrypoints/utils/fabGiveaway.ts";
 import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
 import { describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules } from "@/entrypoints/utils/skipRules.ts";
 import {
@@ -42,6 +43,7 @@ const PROBLEM_TITLES: Record<HealthProblem, string> = {
 const STORE_TOGGLES: Record<Platforms, string> = {
     [Platforms.Steam]: "steamCheck",
     [Platforms.Epic]: "epicCheck",
+    [Platforms.Fab]: "fabCheck",
     [Platforms.GOG]: "gogCheck",
     [Platforms.IndieGala]: "indieGalaCheck",
     [Platforms.PrimeGaming]: "primeGamingCheck",
@@ -50,6 +52,7 @@ const STORE_TOGGLES: Record<Platforms, string> = {
 const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
     [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
+    [Platforms.Fab]: { games: FAB_GAMES_KEY, attempts: FAB_CLAIM_ATTEMPTS_KEY },
     [Platforms.GOG]: { games: "gogGames" },
     [Platforms.IndieGala]: { games: "indieGalaGames", attempts: "indieGalaClaimAttempts" },
     [Platforms.PrimeGaming]: { games: "primeGamingGames", attempts: "primeGamingClaimAttempts" },

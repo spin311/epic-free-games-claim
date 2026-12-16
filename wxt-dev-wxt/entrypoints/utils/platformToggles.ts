@@ -6,6 +6,7 @@ import type {LoginState} from "@/entrypoints/utils/loginState.ts";
 // The toggle whose optional hosts each platform's check needs; Steam and Epic use only
 // required hosts.
 export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> = {
+  [Platforms.Fab]: "fabCheck",
   [Platforms.GOG]: "gogCheck",
   [Platforms.IndieGala]: "indieGalaCheck",
   [Platforms.PrimeGaming]: "primeGamingCheck",
@@ -16,12 +17,13 @@ export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> =
 export interface PlatformFlags {
   steamCheck?: boolean | null;
   epicCheck?: boolean | null;
+  fabCheck?: boolean | null;
   gogCheck?: boolean | null;
   indieGalaCheck?: boolean | null;
   primeGamingCheck?: boolean | null;
 }
 
-export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck"] as const;
+export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck"] as const;
 
 export const PLATFORM_BY_FLAG_KEY: Record<(typeof PLATFORM_FLAG_KEYS)[number], Platforms> = {
   steamCheck: Platforms.Steam,
@@ -34,6 +36,7 @@ export const PLATFORM_BY_FLAG_KEY: Record<(typeof PLATFORM_FLAG_KEYS)[number], P
 export function resolvePlatformToggles(flags: PlatformFlags): {
   claimSteam: boolean;
   claimEpic: boolean;
+  claimFab: boolean;
   claimGog: boolean;
   claimIndieGala: boolean;
   claimPrimeGaming: boolean;
@@ -41,6 +44,8 @@ export function resolvePlatformToggles(flags: PlatformFlags): {
   return {
     claimSteam: flags.steamCheck !== false,
     claimEpic: flags.epicCheck !== false,
+    // Fab's switch sits under Epic Games and shows only while Epic is on.
+    claimFab: flags.epicCheck !== false && flags.fabCheck === true,
     claimGog: flags.gogCheck === true,
     claimIndieGala: flags.indieGalaCheck === true,
     claimPrimeGaming: flags.primeGamingCheck === true,
@@ -52,6 +57,7 @@ export function switchedOnStores(flags: PlatformFlags): Record<Platforms, boolea
   return {
     [Platforms.Steam]: toggles.claimSteam,
     [Platforms.Epic]: toggles.claimEpic,
+    [Platforms.Fab]: toggles.claimFab,
     [Platforms.GOG]: toggles.claimGog,
     [Platforms.IndieGala]: toggles.claimIndieGala,
     [Platforms.PrimeGaming]: toggles.claimPrimeGaming,

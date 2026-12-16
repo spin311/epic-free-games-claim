@@ -79,6 +79,7 @@ export interface PlatformHealth {
 export const HEALTH_KEYS: Record<Platforms, string> = {
     [Platforms.Epic]: "epicHealth",
     [Platforms.Steam]: "steamHealth",
+    [Platforms.Fab]: "fabHealth",
     [Platforms.GOG]: "gogHealth",
     [Platforms.IndieGala]: "indieGalaHealth",
     [Platforms.PrimeGaming]: "primeGamingHealth",

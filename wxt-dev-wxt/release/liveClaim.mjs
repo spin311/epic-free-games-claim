@@ -22,7 +22,7 @@ const PROFILE = process.env.FGC_TEST_PROFILE ?? join(HOME, "chrome-profile");
 const LOADED = join(HOME, "build");
 const TOOLS = join(HOME, "tools");
 const POLL_MS = 5000;
-const STORES = ["epic", "steam", "gog", "indieGala", "primeGaming"];
+const STORES = ["epic", "fab", "steam", "gog", "indieGala", "primeGaming"];
 const IS_CAPTURE_BUILD = basename(BUILD).endsWith("-capture");
 
 const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);

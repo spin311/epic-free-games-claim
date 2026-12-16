@@ -23,6 +23,10 @@ import { storage } from '#imports';
 import { t } from '../utils/i18n';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
 import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from '../utils/claimProgress';
+import { FAB_BLADE_URL } from '../utils/fabGiveaway';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -1989,6 +1993,32 @@ describe('manual claim', () => {
 
     expect(gogArgs).toEqual([true, false]);
   });
+
+  it('runFreeGamesChecks forwards force to getFabGamesList', async () => {
+    await setStorageItem('fabCheck', true);
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async () => {};
+    runner.getSteamGamesList = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    const fabArgs: [boolean, boolean][] = [];
+    runner.getFabGamesList = async (shouldClaim: boolean, force: boolean) => { fabArgs.push([shouldClaim, force]); };
+
+    await runner.runFreeGamesChecks(true);
+    await runner.runFreeGamesChecks();
+
+    expect(fabArgs).toEqual([[true, true], [true, false]]);
+  });
+
+  it("empties Fab's list with the others before a claim run", async () => {
+    await setStorageItem('fabGames', [{ title: 'Frostscape', platform: Platforms.Fab, link: 'https://www.fab.com/listings/d998e898-995e-4287-a765-7f60df233438', img: '' }]);
+    const runner = Object.create(background);
+
+    await runner.clearGamesList();
+
+    expect(await getStorageItem('fabGames')).toEqual([]);
+  });
 });
 
 // Only status and body are read from these.
@@ -1997,6 +2027,10 @@ const isOnHost = (url: string, host: string) => new URL(url).hostname === host;
 function respondWith(status: number, body: string) {
   return vi.fn(async () => new Response(body, { status }));
 }
+
+// Fab's free content blade as it answered signed out on Dec 16 2026: three assets.
+const fabBlade = JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'fab', 'free_content_blade.json'), 'utf8'));
 
 // IndieGala's freebies page listing the given freebies (Leaper by default),
 // with the header signed in or out.
@@ -7950,12 +7984,13 @@ describe('list-only mode', () => {
 
   // Every store's check stubbed but the one under test, which runs for real;
   // claim tabs and any other tab are recorded.
-  function storeRunner(keep: 'epic' | 'steam' | 'gog' | 'indiegala' | 'prime') {
+  function storeRunner(keep: 'epic' | 'steam' | 'fab' | 'gog' | 'indiegala' | 'prime') {
     const runner = Object.create(background);
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
     const checks: Record<typeof keep, string[]> = {
       epic: ['getEpicGamesList'],
       steam: ['getSteamGamesList'],
+      fab: ['getFabGamesList'],
       gog: ['checkGog'],
       indiegala: ['getIndieGalaGamesList', 'checkIndieGalaWheel'],
       prime: ['checkPrimeGaming'],
@@ -8063,6 +8098,52 @@ describe('list-only mode', () => {
     expect([claimed, opened]).toEqual([[], []]);
     expect(await getStorageItem('indieGalaClaimAttempts')).toBeNull();
     expect(await getStorageItem('indieGalaWheelLastCheck')).toBeNull();
+  });
+
+  it("stores Fab's period with health OK, and an empty period as an empty list", async () => {
+    await setStorageItem('fabCheck', true);
+    await setStorageItem('fabClaimed', ['d998e898-995e-4287-a765-7f60df233438']);
+    const fetchMock = respondWith(200, JSON.stringify(fabBlade));
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner, claimed, opened } = storeRunner('fab');
+
+    await runner.runFreeGamesChecks();
+
+    const listed = await getStorageItem<{ title: string; claimed?: boolean }[]>('fabGames');
+    expect(listed?.map((g) => [g.title, g.claimed === true])).toEqual([
+      ['Inspection System Pro by Moonville', false], ['Frostscape', true], ['VLGS 2D Sidescroller Framework', false],
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(FAB_BLADE_URL, expect.objectContaining({ credentials: 'omit' }));
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastOkAt).toEqual(expect.any(String));
+    expect([claimed, opened]).toEqual([[], []]);
+
+    const earlier = { problem: 'network', detail: "Fab's free content list answered 503", at: '2026-12-15T10:00:00.000Z', since: '2026-12-15T10:00:00.000Z' };
+    await setStorageItem(HEALTH_KEYS[Platforms.Fab], { lastOkAt: null, lastError: earlier });
+    vi.stubGlobal('fetch', respondWith(200, JSON.stringify({ ...fabBlade, tiles: [] })));
+
+    await runner.runFreeGamesChecks();
+
+    expect(await getStorageItem('fabGames')).toEqual([]);
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]);
+    expect(health?.lastOkAt).toEqual(expect.any(String));
+    expect(health?.lastError).toEqual(earlier);
+  });
+
+  it('leaves Fab alone while Epic Games is off or fab.com is not granted', async () => {
+    await setStorageItem('fabCheck', true);
+    const fetchMock = respondWith(200, JSON.stringify(fabBlade));
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = storeRunner('fab');
+
+    withAccess(runner, ['gog', 'indieGala', 'primeGaming', 'epicStore', 'epicMobile']);
+    await runner.runFreeGamesChecks();
+    await setStorageItem('epicCheck', false);
+    withAccess(runner, ['fab']);
+    await runner.runFreeGamesChecks();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabGames')).toBeNull();
+    expect(await getStorageItem(HEALTH_KEYS[Platforms.Fab])).toBeNull();
   });
 
   it("lists Prime Gaming's offers and claims none, so no code is revealed", async () => {

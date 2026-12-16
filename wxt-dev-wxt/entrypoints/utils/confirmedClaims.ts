@@ -5,6 +5,7 @@ import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
 import {EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
 import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {FAB_GAMES_KEY} from "@/entrypoints/utils/fabGiveaway.ts";
 import {
     addClaimRecord,
     CLAIM_HISTORY_KEY,
@@ -18,6 +19,7 @@ import {
 export const GAME_LIST_KEYS: Record<Platforms, string> = {
     [Platforms.Epic]: "epicGames",
     [Platforms.Steam]: "steamGames",
+    [Platforms.Fab]: FAB_GAMES_KEY,
     [Platforms.GOG]: "gogGames",
     [Platforms.IndieGala]: "indieGalaGames",
     [Platforms.PrimeGaming]: "primeGamingGames",

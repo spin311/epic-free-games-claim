@@ -10,6 +10,7 @@ export function useSignedOutStores(): Platforms[] {
     const loginStates: Record<Platforms, LoginState> = {
         [Platforms.Steam]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam]),
         [Platforms.Epic]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic]),
+        [Platforms.Fab]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Fab]),
         [Platforms.GOG]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.GOG]),
         [Platforms.IndieGala]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala]),
         [Platforms.PrimeGaming]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming]),
