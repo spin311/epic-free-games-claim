@@ -161,16 +161,28 @@ function currencyMark(sign: RegExpMatchArray | null, code: RegExpMatchArray | nu
 }
 
 // The element's text without scripts' and styles' (the store embeds its
-// translations in a <script>), a line per text node: an amount never runs on
-// into the next element's digits.
+// translations in a <script>), a line per run of text between elements: an
+// amount never runs on into the next element's digits. React writes each value
+// in a sentence as a text node of its own ("over ", "18", ", are"), which
+// still makes one line.
 function renderedText(element: HTMLElement): string {
     const doc = element.ownerDocument;
     const walker = doc.createTreeWalker(element, 4 /* NodeFilter.SHOW_TEXT */);
     const lines: string[] = [];
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (!NOT_RENDERED.has(node.parentElement?.tagName ?? "")) lines.push(node.textContent ?? "");
+        if (NOT_RENDERED.has(node.parentElement?.tagName ?? "")) continue;
+        const text = node.textContent ?? "";
+        if (lines.length > 0 && followsText(node)) lines[lines.length - 1] += text;
+        else lines.push(text);
     }
     return lines.join("\n");
+}
+
+// Whether the node's previous sibling, past React's empty <!-- --> marks, is text.
+function followsText(node: Node): boolean {
+    let previous = node.previousSibling;
+    while (previous?.nodeType === 8 /* Node.COMMENT_NODE */) previous = previous.previousSibling;
+    return previous?.nodeType === 3 /* Node.TEXT_NODE */;
 }
 
 function normalize(text: string): string {

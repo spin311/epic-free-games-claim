@@ -354,7 +354,10 @@ from the repo root (in `checks.yml`).
   beside a currency sign, or a currency code and a space, as en-US writes every currency Epic sells in, or
   with cents; a display name like "Joe12" is none): free only when every one reads zero, unreadable when they
   disagree or a sign or number stands alone in its element, so a name or title that reads as a price ("TOP
-  10", "Game v1.25", "007") refuses that order. Every "Total" row must read, and its row holds one price and
+  10", "Game v1.25", "007") refuses that order. Text is read a line per run between elements, not per text node:
+  Epic's server-rendered React writes each value in a sentence as its own text node between `<!-- -->` marks, which
+  HTML test fixtures never have (re-parsed text merges). 4.3.0 read a line per text node, and every 4.3.0 report
+  that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. Every "Total" row must read, and its row holds one price and
   nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
   ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried
   again. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an

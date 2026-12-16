@@ -94,6 +94,19 @@ describe('readOrderTotal', () => {
     expect(readOrderTotal(page(LIVE_FREE_CHECKOUT))).toEqual({ total: 'free', text: '€0.00' });
   });
 
+  // Epic's store renders on the server with React, which writes each value put
+  // into a sentence as a text node of its own, between <!-- --> marks.
+  it('reads a free checkout whose sentence and price are split into text nodes', () => {
+    const split = LIVE_FREE_CHECKOUT
+      .replace('<span>€0.00</span>', '<span>€<!-- -->0.00</span>')
+      .replace('you are over 18, are', 'you are over <!-- -->18<!-- -->, are');
+    expect(readOrderTotal(page(split))).toEqual({ total: 'free', text: '€0.00' });
+  });
+
+  it('reads a price split into text nodes as paid', () => {
+    expect(readOrderTotal(page(freeLayout('MX$<!-- -->129.99'))).total).toBe('paid');
+  });
+
   it('reads a free layout with a price as paid', () => {
     expect(readOrderTotal(page(freeLayout('MX$129.99')))).toEqual({ total: 'paid', text: 'MX$129.99' });
     expect(readOrderTotal(page(freeLayout('129,99 €'))).total).toBe('paid');
