@@ -322,7 +322,7 @@ from the repo root (in `checks.yml`).
   header's `isloggedin="false"`, read before any gate: there "Get" only leads to Epic's sign-in page,
   which ends the script, and the date-of-birth gate is the signed-out one, so the tab sends
   `epicClaimSignedOut` and closes; the background records Epic signed out and drops that game's
-  `epicClaimAttempts` entry so the first run after sign-in claims it), one of Epic's full-screen
+  `epicClaimAttempts` entry so the first run after sign-in claims it; a run stamps each game's attempt only as its tab opens (`claimGames`' `beforeOpen`), so the games after a signed-out tab, never opened, aren't held for a day either), one of Epic's full-screen
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
