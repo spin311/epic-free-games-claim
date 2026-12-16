@@ -9,6 +9,7 @@ import {
   EMAIL_PLACEHOLDER,
   ID_PLACEHOLDER,
   IP_PLACEHOLDER,
+  IPV6_PLACEHOLDER,
   NAME_PLACEHOLDER,
   saveCheckoutCapture,
 } from './epicCheckoutCapture';
@@ -60,6 +61,21 @@ describe('checkoutSnapshot', () => {
     expect(snapshot).toContain('<svg viewBox="0 0 1 1"></svg>');
     expect(snapshot).toContain('<p class="price">');
     expect(snapshot).not.toMatch(/window\.x|color: red|JavaScript|M0 0/);
+  });
+
+  it("keeps the script that sets Epic's messages and empties the others", () => {
+    const live = plainPage(`<script>window.i18n={messageProperties:{"add.to.library":"Add to library"}}</script><script>var t="secret"</script>`);
+    const snapshot = checkoutSnapshot(live);
+    expect(snapshot).toContain('add.to.library');
+    expect(snapshot).not.toContain('secret');
+  });
+
+  it('scrubs IPv6 addresses', () => {
+    const snapshot = checkoutSnapshot(plainPage('<p>IP Address: 2a02:1234:abcd:0:1::5</p><p>at 12:30</p><p>::</p>'));
+    expect(snapshot).toContain(`IP Address: ${IPV6_PLACEHOLDER}`);
+    expect(snapshot).not.toContain('2a02');
+    expect(snapshot).toContain('at 12:30');
+    expect(snapshot).toContain('<p>::</p>');
   });
 
   it("replaces the account's display name and initial in its avatar, even split into text nodes", () => {
@@ -124,6 +140,14 @@ describe('saveCheckoutCapture', () => {
     const [capture] = await captures();
     expect(capture).toMatchObject({ html: checkoutSnapshot(live), total: 'free', text: '€0.00', page: `${location.origin}${location.pathname}` });
     expect(Date.parse(capture.at)).not.toBeNaN();
+  });
+
+  it("records the checkout frame's own path", async () => {
+    const live = plainPage('<p>checkout</p>');
+    Object.defineProperty(live, 'location', { value: { pathname: '/purchase' } });
+    await saveCheckoutCapture(live, { total: 'free', text: '€0.00' });
+    const [capture] = await captures();
+    expect(capture.frame).toBe('/purchase');
   });
 
   it('skips a snapshot the same as the last one', async () => {

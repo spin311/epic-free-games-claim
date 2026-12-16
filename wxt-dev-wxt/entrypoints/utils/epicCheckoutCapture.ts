@@ -11,8 +11,14 @@ export const EMAIL_PLACEHOLDER = "user@example.com";
 // Epic's security check, in every checkout's markup, shows the visitor's IP address and a session id
 // (Dec 16 2026), and a hidden input carries the purchase token. A documentation address stands in.
 export const IP_PLACEHOLDER = "192.0.2.1";
+export const IPV6_PLACEHOLDER = "2001:db8::1";
 export const ID_PLACEHOLDER = "00000000-0000-0000-0000-000000000000";
 const IPV4_ADDRESS = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/g;
+const HEX_GROUP = "[0-9a-f]{1,4}";
+const IPV6_ADDRESS = new RegExp(
+    `(?<![\\w:])(?:(?:${HEX_GROUP}:){7}${HEX_GROUP}|${HEX_GROUP}(?::${HEX_GROUP})*::${HEX_GROUP}(?::${HEX_GROUP})*)(?![\\w:])`,
+    "gi",
+);
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const HIDDEN_INPUT = 'input[type="hidden"]';
 const INITIAL_PLACEHOLDER = "P";
@@ -22,6 +28,8 @@ const AVATAR = '[class*="avatar"], [class*="Avatar"]';
 const MIN_NAME_LENGTH = 3;
 const EMAIL_ADDRESS = /\S+@\S+/g;
 const EMPTIED = "script, style, noscript, svg";
+// Epic's own texts, keyed like "add.to.library", so a button's label can be read in any language.
+const MESSAGES_SCRIPT = /window\.i18n|messageProperties/;
 const URL_ATTRIBUTES = ["href", "src", "action"];
 
 export interface CheckoutCapture {
@@ -29,6 +37,7 @@ export interface CheckoutCapture {
     total: OrderTotal | null;
     text: string;
     page: string;
+    frame: string;
     at: string;
 }
 
@@ -41,6 +50,7 @@ export async function saveCheckoutCapture(doc: Document, reading: OrderTotalRead
             html,
             total: reading.total,
             text: reading.text,
+            frame: (doc.location ?? location).pathname,
             page: `${location.origin}${location.pathname}`,
             at: new Date().toISOString(),
         };
@@ -54,7 +64,9 @@ export async function saveCheckoutCapture(doc: Document, reading: OrderTotalRead
 // an empty <!----> goes between two text nodes the page had side by side, which markup would merge.
 export function checkoutSnapshot(doc: Document): string {
     const root = doc.documentElement.cloneNode(true) as HTMLElement;
-    root.querySelectorAll(EMPTIED).forEach((element) => element.replaceChildren());
+    root.querySelectorAll(EMPTIED).forEach((element) => {
+        if (!isMessagesScript(element)) element.replaceChildren();
+    });
     root.querySelectorAll("[style]").forEach((element) => element.removeAttribute("style"));
     root.querySelectorAll(HIDDEN_INPUT).forEach((element) => element.setAttribute("value", ""));
     const names = scrubAvatars(root);
@@ -64,6 +76,10 @@ export function checkoutSnapshot(doc: Document): string {
         if (text.previousSibling?.nodeType === 3 /* Node.TEXT_NODE */) text.before(doc.createComment(""));
     }
     return root.outerHTML;
+}
+
+function isMessagesScript(element: Element): boolean {
+    return element.tagName === "SCRIPT" && MESSAGES_SCRIPT.test(element.textContent ?? "");
 }
 
 // Each innermost element's text as a whole: a name split into text nodes is still one name.
@@ -94,6 +110,7 @@ function scrubbed(text: string, names: string[]): string {
     return withoutNames
         .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
         .replace(IPV4_ADDRESS, IP_PLACEHOLDER)
+        .replace(IPV6_ADDRESS, IPV6_PLACEHOLDER)
         .replace(UUID, ID_PLACEHOLDER);
 }
 

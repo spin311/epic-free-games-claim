@@ -31,6 +31,15 @@ A pass with the capture build doesn't count for the release gate, which needs th
 - Anything that looks like an e-mail address, in text and attributes: it becomes `user@example.com`.
 - IPv4 addresses (Epic's security check shows the visitor's) become `192.0.2.1`, session ids (UUIDs) become zeros, and
   every hidden input's value (the purchase token) is emptied.
+- IPv6 addresses become `2001:db8::1`.
+
+## What the capture build keeps
+
+- The inline script that sets Epic's messages (`window.i18n`, texts keyed like `add.to.library`), scrubbed like
+  the page's text. Every other script stays empty. A later reader takes button labels in any language from it.
+- `frame`: the checkout document's own path (`location.pathname`), saved next to `page`.
+
+To use a capture as a fixture, copy the page to `<label>-free.html` (see Name below).
 
 An empty `<!---->` marks where the live page had two text nodes side by side, which markup would merge. React's own
 marks are `<!-- -->`, with a space.
