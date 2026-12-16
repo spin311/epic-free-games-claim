@@ -46,6 +46,12 @@ const CENTS = /[.,]\d{2}$/;
 // digits ("007") refuses that order.
 const SIGN_ALONE = /^[\p{Sc}\s\p{Cf}]+$/u;
 const BARE_AMOUNT = /^\d+(?:[.,'’ ]\d+)*$/;
+// An IPv4 address: four numbers of up to three digits joined by dots, which no
+// price is written as. Epic's checkout holds its security check's markup, shown
+// only when a check is needed: "Session ID: … | IP Address: 201.252.168.73". An
+// address ending in two digits read as a paid amount beside "$0.00", so every
+// free checkout of those users was unreadable (Dec 16 2026, 4.3.0 and 4.3.1).
+const IPV4_ADDRESS = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/g;
 
 // "Free" or a single amount of zero is free; a single other amount is paid.
 // No amount, or more than one, can't be read.
@@ -128,7 +134,9 @@ function isLonePrice(text: string): boolean {
 // base price struck through beside 0.00) can't be read. So a display name or
 // title that reads as a price ("TOP 10", "Game v1.25") refuses a free order.
 function readPrices(doc: Document): OrderTotalReading {
-    const lines = doc.body ? renderedText(doc.body).split("\n").map(normalize).filter(Boolean) : [];
+    const lines = doc.body
+        ? renderedText(doc.body).split("\n").map((line) => normalize(line.replace(IPV4_ADDRESS, ""))).filter(Boolean)
+        : [];
     if (lines.some((line) => SIGN_ALONE.test(line) || BARE_AMOUNT.test(line))) return NO_READING;
     const prices = lines.flatMap(pricesIn);
     const totals = new Set(prices.map(parseOrderTotal));

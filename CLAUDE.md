@@ -365,7 +365,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   Epic's server-rendered React writes each value in a sentence as its own text node between `<!-- -->` marks, which
   HTML test fixtures never have (re-parsed text merges); tests of code that reads Epic's pages build them with
   `entrypoints/tests/reactDom.ts`, which cuts the text the same way. 4.3.0 read a line per text node, and every 4.3.0 report
-  that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. Every "Total" row must read, and its row holds one price and
+  that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. An IPv4 address is never a price: every checkout holds the markup of Epic's security check, hidden until a check is needed, with "IP Address: 201.252.168.73", and one ending in two digits read as a paid amount beside "$0.00", so 4.3.1 still read those users' free checkouts as unreadable (captured live Dec 16 2026, `ar-usd-weekly-free-security-check-free.html`). Every "Total" row must read, and its row holds one price and
   nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
   ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried
   again. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an
