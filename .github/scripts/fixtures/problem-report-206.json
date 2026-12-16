@@ -1,0 +1,11 @@
+{
+  "number": 206,
+  "createdAt": "2026-12-15T16:10:32Z",
+  "title": "Store changed",
+  "labels": [
+    {
+      "name": "problem-report"
+    }
+  ],
+  "body": "### Store\n\nEpic Games\n\n### What happened?\n\n_Reporter's text removed._\n\n### Steps to reproduce\n\n_No response_\n\n### How often does it happen?\n\nNone\n\n### Screenshot\n\n_No response_\n\n### Country (optional)\n\n_No response_\n\n### Diagnostics\n\n```text\nStore changed\n```"
+}

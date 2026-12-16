@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm test
-      - name: Scam comment guard tests
+      - name: Issue workflow script tests
         working-directory: .
         run: node --test .github/scripts/*.test.mjs
       - run: npm run build

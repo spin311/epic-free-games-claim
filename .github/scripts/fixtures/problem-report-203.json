@@ -1,0 +1,11 @@
+{
+  "number": 203,
+  "createdAt": "2026-12-15T13:55:03Z",
+  "title": "[Epic Games] Store changed",
+  "labels": [
+    {
+      "name": "problem-report"
+    }
+  ],
+  "body": "### Store\n\nEpic Games\n\n### What happened?\n\n_Reporter's text removed._\n\n### Steps to reproduce\n\n_No response_\n\n### How often does it happen?\n\n_No response_\n\n### Screenshot\n\n_No response_\n\n### Country (optional)\n\n_No response_\n\n### Diagnostics\n\n```text\nExtension: 4.3.0\nBrowser: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36\nLanguage: fr\nSchedule: on, daily; last run never; first claim at 2026-12-15T14:21:00.237Z; next check 2026-12-16T13:51:00.239Z; first claim alarm 2026-12-15T14:21:00.237Z\nSite access: epicStore\nSkip rules: mature content\nSteam: on, login unknown\n  check: no record\n  claim: no record\n  games: none listed\nEpic Games: on, logged in; -100% sales on; Android off; iOS off\n  check: no record\n  claim: changed at 2026-12-15T13:54:21.150Z: healthEpicOrderUnchecked (Get 0s > no total 14s; 14s in all; showing: dialog \"Checkout\" with \"Close\" frame /checkout with \"Add to library\", \"TRY AGAIN\") (last OK 2026-12-15T13:52:10.727Z)\n  games: Skull and Bones Deluxe Edition: claimed; Pinlody Midnight Gold: tried 2026-12-15T13:52:08.637Z; Wondering Heart: tried 2026-12-15T13:52:08.637Z; Bunnyhop: tried 2026-12-15T13:52:08.637Z\nGOG: off\n  check: no record\n  claim: no record\nIndieGala: off\n  check: no record\n  claim: no record\nPrime Gaming: off\n  check: no record\n  claim: no record\nRecent activity (newest first):\n  2026-12-15T13:54:21.150Z Epic Games claim store.epicgames.com/p/wondering-heart-411758: changed healthEpicOrderUnchecked (Get 0s > no total 14s; 14s in all; showing: dialog \"Checkout\" with \"Close\" frame /checkout with \"Add to library\", \"TRY AGAIN\")\n  2026-12-15T13:52:48.705Z Epic Games claim store.epicgames.com/p/pinlody-midnight-gold-0befd9: changed healthEpicOrderUnchecked (Get 0s > no total 16s; 16s in all; showing: dialog \"Checkout\" with \"Close\" frame /checkout with \"Add to library\", \"TRY AGAIN\")\n  2026-12-15T13:52:10.727Z Epic Games claim store.epicgames.com/p/skull-and-bones--deluxe-edition: OK\n  2026-12-15T13:51:00.241Z installed 4.3.0; first claim 2026-12-15T14:21:00.237Z\n```"
+}

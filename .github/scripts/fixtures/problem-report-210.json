@@ -1,0 +1,11 @@
+{
+  "number": 210,
+  "createdAt": "2026-12-16T04:08:05Z",
+  "title": "Epic Games Store Changed",
+  "labels": [
+    {
+      "name": "problem-report"
+    }
+  ],
+  "body": "### Store\n\nEpic Games\n\n### What happened?\n\n_Reporter's text removed._\n\n### Steps to reproduce\n\n_Reporter's text removed._\n\n### How often does it happen?\n\nOnce so far\n\n### Screenshot\n\n_No response_\n\n### Country (optional)\n\n_Reporter's text removed._\n\n### Diagnostics\n\n```text\nEpic Games: Store changed\n\nEpic Games answered in a way the extension doesn't recognise, so the store has probably changed. The extension needs an update: please report it.\n```"
+}

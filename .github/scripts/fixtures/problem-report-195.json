@@ -1,0 +1,11 @@
+{
+  "number": 195,
+  "createdAt": "2026-12-15T10:19:36Z",
+  "title": "Epic Games: Store cambiato",
+  "labels": [
+    {
+      "name": "problem-report"
+    }
+  ],
+  "body": "### Store\n\n_No response_\n\n### What happened?\n\n_Reporter's text removed._\n\n### Steps to reproduce\n\n_No response_\n\n### How often does it happen?\n\nNone\n\n### Screenshot\n\n_No response_\n\n### Country (optional)\n\n_No response_\n\n### Diagnostics\n\n```text\nEpic Games: Store cambiato\n\nEpic Games ha risposto in un modo che l'estensione non riconosce, quindi probabilmente lo store è cambiato. L'estensione va aggiornata: segnalalo, per favore.\n\nL'estensione non ha potuto verificare il prezzo dell'ordine su Epic, quindi non l'ha effettuato; si riprova domani (15/12/2026, 11:18:12)\n```"
+}

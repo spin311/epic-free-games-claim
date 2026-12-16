@@ -77,6 +77,11 @@ already emailed the comment to the reporter, hence the warning, and the problem-
 README say the same. Blocking the account stays manual. Tests: `node --test .github/scripts/*.test.mjs`
 from the repo root (in `checks.yml`).
 
+**Problem report watch:** `.github/workflows/problem-report-watch.yml` runs `.github/scripts/problemReportWatch.mjs`
+on each opened or edited problem report. When 3 reports opened within 48 hours show the same active problem (store,
+check or claim, problem, detail key) on the same `Extension:` version, it opens one `report-alert` issue; later ones
+join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3.0 reports in `.github/scripts/fixtures/`.
+
 > Note: npm is the package manager. `wxt-dev-wxt/package-lock.json` is the only lockfile
 > (CI runs `npm ci` against it); don't add a pnpm or yarn lockfile alongside it.
 
