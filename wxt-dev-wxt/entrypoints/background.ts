@@ -1,5 +1,6 @@
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} from "@/entrypoints/utils/platformFilter.ts";
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
@@ -1943,6 +1944,9 @@ export const background = {
     if (changes.primeGamingCheck?.newValue === true && changes.primeGamingCheck.oldValue !== true) {
       void this.handlePrimeSwitchOn();
     }
+    if (changes.fabCheck?.newValue === true && changes.fabCheck.oldValue !== true) {
+      void this.handleFabSwitchOn();
+    }
     for (const key of PLATFORM_FLAG_KEYS) {
       if (changes[key]?.newValue === false) await this.handleStoreSwitchOff(PLATFORM_BY_FLAG_KEY[key]);
     }
@@ -2807,6 +2811,19 @@ export const background = {
     } catch (e) {
       console.error("handleLunaSiteGranted failed:", e);
       await logError("handleLunaSiteGranted", e);
+    }
+  },
+
+  // A chip list saved before Fab existed would hide its games; done here because Firefox's popup closes on the permission prompt.
+  async handleFabSwitchOn() {
+    try {
+      if ((await getStorageItem<boolean>("fabCheck")) !== true) return;
+      for (const key of [VISIBLE_PLATFORMS_KEY, CLAIMED_VISIBLE_PLATFORMS_KEY]) {
+        await updateStorageItem<unknown>(key, (stored) => withStoreShown(stored, Platforms.Fab) ?? stored);
+      }
+    } catch (e) {
+      console.error("handleFabSwitchOn failed:", e);
+      await logError("handleFabSwitchOn", e);
     }
   },
 

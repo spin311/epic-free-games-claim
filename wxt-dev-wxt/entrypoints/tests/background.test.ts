@@ -2714,6 +2714,18 @@ describe('recheckLogins', () => {
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
     });
 
+    it('shows Fab in a saved chip list when fabCheck turns on, and leaves an unsaved one unsaved', async () => {
+      await setStorageItem('visiblePlatforms', ['Steam']);
+      await setStorageItem('fabCheck', true);
+      const runner = Object.create(background);
+
+      await runner.handleFabSwitchOn();
+      await runner.handleFabSwitchOn();
+
+      expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam', 'Fab']);
+      expect(await getStorageItem('claimedVisiblePlatforms')).toBeNull();
+    });
+
     // The popup's opening and the switch can start one each.
     it('is looked for once when two rechecks overlap', async () => {
       await enableAll();

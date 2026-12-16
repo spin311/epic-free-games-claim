@@ -4,7 +4,7 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import FoldedSection from "@/entrypoints/components/FoldedSection.tsx";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
-import {ALL_PLATFORMS, isFromStores, platformsWithGames, showsStoreChips} from "@/entrypoints/utils/platformFilter.ts";
+import {ALL_PLATFORMS, CLAIMED_VISIBLE_PLATFORMS_KEY, isFromStores, platformsWithGames, showsStoreChips} from "@/entrypoints/utils/platformFilter.ts";
 import {
     CLAIM_HISTORY_KEY,
     CLAIMED_SEARCH_MIN,
@@ -81,7 +81,7 @@ const rowKey = (record: ClaimRecord, index: number) =>
 function ClaimedList() {
     const history = readClaimHistory(useStorageValue<unknown>(CLAIM_HISTORY_KEY));
     const counter = readCounter(useStorageValue<unknown>("counter"));
-    const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("claimedVisiblePlatforms", ALL_PLATFORMS);
+    const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>(CLAIMED_VISIBLE_PLATFORMS_KEY, ALL_PLATFORMS);
     const [query, setQuery] = useState("");
     const isSearchShown = history.length >= CLAIMED_SEARCH_MIN;
     const chipPlatforms = platformsWithGames(history);

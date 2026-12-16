@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Platforms } from '../enums/platforms';
 import { FreeGame } from '../types/freeGame';
-import { ALL_PLATFORMS, isFromStores, platformsWithGames, readVisiblePlatforms, shortStoreName, showsStoreChips, withClaimedLast } from './platformFilter';
+import { ALL_PLATFORMS, isFromStores, platformsWithGames, readVisiblePlatforms, shortStoreName, showsStoreChips, withClaimedLast, withStoreShown } from './platformFilter';
 
 const game = (platform: Platforms): FreeGame => ({ title: 'A game', platform, link: 'https://example.com/a', img: '' });
 
@@ -84,5 +84,22 @@ describe('withClaimedLast', () => {
       { ...game(Platforms.Steam), title: 'D', claimed: false },
     ];
     expect(withClaimedLast(games).map((g) => g.title)).toEqual(['B', 'D', 'A', 'C']);
+  });
+});
+
+describe('withStoreShown', () => {
+  it('adds the store to a saved chip list', () => {
+    expect(withStoreShown([Platforms.Epic, Platforms.Steam], Platforms.Fab)).toEqual([Platforms.Epic, Platforms.Steam, Platforms.Fab]);
+  });
+
+  it('leaves an unsaved list unsaved', () => {
+    expect(withStoreShown(undefined, Platforms.Fab)).toBeUndefined();
+    expect(withStoreShown(null, Platforms.Fab)).toBeUndefined();
+  });
+
+  it('does not add the store twice, and ignores a list that is not strings', () => {
+    expect(withStoreShown([Platforms.Fab], Platforms.Fab)).toEqual([Platforms.Fab]);
+    expect(withStoreShown([1, 2], Platforms.Fab)).toBeUndefined();
+    expect(withStoreShown('Steam', Platforms.Fab)).toBeUndefined();
   });
 });

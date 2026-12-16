@@ -29,10 +29,18 @@ export function platformsWithGames(games: readonly Pick<FreeGame, "platform">[])
 
 // The Free Games chips: which of the stores that are on the list shows.
 export const VISIBLE_PLATFORMS_KEY = "visiblePlatforms";
+export const CLAIMED_VISIBLE_PLATFORMS_KEY = "claimedVisiblePlatforms";
 
 export function readVisiblePlatforms(stored: unknown): Platforms[] {
     if (!Array.isArray(stored)) return ALL_PLATFORMS;
     return stored.filter((value): value is Platforms => ALL_PLATFORMS.includes(value));
+}
+
+// A chip list is saved only once a chip is clicked; undefined means there is nothing to change.
+export function withStoreShown(stored: unknown, platform: Platforms): Platforms[] | undefined {
+    if (!Array.isArray(stored) || !stored.every((value) => typeof value === "string")) return undefined;
+    const platforms = stored as Platforms[];
+    return platforms.includes(platform) ? platforms : [...platforms, platform];
 }
 
 export function isFromStores(game: Pick<FreeGame, "platform">, platforms: readonly Platforms[]): boolean {
