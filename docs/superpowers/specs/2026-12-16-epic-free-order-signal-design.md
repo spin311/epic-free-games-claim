@@ -81,6 +81,13 @@ Read from Epic's code and pages on 16 Dec 2026 unless noted.
   is what keeps a claim working when Epic rewords a label or shows the account's language.
 - Labels compare with `normalizeEpicLabel`. A message with a placeholder (`add.funds.with.price`: "Add funds {price}")
   matches as a prefix up to the placeholder.
+- In the store page's list a key can be followed straight by the next key, with no text of its own
+  (`epic.purchase.compatibility.title` is followed by `epic.purchase.experience_dependency.a11y.purchasing`). A value
+  that is itself a message key means the key has no text there.
+- Content scripts can read an inline script's text from the DOM, but not the page's `window` (isolated world). If
+  the live capture (Testing, live step 1) shows the checkout's messages are not in an inline script, the checkout
+  uses English plus built-in translations, and reading its messages becomes a follow-up. (Builder's note, my call:
+  the price scan's removal ships either way; see Release.)
 
 ### 2. Every step that matches text
 
@@ -90,13 +97,13 @@ Read from Epic's code and pages on 16 Dec 2026 unless noted.
 | Owned | buy button | `epic.purchase.action.in_library` | existing list |
 | Loading | buy button | `epic.common.action.loading` | existing list |
 | Priced | buy button | `epic.purchase.action.buy_now` | existing list |
-| Device not supported | dialog and its Continue | `epic.purchase.compatibility.a11y.title`, Continue key | today's regex and "Continue" |
+| Device not supported | dialog and its Continue | `epic.purchase.compatibility.a11y.title`, `epic.purchase.compatibility.message`, `epic.common.action.continue` | today's regex and "Continue" |
 | Free order | checkout button | `add.to.library` | "Add to library" |
 | Paid order | checkout buttons | `pay.now`, subscription keys, Apple Pay and Google Pay confirm keys, `confirm.selection`, `add.funds.with.price` | today's `PAID_ORDER_LABEL` |
 | Consent (EU) | checkout | `i.accept` | "I accept" |
 | Total row | checkout | `order.summary.total` | "Total", "Order total" |
 | Done | checkout | `all.yours` and any other confirmation key | today's `CONFIRMATION_TEXT` |
-| Region gate | product page | its key, if found | today's regex |
+| Region gate | product page | `epic.pdp.content_gate.region.title` | today's regex |
 
 "Get" was English only because the checkout was read in English. Once the checkout follows Epic's messages, "Get"
 gets every language too.
@@ -106,19 +113,27 @@ gets every language too.
 The claim clicks the free-order button when all of these hold:
 
 1. It clicked "Get" on the product page (unchanged: the checkout loop runs only after it).
-2. A button in the page or a same-origin frame reads a free-order label and is enabled.
-3. No button in any of them reads a paid-order label, disabled ones included.
-4. No Total row reads a non-zero price. A Total row it can't read doesn't block.
+2. A button in the checkout reads a free-order label and is enabled.
+3. No button in the checkout reads a paid-order label, disabled ones included.
+4. No Total row in the checkout reads a non-zero price. A Total row it can't read doesn't block.
+
+"The checkout" is the document or documents the checkout renders in: a same-origin frame whose path starts with
+`/checkout` or `/purchase`, or any document holding the checkout's messages. The product page is never scanned for
+checkout labels, so an edition's or add-on's button there can't block a claim. (Builder's note, my call.)
 
 All four are checked again right before the click, as `isStillFreeOrder` does now. After the click, a paid-order
 button showing up still ends the claim, as now.
 
-- **Paid:** a paid-order button, or a Total row reading paid, that is still there after a short settle time ends the
-  claim as "not free" (the game goes in `epicUnavailable`, as now). Epic's code falls back to `pay.now` until its
-  pricing has loaded, so a brief "Pay Now" must not mark a free game unavailable. If the button turns into the free
-  label first, the claim goes on.
+- **Not free, for good:** only a Total row that reads a non-zero price (after a short settle time) ends the claim as
+  "not free" and puts the game in `epicUnavailable`, as today. Epic's live paid checkout shows one (14 Dec: "Total
+  €3.99" and "Pay Now").
+- **Paid label without a paid total:** never clicked, and the claim ends as "not clicked", retried tomorrow, as
+  today. This covers a brief "Pay Now" while Epic's pricing loads (its code falls back to `pay.now` until then; the
+  claim waits the settle time for it to turn into the free label) and the labels Epic picks before it looks at the
+  total: Apple Pay or Google Pay confirm, `confirm.selection`, subscription and add-funds keys. A wrong verdict there
+  must not mark a free game unavailable, since a daily game is free for only 24 hours. (Builder's note, my call.)
 - **Unknown label:** a button that reads neither is never clicked. At the checkout's deadline the claim ends with
-  the labels seen and the page's language, so the report shows what changed.
+  the labels seen and the page's language, so the report shows what changed, and the game is retried tomorrow.
 - **Removed:** the whole-page price scan (`readPrices`) and the 10 s "no total" refusal it caused.
 
 Why this places no paid order: the claim only reaches a checkout after Epic showed "Get", which Epic shows only on
@@ -186,7 +201,10 @@ Live, before release:
 
 ## Release
 
-A patch release, 4.3.2, from main, behind the live-claim gate. Claim changes roll out at 10% a day unless Svit calls it
+A patch release, 4.3.2, from main, behind the live-claim gate. The work comes in two steps on one branch: first Epic's
+label decides and the price scan goes (English and built-in translations), then the page's messages. If the second
+step stalls on the checkout's message format, 4.3.2 ships with the first. (My call: the refused free claims are
+happening now.) Claim changes roll out at 10% a day unless Svit calls it
 critical; the daily games may make it so. Chrome still reviews 4.3.1, and replacing that submission is Svit's call at
 release time.
 
