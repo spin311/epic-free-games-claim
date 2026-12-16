@@ -23,6 +23,7 @@ import {
     CheckoutTrace,
     describeCheckoutScreen,
     describeCheckoutSteps,
+    hostOf,
     startCheckoutTrace,
 } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import {describeError} from "@/entrypoints/utils/diagnosticText.ts";
@@ -581,11 +582,11 @@ export default defineContentScript({
                 } catch {
                     access = 'cross-origin (blocked)';
                 }
-                iframes.push({ id: f.id, src: f.src, access, innerDialogs, innerHasText });
+                iframes.push({ id: f.id, host: hostOf(f.src), access, innerDialogs, innerHasText });
             });
             console.log('[claimer][diag]', JSON.stringify({
                 isTopFrame: window.top === window,
-                href: location.href,
+                host: hostOf(location.href),
                 dialogsInThisDoc: document.querySelectorAll('[role="dialog"]').length,
                 thisDocHasNotSupportedText: /device not supported|not compatible/i.test(document.body?.innerText ?? ''),
                 iframes,

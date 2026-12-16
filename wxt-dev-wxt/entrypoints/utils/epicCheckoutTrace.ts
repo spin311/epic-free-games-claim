@@ -114,9 +114,11 @@ function readableDocument(frame: HTMLIFrameElement): Document | null {
     }
 }
 
-function hostOf(url: string): string {
+// A checkout URL can carry a purchase token in the query and an order id in the path.
+export function hostOf(url: string): string {
     try {
-        return new URL(url).host || "?";
+        const { protocol, host } = new URL(url);
+        return protocol === "https:" || protocol === "http:" ? host : "?";
     } catch {
         return "?";
     }
