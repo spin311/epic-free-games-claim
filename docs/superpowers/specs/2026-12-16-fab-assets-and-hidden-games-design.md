@@ -48,7 +48,7 @@ Two additions for the next release.
 ## Constraints
 
 - No new install-time host (`release/manifestGuard.ts` fails the build). `https://www.fab.com/*` is a new optional
-  access group, `fab`, and `fab.content.ts` is a runtime-registered content script, like IndieGala.
+  access group, `fab`. Fab has no content script: the background runs each call in the fab.com tab it opened.
 - A feature is effective only when its flag is on and its access group is granted, in the background and the popup
   alike.
 - New claim code goes to Chrome at 10% for a day first (`RELEASING.md`, Rollout). The release gate (`live-claim: PASS`) still
@@ -117,14 +117,12 @@ Epic Games              [on]   (health) (login)
   clicked a chip, so a new store's chip would start off. When Fab is switched on, add `Fab` to both stored lists if they
   exist. Users who never clicked a chip keep the default, `ALL_PLATFORMS`, which will include Fab.
 
-### Access and content script
+### Access
 
 - `optionalAccess.ts`: add the `fab` group (`["https://www.fab.com/*"]`) and `fabCheck: ["fab"]` in
-  `TOGGLE_ACCESS_GROUPS`.
-- `runtimeContentScripts.ts`: add `fab` to `RuntimeScriptId` and `RUNTIME_CONTENT_SCRIPTS`, matching
-  `https://www.fab.com/*`. `entrypoints/fab.content.ts` takes `runtimeContentScriptOptions('fab')` (destructure it,
-  don't spread it). After `npm run build`, check that `dist/chrome-mv3/manifest.json` has `www.fab.com` only in
-  `optional_host_permissions`.
+  `TOGGLE_ACCESS_GROUPS`. The group's host permission is also what lets the background run code in a fab.com tab.
+- No content script and no `RuntimeScriptId` entry. After `npm run build`, check that `dist/chrome-mv3/manifest.json`
+  has `www.fab.com` only in `optional_host_permissions`.
 - Card images load from `media.fab.com` through `<img>` and need no permission.
 
 ### Listing (background, every run)
@@ -149,12 +147,12 @@ Epic Games              [on]   (health) (login)
   - Skipped while Fab is recorded signed out, and for any asset tried less than a day ago (`fabClaimAttempts`, by uid).
   - "Claim now" and a card's Claim skip both checks, as for IndieGala.
   - List-only mode claims nothing.
-- **One tab per run.** The background opens one inactive tab on `https://www.fab.com/limited-time-free` and sends
-  `claimGames` with `[{ uid, title }]` and the licence choice.
+- **One tab per run.** The background opens one inactive tab on `https://www.fab.com/limited-time-free` and runs the
+  claim calls below in it, one by one.
   - One tab handles every asset, because the claim calls don't need the asset's own page.
   - The tab is closed at the end, whatever the outcome.
   - *(Our call: three tabs for three assets would add nothing.)*
-- **What the content script does,** in order, about 1 s apart:
+- **The calls,** in order, about 1 s apart:
   1. `GET /i/users/me/listings-states?listing_ids=…` for all assets.
      - A 401 reports `signed-out` for all of them and stops.
      - An asset with `acquired: true` reports `owned`.
@@ -169,22 +167,23 @@ Epic Games              [on]   (health) (login)
   `scripting.executeScript` (`world: "MAIN"`), the way `steamFreeLicense.ts` sends Steam's form. The function is sent as
   source, so it must be self-contained. The calls then go out as the page's own: the fab.com origin, its Referer and
   its cookies. A content script's `fetch` in Firefox's MV2 build may go out as the extension instead, and a
-  CSRF-checked POST could fail in Firefox only. The content script keeps the rest: it reads the page state, waits out
-  Cloudflare, and reports. *(Our call, after the builder check.)*
+  CSRF-checked POST could fail in Firefox only. The background also watches the tab for Cloudflare's check and closes
+  it at the end, so Fab needs no content script at all. *(Our call, after the builder check; the content script was
+  dropped while planning, since nothing was left for it to do.)*
 - **The price guard.** It is the anti-goal above, made concrete. The `offer_id` sent must come from the same licence
   whose `discountedPrice` was read as the number `0` in that tab, in the listing fetched just before the POST. No price
   read means no POST. A test covers a listing whose free price has ended between listing and claim.
 - **Cloudflare's check in the tab.** If the tab shows Cloudflare's "Just a moment..." check, the script waits for the
   page to pass. If it doesn't pass in time, it reports `action`, and Fab's health becomes "action", as for Epic's gates.
-  The details are left to the builder and reuse `claimResume.ts` where it fits.
+  The background polls the tab's title; no reload mark is needed.
 - **Fab's terms.** Fab may require accepting its terms once before the first claim. If the live test shows a
   recognisable answer for that, report `terms`, with health "action" and a warning that says to accept Fab's terms
   once on fab.com. Until it has been seen, it shows as `failed` with its status.
 - **Messages and records.**
-  - The tab sends `fabClaimResult` per asset (`{ uid, outcome, status? }`).
+  - The claim gives one result per asset (`{ uid, title, outcome, step?, status? }`).
   - `claimed` and `owned` add the uid to `fabClaimed`, mark the listed asset claimed and log it.
-  - `claimed` also sends `claimConfirmed` (platform Fab, title, link), so the asset lands in `claimHistory` and the
-    counter.
+  - `claimed` also goes through `recordConfirmedClaim` (platform Fab, the listing's address), so the asset lands in
+    `claimHistory` and the counter.
   - `signed-out` records Fab signed out, clears `fabClaimAttempts` and stops the rest. The first run after signing in
     then claims everything.
   - `not-free`, `failed`, `action` and `terms` stamp the attempt, so the asset is tried again in a day, and log the
@@ -277,7 +276,7 @@ one, otherwise English. The user reads the Slovenian strings.
     case.
   - The licence pick: the chosen licence free, only the other one free, neither free.
   - The price guard: a price that is no longer 0 at claim time means no POST.
-  - The content script's outcomes against a mocked `fetch`: 401, owned, claimed, a POST error, a confirm that doesn't
+  - The claim's outcomes against a mocked page request: 401, owned, claimed, a POST error, a confirm that doesn't
     show acquired.
   - The background's `recordFabClaimReport`.
   - The chip-list addition when Fab is switched on.
@@ -309,8 +308,7 @@ one, otherwise English. The user reads the Slovenian strings.
 
 ## Left to the builder
 
-The file split within `utils/` and the content script, the Cloudflare wait details (reusing `claimResume.ts` where it
-fits), empty-state wording when everything is hidden, the exact Fab sign-in URL, and the order of the commits.
+The file split within `utils/`, the Cloudflare wait details, empty-state wording when everything is hidden, and the order of the commits. Fab's sign-in address is `https://www.fab.com/login` (it goes on to Epic's sign-in, checked Dec 16).
 
 ## Release
 
