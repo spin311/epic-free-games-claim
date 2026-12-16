@@ -1113,7 +1113,8 @@ button.health-status:hover {
 }
 
 /* The Claimed tab: one section a month, smaller images than the free games. */
-.claimed-month .game-list {
+.claimed-month .game-list,
+.folded-section ul.game-list {
   margin: 0;
   padding: 0;
   list-style: none;

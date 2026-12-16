@@ -1,6 +1,7 @@
-import {useState} from "react";
+import {useId, useState} from "react";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
+import FoldedSection from "@/entrypoints/components/FoldedSection.tsx";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
 import {ALL_PLATFORMS, isFromStores, platformsWithGames, showsStoreChips} from "@/entrypoints/utils/platformFilter.ts";
@@ -17,6 +18,8 @@ import {
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
 import {claimedDateLabel, platformLabel} from "@/entrypoints/utils/popupText.ts";
 import {formatLocale, t} from "@/entrypoints/utils/i18n.ts";
+import {isHiddenGame} from "@/entrypoints/utils/hiddenGames.ts";
+import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
 
 const EXPORT_FILE_NAME = "claimed-games.csv";
 
@@ -33,15 +36,21 @@ function exportCsv(history: readonly ClaimRecord[]) {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function ClaimedRow({record}: {record: ClaimRecord}) {
+interface ClaimedRowProps {
+    record: ClaimRecord;
+    onHide?: () => void;
+    onUnhide?: () => void;
+}
+
+function ClaimedRow({record, onHide, onUnhide}: ClaimedRowProps) {
+    const titleId = useId();
     const body = (
         <>
             <CardImage img={record.img ?? ""}/>
             <div className="game-body">
-                <p className="game-title" translate="no">{record.title}</p>
+                <p className="game-title" id={titleId} translate="no">{record.title}</p>
                 <p className="game-meta"><span className="game-store" translate="no">{platformLabel(record)}</span></p>
             </div>
-            <span className="game-side game-side-date">{claimedDateLabel(record)}</span>
         </>
     );
     return (
@@ -49,9 +58,25 @@ function ClaimedRow({record}: {record: ClaimRecord}) {
             {record.link
                 ? <a className="game-link" href={record.link} target="_blank" rel="noopener noreferrer">{body}</a>
                 : <div className="game-link">{body}</div>}
+            <div className="game-side">
+                <span className="game-side-date">{claimedDateLabel(record)}</span>
+                {onUnhide && (
+                    <button type="button" className="btn btn-secondary game-action" onClick={onUnhide} aria-describedby={titleId}>
+                        {t("gameUnhideButton")}
+                    </button>
+                )}
+                {onHide && (
+                    <button type="button" className="link-button game-hide" onClick={onHide} aria-describedby={titleId}>
+                        {t("gameHideButton")}
+                    </button>
+                )}
+            </div>
         </li>
     );
 }
+
+const rowKey = (record: ClaimRecord, index: number) =>
+    `${record.claimedAt}|${record.platform}|${record.store ?? ""}|${record.title}|${index}`;
 
 function ClaimedList() {
     const history = readClaimHistory(useStorageValue<unknown>(CLAIM_HISTORY_KEY));
@@ -60,10 +85,14 @@ function ClaimedList() {
     const [query, setQuery] = useState("");
     const isSearchShown = history.length >= CLAIMED_SEARCH_MIN;
     const chipPlatforms = platformsWithGames(history);
-    const shown = history.filter((record) => isFromStores(record, visiblePlatforms)
+    const {hidden, hide, unhide} = useHiddenGames();
+    const [showHidden, setShowHidden] = useState(false);
+    const matching = history.filter((record) => isFromStores(record, visiblePlatforms)
         && (!isSearchShown || matchesTitleSearch(record.title, query)));
-    const isSearchMiss = isSearchShown && query.trim() !== "" && shown.length === 0;
-    const isFilteredOut = !isSearchMiss && history.length > 0 && shown.length === 0;
+    const shown = matching.filter((record) => !isHiddenGame(record, hidden));
+    const hiddenRecords = matching.filter((record) => isHiddenGame(record, hidden));
+    const isSearchMiss = isSearchShown && query.trim() !== "" && matching.length === 0;
+    const isFilteredOut = !isSearchMiss && history.length > 0 && matching.length === 0;
     // The count includes claims from before the list existed.
     const hasUnlisted = counter > history.length;
 
@@ -87,11 +116,19 @@ function ClaimedList() {
                     <h2 className="section-heading">{group.label}</h2>
                     <ul className="game-list">
                         {group.records.map((record, index) => (
-                            <ClaimedRow key={`${record.claimedAt}|${record.platform}|${record.store ?? ""}|${record.title}|${index}`} record={record}/>
+                            <ClaimedRow key={rowKey(record, index)} record={record} onHide={() => hide(record)}/>
                         ))}
                     </ul>
                 </section>
             ))}
+            {hiddenRecords.length > 0 && (
+                <FoldedSection title={t("hiddenTitle", String(hiddenRecords.length))} tip={t("hiddenTip")}
+                               as="ul" isOpen={showHidden} onToggle={() => setShowHidden(!showHidden)}>
+                    {hiddenRecords.map((record, index) => (
+                        <ClaimedRow key={rowKey(record, index)} record={record} onUnhide={() => unhide(record)}/>
+                    ))}
+                </FoldedSection>
+            )}
             {(hasUnlisted || history.length > 0) && (
                 <div className="claimed-footer">
                     {hasUnlisted && <p className="hint">{t("claimedOlderNote")}</p>}

@@ -1,7 +1,7 @@
-import {ReactNode, useState} from "react";
+import {useState} from "react";
 import GameCard from "@/entrypoints/components/GameCard.tsx";
 import {ManualClaimBtn} from "@/entrypoints/components/ManualClaimBtn.tsx";
-import InfoTip from "@/entrypoints/components/InfoTip.tsx";
+import FoldedSection from "@/entrypoints/components/FoldedSection.tsx";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
@@ -88,29 +88,6 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                 </>
             )}
         </div>
-    );
-}
-
-interface FoldedSectionProps {
-    title: string;
-    tip?: string;
-    isOpen: boolean;
-    onToggle: () => void;
-    children: ReactNode;
-}
-
-function FoldedSection({title, tip, isOpen, onToggle, children}: FoldedSectionProps) {
-    return (
-        <section className="folded-section">
-            <span className="section-title">
-                <h2 className="section-heading">{title}</h2>
-                {tip && <InfoTip text={tip}/>}
-            </span>
-            <button type="button" className="link-button" aria-expanded={isOpen} onClick={onToggle}>
-                {t(isOpen ? "comingNextHide" : "comingNextShow")}
-            </button>
-            {isOpen && <div className="game-list">{children}</div>}
-        </section>
     );
 }
 

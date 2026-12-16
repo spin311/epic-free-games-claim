@@ -1,0 +1,107 @@
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fakeBrowser } from 'wxt/testing';
+import { Platforms } from '../enums/platforms';
+import { setStorageItem } from '../hooks/useStorage';
+import { claimHistoryCsv, type ClaimRecord } from '../utils/claimHistory';
+import ClaimedList from './ClaimedList';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root | null = null;
+let container: HTMLElement;
+
+const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+
+async function renderList() {
+  container = document.createElement('div');
+  root = createRoot(container);
+  act(() => root!.render(createElement(ClaimedList)));
+  await settle();
+}
+
+const record = (title: string, platform = Platforms.Steam): ClaimRecord => ({
+  title,
+  platform,
+  link: `https://example.com/${title}`,
+  claimedAt: '2026-12-10T10:00:00.000Z',
+});
+
+const hiding = (title: string, platform = Platforms.Steam) =>
+  ({ platform, link: `https://example.com/${title}`, title });
+
+const button = (label: string) =>
+  [...container.querySelectorAll('button')].find((b) => b.textContent === label);
+
+beforeEach(() => fakeBrowser.reset());
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = null;
+});
+
+describe('ClaimedList hidden entries', () => {
+  it('moves a hidden claim to the Hidden section and keeps it in the export', async () => {
+    const history = [record('A'), record('B')];
+    await setStorageItem('claimHistory', history);
+    await setStorageItem('hiddenGames', [hiding('B')]);
+
+    await renderList();
+    const months = () => [...container.querySelectorAll('.claimed-month .game-title')].map((e) => e.textContent);
+    expect(months()).toEqual(['A']);
+    expect(button('Unhide')).toBeUndefined();
+
+    act(() => button('Show')!.click());
+    expect(container.textContent).toContain('Hidden (1)');
+    const hiddenRows = [...container.querySelectorAll('.folded-section .game-title')].map((e) => e.textContent);
+    expect(hiddenRows).toEqual(['B']);
+    expect(button('Unhide')).toBeDefined();
+    expect(months()).toEqual(['A']);
+
+    expect(claimHistoryCsv(history)).toContain('A');
+    expect(claimHistoryCsv(history)).toContain('B');
+  });
+
+  it('keeps counting a hidden claim in the store total', async () => {
+    await setStorageItem('claimHistory', [record('A'), record('B'), record('C', Platforms.Epic)]);
+    await setStorageItem('hiddenGames', [hiding('B')]);
+
+    await renderList();
+
+    const steamChip = [...container.querySelectorAll('.filter-bar *')].find((e) => /Steam/.test(e.textContent ?? ''));
+    expect(steamChip?.textContent).toContain('2');
+  });
+
+  it('hides a claim with the row button and brings it back with Unhide', async () => {
+    await setStorageItem('claimHistory', [record('A'), record('B')]);
+
+    await renderList();
+    act(() => button('Hide')!.click());
+    await settle();
+    expect(container.textContent).toContain('Hidden (1)');
+
+    act(() => button('Show')!.click());
+    act(() => button('Unhide')!.click());
+    await settle();
+    expect(container.textContent).not.toContain('Hidden (');
+  });
+
+  it('applies the title search to the Hidden section', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => record(`Game${i}`));
+    await setStorageItem('claimHistory', [...many, record('Zeta')]);
+    await setStorageItem('hiddenGames', [hiding('Zeta'), hiding('Game1')]);
+
+    await renderList();
+    expect(container.textContent).toContain('Hidden (2)');
+
+    const search = container.querySelector('input[type="search"]') as HTMLInputElement;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setValue.call(search, 'zet');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    expect(container.textContent).toContain('Hidden (1)');
+  });
+});
