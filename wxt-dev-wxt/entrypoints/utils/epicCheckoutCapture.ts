@@ -8,6 +8,13 @@ const MAX_CAPTURES = 10;
 
 export const NAME_PLACEHOLDER = "PlayerName1234";
 export const EMAIL_PLACEHOLDER = "user@example.com";
+// Epic's security check, in every checkout's markup, shows the visitor's IP address and a session id
+// (Dec 16 2026), and a hidden input carries the purchase token. A documentation address stands in.
+export const IP_PLACEHOLDER = "192.0.2.1";
+export const ID_PLACEHOLDER = "00000000-0000-0000-0000-000000000000";
+const IPV4_ADDRESS = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/g;
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const HIDDEN_INPUT = 'input[type="hidden"]';
 const INITIAL_PLACEHOLDER = "P";
 // The account's display name and its initial sit in `.purchase-avatar` (Dec 14 2026).
 const AVATAR = '[class*="avatar"], [class*="Avatar"]';
@@ -49,6 +56,7 @@ export function checkoutSnapshot(doc: Document): string {
     const root = doc.documentElement.cloneNode(true) as HTMLElement;
     root.querySelectorAll(EMPTIED).forEach((element) => element.replaceChildren());
     root.querySelectorAll("[style]").forEach((element) => element.removeAttribute("style"));
+    root.querySelectorAll(HIDDEN_INPUT).forEach((element) => element.setAttribute("value", ""));
     const names = scrubAvatars(root);
     for (const text of textNodes(root)) text.data = scrubbed(text.data, names);
     for (const element of Array.from(root.querySelectorAll("*"))) scrubAttributes(element, names);
@@ -83,7 +91,10 @@ function scrubAttributes(element: Element, names: string[]): void {
 
 function scrubbed(text: string, names: string[]): string {
     const withoutNames = names.reduce((current, name) => current.replaceAll(name, NAME_PLACEHOLDER), text);
-    return withoutNames.replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER);
+    return withoutNames
+        .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
+        .replace(IPV4_ADDRESS, IP_PLACEHOLDER)
+        .replace(UUID, ID_PLACEHOLDER);
 }
 
 function textNodes(root: Node): Text[] {

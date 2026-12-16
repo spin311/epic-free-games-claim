@@ -120,6 +120,20 @@ describe('readOrderTotal', () => {
     expect(readOrderTotal(page(freeLayout('Free'))).total).toBe('free');
   });
 
+  // Epic's checkout holds its security check's markup, hidden until a check is needed (Dec 16 2026).
+  // An address ending in two digits read as a price ("168.73"), so the free checkout read unreadable.
+  it.each(['203.0.113.73', '10.0.0.5', '192.168.100.200', '8.8.8.8'])(
+    'takes no IP address in the security check for a price (%s)',
+    (address) => {
+      const securityCheck = `<div class="talon_challenge_container"><h1>One more step</h1>
+        <h4>Please complete a security check to continue</h4>
+        <p><b>Session ID</b>: 00000000-0000-0000-0000-000000000000 | <b>IP Address</b>: ${address}</p>
+        <div class="talon_error_container"><p>{{errorMessage}}</p><button>TRY AGAIN</button></div></div>`;
+      expect(readOrderTotal(page(LIVE_FREE_CHECKOUT + securityCheck))).toEqual({ total: 'free', text: '€0.00' });
+      expect(readOrderTotal(page(freeLayout('€19.99') + securityCheck)).total).toBe('paid');
+    },
+  );
+
   // A base price struck through next to 0.00, say: whether that is free is a guess.
   it('cannot read a layout without a total row whose prices disagree', () => {
     expect(readOrderTotal(page(freeLayout('€19.99', '€0.00'))).total).toBeNull();

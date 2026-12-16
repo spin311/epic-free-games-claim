@@ -7,6 +7,8 @@ import {
   CheckoutCapture,
   checkoutSnapshot,
   EMAIL_PLACEHOLDER,
+  ID_PLACEHOLDER,
+  IP_PLACEHOLDER,
   NAME_PLACEHOLDER,
   saveCheckoutCapture,
 } from './epicCheckoutCapture';
@@ -78,6 +80,16 @@ describe('checkoutSnapshot', () => {
     const snapshot = checkoutSnapshot(live);
     expect(snapshot).not.toContain('jane.doe');
     expect(snapshot).toContain(EMAIL_PLACEHOLDER);
+  });
+
+  it("replaces the security check's IP address and session id, and empties hidden inputs", () => {
+    const live = plainPage(`${FREE_CHECKOUT}<p><b>Session ID</b>: 01a27f3d-adba-79fe-913e-59b3c901536c | <b>IP Address</b>: 198.51.100.73</p>
+      <input type="hidden" id="purchaseToken" value="0123456789abcdef0123456789abcdef">`);
+    const snapshot = checkoutSnapshot(live);
+    expect(snapshot).not.toMatch(/01a27f3d|198\.51\.100\.73|0123456789abcdef/);
+    expect(snapshot).toContain(`: ${ID_PLACEHOLDER} | `);
+    expect(snapshot).toContain(`: ${IP_PLACEHOLDER}`);
+    expect(snapshot).toContain('<input type="hidden" id="purchaseToken" value="">');
   });
 
   // A link's query can carry a purchase token.

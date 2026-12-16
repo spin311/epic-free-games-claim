@@ -29,6 +29,8 @@ A pass with the capture build doesn't count for the release gate, which needs th
 - The display name in the account's avatar (`.purchase-avatar`), and that name anywhere else on the page: it becomes
   `PlayerName1234`, its initial `P`.
 - Anything that looks like an e-mail address, in text and attributes: it becomes `user@example.com`.
+- IPv4 addresses (Epic's security check shows the visitor's) become `192.0.2.1`, session ids (UUIDs) become zeros, and
+  every hidden input's value (the purchase token) is emptied.
 
 An empty `<!---->` marks where the live page had two text nodes side by side, which markup would merge. React's own
 marks are `<!-- -->`, with a space.
