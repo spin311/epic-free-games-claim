@@ -15,7 +15,8 @@
     const OFFER_ID_RE = /^[0-9a-f]{32}$/;
     const ERROR_FIELDS = ["code", "detail", "error", "errorCode", "message", "type"];
 
-    // Chrome's console takes copy() away once the pasted code's synchronous start ends, so keep it before any await.
+    // Console helpers may not work after an await (Chrome removes them, Firefox reads them only as the pasted code
+    // returns), so copy() is kept from the start and the last printed line always points to the JSON.
     const copyToClipboard = typeof copy === "function" ? copy : null;
 
     class Stop extends Error {}
@@ -28,7 +29,7 @@
         probe: "fabProbe",
         at: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        page: location.origin + location.pathname,
+        page: location.origin,
     };
 
     function finish(result) {
@@ -37,10 +38,10 @@
         console.log(text);
         try {
             if (copyToClipboard) copyToClipboard(text);
-            else console.log("copy() is not available here: copy the JSON above by hand.");
-        } catch {
-            console.log("Copying failed: copy the JSON above by hand.");
+        } catch (error) {
+            console.log(`copy() failed: ${(error && error.message) || error}`);
         }
+        console.log("If your clipboard doesn't hold this JSON, copy it from the line above.");
         return summary;
     }
 
@@ -63,6 +64,8 @@
                 status: response.status,
                 contentType: response.headers.get("content-type"),
                 cfMitigated: response.headers.get("cf-mitigated"),
+                responseType: response.type,
+                redirected: response.redirected,
                 json,
                 length: text.length,
             };
@@ -133,8 +136,8 @@
         licences: licenceText(listing),
     });
 
-    async function readListing(uid) {
-        const r = await request(`/i/listings/${uid}`);
+    async function readListing(uid, init) {
+        const r = await request(`/i/listings/${uid}`, init);
         const listing = r.status === 200 && r.json && r.json.uid === uid ? r.json : null;
         return { r, listing };
     }
@@ -147,17 +150,36 @@
         return null;
     }
 
-    // Asks for the limited-time asset and the candidates together; returns the first candidate not yet acquired.
-    async function firstNotAcquired(uids) {
-        const r = await request(statesUrl([FROSTSCAPE_UID, ...uids]));
-        const items = statesItems(r.json);
+    // Records one listings-states answer; returns each uid's `acquired`, or null when the answer is no 200 list.
+    async function readStates(step, uids) {
+        const r = await request(statesUrl(uids), { cache: "no-store" });
+        const items = r.status === 200 ? statesItems(r.json) : null;
         const acquired = Object.fromEntries(
             (items || []).filter((item) => item && typeof item.uid === "string").map((item) => [item.uid, item.acquired]),
         );
-        summary.statesBefore.push({ askedFor: uids.length + 1, ...shape(r), acquired });
-        if (r.status !== 200 || !items) stop("stopped: listings-states answered unexpectedly");
+        summary.states.push({ step, askedFor: uids.length, ...shape(r), acquired });
+        return items ? acquired : null;
+    }
+
+    // Asks for the limited-time asset and the candidates together; returns the first candidate not yet acquired.
+    async function firstNotAcquired(uids) {
+        const acquired = await readStates("candidates", [FROSTSCAPE_UID, ...uids]);
+        if (!acquired) stop("stopped: listings-states answered unexpectedly");
         await sleep(PAUSE_MS);
         return uids.find((uid) => acquired[uid] === false) ?? null;
+    }
+
+    // Reads the listing again, past the HTTP cache, and takes the offer from its own licence only if all cost 0.
+    async function freshOffer(uid) {
+        const { r, listing } = await readListing(uid, { cache: "no-store" });
+        summary.rechecks.push(listingRow(uid, r, listing));
+        if (!listing) stop("stopped: the listing's re-fetch answered unexpectedly");
+        if (!isFreeForGood(listing)) stop("refused: priced");
+        const licence = listing.licenses.find((item) => item.slug === "professional") ?? listing.licenses[0];
+        if (typeof licence.offerId !== "string" || !OFFER_ID_RE.test(licence.offerId)) {
+            stop("stopped: the licence's offerId is not 32 hex characters");
+        }
+        return { title: listing.title, slug: licence.slug, offerId: licence.offerId };
     }
 
     async function findByPrompt() {
@@ -193,6 +215,10 @@
         const csrf = cookies.find((cookie) => cookie.name === "fab_csrftoken");
         summary.csrfCookie = !csrf ? "fab_csrftoken missing" : csrf.value ? "fab_csrftoken present" : "fab_csrftoken empty";
 
+        summary.states = [];
+        if (!(await readStates("frostscape", [FROSTSCAPE_UID]))) stop("stopped: listings-states answered unexpectedly");
+        await sleep(PAUSE_MS);
+
         summary.search = [];
         let candidateUids = [];
         for (const url of SEARCH_URLS) {
@@ -222,41 +248,43 @@
             await sleep(PAUSE_MS);
         }
 
-        summary.statesBefore = [];
         const fromSearch = freeUids.length > 0 ? await firstNotAcquired(freeUids) : null;
         const chosenUid = fromSearch ?? (await findByPrompt());
         summary.chosen = { uid: chosenUid, acquiredBefore: false };
-
-        const again = await readListing(chosenUid);
-        summary.recheck = listingRow(chosenUid, again.r, again.listing);
-        if (!again.listing) stop("stopped: the listing's re-fetch answered unexpectedly");
-        if (!isFreeForGood(again.listing)) stop("refused: priced");
-
-        const licences = again.listing.licenses;
-        const licence = licences.find((item) => item.slug === "professional") ?? licences[0];
-        const offerId = licence.offerId;
         if (!UID_RE.test(chosenUid)) stop("stopped: the chosen uid is not a uuid");
-        if (typeof offerId !== "string" || !OFFER_ID_RE.test(offerId)) {
-            stop("stopped: the licence's offerId is not 32 hex characters");
-        }
         if (!csrf || !csrf.value) stop("stopped: no fab_csrftoken cookie to send");
-        await sleep(PAUSE_MS);
+
+        summary.rechecks = [];
+        const shown = await freshOffer(chosenUid);
+        const question = `${shown.title}\n${chosenUid}\nLicence: ${shown.slug}\n\n` +
+            "TEST account only. Claim this permanently free asset?";
+        if (!confirm(question)) stop("refused: cancelled");
+        // The dialog can stay open for minutes, so the prices are read once more right before the POST.
+        const offer = await freshOffer(chosenUid);
+        if (offer.offerId !== shown.offerId) stop("stopped: the listing changed while the dialog was open");
 
         const posted = await request(`/i/listings/${chosenUid}/add-to-library`, {
             method: "POST",
+            redirect: "manual",
             headers: { "x-csrftoken": csrf.value, "x-requested-with": "XMLHttpRequest" },
-            body: new URLSearchParams({ offer_id: offerId }),
+            body: new URLSearchParams({ offer_id: offer.offerId }),
         });
-        summary.post = { licence: licence.slug, ...shape(posted), errorFields: errorFields(posted) };
+        summary.post = {
+            licence: offer.slug,
+            ...shape(posted),
+            responseType: posted.responseType ?? null,
+            redirected: posted.redirected ?? null,
+            errorFields: errorFields(posted),
+        };
 
         await sleep(CONFIRM_WAIT_MS);
-        const after = await request(statesUrl([chosenUid]));
-        const entry = (statesItems(after.json) || []).find((item) => item && item.uid === chosenUid);
-        summary.statesAfter = shape(after);
-        summary.chosen.acquiredAfter = entry ? entry.acquired : "not in the answer";
+        const after = await readStates("after", [chosenUid]);
+        const acquiredAfter = after && chosenUid in after ? after[chosenUid] : "not in the answer";
+        summary.chosen.acquiredAfter = acquiredAfter;
 
         const postOk = posted.status >= 200 && posted.status < 300;
-        return finish(postOk && entry && entry.acquired === true ? "claimed" : `posted ${posted.status}, not confirmed`);
+        const redirect = posted.responseType === "opaqueredirect" ? " (a redirect, not followed)" : "";
+        return finish(postOk && acquiredAfter === true ? "claimed" : `posted ${posted.status}${redirect}, not confirmed`);
     }
 
     try {
