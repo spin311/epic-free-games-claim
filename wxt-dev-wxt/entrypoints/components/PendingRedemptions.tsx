@@ -50,11 +50,11 @@ function PendingRedemptions() {
                     <div className="pending-redemption" key={key}>
                         <div className="pending-redemption-info">
                             <p className="pending-redemption-title">
-                                <span className="pending-redemption-name" translate="no">{entry.title}</span>
+                                <span className="pending-redemption-name" translate="no" dir="auto">{entry.title}</span>
                                 <span className="pending-redemption-platform"> {t("pendingStore", entry.platform)}</span>
                             </p>
                             {entry.code
-                                ? <code className="pending-redemption-code">{entry.code}</code>
+                                ? <code className="pending-redemption-code" dir="ltr">{entry.code}</code>
                                 : <p className="hint">{codeless.hint}</p>}
                             {reason && <p className="hint">{reason}</p>}
                         </div>

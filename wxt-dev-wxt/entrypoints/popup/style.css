@@ -575,7 +575,7 @@ select {
 }
 
 .skip-rules-state {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--muted);
   font-weight: 400;
 }
