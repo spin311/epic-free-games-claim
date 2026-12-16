@@ -1,7 +1,7 @@
 # Releasing Free Game Claimer
 
 More than 20,000 people run this extension, most of them on Chrome (Firefox Add-ons counts about 900 a day).
-An update reaches all of them within a day or two, and no store can roll one back. These rules and steps keep
+An update reaches all of them within a day or two, and only Chrome can roll one back. These rules and steps keep
 an update from breaking what already works for them.
 
 ## Rules for every change
@@ -47,10 +47,12 @@ They need Firefox installed and `npx playwright install chromium`.
 3. `npm run canary` passes on a home connection. Epic blocks GitHub's runners, so CI skips its checks.
 4. Test the zips by hand in Chrome and Firefox with signed-in store accounts: each changed feature, and one
    claim on each store whose code changed. A claim counts only when the game lands in the library: a check
-   that stops before the order proves nothing about the order. For Epic, `npm run live-claim` runs a whole
-   claim with the Chrome build on the lasting test profile (sign in by hand in its window). It exits 0 only
-   when a claim was confirmed and no problem was recorded, and 2 when the account already had every game. If
-   Epic blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
+   that stops before the order proves nothing about the order. For Epic, `npm run live-claim` copies the
+   Chrome build to `~/.fgc-test/build` and starts Google Chrome on the lasting test profile with no debugging
+   connection, since Epic's checks catch one. You load the build there once ("Load unpacked"), sign in and
+   press "Claim now"; the script reads the result from the extension's storage on disk. It exits 0 only when
+   a claim was confirmed and no problem is left, and 2 when the account already had every game. If Epic
+   blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
    For popup changes, also Firefox for Android.
 5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
    Firefox Add-ons asks for.
@@ -79,6 +81,10 @@ Either way, create the GitHub release with the zips once the stores have it.
 
 ## When an update breaks something
 
-No store can go back to an older version. Publish a fix as the next patch version, or the previous release's
-code with a higher version number, to 100%. On Chrome, publishing it ends the broken version's partial
-rollout. Keep each release's zips until the next release is out.
+The Chrome Web Store can roll back without a review: "Roll back to previous version" on the Package page
+publishes the last published version again, under a higher version number you give it, within a minute by
+Google's docs (https://developer.chrome.com/docs/webstore/rollback). It discards any version in review and any
+partial rollout, and the old version then runs on the data the broken one stored, so check that it still reads
+it. Firefox Add-ons and Edge have no rollback: publish a fix as the next patch version, or the previous
+release's code with a higher version number, to 100%. On Chrome, publishing a fix ends the broken version's
+partial rollout. Keep each release's zips until the next release is out.

@@ -40,7 +40,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
-| Live claim | `npm run live-claim` (after `npm run build`; real Chrome, test profile `~/.fgc-test/chrome-profile`, you sign in by hand; see `RELEASING.md`) |
+| Live claim | `npm run live-claim` (after `npm run build`; plain Google Chrome on the test profile `~/.fgc-test/chrome-profile`, no debugging connection: you load the build, sign in and press Claim now, it reads the result from disk; see `RELEASING.md`) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 

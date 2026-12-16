@@ -1,147 +1,134 @@
-// A whole claim run with a build, in real Google Chrome with a lasting test profile, against the live stores.
-// Epic's bot check flags an automated sign-in and store tabs DevTools is attached to, so this script never
-// signs in and never attaches to a store tab: it drives only the extension's popup. Sign in by hand in the
-// window it opens. Usage: npm run live-claim -- [unpacked build] [ui language] [max minutes]
-// Exit code: 0 a claim confirmed and no claim warning, 1 a warning or failure, 2 nothing was left to claim.
-import { spawn } from "node:child_process";
-import { homedir } from "node:os";
-import { resolve } from "node:path";
+// A whole claim run with a build, in Google Chrome with a lasting test profile, against the live stores.
+// Epic's bot checks catch a browser started with a debugging connection (sign-in loops on "security check",
+// Cloudflare's "Just a moment..." on product pages), so Chrome starts as a user would start it and nothing drives
+// it: you load the build, sign in and press "Claim now". The result is read from the extension's storage on disk.
+// Usage, after `npm run build`: npm run live-claim -- [unpacked build] [max minutes]
+// Exit code: 0 a claim confirmed and no problem left, 1 a problem or no run, 2 nothing was left to claim.
+import { execFileSync, spawn } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
-const [extArg = "dist/chrome-mv3", lang = "en", maxMinutes = "40"] = process.argv.slice(2);
-const extDir = resolve(extArg);
-const PROFILE = process.env.FGC_TEST_PROFILE ?? `${homedir()}/.fgc-test/chrome-profile`;
-const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const SIGN_IN_WAIT_MS = 30 * 60_000;
-const STORES = ["epic", "steam", "gog", "indieGala", "primeGaming"]; // their health keys' prefixes
+const [buildArg = "dist/chrome-mv3", maxMinutes = "60"] = process.argv.slice(2);
+const BUILD = resolve(buildArg);
+const HOME = join(homedir(), ".fgc-test");
+const PROFILE = process.env.FGC_TEST_PROFILE ?? join(HOME, "chrome-profile");
+// One lasting path: the profile keeps the unpacked build loaded from it, and Chrome reads its files at start.
+const LOADED = join(HOME, "build");
+const TOOLS = join(HOME, "tools");
+const POLL_MS = 5000;
+const STORES = ["epic", "steam", "gog", "indieGala", "primeGaming"];
 
-const chrome = spawn(CHROME, [
-  `--user-data-dir=${PROFILE}`, "--remote-debugging-pipe", "--enable-unsafe-extension-debugging",
-  "--no-first-run", "--no-default-browser-check", "about:blank", "-AppleLanguages", `(${lang})`,
-], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
-const [write, read] = [chrome.stdio[3], chrome.stdio[4]];
-let id = 0, buf = "";
-const pending = new Map();
-read.on("data", (d) => {
-  buf += d.toString();
-  for (let i; (i = buf.indexOf("\0")) >= 0; buf = buf.slice(i + 1)) {
-    const m = JSON.parse(buf.slice(0, i));
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  }
-});
-const send = (method, params = {}, sessionId) => new Promise((res) => {
-  const m = { id: ++id, method, params, ...(sessionId ? { sessionId } : {}) };
-  pending.set(m.id, res);
-  write.write(JSON.stringify(m) + "\0");
-});
+const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
-// A store tab is opened without attaching to it: the page can't tell DevTools is there.
-const openDetached = async (url) => (await send("Target.createTarget", { url })).result.targetId;
-const close = (targetId) => send("Target.closeTarget", { targetId });
-const tabUrls = async () => (await send("Target.getTargets")).result.targetInfos.filter((t) => t.type === "page").map((t) => t.url);
-
-let popup, extId;
-async function attachPopup() {
-  const infos = (await send("Target.getTargets")).result.targetInfos;
-  const existing = infos.find((t) => t.type === "page" && t.url.startsWith(`chrome-extension://${extId}/popup.html`));
-  const targetId = existing?.targetId ?? (await send("Target.createTarget", { url: `chrome-extension://${extId}/popup.html` })).result.targetId;
-  popup = (await send("Target.attachToTarget", { targetId, flatten: true })).result.sessionId;
-  await sleep(3000);
-}
-const evalPopup = async (expression, retry = true) => {
-  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, popup);
-  const problem = r.error?.message ?? r.result?.exceptionDetails?.exception?.description ?? r.result?.exceptionDetails?.text;
-  if (problem && retry) {
-    log("popup evaluation failed (" + problem.slice(0, 160) + "), reattaching");
-    await attachPopup();
-    return evalPopup(expression, false);
-  }
-  return r.result?.result?.value;
-};
-const stored = async (keys) => (await evalPopup(`chrome.storage.local.get(${JSON.stringify(keys)})`)) ?? {};
-
-// Epic's session cookies, read from the browser, not from a page. The extension's own record can stay
-// unset when Epic's header takes longer than its 5-second look.
-async function epicSessionCookie() {
-  const { cookies = [] } = (await send("Storage.getCookies")).result ?? {};
-  return cookies.some((c) => c.domain.endsWith("epicgames.com") && c.name === "EPIC_SSO" && c.expires * 1000 > Date.now());
+function levelDb() {
+    if (!existsSync(join(TOOLS, "node_modules", "classic-level"))) {
+        log("installing classic-level into", TOOLS, "to read Chrome's extension storage");
+        execFileSync("npm", ["install", "--prefix", TOOLS, "--no-audit", "--no-fund", "--silent", "classic-level@2"], { stdio: "inherit" });
+    }
+    return createRequire(join(TOOLS, "package.json"))("classic-level").ClassicLevel;
 }
 
-async function epicSignedIn() {
-  if (await epicSessionCookie()) return true;
-  const tab = await openDetached("https://store.epicgames.com/en-US/");
-  for (let i = 0; i < 24; i++) {
-    await sleep(2500);
-    const { epicLoggedIn } = await stored(["epicLoggedIn"]);
-    if (epicLoggedIn === true) break;
-  }
-  await close(tab);
-  return (await stored(["epicLoggedIn"])).epicLoggedIn === true || (await epicSessionCookie());
+function chromeRunning() {
+    try {
+        execFileSync("pgrep", ["-f", "--", `--user-data-dir=${PROFILE}`], { stdio: "ignore" });
+        return true;
+    } catch {
+        return false;
+    }
 }
 
-try {
-  for (let i = 0; i < 20 && !(await Promise.race([send("Browser.getVersion"), sleep(1500).then(() => null)])); i++);
-  extId = (await send("Extensions.loadUnpacked", { path: extDir })).result?.id;
-  if (!extId) throw new Error("the extension did not load");
-  await attachPopup();
-  log("extension", extId, "| popup lang:", await evalPopup("document.documentElement.lang"));
-
-  if (!(await epicSignedIn())) {
-    const login = await openDetached("https://www.epicgames.com/id/login?lang=en-US");
-    log("Epic is signed out. Sign in to the Epic test account by hand in the Chrome window (tick \"Remember me\"). Waiting up to 30 minutes.");
-    const until = Date.now() + SIGN_IN_WAIT_MS;
-    while (Date.now() < until && (await tabUrls()).some((u) => u.includes("/id/login"))) await sleep(5000);
-    await sleep(3000);
-    if (!(await epicSignedIn())) throw new Error("Epic still signed out");
-    await close(login).catch(() => {});
-  }
-  log("Epic signed in");
-
-  await send("Page.reload", {}, popup);
-  await sleep(4000);
-  log("header:", await evalPopup("document.querySelector('.app-header')?.innerText.replace(/\\s+/g, ' ')"));
-  log("games:", await evalPopup("[...document.querySelectorAll('.game-body')].map(c => c.innerText.replace(/\\s+/g, ' ').slice(0, 70)).join(' | ')"));
-  const clickedAt = Date.now();
-  log("Claim now:", await evalPopup("(() => { const b = document.querySelector('button.claim-now'); if (!b) return 'no button'; b.click(); return b.innerText; })()"));
-
-  const started = Date.now(), deadline = started + Number(maxMinutes) * 60_000;
-  let lastTabs = "";
-  await sleep(10_000);
-  while (Date.now() < deadline) {
-    const tabs = (await tabUrls()).filter((u) => /epicgames|steampowered|gog\.com|indiegala|amazon/.test(u)).map((u) => u.replace(/\?.*/, "")).join(", ");
-    if (tabs !== lastTabs) { log("store tabs:", tabs || "none"); lastTabs = tabs; }
-    if ((await stored(["isClaiming"])).isClaiming !== true) break;
-    await sleep(5000);
-  }
-  log("run ended after", Math.round((Date.now() - started) / 1000), "s");
-  const s = await stored(null);
-  // A problem recorded during the run and not cleared by a later success, in either stage. A network
-  // error counts too, though the popup waits a day to show one.
-  const problems = STORES.flatMap((store) => [`${store}Health`, `${store}ClaimHealth`])
-    .filter((key) => {
-      const { lastError, lastOkAt } = s[key] ?? {};
-      return lastError && Date.parse(lastError.at) >= clickedAt && !(lastOkAt && lastOkAt >= lastError.at);
-    })
-    .map((key) => [key, s[key].lastError]);
-  console.log(JSON.stringify({
-    isClaiming: s.isClaiming, epicLoggedIn: s.epicLoggedIn, steamLoggedIn: s.steamLoggedIn,
-    claimsConfirmed: s.counter ?? 0,
-    problems: Object.fromEntries(problems),
-    epicGames: (s.epicGames ?? []).map((g) => g.title),
-    log: (s.activityLog ?? []).slice(-20).map((e) => `${(e.at ?? e.time ?? "").toString().slice(11, 19)} ${(e.text ?? e.message ?? JSON.stringify(e)).slice(0, 240)}`),
-  }, null, 1));
-  await send("Page.reload", {}, popup);
-  await sleep(4000);
-  log("header after:", await evalPopup("document.querySelector('.app-header')?.innerText.replace(/\\s+/g, ' ')"));
-  if (s.isClaiming === true) { log("FAIL: the run did not end within", maxMinutes, "minutes"); process.exitCode = 1; }
-  else if (problems.length > 0) { log("FAIL: the run recorded a problem:", problems.map(([k, e]) => `${k} ${e.problem}`).join(", ")); process.exitCode = 1; }
-  else if (!(s.counter > 0)) { log("NOTHING CLAIMED: the account had every listed game; claim one it lacks to test the checkout"); process.exitCode = 2; }
-  else log("PASS:", s.counter, "claims confirmed, no problem recorded");
-} catch (e) {
-  log("FAIL:", e.message);
-  process.exitCode = 1;
+function startChrome(urls) {
+    const args = [`--user-data-dir=${PROFILE}`, "--no-first-run", "--no-default-browser-check", ...urls];
+    if (process.platform === "darwin" && !process.env.CHROME) {
+        execFileSync("open", ["-na", "Google Chrome", "--args", ...args]);
+        return;
+    }
+    spawn(process.env.CHROME ?? "google-chrome", args, { detached: true, stdio: "ignore" }).unref();
 }
-await send("Browser.close");
-await sleep(1500);
-chrome.kill();
+
+// Chrome keeps the build's id with its path in Secure Preferences once it is loaded.
+function loadedExtensionId() {
+    try {
+        const prefs = JSON.parse(readFileSync(join(PROFILE, "Default", "Secure Preferences"), "utf8"));
+        const settings = prefs.extensions?.settings ?? {};
+        return Object.keys(settings).find((id) => settings[id].path === LOADED) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+// Chrome holds a lock on the database, so read a copy.
+async function readStorage(ClassicLevel, id) {
+    const copy = mkdtempSync(join(tmpdir(), "fgc-storage-"));
+    try {
+        cpSync(join(PROFILE, "Default", "Local Extension Settings", id), copy, { recursive: true });
+        rmSync(join(copy, "LOCK"), { force: true });
+        const db = new ClassicLevel(copy, { keyEncoding: "utf8", valueEncoding: "utf8" });
+        const stored = {};
+        for await (const [key, value] of db.iterator()) {
+            try { stored[key] = JSON.parse(value); } catch { stored[key] = value; }
+        }
+        await db.close();
+        return stored;
+    } finally {
+        rmSync(copy, { recursive: true, force: true });
+    }
+}
+
+// A problem recorded since the watch began and not cleared by a later success, in either stage. A network
+// error counts too, though the popup waits a day to show one.
+function problemsSince(stored, since) {
+    return STORES.flatMap((store) => [`${store}Health`, `${store}ClaimHealth`])
+        .filter((key) => {
+            const { lastError, lastOkAt } = stored[key] ?? {};
+            return lastError && lastError.at >= since && !(lastOkAt && lastOkAt >= lastError.at);
+        })
+        .map((key) => `${key}: ${stored[key].lastError.problem} (${stored[key].lastError.detail})`);
+}
+
+if (!existsSync(join(BUILD, "manifest.json"))) throw new Error(`no build at ${BUILD}: run npm run build first`);
+if (chromeRunning()) {
+    log("Chrome is running with the test profile. Quit it first, so it reads the new build when it starts.");
+    process.exit(1);
+}
+const ClassicLevel = levelDb();
+rmSync(LOADED, { recursive: true, force: true });
+cpSync(BUILD, LOADED, { recursive: true });
+const version = JSON.parse(readFileSync(join(LOADED, "manifest.json"), "utf8")).version;
+const watchStart = new Date().toISOString();
+startChrome(["chrome://extensions/", "https://store.epicgames.com/en-US/"]);
+
+let id = loadedExtensionId();
+log(`Chrome is open with the test profile and build ${version}, copied to ${LOADED}. In its window:`);
+if (!id) log(`- chrome://extensions: turn on Developer mode, "Load unpacked", choose ${LOADED} (Cmd+Shift+G takes a path).`);
+log("- Epic's tab: sign in to the Epic test account if it says Sign in, with \"Remember me\".");
+log("- The extension's popup (puzzle icon): press \"Claim now\". Solve a captcha if one shows, as a user would.");
+log(`Waiting up to ${maxMinutes} minutes for the run to end. Leave the window open.`);
+
+const deadline = Date.now() + Number(maxMinutes) * 60_000;
+let baseline = null;
+let runLine = null;
+let stored = {};
+let lastStatus = "";
+while (Date.now() < deadline) {
+    await sleep(POLL_MS);
+    id ??= loadedExtensionId();
+    if (!id) continue;
+    stored = await readStorage(ClassicLevel, id).catch(() => stored);
+    baseline ??= stored.counter ?? 0;
+    const status = `claiming ${stored.isClaiming === true}, Epic signed in ${stored.epicLoggedIn}, claims ${(stored.counter ?? 0) - baseline}`;
+    if (status !== lastStatus) { log(status); lastStatus = status; }
+    runLine = (stored.activityLog ?? []).find((entry) => entry.at >= watchStart && entry.text.startsWith("run ("));
+    if (runLine && stored.isClaiming !== true) break;
+}
+
+for (const entry of (stored.activityLog ?? []).filter((e) => e.at >= watchStart)) log("log:", entry.text.slice(0, 300));
+const claims = (stored.counter ?? 0) - (baseline ?? 0);
+const problems = problemsSince(stored, watchStart);
+if (!runLine) { log(`FAIL: no run ended within ${maxMinutes} minutes`); process.exitCode = 1; }
+else if (problems.length > 0) { log("FAIL:", problems.join("; ")); process.exitCode = 1; }
+else if (claims === 0) { log("NOTHING CLAIMED: the account had every listed game. Claim with an account that lacks one."); process.exitCode = 2; }
+else log(`PASS: ${claims} claims confirmed, no problem left. You can close Chrome.`);
