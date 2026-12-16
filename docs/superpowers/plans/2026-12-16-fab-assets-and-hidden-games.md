@@ -11,7 +11,7 @@ API call inside that page (`scripting.executeScript`, MAIN world), so the calls 
 CSRF token. Fab has no content script. The claim's decision logic (licence pick, price guard, outcomes) lives in pure
 modules, with the page request injected. Hiding is a popup-only list (`hiddenGames`) that the background never reads.
 
-**Tech Stack:** WXT, React 19, TypeScript, Vitest (`WxtVitest`, jsdom or node per suite), Playwright (canary).
+**Tech Stack:** WXT, React 19, TypeScript, Vitest (`WxtVitest`, happy-dom by default, `// @vitest-environment node` for storage and background suites; only `*.test.ts` files run), Playwright (canary).
 
 **Spec:** `docs/superpowers/specs/2026-12-16-fab-assets-and-hidden-games-design.md`
 
@@ -83,10 +83,15 @@ skipping or claiming.
 - [ ] **Step 2: Write the failing tests in `hiddenGames.test.ts`**
 
 ```ts
-it('matches a record without a link by platform and title', () => {
+it('matches by platform and title when either side has no link', () => {
   const hidden = hideGame([], {platform: Platforms.Steam, title: 'Celeste'});
   expect(isHiddenGame({platform: Platforms.Steam, link: undefined, title: 'Celeste'}, hidden)).toBe(true);
-  expect(isHiddenGame({platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', title: 'Celeste'}, hidden)).toBe(false);
+  expect(isHiddenGame({platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', title: 'Celeste'}, hidden)).toBe(true);
+  expect(isHiddenGame({platform: Platforms.Epic, link: undefined, title: 'Celeste'}, hidden)).toBe(false);
+});
+it('tells two linked games with one title apart by link', () => {
+  const hidden = hideGame([], {platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', title: 'Celeste'});
+  expect(isHiddenGame({platform: Platforms.Steam, link: 'https://store.steampowered.com/app/2/', title: 'Celeste'}, hidden)).toBe(false);
 });
 it('keeps the newest 2000 entries', () => {
   const many = Array.from({length: 2000}, (_, i) => ({platform: Platforms.Steam, link: `l${i}`, title: `t${i}`}));
@@ -112,7 +117,7 @@ Expected: FAIL. The link-less case and the 2000 cap fail.
 - [ ] **Step 4: Change `hiddenGames.ts` to the interfaces above**
 
 Store `link: ""` for an entry without a link. Match by platform and link when both have a non-empty link (plus the
-title for Prime Gaming), else by platform and title. Set the cap to 2000.
+title for Prime Gaming); when either side has no link, match by platform and title. Set the cap to 2000.
 
 - [ ] **Step 5: Run the tests and check they pass**
 
@@ -161,14 +166,14 @@ git commit -m "feat: hide games on the Free Games tab, still claimed (4.4)"
 
 **Files:**
 - Modify: `entrypoints/components/ClaimedList.tsx`, `entrypoints/popup/style.css`
-- Test: `entrypoints/components/ClaimedList.test.tsx` (new; jsdom, using the existing fake `browser` setup in `entrypoints/tests/setup.ts`)
+- Test: `entrypoints/components/ClaimedList.test.ts` (new; `.ts`, since Vitest only collects `*.test.ts`: render with `createElement`, `createRoot` and `act` as `hooks/useCurrentGames.test.ts` does, in the default happy-dom environment)
 
 **Interfaces:**
 - Consumes: Task 1's `useHiddenGames`, `isHiddenGame` and `HideIdentity`. A `ClaimRecord` satisfies `HideIdentity`.
 
 - [ ] **Step 1: Write the failing test**
 
-```tsx
+```ts
 it('moves a hidden claim to the Hidden section and keeps it in the export', async () => {
   // Arrange: claimHistory with two Steam records ("A", "B"); hiddenGames hides "B" by its link.
   // Act: render <ClaimedList/> and open the "Hidden (1)" section.
@@ -180,7 +185,7 @@ it('applies the title search to the Hidden section', async () => { /* 20+ record
 
 - [ ] **Step 2: Run it and check it fails**
 
-Run: `npx vitest run entrypoints/components/ClaimedList.test.tsx`
+Run: `npx vitest run entrypoints/components/ClaimedList.test.ts`
 Expected: FAIL. There is no Hidden section yet.
 
 - [ ] **Step 3: Implement it in `ClaimedList.tsx`**
@@ -195,7 +200,7 @@ Expected: FAIL. There is no Hidden section yet.
 
 - [ ] **Step 4: Run the test and check it passes**
 
-Run: `npx vitest run entrypoints/components/ClaimedList.test.tsx`
+Run: `npx vitest run entrypoints/components/ClaimedList.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Run the gates and commit**
@@ -204,7 +209,7 @@ Run: `npm run compile && npm test`
 Expected: PASS.
 
 ```bash
-git add entrypoints/components/ClaimedList.tsx entrypoints/components/ClaimedList.test.tsx entrypoints/popup/style.css
+git add entrypoints/components/ClaimedList.tsx entrypoints/components/ClaimedList.test.ts entrypoints/popup/style.css
 git commit -m "feat: hide claims on the Claimed tab, still counted and exported (4.4)"
 ```
 
@@ -442,7 +447,7 @@ it('gives nothing when no licence reads exactly 0', () => { /* discountedPrice '
 it('reads an unknown stored licence as professional', () => expect(readFabLicense('enterprise')).toBe('professional'));
 ```
 
-`fabPageRequest.test.ts`, under jsdom with a stubbed `fetch` and `document.cookie = 'fab_csrftoken=test-token'`:
+`fabPageRequest.test.ts`, under the default happy-dom with a stubbed `fetch` and `document.cookie = 'fab_csrftoken=test-token'`:
 
 ```ts
 it('posts the offer with the CSRF header to add-to-library only', async () => {
@@ -632,7 +637,7 @@ git commit -m "feat: claim Fab's free assets in one fab.com tab per run (4.4)"
 - Modify: `entrypoints/components/settings/EpicSettings.tsx`, `entrypoints/hooks/useEnabledStores.ts`,
   `entrypoints/hooks/useCardClaims.ts`, `entrypoints/hooks/useCurrentGames.ts`, `entrypoints/popup/style.css` (if the
   select needs it), `public/_locales/*/messages.json`
-- Test: `entrypoints/hooks/useCurrentGames.test.ts`, `entrypoints/components/settings/EpicSettings.test.tsx` (new)
+- Test: `entrypoints/hooks/useCurrentGames.test.ts`, `entrypoints/components/settings/EpicSettings.test.ts` (new; `createElement` rendering as in `useCurrentGames.test.ts`)
 
 **Interfaces:**
 - Consumes: `FAB_LICENSE_KEY`, `readFabLicense` and `FabLicenseSlug` from Task 5; `FAB_GAMES_KEY` and `FAB_LOGIN_URL`
@@ -644,7 +649,7 @@ git commit -m "feat: claim Fab's free assets in one fab.com tab per run (4.4)"
 it('lists Fab assets only while Epic and Fab are on with fab.com granted', () => { /* fabGames 3; fabCheck false -> none; true + granted -> 3 */ });
 ```
 
-```tsx
+```ts
 it('shows the Fab switch under Epic, and the licence select only while Fab is on', async () => {
   // render EpicSettings with epicCheck true, fabCheck true, fab granted
   // -> checkbox labelled "Fab assets" checked; select labelled "Licence" with value professional;
@@ -654,7 +659,7 @@ it('shows the Fab switch under Epic, and the licence select only while Fab is on
 
 - [ ] **Step 2: Run them and check they fail**
 
-Run: `npx vitest run entrypoints/hooks/useCurrentGames.test.ts entrypoints/components/settings/EpicSettings.test.tsx`
+Run: `npx vitest run entrypoints/hooks/useCurrentGames.test.ts entrypoints/components/settings/EpicSettings.test.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement it**
