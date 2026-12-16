@@ -1,0 +1,37 @@
+name: Problem report watch
+
+# Three problem reports naming the same problem on one version within 48 hours open one
+# alert issue (4.3.0's Epic bug went a day unnoticed, Dec 15-16 2026). See
+# .github/scripts/problemReportWatch.mjs. It runs the default branch's code only and never
+# puts an issue's text in a shell or the log.
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+# One run at a time, so two reports at once can't open two alerts. A queued run that a newer
+# one replaces loses nothing: every run checks every report in the window.
+concurrency:
+  group: problem-report-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    # The template adds the label; its Diagnostics heading also counts in case an event lacks it.
+    if: >-
+      github.event.issue.user.type != 'Bot' &&
+      (contains(github.event.issue.labels.*.name, 'problem-report') ||
+      contains(github.event.issue.body, '### Diagnostics'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: node .github/scripts/problemReportWatch.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
