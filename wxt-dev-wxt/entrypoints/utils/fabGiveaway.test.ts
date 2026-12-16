@@ -73,11 +73,41 @@ describe('parseFabFreeContent', () => {
   });
 
   // Only the number 0 is free: a string or a missing price could mean anything.
-  it('counts a licence as free only when its discounted price is the number 0', () => {
-    for (const price of ['0', '0.00', null, undefined, 0.01]) {
+  // Fab renaming or retyping the price would otherwise empty the list and still read as a working check.
+  it('throws StoreChangedError when no licence of a listing has a numeric price', () => {
+    for (const price of ['0', '0.00', null, undefined]) {
       const changed = withFirstListing((listing) => ({ ...listing, licenses: listing.licenses!.map((l) => priced(l, price)) }));
-      expect(parseFabFreeContent(changed)).toHaveLength(2);
+      expect(() => parseFabFreeContent(changed), String(price)).toThrow(StoreChangedError);
     }
+    const missing = withFirstListing((listing) => ({
+      ...listing,
+      licenses: listing.licenses!.map(({ priceTier: { discountedPrice: _dropped, ...tier }, ...l }) => ({ ...l, priceTier: tier })),
+    }));
+    expect(() => parseFabFreeContent(missing)).toThrow(StoreChangedError);
+    const renamed = withFirstListing((listing) => ({
+      ...listing,
+      licenses: listing.licenses!.map(({ priceTier, ...l }) => ({ ...l, pricing: priceTier }) as unknown as Licence),
+    }));
+    expect(() => parseFabFreeContent(renamed)).toThrow(StoreChangedError);
+    expect(() => parseFabFreeContent(withFirstListing((listing) => ({ ...listing, licenses: [] })))).toThrow(StoreChangedError);
+  });
+
+  // A "reference only" licence has `discountedPrice: null` beside priced ones.
+  it('reads a licence without a numeric price, beside one with it, as not free', () => {
+    for (const price of ['0', null, undefined]) {
+      const withSecond = (second: unknown) => withFirstListing((listing) => {
+        const [first, other] = listing.licenses!;
+        return { ...listing, licenses: [priced(first, price), priced(other, second)] };
+      });
+      expect(parseFabFreeContent(withSecond(0)), String(price)).toHaveLength(3);
+      expect(parseFabFreeContent(withSecond(5)).map((g) => g.title), String(price))
+          .toEqual(['Frostscape', 'VLGS 2D Sidescroller Framework']);
+    }
+  });
+
+  it('counts only the number 0 as free, not a price just above it', () => {
+    const changed = withFirstListing((listing) => ({ ...listing, licenses: listing.licenses!.map((l) => priced(l, 0.01)) }));
+    expect(parseFabFreeContent(changed)).toHaveLength(2);
   });
 
   it('takes the dates from the free licences only, the earliest of each', () => {
@@ -123,6 +153,16 @@ describe('withFabClaimStatus', () => {
   it('marks claimed uids', () => {
     const games = withFabClaimStatus(parseFabFreeContent(blade), [FROSTSCAPE]);
     expect(games.map((g) => g.claimed)).toEqual([undefined, true, undefined]);
+  });
+
+  // Claim records hold what fabListingUid reads, so both sides are lower case.
+  it('reads uids in lower case, so a record matches a listing Fab wrote in upper case', () => {
+    const upper = FROSTSCAPE.toUpperCase();
+    expect(fabListingUid(`https://www.fab.com/listings/${upper}`)).toBe(FROSTSCAPE);
+
+    const games = parseFabFreeContent({ ...blade, tiles: [{ listing: { ...blade.tiles[1].listing, uid: upper } }] });
+    expect(games[0].link).toBe(fabListingLink(FROSTSCAPE));
+    expect(withFabClaimStatus(games, [fabListingUid(`https://www.fab.com/listings/${upper}`)!])[0].claimed).toBe(true);
   });
 });
 

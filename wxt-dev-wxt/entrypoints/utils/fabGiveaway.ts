@@ -28,20 +28,23 @@ export function fabListingLink(uid: string): string {
   return `${FAB_ORIGIN}/listings/${uid}`;
 }
 
-// The key of the claim records; null for any page but a listing's.
+// The key of the claim records; null for any page but a listing's. Lower case, as the parser reads uids, so
+// records always match.
 export function fabListingUid(link: string | undefined): string | null {
   try {
     const url = new URL(link ?? "");
     if (url.origin !== FAB_ORIGIN) return null;
-    return LISTING_PATH.exec(url.pathname)?.[1] ?? null;
+    return LISTING_PATH.exec(url.pathname)?.[1].toLowerCase() ?? null;
   } catch {
     return null;
   }
 }
 
-// Only the number 0: a string or a missing price could mean a changed answer, and a claim must never cost.
-function isFreeLicence(licence: unknown): licence is Json & { priceTier: Json } {
-  return isObject(licence) && isObject(licence.priceTier) && licence.priceTier.discountedPrice === 0;
+type PricedLicence = Json & { priceTier: Json & { discountedPrice: number } };
+
+// A licence can carry no price (`null` on a "reference only" licence beside priced ones).
+function hasReadablePrice(licence: unknown): licence is PricedLicence {
+  return isObject(licence) && isObject(licence.priceTier) && typeof licence.priceTier.discountedPrice === "number";
 }
 
 function earliestDate(values: readonly unknown[]): string | undefined {
@@ -66,12 +69,17 @@ function cardImage(thumbnails: unknown): string {
 function parseListing(tile: unknown): FreeGame | null {
   const listing = isObject(tile) ? tile.listing : undefined;
   if (!isObject(listing)) throw new StoreChangedError("Fab's free content list has a tile without a listing");
-  const { uid, title, licenses } = listing;
-  if (typeof uid !== "string" || !UUID.test(uid)) throw new StoreChangedError("Fab's free content list has a listing without a uid");
+  const { uid: rawUid, title, licenses } = listing;
+  if (typeof rawUid !== "string" || !UUID.test(rawUid)) throw new StoreChangedError("Fab's free content list has a listing without a uid");
+  const uid = rawUid.toLowerCase();
   if (typeof title !== "string") throw new StoreChangedError(`Fab's listing ${uid} has no title`);
-  if (!Array.isArray(licenses)) throw new StoreChangedError(`Fab's listing ${uid} has no licences`);
+  if (!Array.isArray(licenses) || licenses.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licences`);
 
-  const free = licenses.filter(isFreeLicence);
+  // With no price read at all, Fab's answer changed: listing nothing would look like an empty period.
+  const priced = licenses.filter(hasReadablePrice);
+  if (priced.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licence with a numeric price`);
+  // Only the number 0: a claim must never cost.
+  const free = priced.filter((licence) => licence.priceTier.discountedPrice === 0);
   if (free.length === 0) return null;
   const sellerName = isObject(listing.user) ? listing.user.sellerName : undefined;
   return {

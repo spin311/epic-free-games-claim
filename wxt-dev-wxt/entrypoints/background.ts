@@ -2468,8 +2468,7 @@ export const background = {
     if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
   },
 
-  // Lists only: Fab claims nothing yet. An empty period is stored too, so the last period's assets
-  // don't stay listed.
+  // An empty period is stored too, so the last period's assets don't stay listed.
   async getFabGamesList(_shouldClaim: boolean = true, _force: boolean = false) {
     const listed = await fetchFabFreeContent((input, init) => this.fetchStore(input, init));
     await this.storeFabList(listed);
