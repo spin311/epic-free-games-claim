@@ -2714,18 +2714,6 @@ describe('recheckLogins', () => {
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
     });
 
-    it('shows Fab in a saved chip list when fabCheck turns on, and leaves an unsaved one unsaved', async () => {
-      await setStorageItem('visiblePlatforms', ['Steam']);
-      await setStorageItem('fabCheck', true);
-      const runner = Object.create(background);
-
-      await runner.handleFabSwitchOn();
-      await runner.handleFabSwitchOn();
-
-      expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam', 'Fab']);
-      expect(await getStorageItem('claimedVisiblePlatforms')).toBeNull();
-    });
-
     // The popup's opening and the switch can start one each.
     it('is looked for once when two rechecks overlap', async () => {
       await enableAll();
@@ -9758,5 +9746,63 @@ describe('recording Epic orders', () => {
 
   it('reads no orders when none are stored', async () => {
     expect(await runnerAt(() => CLOCK).readEpicOrders()).toEqual([]);
+  });
+});
+
+describe('Fab switched on', () => {
+  type Listener = (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, area: string) => void;
+
+  async function startBackground() {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+    let onChanged: Listener | undefined;
+    vi.spyOn(fakeBrowser.storage.onChanged, 'addListener').mockImplementation(((listener: Listener) => { onChanged = listener; }) as never);
+    const switchedOn = vi.spyOn(runner, 'handleFabSwitchOn');
+    await runner.main();
+    return { onChanged: onChanged!, switchedOn };
+  }
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await setStorageItem('visiblePlatforms', ['Steam']);
+    await setStorageItem('fabCheck', true);
+  });
+
+  it('adds Fab to a saved chip list from the background, and leaves an unsaved one unsaved', async () => {
+    for (const oldValue of [false, undefined]) {
+      await setStorageItem('visiblePlatforms', ['Steam']);
+      const { onChanged, switchedOn } = await startBackground();
+
+      onChanged({ fabCheck: { oldValue, newValue: true } }, 'local');
+
+      await vi.waitFor(async () => expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam', 'Fab']));
+      expect(switchedOn).toHaveBeenCalledOnce();
+      expect(await getStorageItem('claimedVisiblePlatforms')).toBeNull();
+    }
+  });
+
+  it('adds Fab only once', async () => {
+    const runner = Object.create(background);
+    await runner.handleFabSwitchOn();
+    await runner.handleFabSwitchOn();
+
+    expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam', 'Fab']);
+  });
+
+  it('does nothing for a switch that was already on, or a change outside local storage', async () => {
+    const { onChanged, switchedOn } = await startBackground();
+
+    onChanged({ fabCheck: { oldValue: true, newValue: true } }, 'local');
+    onChanged({ fabCheck: { oldValue: false, newValue: true } }, 'sync');
+    onChanged({ fabCheck: { oldValue: true, newValue: false } }, 'local');
+
+    expect(switchedOn).not.toHaveBeenCalled();
+    expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam']);
   });
 });
