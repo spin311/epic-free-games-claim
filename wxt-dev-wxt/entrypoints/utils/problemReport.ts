@@ -107,15 +107,15 @@ export function reportClipboardText(diagnostics: string, context?: ReportContext
     return context ? `${reportTitle(context)}\n${diagnostics}` : diagnostics;
 }
 
-// A "can't reach" the popup doesn't show yet is still listed, so a report filed for anything else
-// has it.
+// A problem the popup doesn't show yet ("can't reach", a first missing buy button) is still listed, so a
+// report filed for anything else has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
     const problem = activeProblem(health);
     if (problem) return `${describeProblem(problem)} (${lastOk})`;
     const notShown = unresolvedProblem(health);
-    const ok = `OK (last ${health.lastOkAt})`;
+    const ok = health.lastOkAt ? `OK (last ${health.lastOkAt})` : lastOk;
     return notShown ? `${ok}; not shown yet: ${describeProblem(notShown)}` : ok;
 }
 

@@ -1,9 +1,12 @@
+import { EpicLabels } from "@/entrypoints/utils/epicLabels.ts";
+import { hasPaidOrderButton, OrderReading } from "@/entrypoints/utils/epicOrderTotal.ts";
+
 // Every outcome closes the tab, an unsolved captcha too: nothing in it would finish the claim, and no
 // other tab opens for a game whose tab is open. The captcha warning stays and offers "Try again".
 
-// How the checkout ended: done, out of time, or stopped before its order
-// because the total cost something ("notFree") or couldn't be checked
-// ("refused"; see epicOrderTotal.ts).
+// How the checkout ended: done, out of time, or nothing ordered: a Total row still costing something at the
+// deadline ("notFree"), or a checkout that never read free or showed a paid order's button after the free
+// one was clicked ("refused"; see epicOrderTotal.ts).
 export type EpicPurchaseEnd =
     | { kind: "done" }
     | { kind: "timeout" }
@@ -18,6 +21,24 @@ export interface EpicClaimEndDeps {
     reportNotFree: (total: string) => Promise<void>;
     reportRefused: () => Promise<void>;
     closeTab: () => Promise<void>;
+}
+
+export interface CheckoutPending {
+    orderClicked: boolean;
+    captchaPending: boolean;
+}
+
+// An order already clicked, or a captcha still up, ran out of time: "Try again" or the captcha's own wait can
+// finish it. Otherwise Epic shows "Pay Now" until its pricing call answers, so only the last reading counts.
+export function purchaseEndAtDeadline(last: OrderReading | null, sawCheckout: boolean, pending: CheckoutPending): EpicPurchaseEnd {
+    if (pending.orderClicked || pending.captchaPending) return { kind: "timeout" };
+    if (last?.kind === "notYet" && last.paidTotal !== null) return { kind: "notFree", total: last.paidTotal };
+    return sawCheckout ? { kind: "refused" } : { kind: "timeout" };
+}
+
+// After the free order's button was clicked, a paid order's button showing up means the order changed.
+export function orderAfterClick(checkout: readonly Document[], labels: EpicLabels): "go on" | "stop" {
+    return hasPaidOrderButton(checkout, labels) ? "stop" : "go on";
 }
 
 export async function finishEpicClaim(

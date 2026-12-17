@@ -9,7 +9,7 @@ import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
 import {CaptchaNotice, showCaptchaNotice} from "@/entrypoints/utils/captchaNotice.ts";
-import {markClaimResume, takeClaimResume} from "@/entrypoints/utils/claimResume.ts";
+import {markButtonReload, markClaimResume, takeButtonReload, takeClaimResume} from "@/entrypoints/utils/claimResume.ts";
 import {
     describeEpicPage,
     EpicPageState,
@@ -21,30 +21,38 @@ import {waitForClaimablePage} from "@/entrypoints/utils/epicClaimStart.ts";
 import {
     addCheckoutStep,
     CheckoutTrace,
+    describeCheckoutNote,
     describeCheckoutScreen,
     describeCheckoutSteps,
+    describeClaimLabels,
+    firstPathSegment,
     hostOf,
     startCheckoutTrace,
+    withoutPrice,
 } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import {describeError} from "@/entrypoints/utils/diagnosticText.ts";
-import {EpicPurchaseEnd, finishEpicClaim} from "@/entrypoints/utils/epicClaimEnd.ts";
 import {
-    buttonLabel,
-    checkoutOrderStep,
-    findOrderButton,
-    FREE_ORDER_LABEL,
+    EpicPurchaseEnd,
+    finishEpicClaim,
+    orderAfterClick,
+    purchaseEndAtDeadline,
+} from "@/entrypoints/utils/epicClaimEnd.ts";
+import {
+    checkoutDocuments,
+    isCheckoutPath,
     isStillFreeOrder,
-    readOrderTotal,
+    OrderReading,
+    readOrder
 } from "@/entrypoints/utils/epicOrderTotal.ts";
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
+import {BUILT_IN_EPIC_LABELS, EpicLabels, hasLabel} from "@/entrypoints/utils/epicLabels.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
     wait,
     waitForPageLoad,
     realClick,
-    findButtonByText,
     countEpicOwnedButtons,
     findDeviceNotSupportedContinue,
     isCaptchaShown,
@@ -63,12 +71,14 @@ const LOADING_TIMEOUT_MS = 45_000;
 const CHECKOUT_TIMEOUT_MS = 60_000;
 // Also covers Epic's gates and Cloudflare's check, which are left to the user like a captcha.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
-// How long the order button may show before its total can be read. The
-// summary renders with the button, so a total still missing then is a
-// checkout this script can't read, and nothing is ordered.
-const TOTAL_WAIT_MS = 10_000;
-// The EU's "Right of Withdrawal" consent, shown after the order button.
-const CONSENT_LABEL = 'i accept';
+const FREE_ORDER_STEP = 'free order';
+const CONSENT_STEP = 'consent';
+const RELOAD_NOTE = 'after a reload';
+const RELOAD_MISSED_NOTE = 'reload did not happen';
+// A reload ends this script, so one still running this long after asking for it saw no reload.
+const RELOAD_TIMEOUT_MS = 30_000;
+
+type OrderStep = 'none' | 'tried' | 'clicked' | 'refused';
 
 export default defineContentScript({
     // Both hosts serve Epic's product pages; claim tabs open the API's www.epicgames.com/store/ links.
@@ -90,11 +100,14 @@ export default defineContentScript({
         // Cloudflare's security check reloads the tab once passed: this page
         // carries on with the claim the one before it was making.
         const resumedSince = sessionStore ? takeClaimResume(sessionStore, location.href, Date.now()) : null;
+        // Set when the page before this one had no buy button: reloaded once, never again.
+        const isReloadedForButton = sessionStore !== null && takeButtonReload(sessionStore, location.href, Date.now());
         if (resumedSince !== null) {
             console.log('[claimer] Resuming the claim after the security check');
             securityCheckSince = resumedSince;
-            void claimCurrentFreeGame();
         }
+        if (isReloadedForButton) console.log('[claimer] Resuming the claim after reloading for the buy button');
+        if (resumedSince !== null || isReloadedForButton) void claimCurrentFreeGame();
 
         // With isClaimOver set, the tab closing doesn't read as the page being left mid-checkout.
         let checkoutTrace: CheckoutTrace | null = null;
@@ -102,6 +115,7 @@ export default defineContentScript({
         // How many buy buttons said "In Library" before "Get" (an owned
         // add-on's): only one more than that means this game was claimed.
         let ownedAtGet = 0;
+        const labels: EpicLabels = BUILT_IN_EPIC_LABELS;
 
         function traceStep(step: string) {
             if (checkoutTrace) checkoutTrace = addCheckoutStep(checkoutTrace, step, Date.now());
@@ -112,7 +126,7 @@ export default defineContentScript({
         window.addEventListener('pagehide', () => {
             if (!checkoutTrace || isClaimOver || isCaptchaPending) return;
             traceStep('page left');
-            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckoutSteps(checkoutTrace));
+            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', withReloadNote(describeCheckoutSteps(checkoutTrace)));
         });
 
         // On a script error the tab still closes: left open, nothing in it would finish the claim.
@@ -129,8 +143,8 @@ export default defineContentScript({
                 isClaimOver = true;
                 hideCaptchaNotice();
                 if (!wasOver) {
-                    const steps = checkoutTrace ? `${describeCheckoutSteps(checkoutTrace)}; ` : '';
-                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps}script error: ${describeError(error)}`);
+                    const steps = withReloadNote(checkoutTrace ? describeCheckoutSteps(checkoutTrace) : '');
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps ? `${steps}; ` : ''}script error: ${describeError(error)}`);
                 }
                 await closeCurrentTab().catch(() => undefined);
             }
@@ -140,8 +154,8 @@ export default defineContentScript({
             await waitForPageLoad();
             await wait(getRndInteger(100, 500));
             const page = await waitForClaimablePage(
-                { read: () => readEpicPage(document), wait, now: Date.now, waitForUser },
-                { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
+                { read: () => readEpicPage(document, labels), wait, now: Date.now, waitForUser },
+                { pageMs: isReloadedForButton ? LOADING_TIMEOUT_MS : BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
             );
             if (page.kind === 'signedOut') {
                 // "Get" would only lead to Epic's sign-in page, which ends this script. Not marked
@@ -169,7 +183,7 @@ export default defineContentScript({
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
-                await reportHealth();
+                await reportHealth(undefined, undefined, withReloadNote('') || undefined);
                 await closeCurrentTab();
                 return;
             }
@@ -180,13 +194,18 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            // Not after Cloudflare's check either: the button mark is used up by then, so a check between
+            // reloads would loop without ever reporting.
+            const reloadMissed = page.kind === 'unknown' && !isReloadedForButton && resumedSince === null
+                ? await reloadForButton()
+                : null;
             if (page.kind !== 'get') {
                 // Not marked claimed, so the background retries it tomorrow.
-                await reportNoGetButton(page);
+                await reportNoGetButton(page, reloadMissed);
                 await closeCurrentTab();
                 return;
             }
-            ownedAtGet = countEpicOwnedButtons(document);
+            ownedAtGet = countEpicOwnedButtons(document, labels);
             realClick(page.button);
             reportCheckoutStarted();
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
@@ -214,8 +233,7 @@ export default defineContentScript({
                 reportUnfinished: async () => {
                     console.warn('[claimer] Could not complete claim within timeout');
                     logClaimDiagnostics();
-                    const seen = describeCheckout();
-                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${seen}; showing: ${describeCheckoutScreen(document)}`);
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckout(describeCheckoutScreen(document)));
                 },
                 reportNotFree: async (total) => {
                     console.warn(`[claimer] Epic's checkout total is ${total}; nothing ordered`);
@@ -223,17 +241,23 @@ export default defineContentScript({
                     await reportNotFree();
                 },
                 reportRefused: async () => {
-                    console.warn("[claimer] Could not check the checkout's total; nothing ordered");
-                    await reportHealth('changed', 'healthEpicOrderUnchecked', `${describeCheckout()}; showing: ${describeCheckoutScreen(document)}`);
+                    console.warn("[claimer] Stopped in Epic's checkout; nothing more clicked");
+                    await reportHealth('changed', 'healthEpicOrderUnchecked', describeCheckout(describeCheckoutScreen(document)));
                 },
                 closeTab: closeCurrentTab,
             });
         }
 
-        function describeCheckout(): string {
-            if (!checkoutTrace) return 'no steps';
-            const seconds = Math.round((Date.now() - checkoutTrace.start) / 1000);
-            return `${describeCheckoutSteps(checkoutTrace)}; ${seconds}s in all`;
+        function describeCheckout(screen?: string): string {
+            if (!checkoutTrace) return screen === undefined ? 'no steps' : `no steps; showing: ${screen}`;
+            const labelsUsed = describeClaimLabels(orderLabelSeen, labels.fromPage, document.documentElement.lang);
+            return describeCheckoutNote(checkoutTrace, Date.now(), withReloadNote(labelsUsed), screen);
+        }
+
+        // Without it, a claim the reload let through reads like one that never needed it. Beside the steps, not
+        // among them: describeCheckoutSteps drops the oldest steps first.
+        function withReloadNote(text: string): string {
+            return isReloadedForButton ? [text, RELOAD_NOTE].filter(Boolean).join('; ') : text;
         }
 
         // Unreadable storage just means the usual report.
@@ -257,7 +281,7 @@ export default defineContentScript({
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
             if (!isRepeat) {
-                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', seen);
+                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
                 await requestTabToFront();
             }
             try {
@@ -265,7 +289,7 @@ export default defineContentScript({
                 let state: EpicPageState = check;
                 while (Date.now() < deadline) {
                     await wait(1000);
-                    state = readEpicPage(document);
+                    state = readEpicPage(document, labels);
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
                     if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
@@ -277,8 +301,25 @@ export default defineContentScript({
             }
         }
 
+        // Signed-in pages right after a first sign-in showed no buy button for the whole wait, and claimed
+        // fine later (#209, #227). The tab stays open: the reloaded page resumes the claim from its mark.
+        // Resolves only when no reload happened: with a note saying so, or null when none was tried.
+        async function reloadForButton(): Promise<string | null> {
+            if (!sessionStore || !markButtonReload(sessionStore, location.href, Date.now())) return null;
+            console.warn('[claimer] No buy button; reloading the page once');
+            try {
+                location.reload();
+                await wait(RELOAD_TIMEOUT_MS);
+            } catch (error: unknown) {
+                console.error('[claimer] Could not reload the page:', error);
+            }
+            takeButtonReload(sessionStore, location.href, Date.now());
+            console.warn('[claimer] The page did not reload; reporting it as it is');
+            return RELOAD_MISSED_NOTE;
+        }
+
         // A check the user left was reported when it showed, and an iOS giveaway has no "Get" outside the EU.
-        async function reportNoGetButton(page: EpicPageState) {
+        async function reportNoGetButton(page: EpicPageState, reloadMissed: string | null) {
             if (isEpicUserCheck(page)) {
                 console.warn('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
                 return;
@@ -287,7 +328,7 @@ export default defineContentScript({
                 console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
                 return;
             }
-            const seen = describeEpicPage(page, document);
+            const seen = [withReloadNote(describeEpicPage(page, document)), reloadMissed].filter(Boolean).join('; ');
             console.warn(`[claimer] No "Get" button on this page (${seen}); it may have changed`);
             logClaimDiagnostics();
             await reportHealth('changed', 'healthEpicGetButtonMissing', seen);
@@ -406,8 +447,16 @@ export default defineContentScript({
         // Set while a captcha waits for the user, across completePurchase
         // calls, so each one is announced once.
         let isCaptchaPending = false;
-        // Set once "Add to library" was clicked on a free total: the consent after it belongs to that order.
+        // Set once the free order's button was clicked: the consent after it belongs to that order, and a paid
+        // order's button after it ends the claim.
         let isOrderFree = false;
+        // The last checkout frame seen: whether a checkout showed at all, and what the capture build keeps.
+        let lastCheckout: Document | null = null;
+        // The latest reading before the free order's click: at the deadline it says why nothing was ordered.
+        let lastOrderReading: OrderReading | null = null;
+        // The last order button the checkout showed, for the claim's note.
+        let orderLabelSeen: string | null = null;
+        let isMovedCheckoutNoted = false;
         let captchaNotice: CaptchaNotice | null = null;
 
         function hideCaptchaNotice() {
@@ -420,7 +469,7 @@ export default defineContentScript({
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
             captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')}: `);
-            await reportHealth('captcha', 'healthEpicCaptcha');
+            await reportHealth('captcha', 'healthEpicCaptcha', withReloadNote('') || undefined);
             await requestTabToFront();
         }
 
@@ -428,30 +477,31 @@ export default defineContentScript({
             return getSearchRoots().some((root) => isCaptchaShown(root));
         }
 
-        // After "Get" Epic shows a variable chain of dialogs, matched by text (hashed classes; tabs open in
-        // en-US). "Add to library" is clicked only on a free total, read again right before the click (see
-        // epicOrderTotal.ts); a paid order's button ("Place Order", "Pay Now") never is, and ends the claim,
-        // after "Add to library" too. EU accounts then get "I accept" (Right of Withdrawal); without it the
-        // order never completes.
+        // After "Get" Epic shows a variable chain of dialogs, matched by the label sets (epicLabels.ts). Epic shows
+        // "Pay Now", and maybe a price, until its pricing call answers, so a paid reading only holds the claim to
+        // the deadline; only Epic's free-order label is clicked, read again right before the click. After it a
+        // paid order's button ends the claim, and EU accounts get the Right of Withdrawal consent, without which
+        // the order never completes.
         async function completePurchase(timeoutMs: number): Promise<EpicPurchaseEnd> {
             let deadline = Date.now() + timeoutMs;
-            // Each label is clicked at most once: Epic keeps the button in the DOM through the modal
+            // Each step is clicked at most once: Epic keeps the button in the DOM through the modal
             // transition, and a second click mid-transition cancels the purchase.
-            const clickedLabels = new Set<string>();
-            // When the order button first showed without a readable total.
-            let unreadSince: number | null = null;
+            const clickedSteps = new Set<string>();
+            lastOrderReading = null;
 
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
+                const checkout = checkoutDocuments(roots, document);
+                if (checkout.length > 0) lastCheckout = checkout[0];
 
-                const done = readEpicPurchaseDone(document, roots, ownedAtGet);
+                const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
                 if (done) {
                     traceStep(done);
                     return { kind: 'done' };
                 }
 
                 // Click nothing under a captcha. Once it's gone Epic may move on by itself or want the
-                // interrupted step again: give it a moment, then allow the labels once more.
+                // interrupted step again: give it a moment, then allow the steps once more.
                 if (roots.some((root) => isCaptchaShown(root))) {
                     if (!isCaptchaPending) {
                         isCaptchaPending = true;
@@ -464,7 +514,7 @@ export default defineContentScript({
                     isCaptchaPending = false;
                     traceStep('captcha passed');
                     hideCaptchaNotice();
-                    clickedLabels.clear();
+                    clickedSteps.clear();
                     await wait(3000);
                     continue;
                 }
@@ -480,68 +530,79 @@ export default defineContentScript({
                     continue;
                 }
 
-                // After "Add to library" its button stays through the dialog's transition, so only a
-                // paid order's button counts then: one showing up still ends the claim.
-                const order = findOrderButton(roots);
-                const orderLabel = order ? buttonLabel(order) : '';
-                if (order && !(orderLabel === FREE_ORDER_LABEL && clickedLabels.has(FREE_ORDER_LABEL))) {
-                    const label = (order.textContent ?? '').trim();
-                    const reading = readOrderTotal(order.ownerDocument);
-                    const step = checkoutOrderStep(orderLabel, reading.total);
-                    // Real checkouts for the reader's tests; the production build drops this code.
-                    if (import.meta.env.MODE === 'capture' && step !== 'wait') await saveCheckoutCapture(order.ownerDocument, reading);
-                    // Stops before ordering, so the production build's live claim still has the game to claim.
-                    if (import.meta.env.MODE === 'capture' && step === 'click') {
-                        traceStep('captured, not ordered');
-                        return { kind: 'refused' };
-                    }
-                    if (step === 'notFree') {
-                        traceStep(`total ${reading.text}`);
-                        return { kind: 'notFree', total: reading.text };
-                    }
-                    if (step === 'refuse') {
-                        traceStep(`"${label}" not clicked`);
-                        return { kind: 'refused' };
-                    }
-                    if (step === 'wait') {
-                        unreadSince ??= Date.now();
-                        if (Date.now() - unreadSince >= TOTAL_WAIT_MS) {
-                            traceStep('no total');
-                            if (import.meta.env.MODE === 'capture') await saveCheckoutCapture(order.ownerDocument, reading);
-                            return { kind: 'refused' };
-                        }
-                        await wait(250);
-                        continue;
-                    }
-                    if (await clickOnce(order, FREE_ORDER_LABEL, clickedLabels, () => isStillFreeOrder(getSearchRoots(), order))) {
-                        isOrderFree = true;
+                const step = await orderStep(checkout, labels, clickedSteps);
+                if (step === 'refused') return { kind: 'refused' };
+                if (step === 'clicked') deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                if (step !== 'none') continue;
+
+                const consent = isOrderFree && !clickedSteps.has(CONSENT_STEP)
+                    ? findConfirmButton(roots, labels.consent)
+                    : null;
+                if (consent) {
+                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots(), document), labels) === 'go on';
+                    if (await clickOnce(consent, CONSENT_STEP, clickedSteps, isOrderUnchanged)) {
                         deadline = checkoutDeadlineAfterClick(deadline, Date.now());
                     }
                     continue;
                 }
 
-                const consent = isOrderFree && !clickedLabels.has(CONSENT_LABEL)
-                    ? findConfirmButton(roots, [CONSENT_LABEL])
-                    : null;
-                if (consent) {
-                    await clickOnce(consent, CONSENT_LABEL, clickedLabels);
-                    deadline = checkoutDeadlineAfterClick(deadline, Date.now());
-                    continue;
-                }
-
                 await wait(250);
             }
-            return { kind: 'timeout' };
+            const end = purchaseEndAtDeadline(lastOrderReading, lastCheckout !== null,
+                { orderClicked: isOrderFree, captchaPending: isCaptchaPending });
+            if (end.kind === 'timeout') return end;
+            traceStep(end.kind === 'notFree' ? 'paid total' : 'not clicked');
+            // A checkout never read free (another language, a reworded label) is what a later fix needs; the
+            // production build drops this code.
+            if (import.meta.env.MODE === 'capture' && lastCheckout) await saveCheckoutCapture(lastCheckout, 'held');
+            return end;
+        }
+
+        // One pass's order step: reads the checkout's order, ends the claim on a paid order's button after the
+        // free click, and clicks the free order's button once. "none": nothing done, the pass goes on.
+        async function orderStep(checkout: Document[], labels: EpicLabels, clickedSteps: Set<string>): Promise<OrderStep> {
+            const order = readOrder(checkout, labels);
+            noteOrderLabel(order);
+            if (!isOrderFree) lastOrderReading = order;
+            if (isOrderFree && orderAfterClick(checkout, labels) === 'stop') {
+                traceStep(`"${withoutPrice(orderLabelSeen ?? '')}" after Add to library`);
+                return 'refused';
+            }
+            if (order.kind !== 'free' || clickedSteps.has(FREE_ORDER_STEP)) return 'none';
+            noteMovedCheckout(order.button.ownerDocument);
+            // Real checkouts for the tests' fixtures; the production build drops this code. Stops before
+            // ordering, so the production build's live claim still has the game to claim.
+            if (import.meta.env.MODE === 'capture') {
+                await saveCheckoutCapture(order.button.ownerDocument, 'free');
+                traceStep('captured, not ordered');
+                return 'refused';
+            }
+            const isStillFree = () => isStillFreeOrder(checkoutDocuments(getSearchRoots(), document), order.button, labels);
+            if (!await clickOnce(order.button, FREE_ORDER_STEP, clickedSteps, isStillFree)) return 'tried';
+            isOrderFree = true;
+            return 'clicked';
+        }
+
+        // A free order read outside Epic's checkout path: the note names that path once, so isCheckoutPath can follow.
+        function noteMovedCheckout(doc: Document) {
+            if (isMovedCheckoutNoted || isCheckoutPath(doc.location?.pathname ?? '')) return;
+            isMovedCheckoutNoted = true;
+            traceStep(`checkout at ${firstPathSegment(doc)}`);
+        }
+
+        function noteOrderLabel(order: OrderReading) {
+            const label = order.kind === 'free' ? order.button.textContent : order.paidLabel;
+            if (label?.trim()) orderLabelSeen = label.trim();
         }
 
         // isStillSafe is asked once the modal has settled, right before the click.
-        async function clickOnce(button: HTMLButtonElement, label: string, clickedLabels: Set<string>,
+        async function clickOnce(button: HTMLButtonElement, step: string, clickedSteps: Set<string>,
                                  isStillSafe: () => boolean = () => true): Promise<boolean> {
             await wait(getRndInteger(200, 400)); // let the modal settle before clicking
             if (!isStillSafe()) return false;
-            clickedLabels.add(label);
+            clickedSteps.add(step);
             console.log(`[claimer] Clicking: "${button.textContent?.trim()}"`);
-            traceStep(button.textContent?.trim() || label);
+            traceStep(withoutPrice(button.textContent ?? '') || step);
             realClick(button);
             await wait(getRndInteger(800, 1200)); // let the modal transition finish before re-scanning
             return true;
@@ -549,18 +610,17 @@ export default defineContentScript({
 
         function findDeviceNotSupported(roots: Document[]): HTMLButtonElement | null {
             for (const root of roots) {
-                const button = findDeviceNotSupportedContinue(root);
+                const button = findDeviceNotSupportedContinue(root, labels);
                 if (button && !button.disabled) return button;
             }
             return null;
         }
 
-        function findConfirmButton(roots: Document[], labels: string[]): HTMLButtonElement | null {
+        function findConfirmButton(roots: Document[], labelSet: ReadonlySet<string>): HTMLButtonElement | null {
             for (const root of roots) {
-                for (const label of labels) {
-                    const button = findButtonByText(root, label);
-                    if (button && !button.disabled) return button;
-                }
+                const button = Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+                    .find((candidate) => !candidate.disabled && hasLabel(labelSet, candidate.textContent ?? ''));
+                if (button) return button;
             }
             return null;
         }

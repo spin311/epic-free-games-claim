@@ -3512,7 +3512,7 @@ describe('getEpicGamesList claiming', () => {
     await runner.getEpicGamesList(true);
     await runner.getEpicGamesList(true);
 
-    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: 1 game tried less than a day ago waits for its retry');
+    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: 1 game tried recently waits for its retry');
   });
 
   it('still lists the free games for the popup when nothing is claimed', async () => {
@@ -3621,31 +3621,109 @@ describe('getEpicGamesList claiming', () => {
 
   // Its checkout's total cost something (see epicOrderTotal.ts): nothing was
   // ordered, and the game is skipped like one behind the region gate.
-  it('records a game whose checkout was not free, once, so it is not tried again', async () => {
+  it('leaves a game whose checkout was not free to be tried again, and says so', async () => {
     const { runner } = epicRunner();
     const url = 'https://store.epicgames.com/p/sample-game-411758?lang=en-US';
+    await setStorageItem('epicUnavailable', ['p/other-game-111111']);
 
     await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
-    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
 
-    expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-411758']);
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/other-game-111111']);
     expect((await readActivityLog()).at(-1)?.text).toBe(
-      "Epic Games claim store.epicgames.com/p/sample-game-411758: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed",
+      "Epic Games claim store.epicgames.com/p/sample-game-411758: Epic's checkout showed a price, so no order was placed and it is tried again",
     );
   });
 
   // Epic's page itself sells the game: the sale ended, or Epic doesn't give it away here (#186).
-  it('records a game its page sells, once, so it is not tried again while listed', async () => {
+  it('leaves a game its page sells to be tried again, and says so', async () => {
     const { runner } = epicRunner();
     const url = 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US';
 
     await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
-    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/sample-game-03ca17: Epic's page sells it (no free \"Get\"), so it is tried again",
+    );
+  });
+
+  it("still settles a game behind Epic's region block", async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url } as never);
 
     expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-03ca17']);
-    expect((await readActivityLog()).at(-1)?.text).toBe(
-      "Epic Games claim store.epicgames.com/p/sample-game-03ca17: Epic's page sells it (no free \"Get\"), so it isn't tried again while it's listed",
-    );
+  });
+
+  it('opens a priced game again once its retry interval has passed, and not before', async () => {
+    const { runner, claimed } = epicRunner();
+    const game = { title: 'sample', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/sample-game-03ca17', img: '' };
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url: 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US' } as never);
+    await setStorageItem('epicClaimAttempts', { [game.link]: new Date(Date.now() - 60 * 60 * 1000).toISOString() });
+
+    await runner.claimEpicGames([game], false);
+    expect(claimed).toEqual([]);
+
+    await setStorageItem('epicClaimAttempts', { [game.link]: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString() });
+    await runner.claimEpicGames([game], false);
+    expect(claimed).toEqual([[game.link]]);
+  });
+
+  it('retries a game that ends soon after 3 hours', async () => {
+    const { runner, claimed } = epicRunner();
+    const game = {
+      title: 'sample', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/sample-game-03ca17', img: '',
+      endDate: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
+    };
+    await setStorageItem('epicClaimAttempts', { [game.link]: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() });
+
+    await runner.claimEpicGames([game], false);
+
+    expect(claimed).toEqual([[game.link]]);
+  });
+
+  describe('the update to 4.3.2', () => {
+    const updateRunner = () => {
+      vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      return Object.create(background);
+    };
+
+    it('empties the games a 4.3.1 checkout reader may have refused, and logs it', async () => {
+      await setStorageItem('epicUnavailable', ['p/a-111111', 'p/b-222222']);
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.1' });
+
+      expect(await getStorageItem('epicUnavailable')).toEqual([]);
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('cleared 2 games held back by 4.3.0 and 4.3.1, to be tried again');
+    });
+
+    it('still sets the uninstall address when the reset cannot be written, and logs the error', async () => {
+      await setStorageItem('epicUnavailable', ['p/a-111111']);
+      const runner = updateRunner();
+      const uninstall = vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      const write = fakeBrowser.storage.local.set.bind(fakeBrowser.storage.local);
+      vi.spyOn(fakeBrowser.storage.local, 'set').mockImplementation(async (items: Record<string, unknown>) =>
+        'epicUnavailable' in items ? Promise.reject(new Error('quota')) : write(items));
+
+      await expect(runner.handleInstall({ reason: 'update', previousVersion: '4.3.1' })).resolves.toBeUndefined();
+
+      expect(uninstall).toHaveBeenCalledTimes(1);
+      expect((await readActivityLog()).map((entry) => entry.text)).toEqual([
+        'updated from 4.3.1 to 4.1.0',
+        expect.stringMatching(/^error in resetEpicUnavailable: Error: quota/),
+      ]);
+    });
+
+    it('leaves them for a user coming from an older version', async () => {
+      await setStorageItem('epicUnavailable', ['p/a-111111']);
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.2.1' });
+
+      expect(await getStorageItem('epicUnavailable')).toEqual(['p/a-111111']);
+    });
   });
 
   it('records no priced checkout for a page that is no product page', async () => {
@@ -3803,17 +3881,17 @@ describe('Epic claims, one at a time', () => {
     expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
   });
 
-  it('gives a claim tab that never closes 12 minutes, then goes on to the next game', async () => {
+  it('gives a claim tab that never closes 13 minutes, then goes on to the next game', async () => {
     const { runner, opened } = pacedRunner(() => Infinity);
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
-    const pause = opened[1].at - 12 * MINUTE;
+    const pause = opened[1].at - 13 * MINUTE;
     expect(pause).toBeGreaterThanOrEqual(30_000);
     expect(pause).toBeLessThanOrEqual(90_000);
     expect(await logTexts()).toContain(
-      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 12 minutes, so the next claim goes on'
+      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 13 minutes, so the next claim goes on'
     );
   });
 
@@ -5145,15 +5223,33 @@ describe('store health', () => {
     await runner.handleMessage({
       target: 'background',
       action: 'reportHealth',
-      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicGetButtonMissing' },
+      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicOrderUnchecked' },
     });
 
     const claimProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')));
-    expect((await claimProblem())?.detailKey).toBe('healthEpicGetButtonMissing');
+    expect((await claimProblem())?.detailKey).toBe('healthEpicOrderUnchecked');
     expect(badges).toEqual(['!']);
 
     await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
     expect(await claimProblem()).toBeNull();
+  });
+
+  // It cleared by itself on fresh installs' first claims (#209, #227): flagged only once it repeats.
+  it('records a first missing buy button without flagging it', async () => {
+    const runner = Object.create(background);
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+
+    await runner.handleMessage({
+      target: 'background',
+      action: 'reportHealth',
+      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicGetButtonMissing', note: 'no buy button' },
+    });
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError).toMatchObject({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' });
+    expect(activeProblem(health)).toBeNull();
+    expect(badges).toEqual([]);
   });
 
   // What the page showed goes in the record for problem reports, and in the

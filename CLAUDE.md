@@ -41,7 +41,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
 | Live claim | `npm run live-claim` (after `npm run build`; plain Google Chrome on the test profile `~/.fgc-test/chrome-profile`, no debugging connection: you load the build, sign in and press Claim now, it reads the result from disk; see `RELEASING.md`). On a pass it prints a `live-claim: PASS <version> build <hash>` line; a pull request that changes the version fails `release-gate.yml` until its description has that line for its own build (`release/buildHash.mjs`) |
-| Capture build | `npm run build:capture` (`dist/chrome-mv3-capture`; saves each checkout the order guard reads, for `entrypoints/tests/fixtures/epic-checkout/`, see its README; the production build has none of it) |
+| Capture build | `npm run build:capture` (`dist/chrome-mv3-capture`; saves a checkout it reads free, just before the click, and stops without ordering; also a checkout still held at the deadline; for `entrypoints/tests/fixtures/epic-checkout/`, see its README; the production build has none of it) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
 
@@ -273,11 +273,18 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   tab's report) and a problem report's active problem: every problem at once, except "network",
   shown only once the store has been failing with network errors for `NETWORK_PROBLEM_GRACE_MS`
   (20 h, so a daily run failing two days in a row shows it on the second), or never had an OK (one
-  run's timeout and IndieGala down for 8 h on Dec 9 2026 were reported as problems). A network
-  error's `since` is when its streak began: `recordHealthError` keeps the stored one while the last
-  error is an unresolved "network" (its `at` for records saved without `since`), and starts over
-  after an OK or another problem. A problem report still lists one not shown yet ("not shown yet:
-  network at …, failing since …"). Epic's
+  run's timeout and IndieGala down for 8 h on Dec 9 2026 were reported as problems), and a claim tab's
+  missing buy button ("changed", `healthEpicGetButtonMissing`, sent for no buy button or one with an unknown
+  label), shown only once its streak has lasted `MISSING_BUTTON_GRACE_MS` (2 h), whether or not the store ever
+  had an OK (a fresh install's first claims, minutes after a first sign-in, found no buy button and claimed fine
+  half an hour later, #209, #227). Such an error's `since` is when its streak began (its `at` for records saved
+  without `since`, as 4.3.1's were). For "network", `recordHealthError` keeps the stored one while the last error
+  is an unresolved "network", and starts over after an OK or another problem. A missing buy button keeps it at any
+  age while the last error is an unresolved missing buy button (if Epic's markup changes for good, every claim fails
+  and no OK comes). After an OK it keeps it only while that missing buy button is less than `MISSING_BUTTON_STREAK_MS`
+  (72 h) old: other games' claims record OKs, and a game is tried again a day later. A `since` after its `at` (the
+  clock set back) is shown at once. A problem report still lists one not
+  shown yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK). Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
@@ -285,7 +292,10 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never
-  "notFree", whose game is settled the moment it reports),
+  "notFree", which stays until a claim tab reports OK or another problem replaces it (from 4.3.2 that can be a
+  missing buy button, which its grace keeps hidden, so no warning shows meanwhile). A listed game Epic sells (`priced`, or `notFree` at the
+  checkout) is never settled, so while it is listed an older "unfinished" or "changed" warning also stays until a
+  claim tab reports OK),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
@@ -333,16 +343,24 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
-  `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). The buy
-  button's "In Library", "Loading" and "Buy Now" are matched in Epic's 16 store languages (`helpers.ts`, Epic's own
-  messages read Dec 15 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189,
-  #193; unverified why). "Get" is matched in English only, since the checkout is read in English. "Buy Now" is
-  `priced` (a sale that ended, #186): the tab sends `epicClaimPriced` and the game joins `epicUnavailable`, with no
-  warning. Epic's region gate ("This content is currently
+  `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
+  no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open
+  (never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop). A reload
+  that throws, or leaves the script running for 30 s, reports as before with `reload did not happen`. The reloaded
+  page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload` in its note;
+  every other health report it sends carries it too (an OK for a game already in the library, a gate or Cloudflare's check, a captcha), a checkout's after its labels, where a long trace can't push it out
+  (`…; labels: built-in; after a reload`). The no-buy-button note also lists the purchase box's
+  (`section[class*="_sidebar_"]`) button labels, up to 4, without digits or currency signs
+  (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy
+  button's "Get", "In Library", "Loading" and "Buy Now" (and the Device-not-supported dialog's text and "Continue") are
+  matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
+  17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
+  The checkout's other labels are English entries there for now. "Buy Now" is
+  `priced` (a sale that ended, #186): the tab sends `epicClaimPriced`: no warning, and the game is not settled (only the region gate settles a game), so it is tried again after its retry interval (a day, or 3 hours when it ends within a day of the attempt: `epicRetryIntervalMs`). Epic's region gate ("This content is currently
   unavailable in your platform or region.", #103/#106, read from the gate's label and text, since claim
   tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
-  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed);
+  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed; nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
   Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not:
   Epic's list follows the IP address, and whether the gate follows it or the account's
@@ -355,22 +373,10 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
   of Epic's alerts (never their text: it could name the account); sent as the
   claim's note, OK or "unfinished", also when the page navigates away mid-checkout or the script
-  throws), `epicOrderTotal.ts` (the paid-order guard, so a claim never completes an order that isn't free: before "Add to library" the claim tab reads the checkout's total and clicks only a
-  free one ("Free" or a single zero amount). A paid order's checkout has a "Total" row; a free order's has
-  none (the title, "€0.00", "This is free.", "Add to library"), so without one its prices decide (an amount
-  beside a currency sign, or a currency code and a space, as en-US writes every currency Epic sells in, or
-  with cents; a display name like "Joe12" is none): free only when every one reads zero, unreadable when they
-  disagree or a sign or number stands alone in its element, so a name or title that reads as a price ("TOP
-  10", "Game v1.25", "007") refuses that order. Text is read a line per run between elements, not per text node:
+  throws), `epicOrderTotal.ts` (the paid-order guard, so a claim never completes an order that isn't free: `readOrder` reads only the checkout's own documents (`checkoutDocuments`): the frame at `/checkout` or `/purchase`, or, if Epic moves that path, every other frame that loaded a page (a free order read there adds `checkout at /<path>` to the claim's note), never the product page. Epic's own label decides. Epic draws "Add to library" only when its server priced the order at zero, so the order is free when an enabled button has a free label, no paid-labelled button shows anywhere in the checkout (a disabled one counts: "Pay Now" on an account without a saved payment method) and no readable "Total" row is non-zero. A "Total" row that doesn't read is ignored. Nothing outside a "Total" row is read as a price, so the security check's "IP Address: 203.0.113.73", an avatar initial or a game title can't block a claim (4.3.0 and 4.3.1 scanned every price, and an address ending in two digits read as a paid amount). A button with an unknown label is never clicked. `isStillFreeOrder` reads the order again right before the click. A "Total" row holds one price and nothing else, read a line per run between elements, not per text node:
   Epic's server-rendered React writes each value in a sentence as its own text node between `<!-- -->` marks, which
   HTML test fixtures never have (re-parsed text merges); tests of code that reads Epic's pages build them with
-  `entrypoints/tests/reactDom.ts`, which cuts the text the same way. 4.3.0 read a line per text node, and every 4.3.0 report
-  that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. An IPv4 address is never a price: every checkout holds the markup of Epic's security check, hidden until a check is needed, with "IP Address: 201.252.168.73", and one ending in two digits read as a paid amount beside "$0.00", so 4.3.1 still read those users' free checkouts as unreadable (captured live Dec 16 2026, `ar-usd-weekly-free-security-check-free.html`). Every "Total" row must read, and its row holds one price and
-  nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
-  ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried
-  again. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an
-  account without a saved payment method, "Pay" alone or with an amount, "Purchase", "Complete Order"; even after "Add to library"), is "changed" (`healthEpicOrderUnchecked`), nothing ordered, retried
-  tomorrow. "I accept" (the EU consent) is clicked only after a free "Add to library". Checked live Dec 14
+  `entrypoints/tests/reactDom.ts`, which cuts the text the same way. Epic shows "Pay Now" until its pricing call answers, so `completePurchase` holds the claim on a paid or unread order until the existing deadline (60 s from "Get", at least 30 s after each click) instead of refusing it. At the deadline a non-zero "Total" ends the claim with nothing ordered and the "notFree" warning (`epicClaimNotFree`); any other held checkout is "changed" (`healthEpicOrderUnchecked`); a free click already made, or a captcha waiting, is a timeout. Neither settles the game: it is tried again after its retry interval. After the free click, a paid label stops the claim, and "I accept" (the EU consent) is clicked only after that click and only while no paid label shows. The claim's note carries the order button's label with prices removed, `labels: built-in` or `labels: page`, and `lang=` when the page isn't English, and never a price. The capture build (`MODE=capture`) saves a checkout it reads free, and stops before ordering, or one held at the deadline; the captured fixtures are the tests' real pages (`ar-usd-weekly-free-security-check-free.html`). Checked live Dec 14
   2026 in Chrome, signed in to a test account in Slovenia, without ordering: Celeste's checkout read paid
   (€3.99, "Pay Now"); a publisher's -100% sale and Skull and Bones Deluxe Edition (the
   week's free game) free (€0.00, "Add to library"). A whole claim with the build wasn't run),
@@ -383,11 +389,15 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
   sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first
   shown, so a check that keeps reloading itself is announced once and given up after the same 10
-  minutes), `epicClaimEnd.ts`
+  minutes. A page without a buy button is reloaded once under its own mark, `markButtonReload` /
+  `takeButtonReload`, with the same rules: the same game's page, 15 minutes, used up when read; no mark
+  written, as without sessionStorage, means no reload. The background sent its claim message to the first
+  page only: it keeps waiting for the same tab to close, and paces the next claim by whether "Get" was clicked,
+  as for any tab), `epicClaimEnd.ts`
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
-  "Claim now", "Try again". `claimGames` waits for each to close, at most 12 minutes (a tab the user
+  "Claim now", "Try again". `claimGames` waits for each to close, at most 13 minutes (a tab the user
   closed, or one that never got its message, counts as closed; one still open is logged and left to
   the user), then pauses a random 30 to 90 s before the next Epic game, but only after a tab that clicked "Get" (it
   sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s

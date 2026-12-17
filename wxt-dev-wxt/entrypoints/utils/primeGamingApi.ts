@@ -208,11 +208,14 @@ export function excludeRecentlyAttempted(
     games: FreeGame[],
     attempts: Readonly<ClaimAttempts>,
     now: Date,
-    intervalMs = CLAIM_RETRY_INTERVAL_MS
+    interval: number | ((game: FreeGame, lastAttempt: Date) => number) = CLAIM_RETRY_INTERVAL_MS
 ): FreeGame[] {
   return games.filter((game) => {
     const last = attempts[game.link];
-    return !last || now.getTime() - new Date(last).getTime() >= intervalMs;
+    if (!last) return true;
+    const lastAttempt = new Date(last);
+    const intervalMs = typeof interval === "function" ? interval(game, lastAttempt) : interval;
+    return now.getTime() - lastAttempt.getTime() >= intervalMs;
   });
 }
 

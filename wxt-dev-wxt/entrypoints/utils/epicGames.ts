@@ -1,7 +1,7 @@
 import {EpicElement, EpicKeyImage} from "@/entrypoints/types/epicGame.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import type {ClaimAttempts} from "@/entrypoints/utils/primeGamingApi.ts";
+import {CLAIM_RETRY_INTERVAL_MS, type ClaimAttempts} from "@/entrypoints/utils/primeGamingApi.ts";
 
 export const EPIC_API_URL = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US";
 export const EPIC_GAMES_URL =
@@ -15,9 +15,22 @@ export const EPIC_FREE_GAMES_URL = "https://store.epicgames.com/en-US/free-games
 // game is retried.
 export const EPIC_CLAIMED_KEY = "epicClaimed";
 
-// Product keys a claim tab found behind Epic's region gate: runs don't open them again while listed.
+// Product keys a claim tab found behind Epic's region gate, and only those: runs don't open them again while listed.
 // A sale Epic's list blocks in the visitor's country carries `unavailable` in the stored list instead.
 export const EPIC_UNAVAILABLE_KEY = "epicUnavailable";
+
+export const EPIC_SOON_RETRY_MS = 3 * 60 * 60 * 1000;
+
+// A game that ends before the next daily try would be gone by then.
+export function epicRetryIntervalMs(game: Pick<FreeGame, "endDate">, lastAttempt: Date): number {
+  const end = game.endDate ? Date.parse(game.endDate) : NaN;
+  return end - lastAttempt.getTime() < CLAIM_RETRY_INTERVAL_MS ? EPIC_SOON_RETRY_MS : CLAIM_RETRY_INTERVAL_MS;
+}
+
+// 4.3.0 and 4.3.1 read some free checkouts as priced and settled those games for good.
+export function shouldResetEpicUnavailable(previousVersion: string | undefined): boolean {
+  return previousVersion === "4.3.0" || previousVersion === "4.3.1";
+}
 
 // What the link the background builds and the page the claim tab lands on (locale dropped, ?lang
 // added) have in common. Null for anything else, e.g. the free-games hub fallback.

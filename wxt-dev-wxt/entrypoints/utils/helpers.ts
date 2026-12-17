@@ -1,4 +1,5 @@
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import { containsPhrase, type EpicLabels, hasLabel, normalizeEpicLabel } from "@/entrypoints/utils/epicLabels.ts";
 
 export function getRndInteger(min: number, max: number) {
     return Math.floor(Math.random() * (max - min + 1) ) + min;
@@ -69,55 +70,26 @@ export function findButtonByText(root: Document | HTMLElement, text: string): HT
 // Epic launcher), and other "Get" buttons on the page are add-ons'.
 const EPIC_BUY_BUTTON_SELECTOR = '[data-testid="purchase-cta-button"], button[class*="_sidebarBuyButton_"]';
 
-// Epic's own labels in its 16 store languages (its messages epic.purchase.action.in_library, .buy_now and
-// epic.common.action.loading, read Dec 15 2026). A signed-in account's page can come in the account's
-// language despite ?lang=en-US (#189, #193). "Get" stays English only: the checkout is read in English.
-const EPIC_OWNED_LABELS = labelSet([
-    'In Library', 'في المكتبة', 'In der Bibliothek', 'In Bibliothek', 'En la biblioteca', 'En biblioteca',
-    'Dans la bibliothèque', 'Nella libreria', 'ライブラリに所有', '라이브러리에 있음', 'W bibliotece', 'Na Biblioteca',
-    'В библиотеке', 'ในไลบรารี', 'Kütüphanede', '已在库中', '在收藏庫中',
-]);
-export const EPIC_LOADING_LABELS = labelSet([
-    'Loading', 'جارٍ التحميل', 'Wird geladen', 'Cargando', 'Chargement', 'Caricamento in corso', 'ロード中',
-    '불러오는 중', 'Ładowanie', 'Carregando', 'Загрузка', 'กำลังโหลด', 'Yükleniyor', '正在载入', '正在載入',
-]);
-export const EPIC_BUY_NOW_LABELS = labelSet([
-    'Buy Now', 'اشترِ الآن', 'Jetzt kaufen', 'Comprar ahora', 'Cómpralo ya', 'Acheter', 'Compra ora', '今すぐ購入',
-    '지금 구매', 'Kup teraz', 'Compre agora', 'Купить сейчас', 'ซื้อเลยตอนนี้', 'Hemen Kap', '立即购买', '立即購買',
-]);
-
-function labelSet(labels: string[]): ReadonlySet<string> {
-    return new Set(labels.map(normalizeEpicLabel));
-}
-
-export function normalizeEpicLabel(text: string): string {
-    return text.replace(/\s+/g, ' ').trim().toLowerCase();
-}
+export { normalizeEpicLabel };
 
 function findEpicBuyButtonsByLabel(root: Document | HTMLElement, labels: ReadonlySet<string>): HTMLButtonElement[] {
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>(EPIC_BUY_BUTTON_SELECTOR));
-    return buttons.filter((btn) => labels.has(normalizeEpicLabel(btn.textContent ?? '')));
+    return buttons.filter((btn) => hasLabel(labels, btn.textContent ?? ''));
 }
 
-function findEpicBuyButtonByLabel(root: Document | HTMLElement, labels: ReadonlySet<string>): HTMLButtonElement | null {
-    return findEpicBuyButtonsByLabel(root, labels)[0] ?? null;
-}
-
-const EPIC_GET_LABELS = labelSet(['Get']);
-
-export function findEpicGetButton(root: Document | HTMLElement): HTMLButtonElement | null {
-    return findEpicBuyButtonByLabel(root, EPIC_GET_LABELS);
+export function findEpicGetButton(root: Document | HTMLElement, labels: EpicLabels): HTMLButtonElement | null {
+    return findEpicBuyButtonsByLabel(root, labels.get)[0] ?? null;
 }
 
 // Only the buy button itself saying so counts: no buy button at all means the
 // page changed (or never rendered), which is a failure to retry.
-export function isEpicGameOwned(root: Document | HTMLElement): boolean {
-    return findEpicBuyButtonByLabel(root, EPIC_OWNED_LABELS) !== null;
+export function isEpicGameOwned(root: Document | HTMLElement, labels: EpicLabels): boolean {
+    return findEpicBuyButtonsByLabel(root, labels.owned).length > 0;
 }
 
 // An owned add-on's button counts too.
-export function countEpicOwnedButtons(root: Document | HTMLElement): number {
-    return findEpicBuyButtonsByLabel(root, EPIC_OWNED_LABELS).length;
+export function countEpicOwnedButtons(root: Document | HTMLElement, labels: EpicLabels): number {
+    return findEpicBuyButtonsByLabel(root, labels.owned).length;
 }
 
 // Epic's pages always carry a 0x0 hCaptcha frame, and a solved challenge's frame keeps its size but
@@ -144,13 +116,13 @@ export function sameOriginFrameDocuments(root: Document): Document[] {
 }
 
 // Epic's page can have several role="dialog" elements at once, so all are scanned.
-export function findDeviceNotSupportedContinue(root: Document | HTMLElement): HTMLButtonElement | null {
+export function findDeviceNotSupportedContinue(root: Document | HTMLElement, labels: EpicLabels): HTMLButtonElement | null {
     const dialogs = Array.from(root.querySelectorAll<HTMLElement>('[role="dialog"]'));
     for (const dialog of dialogs) {
-        if (/not\s+(supported|compatible)/i.test(dialog.textContent ?? '')) {
-            const button = findButtonByText(dialog, 'Continue');
-            if (button) return button;
-        }
+        if (!containsPhrase(labels.deviceNotSupported, dialog.textContent ?? '')) continue;
+        const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'));
+        const button = buttons.find((btn) => hasLabel(labels.continueLabel, btn.textContent ?? ''));
+        if (button) return button;
     }
     return null;
 }

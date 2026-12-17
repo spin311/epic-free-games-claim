@@ -13,6 +13,8 @@ import {
   HEALTH_KEYS,
   healthKey,
   MAX_HEALTH_NOTE_LENGTH,
+  MISSING_BUTTON_GRACE_MS,
+  MISSING_BUTTON_STREAK_MS,
   NETWORK_PROBLEM_GRACE_MS,
   PlatformHealth,
   recordHealthError,
@@ -173,6 +175,143 @@ describe('activeProblem for a store that could not be reached', () => {
     await recordHealthError(Platforms.Steam, 'network', 'no answer', at('2026-12-10T08:00:00Z'), 'claim');
 
     expect(activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Steam, 'claim')))?.problem).toBe('network');
+  });
+});
+
+// Fresh installs' first claims, minutes after a first sign-in, found no buy button, and the same pages
+// claimed fine later (#209, #227): "Store changed" shows only once it repeats over 2 hours.
+describe('activeProblem for a missing buy button', () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const at = (iso: string, minutes = 0) => new Date(Date.parse(iso) + minutes * 60_000);
+  const START = '2026-12-17T11:00:00Z';
+  const record = async () => getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+  const failNoButton = (when: Date) =>
+    recordHealthError(Platforms.Epic, 'changed', { key: 'healthEpicGetButtonMissing', note: 'no buy button' }, when, 'claim');
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('waits for 2 hours of them, and keeps a streak going across an OK for 72 hours', () => {
+    expect(MISSING_BUTTON_GRACE_MS).toBe(2 * HOUR_MS);
+    expect(MISSING_BUTTON_STREAK_MS).toBe(72 * HOUR_MS);
+  });
+
+  it('is hidden when it is the first, whether or not the store had an OK', async () => {
+    await failNoButton(at(START));
+    expect(activeProblem(await record())).toBeNull();
+
+    fakeBrowser.reset();
+    await recordHealthOk(Platforms.Epic, at(START, -60), 'claim');
+    await failNoButton(at(START));
+    expect(activeProblem(await record())).toBeNull();
+  });
+
+  it('is hidden for several in one run, and shown once the streak spans 2 hours', async () => {
+    await failNoButton(at(START));
+    await failNoButton(at(START, 2));
+    await failNoButton(at(START, 119));
+    expect(activeProblem(await record())).toBeNull();
+
+    await failNoButton(at(START, 120));
+
+    expect(activeProblem(await record())).toMatchObject({
+      problem: 'changed', detailKey: 'healthEpicGetButtonMissing', since: '2026-12-17T11:00:00.000Z', at: '2026-12-17T13:00:00.000Z',
+    });
+  });
+
+  // Another game's claim records an OK, which must not hide this game's button for days.
+  it("is shown when it repeats a day later, though another game's claim worked in between", async () => {
+    await failNoButton(at(START));
+    await recordHealthOk(Platforms.Epic, at(START, 1), 'claim');
+    expect(activeProblem(await record())).toBeNull();
+
+    await failNoButton(at(START, 24 * 60));
+
+    expect(activeProblem(await record())).toMatchObject({ detailKey: 'healthEpicGetButtonMissing', since: '2026-12-17T11:00:00.000Z' });
+  });
+
+  // Epic's markup changed for good: every claim fails, and no OK ever comes.
+  it('keeps its streak at any age while no OK came after it', async () => {
+    await failNoButton(at(START));
+    await failNoButton(at(START, 72 * 60));
+
+    expect(activeProblem(await record())).toMatchObject({ since: '2026-12-17T11:00:00.000Z', at: '2026-12-20T11:00:00.000Z' });
+
+    await failNoButton(at(START, 7 * 24 * 60));
+
+    expect(activeProblem(await record())).toMatchObject({ since: '2026-12-17T11:00:00.000Z', at: '2026-12-24T11:00:00.000Z' });
+  });
+
+  it('starts over when an OK came after it and it is more than 72 hours old', async () => {
+    await failNoButton(at(START));
+    await recordHealthOk(Platforms.Epic, at(START, 1), 'claim');
+    await failNoButton(at(START, 73 * 60));
+
+    expect((await record())?.lastError?.since).toBe('2026-12-20T12:00:00.000Z');
+    expect(activeProblem(await record())).toBeNull();
+  });
+
+  // The clock was set back.
+  it('starts over when an OK came after it and it is dated after the new one', async () => {
+    await failNoButton(at(START));
+    await recordHealthOk(Platforms.Epic, at(START, 1), 'claim');
+    await failNoButton(at(START, -60));
+
+    expect((await record())?.lastError?.since).toBe('2026-12-17T10:00:00.000Z');
+  });
+
+  it('is shown when its start is after its time', () => {
+    const health: PlatformHealth = {
+      lastOkAt: null,
+      lastError: {
+        problem: 'changed', detail: 'no buy button', detailKey: 'healthEpicGetButtonMissing',
+        at: '2026-12-17T11:00:00.000Z', since: '2026-12-17T12:00:00.000Z',
+      },
+    };
+
+    expect(activeProblem(health)).toMatchObject({ since: '2026-12-17T12:00:00.000Z' });
+  });
+
+  // 4.3.1 saved it without a start.
+  it('reads a record saved without a start as starting at that error', async () => {
+    const old: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: 'no buy button', detailKey: 'healthEpicGetButtonMissing', at: '2026-12-17T11:00:00.000Z' },
+    };
+    await setStorageItem(healthKey(Platforms.Epic, 'claim'), old);
+    expect(activeProblem(old)).toBeNull();
+
+    await failNoButton(at(START, 60));
+    expect(activeProblem(await record())).toBeNull();
+    await failNoButton(at(START, 120));
+
+    expect(activeProblem(await record())).toMatchObject({ since: '2026-12-17T11:00:00.000Z', at: '2026-12-17T13:00:00.000Z' });
+  });
+
+  it('starts over after a problem with another detail key', async () => {
+    await failNoButton(at(START));
+    await recordHealthError(Platforms.Epic, 'changed', { key: 'healthEpicOrderUnchecked' }, at(START, 60), 'claim');
+    await failNoButton(at(START, 61));
+    await failNoButton(at(START, 150));
+
+    expect((await record())?.lastError?.since).toBe('2026-12-17T12:01:00.000Z');
+    expect(activeProblem(await record())).toBeNull();
+  });
+
+  // A problem report lists it as not shown yet.
+  it('is still the unresolved problem while hidden', async () => {
+    await failNoButton(at(START));
+
+    expect(unresolvedProblem(await record())).toMatchObject({ detailKey: 'healthEpicGetButtonMissing', since: '2026-12-17T11:00:00.000Z' });
+  });
+
+  it('shows every other "changed" at once', async () => {
+    await recordHealthError(Platforms.Epic, 'changed', { key: 'healthEpicOrderUnchecked' }, at(START), 'claim');
+    expect(activeProblem(await record())?.detailKey).toBe('healthEpicOrderUnchecked');
+
+    await recordHealthError(Platforms.Epic, 'changed', 'no game list', at(START));
+    expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]))?.detail).toBe('no game list');
   });
 });
 

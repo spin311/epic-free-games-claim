@@ -92,12 +92,14 @@ import {
   EPIC_CLAIMED_KEY,
   EPIC_UNAVAILABLE_KEY,
   epicProductKey,
+  epicRetryIntervalMs,
   forgetEpicClaimAttempt,
   formatEpicFreeGame,
   mergeEpicGames,
   partitionEpicPromotions,
   pruneProductKeys,
   readProductKeys,
+  shouldResetEpicUnavailable,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
 import {
@@ -1167,20 +1169,13 @@ export const background = {
       // for problem reports; the game's attempt stands, so it's tried tomorrow.
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: no product page, so tried again tomorrow`);
     } else if (request.action === "epicClaimNotFree") {
-      // The checkout showed a price (see epicOrderTotal.ts): kept with the
-      // region-gated games, since this account can't get it for free.
-      const url = sender?.url;
-      const key = url ? epicProductKey(url) : null;
-      if (!key) return;
-      await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
-      await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed`);
+      // The checkout showed a price (see epicOrderTotal.ts). Only the region block settles a game:
+      // the attempt stands, so the next run after its retry interval tries again.
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: Epic's checkout showed a price, so no order was placed and it is tried again`);
     } else if (request.action === "epicClaimPriced") {
       // Its page says "Buy Now": the sale ended, or Epic doesn't give it away in this country.
-      const url = sender?.url;
-      const key = url ? epicProductKey(url) : null;
-      if (!key) return;
-      await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
-      await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: Epic's page sells it (no free "Get"), so it isn't tried again while it's listed`);
+      // Not settled, since a stale page or a wrong read must not cost a free game.
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: Epic's page sells it (no free "Get"), so it is tried again`);
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);
@@ -1282,6 +1277,15 @@ export const background = {
         await setStorageItem(BADGE_SEEN_COUNTER_KEY, readCounter(await getStorageItem("counter")));
       }
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
+      if (shouldResetEpicUnavailable(r.previousVersion)) {
+        let held = 0;
+        await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => {
+          held = readProductKeys(stored).length;
+          return held > 0 ? [] : stored;
+        })
+          .then(() => held > 0 ? logActivity(`cleared ${held} ${held === 1 ? "game" : "games"} held back by 4.3.0 and 4.3.1, to be tried again`) : undefined)
+          .catch((e: unknown) => logError("resetEpicUnavailable", e));
+      }
       await startClaimHistory().catch((e: unknown) => logError("startClaimHistory", e));
       await setUninstallPage();
     } else if (r.reason === "install") {
@@ -1406,10 +1410,10 @@ export const background = {
     // A listing a source failed couldn't name every game, so it drops no one's record.
     const attempts = await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) =>
         isComplete && stored ? updateClaimAttempts(stored, [], listed, now) : stored);
-    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts ?? {}, now);
+    const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts ?? {}, now, epicRetryIntervalMs);
     const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
-      await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
+      await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried recently ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
     }
     // Stops once a claim tab found the store signed out: the rest would only
     // land on Epic's sign-in page. "Claim now" skips the gate above, not this.
@@ -1421,7 +1425,7 @@ export const background = {
 
   // A claim warning otherwise clears only when a later claim tab reports OK, and
   // none opens once every game is settled. Kept while a captcha may wait in an open tab, and
-  // "notFree" is kept: its game is settled as it reports, so the user would never see it.
+  // "notFree" is kept until a claim tab reports OK, so the user sees it.
   async clearSettledEpicClaimWarning() {
     const problem = activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, "claim")));
     if (!problem || problem.problem === "notFree" || (await this.openEpicProductKeys()).size > 0) return;

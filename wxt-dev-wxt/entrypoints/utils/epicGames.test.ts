@@ -2,6 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   EPIC_FREE_GAMES_URL,
+  EPIC_SOON_RETRY_MS,
+  epicRetryIntervalMs,
+  shouldResetEpicUnavailable,
   epicProductKey,
   forgetEpicClaimAttempt,
   withEpicClaimStatus,
@@ -304,5 +307,33 @@ describe('isEpicIosGiveaway', () => {
   it('is false for a page no listed game links to', () => {
     expect(isEpicIosGiveaway('https://store.epicgames.com/p/some-other-ios-game', listed)).toBe(false);
     expect(isEpicIosGiveaway('https://store.epicgames.com/p/a-tiny-sticker-tale-ios-3aad92', [])).toBe(false);
+  });
+});
+
+describe('epicRetryIntervalMs', () => {
+  const last = new Date('2026-12-17T12:00:00Z');
+  const endsInHours = (hours: number) => ({ endDate: new Date(last.getTime() + hours * 60 * 60 * 1000).toISOString() });
+
+  it('retries in 3 hours a game that ends within a day of the attempt', () => {
+    expect(epicRetryIntervalMs(endsInHours(20), last)).toBe(EPIC_SOON_RETRY_MS);
+  });
+
+  it('retries a game that ends later in a day', () => {
+    expect(epicRetryIntervalMs(endsInHours(30), last)).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it('retries in a day a game with no end date or an unreadable one', () => {
+    expect(epicRetryIntervalMs({}, last)).toBe(24 * 60 * 60 * 1000);
+    expect(epicRetryIntervalMs({ endDate: 'soon' }, last)).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe('shouldResetEpicUnavailable', () => {
+  it('is true only for the versions whose checkout reader refused free orders', () => {
+    expect(shouldResetEpicUnavailable('4.3.0')).toBe(true);
+    expect(shouldResetEpicUnavailable('4.3.1')).toBe(true);
+    expect(shouldResetEpicUnavailable('4.2.1')).toBe(false);
+    expect(shouldResetEpicUnavailable('4.3.2')).toBe(false);
+    expect(shouldResetEpicUnavailable(undefined)).toBe(false);
   });
 });

@@ -51,7 +51,7 @@ export interface HealthError {
     detail: string;
     detailKey?: HealthDetailKey;
     at: string;
-    // "network" only: when this streak of network failures began. Older records lack it:
+    // "network" and a missing buy button only: when this streak of them began. Older records lack it:
     // the streak then starts at `at`.
     since?: string;
 }
@@ -96,6 +96,15 @@ function isDroppedResponse(error: unknown): boolean {
 // A shorter streak of network errors usually clears by the next run. Under a day, so a daily
 // run failing twice shows it on the second day even when the alarm fires a little early.
 export const NETWORK_PROBLEM_GRACE_MS = 20 * 60 * 60 * 1000;
+// A fresh install's first claims, minutes after a first sign-in, found no buy button, and the same pages
+// claimed fine half an hour later (#209, #227). Waits even when the store never had an OK, unlike "network".
+export const MISSING_BUTTON_GRACE_MS = 2 * 60 * 60 * 1000;
+// Other games' claims record OKs in between, and a game is tried again a day later: an OK ends a missing
+// button's streak only once that button is this old. With no OK since, the streak goes on at any age.
+export const MISSING_BUTTON_STREAK_MS = 72 * 60 * 60 * 1000;
+
+// The problems shown only once their streak has lasted a while.
+type Streak = "network" | "missingButton";
 
 // Shown yet or not: a problem report also lists one that isn't.
 export function unresolvedProblem(health: PlatformHealth | null | undefined): HealthError | null {
@@ -111,19 +120,34 @@ export function unresolvedProblem(health: PlatformHealth | null | undefined): He
 export function activeProblem(health: PlatformHealth | null | undefined): HealthError | null {
     const error = unresolvedProblem(health);
     if (!error) return null;
-    return isNetworkProblemTooRecent(error, health?.lastOkAt ?? null) ? null : error;
+    return isStreakTooRecent(error, health?.lastOkAt ?? null) ? null : error;
 }
 
-function isNetworkProblemTooRecent(error: HealthError, lastOkAt: string | null): boolean {
-    if (error.problem !== "network" || !lastOkAt) return false;
+function streakOf(error: Pick<HealthError, "problem" | "detailKey">): Streak | null {
+    if (error.problem === "network") return "network";
+    return error.problem === "changed" && error.detailKey === "healthEpicGetButtonMissing" ? "missingButton" : null;
+}
+
+function isStreakTooRecent(error: HealthError, lastOkAt: string | null): boolean {
+    const streak = streakOf(error);
+    if (streak === null || (streak === "network" && !lastOkAt)) return false;
     // An unreadable date is NaN, never within the grace: shown.
-    return Date.parse(error.at) - Date.parse(error.since ?? error.at) < NETWORK_PROBLEM_GRACE_MS;
+    const span = Date.parse(error.at) - Date.parse(error.since ?? error.at);
+    if (streak === "network") return span < NETWORK_PROBLEM_GRACE_MS;
+    // A start after its time (the clock set back) would hide it for good: shown.
+    return span >= 0 && span < MISSING_BUTTON_GRACE_MS;
 }
 
-function networkStreakStart(previous: PlatformHealth, now: string): string {
+function streakStart(previous: PlatformHealth, streak: Streak, now: string): string {
     const unresolved = unresolvedProblem(previous);
-    if (unresolved?.problem !== "network") return now;
-    return unresolved.since ?? unresolved.at;
+    if (unresolved && streakOf(unresolved) === streak) return unresolved.since ?? unresolved.at;
+    return streak === "missingButton" ? missingButtonStartAfterOk(previous.lastError, now) : now;
+}
+
+function missingButtonStartAfterOk(last: HealthError | null, now: string): string {
+    if (!last || streakOf(last) !== "missingButton") return now;
+    const age = Date.parse(now) - Date.parse(last.at);
+    return age >= 0 && age < MISSING_BUTTON_STREAK_MS ? (last.since ?? last.at) : now;
 }
 
 async function readHealth(key: string): Promise<PlatformHealth> {
@@ -151,8 +175,8 @@ export async function recordHealthError(
     const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
     const previous = await readHealth(key);
     const at = now.toISOString();
-    const streak = problem === "network" ? { since: networkStreakStart(previous, at) } : {};
-    const lastError: HealthError = { problem, ...described, at, ...streak };
+    const streak = streakOf({ problem, ...described });
+    const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }) };
     const health: PlatformHealth = { ...previous, lastError };
     await setStorageItem(key, health);
     return health;

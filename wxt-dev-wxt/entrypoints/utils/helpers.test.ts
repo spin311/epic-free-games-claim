@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { getRndInteger, isVisible, waitForPageLoad, findButtonByText, findDeviceNotSupportedContinue, findAdultCheckConfirm, findEpicGetButton, isEpicGameOwned, isCaptchaShown, sameOriginFrameDocuments } from './helpers';
+import { BUILT_IN_EPIC_LABELS } from './epicLabels';
 
 describe('getRndInteger', () => {
   it('returns a value within [min, max] inclusive', () => {
@@ -94,38 +95,38 @@ describe('findEpicGetButton', () => {
 
   it('finds the redesigned sidebar buy button labelled "Get"', () => {
     const root = rootFrom(sidebar('Get'));
-    expect(findEpicGetButton(root)?.className).toContain('_sidebarBuyButton_');
+    expect(findEpicGetButton(root, BUILT_IN_EPIC_LABELS)?.className).toContain('_sidebarBuyButton_');
   });
 
   it('still finds the pre-redesign purchase-cta-button', () => {
     const root = rootFrom('<button data-testid="purchase-cta-button"><span>Get</span></button>');
-    expect(findEpicGetButton(root)?.dataset.testid).toBe('purchase-cta-button');
+    expect(findEpicGetButton(root, BUILT_IN_EPIC_LABELS)?.dataset.testid).toBe('purchase-cta-button');
   });
 
   // An owned game's CTA reads "In Library": clicking it hands off to the
   // launcher, so it must never be mistaken for a claim button.
   it('returns null when the buy button is not a free "Get"', () => {
-    expect(findEpicGetButton(rootFrom(sidebar('In Library')))).toBeNull();
+    expect(findEpicGetButton(rootFrom(sidebar('In Library')), BUILT_IN_EPIC_LABELS)).toBeNull();
   });
 
   it('ignores "Get" buttons outside the buy button, e.g. a free add-on above the sidebar', () => {
     const root = rootFrom(`<div class="addons"><button type="button"><span>Get</span></button></div>${sidebar('In Library')}`);
-    expect(findEpicGetButton(root)).toBeNull();
+    expect(findEpicGetButton(root, BUILT_IN_EPIC_LABELS)).toBeNull();
   });
 
   describe('isEpicGameOwned', () => {
     it('is true when the buy button reads "In Library"', () => {
-      expect(isEpicGameOwned(rootFrom(sidebar('In Library')))).toBe(true);
+      expect(isEpicGameOwned(rootFrom(sidebar('In Library')), BUILT_IN_EPIC_LABELS)).toBe(true);
     });
 
     it('is false for a claimable game', () => {
-      expect(isEpicGameOwned(rootFrom(sidebar('Get')))).toBe(false);
+      expect(isEpicGameOwned(rootFrom(sidebar('Get')), BUILT_IN_EPIC_LABELS)).toBe(false);
     });
 
     // No buy button at all means the page changed (or never rendered), which
     // must stay a failure to retry, not read as "nothing left to claim".
     it('is false when there is no buy button at all', () => {
-      expect(isEpicGameOwned(rootFrom('<button><span>In Library</span></button>'))).toBe(false);
+      expect(isEpicGameOwned(rootFrom('<button><span>In Library</span></button>'), BUILT_IN_EPIC_LABELS)).toBe(false);
     });
   });
 });
@@ -209,7 +210,7 @@ describe('findDeviceNotSupportedContinue', () => {
   it('finds Continue in the device-not-supported dialog even when it is not the first dialog', () => {
     const root = document.createElement('div');
     root.innerHTML = TWO_DIALOGS_HTML;
-    const btn = findDeviceNotSupportedContinue(root);
+    const btn = findDeviceNotSupportedContinue(root, BUILT_IN_EPIC_LABELS);
     expect(btn).not.toBeNull();
     expect(btn?.textContent?.trim()).toBe('Continue');
   });
@@ -217,7 +218,7 @@ describe('findDeviceNotSupportedContinue', () => {
   it('returns null when no device-not-supported dialog is present', () => {
     const root = document.createElement('div');
     root.innerHTML = '<div role="dialog"><button>Continue</button></div>';
-    expect(findDeviceNotSupportedContinue(root)).toBeNull();
+    expect(findDeviceNotSupportedContinue(root, BUILT_IN_EPIC_LABELS)).toBeNull();
   });
 });
 

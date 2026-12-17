@@ -27,8 +27,8 @@ const ISO_TIME = String.raw`\d{4}-\d{2}-\d{2}T[\d:.]+Z`;
 const VERSION_LINE = /^Extension: (\d+(?:\.\d+)+)$/;
 const STORE_LINE = /^(Steam|Epic Games|GOG|IndieGala|Prime Gaming): (on|off)\b/;
 const HEALTH_LINE = /^(check|claim): (.*)$/;
-// describeHealth writes the problem the popup shows as "<problem> at <time>[: <detail>]". A resolved
-// record starts "OK", and so does one whose network error the popup doesn't show yet.
+// describeHealth writes the problem the popup shows as "<problem> at <time>[: <detail>]". A resolved record
+// starts "OK", and one not shown yet (a recent network error or missing buy button) "OK" or "never OK".
 const ACTIVE_PROBLEM = new RegExp(
   String.raw`^([A-Za-z]+) at ${ISO_TIME}(?:, failing since ${ISO_TIME})?(?:: (health[A-Z][A-Za-z]*)(?= \(|$))?`,
 );
