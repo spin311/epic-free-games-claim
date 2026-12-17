@@ -102,9 +102,9 @@ function writeCaptures(stored, since, version) {
     let n = Math.max(0, ...readdirSync(folder).map((file) => Number.parseInt(file, 10)).filter(Number.isFinite));
     for (const capture of captures) {
         n += 1;
-        const note = [capture.page, capture.at, `read as ${capture.total ?? "unreadable"}`, capture.text]
+        const note = [capture.page, capture.frame && `frame ${capture.frame}`, capture.at]
             .filter(Boolean).join(", ").replace(/-{2,}/g, "-");
-        writeFileSync(join(folder, `${n}-${capture.total ?? "null"}.html`), `<!DOCTYPE html>\n<!-- ${note} -->\n${capture.html}\n`);
+        writeFileSync(join(folder, `${n}-free.html`), `<!DOCTYPE html>\n<!-- ${note} -->\n${capture.html}\n`);
     }
     log(`${captures.length} checkout ${captures.length === 1 ? "capture" : "captures"} written to ${folder}`);
     log("A person checks each one for anything that names the account before copying it into the repo:");

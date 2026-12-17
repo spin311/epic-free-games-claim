@@ -3,7 +3,9 @@ import {
   addCheckoutStep,
   describeCheckoutScreen,
   describeCheckoutSteps,
+  describeClaimLabels,
   startCheckoutTrace,
+  withoutPrice,
 } from './epicCheckoutTrace';
 import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
 
@@ -133,15 +135,52 @@ describe('describeCheckoutScreen', () => {
     expect(describeCheckoutScreen(doc)).toBe('dialog "Outer" with "Continue"');
   });
 
+  // Diagnostics carry no prices: a paid order's button can show its amount.
+  it("drops a button's price", () => {
+    const text = describeCheckoutScreen(page('<div role="dialog"><button disabled>Pay €3.99</button><button>Pay MX$1,299.00</button></div>'));
+
+    expect(text).toBe('dialog with "Pay" (disabled), "Pay MX"');
+  });
+
   it('says so when no dialog is open', () => {
     expect(describeCheckoutScreen(page('<main><button>Get</button></main>'))).toBe('no dialog open');
   });
 
   it('stays short however many buttons there are', () => {
-    const buttons = Array.from({ length: 20 }, (_, i) => `<button>Option number ${i}</button>`).join('');
+    const buttons = Array.from({ length: 20 }, (_, i) => `<button>Option ${String.fromCharCode(65 + i)}</button>`).join('');
     const text = describeCheckoutScreen(page(`<div role="dialog">${buttons}</div>`));
 
     expect(text).toContain('+14 more');
     expect(text.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('withoutPrice', () => {
+  it.each([
+    ['Pay €3.99', 'Pay'],
+    ['Pay 3,99 €', 'Pay'],
+    ['Pay USD 1 234.56', 'Pay USD'],
+    ['Pay Now', 'Pay Now'],
+    ['Add to library', 'Add to library'],
+    ['€0.00', ''],
+  ])('writes %j as %j', (label, shown) => {
+    expect(withoutPrice(label)).toBe(shown);
+  });
+});
+
+describe('describeClaimLabels', () => {
+  it("names the order button, where the labels came from and a page that isn't in English", () => {
+    expect(describeClaimLabels('Add to library', false, 'pt-BR')).toBe('order button "Add to library"; labels: built-in; lang=pt-BR');
+    expect(describeClaimLabels('Adicionar à biblioteca', true, 'pt-BR')).toBe('order button "Adicionar à biblioteca"; labels: page; lang=pt-BR');
+  });
+
+  it('leaves out an English page and a button never seen', () => {
+    expect(describeClaimLabels(null, false, 'en-US')).toBe('labels: built-in');
+    expect(describeClaimLabels(null, false, 'en')).toBe('labels: built-in');
+    expect(describeClaimLabels(null, false, '')).toBe('labels: built-in');
+  });
+
+  it('writes no price', () => {
+    expect(describeClaimLabels('Pay €3.99', false, 'de-DE')).toBe('order button "Pay"; labels: built-in; lang=de-DE');
   });
 });

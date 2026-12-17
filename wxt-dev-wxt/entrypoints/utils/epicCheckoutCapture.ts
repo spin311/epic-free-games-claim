@@ -1,5 +1,4 @@
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
-import {OrderTotal, OrderTotalReading} from "@/entrypoints/utils/epicOrderTotal.ts";
 
 // Only the capture build (npm run build:capture) saves checkouts, for the test fixtures in
 // entrypoints/tests/fixtures/epic-checkout/; npm run live-claim writes them to disk.
@@ -34,22 +33,18 @@ const URL_ATTRIBUTES = ["href", "src", "action"];
 
 export interface CheckoutCapture {
     html: string;
-    total: OrderTotal | null;
-    text: string;
     page: string;
     frame: string;
     at: string;
 }
 
-export async function saveCheckoutCapture(doc: Document, reading: OrderTotalReading): Promise<void> {
+export async function saveCheckoutCapture(doc: Document): Promise<void> {
     try {
         const html = checkoutSnapshot(doc);
         const saved = (await getStorageItem<CheckoutCapture[]>(CHECKOUT_CAPTURES_KEY)) ?? [];
         if (saved.at(-1)?.html === html) return;
         const capture: CheckoutCapture = {
             html,
-            total: reading.total,
-            text: reading.text,
             frame: (doc.location ?? location).pathname,
             page: `${location.origin}${location.pathname}`,
             at: new Date().toISOString(),

@@ -13,13 +13,16 @@ import {
   NAME_PLACEHOLDER,
   saveCheckoutCapture,
 } from './epicCheckoutCapture';
-import { readOrderTotal } from './epicOrderTotal';
+import { readOrder } from './epicOrderTotal';
+import { BUILT_IN_EPIC_LABELS } from './epicLabels';
 
 const FREE_CHECKOUT = `<h6>Checkout</h6>
   <div class="purchase-avatar"><span><span>J</span></span><p>JaneDoe77</p></div>
   <div><span>Sample Game</span><span>€0.00</span></div>
   <h5>This is free. Add it to your library to get started.</h5>
   <button><span>Add to library</span></button>`;
+
+const readKind = (doc: Document) => readOrder([doc], BUILT_IN_EPIC_LABELS).kind;
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');
@@ -37,7 +40,7 @@ describe('checkoutSnapshot', () => {
     const live = reactPage(FREE_CHECKOUT);
     const snapshot = checkoutSnapshot(live);
     expect(snapshot).toContain('<span>€<!-- -->0<!-- -->.<!-- -->00</span>');
-    expect(readOrderTotal(parse(snapshot))).toEqual(readOrderTotal(live));
+    expect(readKind(parse(snapshot))).toBe(readKind(live));
   });
 
   it('marks text nodes side by side, which markup would merge', () => {
@@ -82,7 +85,7 @@ describe('checkoutSnapshot', () => {
     const snapshot = checkoutSnapshot(reactPage(FREE_CHECKOUT));
     expect(snapshot).not.toMatch(/JaneDoe|>J</);
     expect(snapshot).toContain(`<div class="purchase-avatar"><span><span>P</span></span><p>${NAME_PLACEHOLDER}</p></div>`);
-    expect(readOrderTotal(parse(snapshot)).total).toBe('free');
+    expect(readKind(parse(snapshot))).toBe('free');
   });
 
   it('replaces the display name wherever else it shows', () => {
@@ -134,31 +137,32 @@ describe('saveCheckoutCapture', () => {
     return (await getStorageItem<CheckoutCapture[]>(CHECKOUT_CAPTURES_KEY)) ?? [];
   }
 
-  it("saves the snapshot with the reader's result, the page and the time", async () => {
+  it('saves the snapshot with the page and the time, and no price', async () => {
     const live = reactPage(FREE_CHECKOUT);
-    await saveCheckoutCapture(live, { total: 'free', text: '€0.00' });
+    await saveCheckoutCapture(live);
     const [capture] = await captures();
-    expect(capture).toMatchObject({ html: checkoutSnapshot(live), total: 'free', text: '€0.00', page: `${location.origin}${location.pathname}` });
+    expect(capture).toMatchObject({ html: checkoutSnapshot(live), page: `${location.origin}${location.pathname}` });
+    expect(Object.keys(capture).sort()).toEqual(['at', 'frame', 'html', 'page']);
     expect(Date.parse(capture.at)).not.toBeNaN();
   });
 
   it("records the checkout frame's own path", async () => {
     const live = plainPage('<p>checkout</p>');
     Object.defineProperty(live, 'location', { value: { pathname: '/purchase' } });
-    await saveCheckoutCapture(live, { total: 'free', text: '€0.00' });
+    await saveCheckoutCapture(live);
     const [capture] = await captures();
     expect(capture.frame).toBe('/purchase');
   });
 
   it('skips a snapshot the same as the last one', async () => {
     const live = reactPage(FREE_CHECKOUT);
-    await saveCheckoutCapture(live, { total: 'free', text: '€0.00' });
-    await saveCheckoutCapture(live, { total: 'free', text: '€0.00' });
+    await saveCheckoutCapture(live);
+    await saveCheckoutCapture(live);
     expect(await captures()).toHaveLength(1);
   });
 
   it('keeps the last 10', async () => {
-    for (let i = 1; i <= 12; i++) await saveCheckoutCapture(plainPage(`<p>checkout ${i}</p>`), { total: null, text: '' });
+    for (let i = 1; i <= 12; i++) await saveCheckoutCapture(plainPage(`<p>checkout ${i}</p>`));
     const saved = await captures();
     expect(saved).toHaveLength(10);
     expect(saved[0].html).toContain('checkout 3');

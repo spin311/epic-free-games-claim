@@ -98,7 +98,7 @@ export const BUILT_IN_EPIC_LABELS: EpicLabels = {
         'place order', 'place your order', 'complete order', 'pay now', 'purchase', 'complete purchase', 'confirm purchase',
     ]),
     consent: labelSet(['i accept']),
-    total: labelSet(['total', 'order total', 'total:']),
+    total: labelSet(['total', 'order total', 'total:', 'order total:']),
     done: phraseList(['thanks for your order', "it's all yours", 'it’s all yours', 'has been added to your library']),
     regionGate: phraseList(['unavailable in your platform or region', 'unavailable in your region']),
     fromPage: false,

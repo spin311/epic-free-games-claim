@@ -1,6 +1,7 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { finishEpicClaim } from './epicClaimEnd';
+import { finishEpicClaim, orderAfterClick, purchaseEndAtDeadline } from './epicClaimEnd';
+import { BUILT_IN_EPIC_LABELS } from './epicLabels';
+import { reactPage } from '@/entrypoints/tests/reactDom';
 
 function deps() {
   const calls: string[] = [];
@@ -57,12 +58,46 @@ describe('finishEpicClaim', () => {
     expect(calls).toEqual(['reportNotFree MX$129.99', 'closeTab']);
   });
 
-  // Nothing was ordered: no total could be read, or the checkout showed only
-  // "Place Order".
+  // Nothing was ordered: the checkout never read free, or a paid order's button showed after "Add to library".
   it('reports an order it would not place, then closes the tab', async () => {
     const { calls, deps: d } = deps();
 
     expect(await finishEpicClaim({ kind: 'refused' }, false, d)).toBe('refused');
     expect(calls).toEqual(['reportRefused', 'closeTab']);
+  });
+});
+
+// Epic shows "Pay Now", and maybe a price, until its pricing call answers: nothing ends the checkout
+// before its deadline, and only then does the last reading say why nothing was ordered.
+describe('purchaseEndAtDeadline', () => {
+  it('names a paid total the checkout still showed', () => {
+    const last = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: '€3.99' } as const;
+    expect(purchaseEndAtDeadline(last, true)).toEqual({ kind: 'notFree', total: '€3.99' });
+  });
+
+  it('refuses a checkout that never read free, without a paid total', () => {
+    const last = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: null } as const;
+    expect(purchaseEndAtDeadline(last, true)).toEqual({ kind: 'refused' });
+  });
+
+  it('refuses a checkout it saw but never read', () => {
+    expect(purchaseEndAtDeadline(null, true)).toEqual({ kind: 'refused' });
+  });
+
+  it('times out when no checkout showed', () => {
+    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, false)).toEqual({ kind: 'timeout' });
+    expect(purchaseEndAtDeadline(null, false)).toEqual({ kind: 'timeout' });
+  });
+});
+
+describe('orderAfterClick', () => {
+  it('stops when a paid order\'s button shows after "Add to library"', () => {
+    const checkout = reactPage('<button disabled>Add to library</button><button>Pay Now</button>');
+    expect(orderAfterClick([checkout], BUILT_IN_EPIC_LABELS)).toBe('stop');
+  });
+
+  it('goes on while only the transition\'s "Add to library" is left', () => {
+    const checkout = reactPage('<button disabled>Add to library</button><button>TRY AGAIN</button>');
+    expect(orderAfterClick([checkout], BUILT_IN_EPIC_LABELS)).toBe('go on');
   });
 });

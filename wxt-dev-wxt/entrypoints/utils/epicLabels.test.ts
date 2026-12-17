@@ -41,7 +41,7 @@ describe('epic labels', () => {
   it('holds today\'s English labels for the later steps', () => {
     expect([...BUILT_IN_EPIC_LABELS.freeOrder]).toEqual(['add to library']);
     expect([...BUILT_IN_EPIC_LABELS.consent]).toEqual(['i accept']);
-    for (const total of ['total', 'order total', 'total:']) expect(BUILT_IN_EPIC_LABELS.total.has(total)).toBe(true);
+    for (const total of ['total', 'order total', 'total:', 'order total:']) expect(BUILT_IN_EPIC_LABELS.total.has(total)).toBe(true);
     expect(BUILT_IN_EPIC_LABELS.done).toEqual(expect.arrayContaining([
       'thanks for your order', "it's all yours", 'it’s all yours', 'has been added to your library',
     ]));

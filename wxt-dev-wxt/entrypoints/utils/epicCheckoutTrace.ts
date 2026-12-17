@@ -1,7 +1,7 @@
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 
 // Goes into problem reports, so only Epic's own labels and the first part of a frame's path:
-// never the page's other text (an alert could name the account) or a query.
+// never the page's other text (an alert could name the account), a query or a price.
 
 export interface CheckoutStep {
     readonly step: string;
@@ -18,6 +18,9 @@ const MAX_STEPS_TEXT = 150;
 const MAX_SCREEN_TEXT = 200;
 const MAX_LABEL_LENGTH = 30;
 const MAX_BUTTONS_LISTED = 6;
+const MAX_LANG_LENGTH = 20;
+// From a price's first digit or currency sign through the digits, separators and signs after it.
+const PRICE = /[\p{Sc}\d][\p{Sc}\d.,'’\s]*/gu;
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
 
 export function startCheckoutTrace(now: number): CheckoutTrace {
@@ -43,6 +46,23 @@ export function describeCheckoutSteps(trace: CheckoutTrace): string {
         text = `… > ${parts.join(" > ")}`;
     }
     return text || "no steps";
+}
+
+// "Pay €3.99" is written as "Pay".
+export function withoutPrice(label: string): string {
+    return label.replace(PRICE, " ").replace(/\s+/g, " ").trim();
+}
+
+// The order button's label, whether the labels came from the page's own messages, and the page's
+// language when it isn't English: what a report needs when Epic rewords a label or shows another language.
+export function describeClaimLabels(orderLabel: string | null, fromPage: boolean, lang: string): string {
+    const label = scrubText(withoutPrice(orderLabel ?? ""), MAX_LABEL_LENGTH);
+    const language = scrubText(lang, MAX_LANG_LENGTH);
+    return [
+        label && `order button ${quote(label)}`,
+        `labels: ${fromPage ? "page" : "built-in"}`,
+        language && !/^en\b/i.test(language) && `lang=${language}`,
+    ].filter(Boolean).join("; ");
 }
 
 export function describeCheckoutScreen(doc: Document): string {
@@ -77,7 +97,7 @@ function describeButtons(root: Document | HTMLElement): string {
     const labels = Array.from(root.querySelectorAll<HTMLButtonElement>("button"))
         .filter((button) => !button.hasAttribute("aria-haspopup"))
         .map((button) => {
-            const label = scrubText(button.textContent || button.getAttribute("aria-label") || "", MAX_LABEL_LENGTH);
+            const label = scrubText(withoutPrice(button.textContent || button.getAttribute("aria-label") || ""), MAX_LABEL_LENGTH);
             return label && `${quote(label)}${button.disabled ? " (disabled)" : ""}`;
         })
         .filter((label) => label.length > 0);
