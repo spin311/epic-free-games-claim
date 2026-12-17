@@ -46,6 +46,14 @@ describe('readEpicPage', () => {
     expect(state.kind === 'get' && state.button.textContent).toBe('Get');
   });
 
+  it('finds "Get" in the languages Epic shows, in another script too', () => {
+    for (const label of ['Obter', 'Получить']) {
+      const state = readEpicPage(page(header(true) + buyButton(label)), BUILT_IN_EPIC_LABELS);
+      expect(state.kind, label).toBe('get');
+      expect(state.kind === 'get' && state.button.textContent).toBe(label);
+    }
+  });
+
   it('reads "In Library" (with its icon) as owned', () => {
     expect(readEpicPage(page(buyButton('In Library', '<svg aria-hidden="true"><path d="M0 0"/></svg>')), BUILT_IN_EPIC_LABELS).kind).toBe('owned');
   });

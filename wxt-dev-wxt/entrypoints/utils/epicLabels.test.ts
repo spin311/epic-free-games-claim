@@ -11,6 +11,22 @@ describe('epic labels', () => {
     expect(hasLabel(BUILT_IN_EPIC_LABELS.get, 'Buy Now')).toBe(false);
   });
 
+  // Epic's quick purchase can complete an order with no checkout page, so "Get" must never read as
+  // anything but itself.
+  it('keeps every "Get" out of every other claim step and off the paid labels', () => {
+    const others = ['buyNow', 'owned', 'loading', 'paidOrder', 'freeOrder', 'continueLabel'] as const;
+    for (const entry of BUILT_IN_EPIC_LABELS.get) {
+      for (const set of others) expect(hasLabel(BUILT_IN_EPIC_LABELS[set], entry), `${entry} in ${set}`).toBe(false);
+      expect(isPaidOrderLabel(BUILT_IN_EPIC_LABELS, entry), entry).toBe(false);
+    }
+  });
+
+  it('tells the Turkish "Get" from the Turkish buy labels', () => {
+    expect(hasLabel(BUILT_IN_EPIC_LABELS.buyNow, 'Hemen Kap')).toBe(true);
+    expect(hasLabel(BUILT_IN_EPIC_LABELS.get, 'Al')).toBe(true);
+    expect(hasLabel(BUILT_IN_EPIC_LABELS.get, 'Satın Al')).toBe(false);
+  });
+
   it('matches a label with a placeholder as a prefix', () => {
     const labels = new Set([normalizeEpicLabel('Add funds {price}')]);
     expect(hasLabel(labels, 'Add funds $5.00')).toBe(true);
