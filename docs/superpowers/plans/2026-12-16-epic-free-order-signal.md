@@ -112,14 +112,14 @@ The live capture of a checkout's messages script is the first live step (spec, T
   `parseOrderTotal` stays. Total rows are read with `labels.total` by the existing row logic; a row that doesn't read is ignored. The old functions stay until Task 4 switches the loop over, so this commit compiles.
 
 - [ ] **Step 1: Write the failing tests** (new `describe` blocks; the old ones go in Task 4):
-  - `isCheckoutPath`: true for `/purchase`, `/en-US/purchase`, `/checkout/abc`; false for `/`, `/p/some-game`, `/en-US/p/purchase-simulator`. (Adjust to the `frame` path Task 1's capture shows, if it differs.)
+  - `isCheckoutPath`: true for `/checkout` (the frame path every 4.3.1 report of Dec 16-17 shows), `/purchase`, `/en-US/purchase`, `/checkout/abc`; false for `/`, `/p/some-game`, `/en-US/p/purchase-simulator`. (Adjust to the `frame` path Task 1's capture shows, if it differs.)
   - `readOrder` free: `LIVE_FREE_CHECKOUT` → `{ kind: "free" }` with the "Add to library" button.
   - `readOrder` paid: `LIVE_PAID_CHECKOUT` → `{ kind: "notYet", paidLabel: "Pay Now", paidTotal: "€3.99" }`.
   - `"Pay Now" before Epic's pricing answers`: only `<button>Pay Now</button>` and `$0.00` → `notYet`, `paidTotal: null`.
   - `a disabled paid button anywhere in the checkout blocks`: free layout plus `<button disabled>Pay Now</button>` in a second checkout document → `notYet`.
   - `a disabled free button is not clicked`: `<button disabled>Add to library</button>` → `notYet`.
   - `an unknown label is never clicked`: free layout whose button reads `Obtenir` with `BUILT_IN_EPIC_LABELS` → `notYet` with `paidLabel: null`; with a label set whose `freeOrder` holds `obtenir` → `free`.
-  - `noise never blocks a free order` (`it.each`): `LIVE_FREE_CHECKOUT` plus each of: hidden `IP Address: 203.0.113.73`, `192.0.2.10.`, `2001:db8::5`, `<s>$19.99</s>`, `Get $0.20 in Epic Rewards.`, `<template><span>$5.99</span></template>`, title `TOP 10`, `Game v1.25`, name `xX_€99_Xx` → `free`.
+  - `noise never blocks a free order` (`it.each`): `LIVE_FREE_CHECKOUT` plus each of: hidden `IP Address: 203.0.113.73`, `192.0.2.10.`, `2001:db8::5`, `<s>$19.99</s>`, `Get $0.20 in Epic Rewards.`, `<template><span>$5.99</span></template>`, title `TOP 10`, `Game v1.25`, name `xX_€99_Xx`, the avatar's `aria-hidden` initial `7` or `$` inside `.purchase-avatar` (an account named `7even` or `$teve99`, issue #287), Talon's error text `500` in `#talon_error_message_checkout_free_prod`, and Talon's `TRY AGAIN` button next to "Add to library" (shown in every 4.3.1 report) → `free`.
   - Total rows: `Total` `$0.00` → `free`; `Total` `—` → `free` (unread row ignored); `Total` `MX$129.99` → `notYet` with `paidTotal: "MX$129.99"`; `Subtotal` `$5.99` alone → `free`.
   - `isStillFreeOrder` false when the button left the document, its label changed, a paid button appeared, or a Total row turned paid; true for the same free checkout.
   - `hasPaidOrderButton`: true with a `Pay Now` button (even disabled), false on the free checkout.
