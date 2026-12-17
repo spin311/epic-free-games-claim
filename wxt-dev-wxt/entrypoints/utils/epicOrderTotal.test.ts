@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { checkoutOrderStep, findOrderButton, isStillFreeOrder, parseOrderTotal, readOrderTotal } from './epicOrderTotal';
+import {
+  checkoutOrderStep, findOrderButton, hasPaidOrderButton, isCheckoutPath, isStillFreeCheckout, isStillFreeOrder, parseOrderTotal, readOrder, readOrderTotal,
+} from './epicOrderTotal';
+import { BUILT_IN_EPIC_LABELS, EpicLabels, normalizeEpicLabel } from './epicLabels';
 import { reactPage } from '@/entrypoints/tests/reactDom';
 
 // Every checkout here is cut into text nodes the way Epic's React cuts its pages.
@@ -376,5 +379,143 @@ describe('checkoutOrderStep', () => {
 describe('readOrderTotal on pages cut differently', () => {
   it.each([['free', () => LIVE_FREE_CHECKOUT], ['paid', () => LIVE_PAID_CHECKOUT]])('reads the live %s checkout the same either way', (_, html) => {
     expect(readOrderTotal(page(html()))).toEqual(readOrderTotal(plainPage(html())));
+  });
+});
+
+describe('isCheckoutPath', () => {
+  it.each(['/checkout', '/purchase', '/en-US/purchase', '/checkout/abc'])('accepts %s', (path) => {
+    expect(isCheckoutPath(path)).toBe(true);
+  });
+
+  it.each(['/', '/p/some-game', '/en-US/p/purchase-simulator'])('rejects %s', (path) => {
+    expect(isCheckoutPath(path)).toBe(false);
+  });
+});
+
+describe('readOrder', () => {
+  const labels = BUILT_IN_EPIC_LABELS;
+  const read = (...bodies: string[]) => readOrder(bodies.map(page), labels);
+  const withNoise = (noise: string) => LIVE_FREE_CHECKOUT.replace('<h6>Checkout</h6>', `<h6>Checkout</h6>${noise}`);
+
+  it('reads the live free checkout as free, with its "Add to library" button', () => {
+    const doc = page(LIVE_FREE_CHECKOUT);
+    const reading = readOrder([doc], labels);
+    expect(reading.kind).toBe('free');
+    expect(reading.kind === 'free' && reading.button.textContent).toBe('Add to library');
+  });
+
+  it('reads the live paid checkout as not yet, naming its button and total', () => {
+    expect(read(LIVE_PAID_CHECKOUT)).toEqual({ kind: 'notYet', paidLabel: 'Pay Now', paidTotal: '€3.99' });
+  });
+
+  it('is not free on "Pay Now" before Epic\'s pricing answers', () => {
+    expect(read('<button>Pay Now</button><span>$0.00</span>')).toEqual({ kind: 'notYet', paidLabel: 'Pay Now', paidTotal: null });
+  });
+
+  it('is blocked by a disabled paid button anywhere in the checkout', () => {
+    expect(read(LIVE_FREE_CHECKOUT, '<button disabled>Pay Now</button>').kind).toBe('notYet');
+  });
+
+  it('does not click a disabled free button', () => {
+    expect(read('<button disabled>Add to library</button>').kind).toBe('notYet');
+  });
+
+  it('never clicks a label that is neither free nor paid', () => {
+    const french = LIVE_FREE_CHECKOUT.replace('Add to library</span></button>', 'Obtenir</span></button>');
+    expect(read(french)).toEqual({ kind: 'notYet', paidLabel: null, paidTotal: null });
+    const known: EpicLabels = { ...labels, freeOrder: new Set([normalizeEpicLabel('obtenir')]) };
+    expect(readOrder([page(french)], known).kind).toBe('free');
+  });
+
+  it('takes the first enabled free button in document order', () => {
+    const doc = page('<button disabled>Add to library</button><button id="a">Add to library</button><button id="b">Add to library</button>');
+    const reading = readOrder([doc], labels);
+    expect(reading.kind === 'free' && reading.button.id).toBe('a');
+  });
+
+  it.each([
+    ['an IPv4 address', '<p hidden>IP Address: 203.0.113.73</p>'],
+    ['an address with a trailing dot', '<p hidden>IP 192.0.2.10.</p>'],
+    ['an IPv6 address', '<p hidden>IP Address: 2001:db8::5</p>'],
+    ['a struck-through price', '<s>$19.99</s>'],
+    ['the rewards line', '<span>Get $0.20 in Epic Rewards.</span>'],
+    ['a price in a template', '<template><span>$5.99</span></template>'],
+    ['a title that reads as a price', '<h2>TOP 10</h2>'],
+    ['a version in the title', '<h2>Game v1.25</h2>'],
+    ['a name with a price in it', '<p>xX_€99_Xx</p>'],
+    ['an avatar initial 7', '<div class="purchase-avatar"><span aria-hidden="true">7</span></div>'],
+    ['an avatar initial $', '<div class="purchase-avatar"><span aria-hidden="true">$</span></div>'],
+    ['Talon\'s error text', '<div id="talon_error_message_checkout_free_prod">500</div>'],
+    ['Talon\'s TRY AGAIN button', '<button>TRY AGAIN</button>'],
+  ])('is not blocked by noise: %s', (_, noise) => {
+    expect(read(withNoise(noise)).kind).toBe('free');
+  });
+
+  describe('total rows', () => {
+    const row = (label: string, amount: string) => `<div class="row"><span>${label}</span><span>${amount}</span></div>`;
+    const free = (...rows: string[]) => LIVE_FREE_CHECKOUT + rows.join('');
+
+    it('reads a zero total as free', () => {
+      expect(read(free(row('Total', '$0.00'))).kind).toBe('free');
+    });
+
+    it('ignores a total row it cannot read', () => {
+      expect(read(free(row('Total', '—'))).kind).toBe('free');
+    });
+
+    it('is not free on a total that costs something', () => {
+      expect(read(free(row('Total', 'MX$129.99')))).toEqual({ kind: 'notYet', paidLabel: null, paidTotal: 'MX$129.99' });
+    });
+
+    it('does not read a subtotal', () => {
+      expect(read(free(row('Subtotal', '$5.99'))).kind).toBe('free');
+    });
+  });
+});
+
+describe('isStillFreeCheckout', () => {
+  const labels = BUILT_IN_EPIC_LABELS;
+  const freeDoc = () => page(LIVE_FREE_CHECKOUT);
+  const buttonOf = (doc: Document) => doc.querySelector('button') as HTMLButtonElement;
+
+  it('is true for the same free checkout', () => {
+    const doc = freeDoc();
+    expect(isStillFreeCheckout([doc], buttonOf(doc), labels)).toBe(true);
+  });
+
+  it('is false once the button left the document', () => {
+    const doc = freeDoc();
+    const button = buttonOf(doc);
+    button.remove();
+    expect(isStillFreeCheckout([doc], button, labels)).toBe(false);
+  });
+
+  it('is false once the label changed', () => {
+    const doc = freeDoc();
+    const button = buttonOf(doc);
+    button.textContent = 'Obtenir';
+    expect(isStillFreeCheckout([doc], button, labels)).toBe(false);
+  });
+
+  it('is false once a paid button appeared', () => {
+    const doc = freeDoc();
+    doc.body.insertAdjacentHTML('beforeend', '<button>Place Order</button>');
+    expect(isStillFreeCheckout([doc], buttonOf(doc), labels)).toBe(false);
+  });
+
+  it('is false once a total row turned paid', () => {
+    const doc = freeDoc();
+    doc.body.insertAdjacentHTML('beforeend', '<div><span>Total</span><span>€3.99</span></div>');
+    expect(isStillFreeCheckout([doc], buttonOf(doc), labels)).toBe(false);
+  });
+});
+
+describe('hasPaidOrderButton', () => {
+  it('is true for a paid button, even disabled', () => {
+    expect(hasPaidOrderButton([page('<button disabled>Pay Now</button>')], BUILT_IN_EPIC_LABELS)).toBe(true);
+  });
+
+  it('is false on the free checkout', () => {
+    expect(hasPaidOrderButton([page(LIVE_FREE_CHECKOUT)], BUILT_IN_EPIC_LABELS)).toBe(false);
   });
 });

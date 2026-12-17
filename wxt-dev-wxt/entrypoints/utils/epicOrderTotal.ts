@@ -1,5 +1,5 @@
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
-import { PAID_ORDER_PATTERN } from "@/entrypoints/utils/epicLabels.ts";
+import { EpicLabels, hasLabel, isPaidOrderLabel, PAID_ORDER_PATTERN } from "@/entrypoints/utils/epicLabels.ts";
 
 // A claim tab reads the checkout's order total before it places an order, and
 // places it only when the total is free. Anything it can't read is not free.
@@ -99,14 +99,60 @@ export function isStillFreeOrder(roots: Document[], button: HTMLButtonElement): 
         && checkoutOrderStep(buttonLabel(button), readOrderTotal(button.ownerDocument).total) === "click";
 }
 
+const CHECKOUT_PATH = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:checkout|purchase)(?:\/|$)/;
+
+export function isCheckoutPath(pathname: string): boolean {
+    return CHECKOUT_PATH.test(pathname);
+}
+
+export type OrderReading =
+    | { kind: "free"; button: HTMLButtonElement }
+    | { kind: "notYet"; paidLabel: string | null; paidTotal: string | null };
+
+// Epic draws "Add to library" only for a free order, so an enabled free-labelled button with no paid
+// button anywhere and no non-zero "Total" row is free. Nothing outside a Total row is read as a price.
+export function readOrder(checkout: readonly Document[], labels: EpicLabels): OrderReading {
+    const paidLabel = paidButtonLabel(checkout, labels);
+    const paidTotal = paidTotalText(checkout, labels);
+    if (paidLabel !== null || paidTotal !== null) return { kind: "notYet", paidLabel, paidTotal };
+    const button = buttonsIn(checkout).find((candidate) => !candidate.disabled && hasLabel(labels.freeOrder, buttonLabel(candidate)));
+    return button ? { kind: "free", button } : { kind: "notYet", paidLabel: null, paidTotal: null };
+}
+
+// Asked right before the click, once Epic's dialog has settled: the order can still change after it was read.
+export function isStillFreeCheckout(checkout: readonly Document[], button: HTMLButtonElement, labels: EpicLabels): boolean {
+    return button.isConnected && !button.disabled && checkout.includes(button.ownerDocument)
+        && hasLabel(labels.freeOrder, buttonLabel(button)) && readOrder(checkout, labels).kind === "free";
+}
+
+// A paid order's button in any frame, even disabled (as it is without a payment method).
+export function hasPaidOrderButton(checkout: readonly Document[], labels: EpicLabels): boolean {
+    return paidButtonLabel(checkout, labels) !== null;
+}
+
+function buttonsIn(checkout: readonly Document[]): HTMLButtonElement[] {
+    return checkout.flatMap((doc) => Array.from(doc.querySelectorAll<HTMLButtonElement>("button")));
+}
+
+function paidButtonLabel(checkout: readonly Document[], labels: EpicLabels): string | null {
+    const button = buttonsIn(checkout).find((candidate) => isPaidOrderLabel(labels, buttonLabel(candidate)));
+    return button ? scrubText(normalize(button.textContent ?? ""), MAX_TEXT_LENGTH) : null;
+}
+
+function paidTotalText(checkout: readonly Document[], labels: EpicLabels): string | null {
+    const rows = checkout.flatMap((doc) => totalLabels(doc, labels.total).map(readTotalRow));
+    return rows.find((row) => row.total === "paid")?.text ?? null;
+}
+
 export function buttonLabel(button: HTMLButtonElement): string {
     return normalize(button.textContent ?? "").toLowerCase();
 }
 
-function totalLabels(doc: Document): HTMLElement[] {
+function totalLabels(doc: Document, labelSet?: ReadonlySet<string>): HTMLElement[] {
+    const isTotal = (text: string) => (labelSet ? hasLabel(labelSet, text) : TOTAL_LABEL.test(text));
     return Array.from(doc.body?.querySelectorAll<HTMLElement>("*") ?? [])
         .filter((element) => element.children.length === 0 && !NOT_RENDERED.has(element.tagName))
-        .filter((element) => TOTAL_LABEL.test(normalize(element.textContent ?? "")));
+        .filter((element) => isTotal(normalize(element.textContent ?? "")));
 }
 
 // The row is the nearest container above the label holding anything else (an
