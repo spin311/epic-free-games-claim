@@ -279,9 +279,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   had an OK (a fresh install's first claims, minutes after a first sign-in, found no buy button and claimed fine
   half an hour later, #209, #227). Such an error's `since` is when its streak began (its `at` for records saved
   without `since`, as 4.3.1's were). For "network", `recordHealthError` keeps the stored one while the last error
-  is an unresolved "network", and starts over after an OK or another problem. A missing buy button keeps it while
-  the last error is a missing buy button less than `MISSING_BUTTON_STREAK_MS` (48 h) old, even with an OK since:
-  other games' claims record OKs, and a game is tried again only a day later. A problem report still lists one not
+  is an unresolved "network", and starts over after an OK or another problem. A missing buy button keeps it at any
+  age while the last error is an unresolved missing buy button (if Epic's markup changes for good, every claim fails
+  and no OK comes). After an OK it keeps it only while that missing buy button is less than `MISSING_BUTTON_STREAK_MS`
+  (72 h) old: other games' claims record OKs, and a game is tried again a day later. A `since` after its `at` (the
+  clock set back) is shown at once. A problem report still lists one not
   shown yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK). Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
@@ -346,7 +348,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop). A reload
   that throws, or leaves the script running for 30 s, reports as before with `reload did not happen`. The reloaded
   page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload` in its note;
-  every other note it sends carries it too, a checkout's after its labels, where a long trace can't push it out
+  every other health report it sends carries it too (an OK for a game already in the library, a gate or Cloudflare's check, a captcha), a checkout's after its labels, where a long trace can't push it out
   (`…; labels: built-in; after a reload`). The no-buy-button note also lists the purchase box's
   (`section[class*="_sidebar_"]`) button labels, up to 4, without digits or currency signs
   (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy

@@ -3,6 +3,7 @@ import { fakeBrowser } from 'wxt/testing';
 import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import epic from '../epic.content';
 import { markButtonReload, markClaimResume } from '@/entrypoints/utils/claimResume';
+import { Platforms } from '@/entrypoints/enums/platforms';
 
 const GAME_PAGE = 'https://store.epicgames.com/p/some-game-1a2b3c?lang=en-US';
 const RELOAD_MARK = 'freeGameClaimer.reloadForButton';
@@ -15,7 +16,7 @@ const GET_BUTTON = '<egs-navigation isloggedin="true"></egs-navigation>' +
 
 interface SentMessage {
   action: string;
-  data?: { problem?: string; detailKey?: string; note?: string };
+  data?: { platform?: string; problem?: string; detailKey?: string; note?: string };
   afterMs: number;
 }
 
@@ -167,4 +168,55 @@ it("doesn't say so for a claim on a page that wasn't reloaded", async () => {
 
   expect(sent[0].data?.problem).toBeUndefined();
   expect(sent[0].data?.note).toMatch(/^Get 0s > In Library \d+s; \d+s in all; labels: built-in$/);
+});
+
+const IN_LIBRARY = '<egs-navigation isloggedin="true"></egs-navigation>' +
+  '<section class="_sidebar_i0oc6_7"><button type="button" class="_sidebarBuyButton_i0oc6_33"><span>In Library</span></button></section>';
+const DATE_OF_BIRTH_GATE = '<egs-navigation isloggedin="true"></egs-navigation>' +
+  '<div class="_takeover_1q1t6_27"><section data-testid="content-gate" role="dialog" aria-label="Some Game">' +
+  '<div><span>Enter your date of birth to continue</span>' +
+  '<input aria-label="Month" placeholder="MM"><input aria-label="Day" placeholder="DD"><input aria-label="Year" placeholder="YYYY"></div>' +
+  '<a href="/">Back to Store</a><button type="button" disabled>Continue</button></section></div>';
+
+function captchaOnClick() {
+  vi.spyOn(HTMLIFrameElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 400));
+  const button = document.querySelector('button')!;
+  button.addEventListener('click', () => {
+    const frame = document.createElement('iframe');
+    frame.src = 'https://newassets.hcaptcha.com/captcha/v1/static/hcaptcha.html';
+    document.body.append(frame);
+  });
+}
+
+it('says so in the OK of a reloaded page that shows the game in the library', async () => {
+  markButtonReload(sessionStorage, GAME_PAGE, Date.now());
+
+  const { sent } = await runClaimTab(IN_LIBRARY);
+
+  expect(sent.map(({ action }) => action)).toEqual(['reportHealth', 'closeTab']);
+  expect(sent[0].data).toEqual({ platform: Platforms.Epic, note: 'after a reload' });
+});
+
+it("sends no note with the OK of a page in the library that wasn't reloaded", async () => {
+  const { sent } = await runClaimTab(IN_LIBRARY);
+
+  expect(sent[0].data?.problem).toBeUndefined();
+  expect(sent[0].data?.note).toBeUndefined();
+});
+
+it('says so when a reloaded page shows a gate for the user', async () => {
+  markButtonReload(sessionStorage, GAME_PAGE, Date.now());
+
+  const { sent } = await runClaimTab(DATE_OF_BIRTH_GATE);
+
+  expect(sent[0].data).toMatchObject({ problem: 'action', detailKey: 'healthEpicGate' });
+  expect(sent[0].data?.note).toMatch(/; after a reload$/);
+});
+
+it('says so when a reloaded page meets a captcha', async () => {
+  markButtonReload(sessionStorage, GAME_PAGE, Date.now());
+
+  const { sent } = await runClaimTab(GET_BUTTON, { preparePage: captchaOnClick });
+
+  expect(sent[0].data).toEqual({ platform: Platforms.Epic, problem: 'captcha', detailKey: 'healthEpicCaptcha', note: 'after a reload' });
 });

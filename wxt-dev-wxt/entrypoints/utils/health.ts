@@ -99,9 +99,9 @@ export const NETWORK_PROBLEM_GRACE_MS = 20 * 60 * 60 * 1000;
 // A fresh install's first claims, minutes after a first sign-in, found no buy button, and the same pages
 // claimed fine half an hour later (#209, #227). Waits even when the store never had an OK, unlike "network".
 export const MISSING_BUTTON_GRACE_MS = 2 * 60 * 60 * 1000;
-// Other games' claims record OKs in between, and a game is tried again only a day later: within this, an
-// OK doesn't end a missing button's streak.
-export const MISSING_BUTTON_STREAK_MS = 48 * 60 * 60 * 1000;
+// Other games' claims record OKs in between, and a game is tried again a day later: an OK ends a missing
+// button's streak only once that button is this old. With no OK since, the streak goes on at any age.
+export const MISSING_BUTTON_STREAK_MS = 72 * 60 * 60 * 1000;
 
 // The problems shown only once their streak has lasted a while.
 type Streak = "network" | "missingButton";
@@ -131,22 +131,23 @@ function streakOf(error: Pick<HealthError, "problem" | "detailKey">): Streak | n
 function isStreakTooRecent(error: HealthError, lastOkAt: string | null): boolean {
     const streak = streakOf(error);
     if (streak === null || (streak === "network" && !lastOkAt)) return false;
-    const graceMs = streak === "network" ? NETWORK_PROBLEM_GRACE_MS : MISSING_BUTTON_GRACE_MS;
     // An unreadable date is NaN, never within the grace: shown.
-    return Date.parse(error.at) - Date.parse(error.since ?? error.at) < graceMs;
+    const span = Date.parse(error.at) - Date.parse(error.since ?? error.at);
+    if (streak === "network") return span < NETWORK_PROBLEM_GRACE_MS;
+    // A start after its time (the clock set back) would hide it for good: shown.
+    return span >= 0 && span < MISSING_BUTTON_GRACE_MS;
 }
 
 function streakStart(previous: PlatformHealth, streak: Streak, now: string): string {
-    if (streak === "missingButton") return missingButtonStreakStart(previous.lastError, now);
     const unresolved = unresolvedProblem(previous);
-    if (!unresolved || streakOf(unresolved) !== streak) return now;
-    return unresolved.since ?? unresolved.at;
+    if (unresolved && streakOf(unresolved) === streak) return unresolved.since ?? unresolved.at;
+    return streak === "missingButton" ? missingButtonStartAfterOk(previous.lastError, now) : now;
 }
 
-function missingButtonStreakStart(last: HealthError | null, now: string): string {
+function missingButtonStartAfterOk(last: HealthError | null, now: string): string {
     if (!last || streakOf(last) !== "missingButton") return now;
-    const isRecent = Date.parse(now) - Date.parse(last.at) < MISSING_BUTTON_STREAK_MS;
-    return isRecent ? (last.since ?? last.at) : now;
+    const age = Date.parse(now) - Date.parse(last.at);
+    return age >= 0 && age < MISSING_BUTTON_STREAK_MS ? (last.since ?? last.at) : now;
 }
 
 async function readHealth(key: string): Promise<PlatformHealth> {

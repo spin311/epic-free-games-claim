@@ -183,7 +183,7 @@ export default defineContentScript({
             if (page.kind === 'owned') {
                 console.log('[claimer] Already in library');
                 await markClaimed();
-                await reportHealth();
+                await reportHealth(undefined, undefined, withReloadNote('') || undefined);
                 await closeCurrentTab();
                 return;
             }
@@ -281,7 +281,7 @@ export default defineContentScript({
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
             if (!isRepeat) {
-                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', seen);
+                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
                 await requestTabToFront();
             }
             try {
@@ -469,7 +469,7 @@ export default defineContentScript({
             console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
             captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')}: `);
-            await reportHealth('captcha', 'healthEpicCaptcha');
+            await reportHealth('captcha', 'healthEpicCaptcha', withReloadNote('') || undefined);
             await requestTabToFront();
         }
 
