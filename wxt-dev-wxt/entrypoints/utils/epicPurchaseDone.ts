@@ -1,3 +1,4 @@
+import { BUILT_IN_EPIC_LABELS } from "@/entrypoints/utils/epicLabels.ts";
 import { countEpicOwnedButtons } from "@/entrypoints/utils/helpers.ts";
 
 // "Get" is a quick purchase Epic completes at once or through the checkout frame; either way
@@ -26,7 +27,7 @@ export const AFTER_CHECKOUT_CLICK_MS = 30_000;
 export function readEpicPurchaseDone(page: Document, roots: readonly Document[], ownedAtGet: number): EpicPurchaseDone | null {
     if (roots.some((root) => CONFIRMATION_TEXT.test(renderedText(root)))) return "confirmed";
     if (roots.some((root) => root.querySelector(LAUNCHER_PROMPT_SELECTOR) !== null)) return "launcher prompt";
-    if (countEpicOwnedButtons(page) > ownedAtGet) return "In Library";
+    if (countEpicOwnedButtons(page, BUILT_IN_EPIC_LABELS) > ownedAtGet) return "In Library";
     return null;
 }
 

@@ -38,6 +38,7 @@ import {
 } from "@/entrypoints/utils/epicOrderTotal.ts";
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
+import {BUILT_IN_EPIC_LABELS} from "@/entrypoints/utils/epicLabels.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -140,7 +141,7 @@ export default defineContentScript({
             await waitForPageLoad();
             await wait(getRndInteger(100, 500));
             const page = await waitForClaimablePage(
-                { read: () => readEpicPage(document), wait, now: Date.now, waitForUser },
+                { read: () => readEpicPage(document, BUILT_IN_EPIC_LABELS), wait, now: Date.now, waitForUser },
                 { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
             );
             if (page.kind === 'signedOut') {
@@ -186,7 +187,7 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
-            ownedAtGet = countEpicOwnedButtons(document);
+            ownedAtGet = countEpicOwnedButtons(document, BUILT_IN_EPIC_LABELS);
             realClick(page.button);
             reportCheckoutStarted();
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
@@ -265,7 +266,7 @@ export default defineContentScript({
                 let state: EpicPageState = check;
                 while (Date.now() < deadline) {
                     await wait(1000);
-                    state = readEpicPage(document);
+                    state = readEpicPage(document, BUILT_IN_EPIC_LABELS);
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
                     if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
@@ -549,7 +550,7 @@ export default defineContentScript({
 
         function findDeviceNotSupported(roots: Document[]): HTMLButtonElement | null {
             for (const root of roots) {
-                const button = findDeviceNotSupportedContinue(root);
+                const button = findDeviceNotSupportedContinue(root, BUILT_IN_EPIC_LABELS);
                 if (button && !button.disabled) return button;
             }
             return null;

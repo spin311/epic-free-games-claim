@@ -21,6 +21,7 @@ import {
   parseEpicMobileGiveaways,
 } from '@/entrypoints/utils/epicMobileGiveaways';
 import { findEpicGetButton, isEpicGameOwned } from '@/entrypoints/utils/helpers';
+import { BUILT_IN_EPIC_LABELS } from '@/entrypoints/utils/epicLabels';
 import { describeEpicPage, readEpicPageContent } from '@/entrypoints/utils/epicPageState';
 import { readEpicLoginState } from '@/entrypoints/utils/loginState';
 import {
@@ -129,7 +130,7 @@ describe('Epic', () => {
       let doc = parseHtml(await page.content());
       const deadline = Date.now() + PAGE_HYDRATION_TIMEOUT_MS;
       // The nav's login marker hydrates separately from the buy button.
-      const isSettled = () => (findEpicGetButton(doc) || isEpicGameOwned(doc)) && readEpicLoginState(doc) !== null;
+      const isSettled = () => (findEpicGetButton(doc, BUILT_IN_EPIC_LABELS) || isEpicGameOwned(doc, BUILT_IN_EPIC_LABELS)) && readEpicLoginState(doc) !== null;
       while (!isSettled() && Date.now() < deadline) {
         if (isBlockedPage(response?.status(), await page.title())) {
           warnSkipped(`Epic blocked the canary's browser (${response?.status()}, "${await page.title()}"); its page check was skipped`);
@@ -140,7 +141,7 @@ describe('Epic', () => {
       }
 
       // Signed out, a free game always offers "Get", under an age-rated one's date-of-birth gate too.
-      expect(findEpicGetButton(doc), `"Get" button on ${link}; the page showed: ${describeEpicPage(readEpicPageContent(doc), doc)}`)
+      expect(findEpicGetButton(doc, BUILT_IN_EPIC_LABELS), `"Get" button on ${link}; the page showed: ${describeEpicPage(readEpicPageContent(doc, BUILT_IN_EPIC_LABELS), doc)}`)
           .not.toBeNull();
       expect(readEpicLoginState(doc), 'egs-navigation isloggedin marker').toBe(false);
     } finally {

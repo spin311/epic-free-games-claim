@@ -1,4 +1,5 @@
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
+import { PAID_ORDER_PATTERN } from "@/entrypoints/utils/epicLabels.ts";
 
 // A claim tab reads the checkout's order total before it places an order, and
 // places it only when the total is free. Anything it can't read is not free.
@@ -16,7 +17,6 @@ export interface OrderTotalReading {
 // 14 2026); "Pay €3.99" and "Purchase" count as paid too, and none is ever
 // clicked. Not "Buy" or "Pay with PayPal": the store page and a payment method.
 export const FREE_ORDER_LABEL = "add to library";
-const PAID_ORDER_LABEL = /^(?:place (?:your )?order|complete order|pay(?: now| .*\d)?|(?:complete |confirm )?purchase)$/;
 
 export type OrderStep = "click" | "notFree" | "refuse" | "wait";
 
@@ -87,7 +87,7 @@ export function checkoutOrderStep(label: string, total: OrderTotal | null): Orde
 // payment method): it is never clicked, and the total says why.
 export function findOrderButton(roots: Document[]): HTMLButtonElement | null {
     const buttons = roots.flatMap((root) => Array.from(root.querySelectorAll<HTMLButtonElement>("button")));
-    return buttons.find((button) => PAID_ORDER_LABEL.test(buttonLabel(button)))
+    return buttons.find((button) => PAID_ORDER_PATTERN.test(buttonLabel(button)))
         ?? buttons.find((button) => buttonLabel(button) === FREE_ORDER_LABEL && !button.disabled)
         ?? null;
 }

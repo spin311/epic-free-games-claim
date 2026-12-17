@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { checkoutDeadlineAfterClick, readEpicPurchaseDone } from './epicPurchaseDone';
 import { countEpicOwnedButtons } from './helpers';
 import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
+import { BUILT_IN_EPIC_LABELS } from './epicLabels';
 
 function page(body: string): Document {
   const doc = document.implementation.createHTMLDocument();
@@ -89,8 +90,8 @@ describe('readEpicPurchaseDone', () => {
 
 describe('countEpicOwnedButtons', () => {
   it('counts the buy buttons saying "In Library"', () => {
-    expect(countEpicOwnedButtons(page(buyButton('Get')))).toBe(0);
-    expect(countEpicOwnedButtons(page(buyButton('Get') + buyButton('In Library')))).toBe(1);
+    expect(countEpicOwnedButtons(page(buyButton('Get')), BUILT_IN_EPIC_LABELS)).toBe(0);
+    expect(countEpicOwnedButtons(page(buyButton('Get') + buyButton('In Library')), BUILT_IN_EPIC_LABELS)).toBe(1);
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { describeEpicPage, isEpicPageSettled, isEpicUserCheck, readEpicPage, readEpicPageContent } from './epicPageState';
 import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
+import { BUILT_IN_EPIC_LABELS } from './epicLabels';
 
 // Trimmed from Epic's pages: the buy button keeps its CSS-module class in every state,
 // a gate is a full-screen dialog over an inert page, Cloudflare's check replaces the page.
@@ -40,100 +41,100 @@ const cloudflareCheck =
 
 describe('readEpicPage', () => {
   it('finds the "Get" button', () => {
-    const state = readEpicPage(page(buyButton('Get')));
+    const state = readEpicPage(page(buyButton('Get')), BUILT_IN_EPIC_LABELS);
     expect(state.kind).toBe('get');
     expect(state.kind === 'get' && state.button.textContent).toBe('Get');
   });
 
   it('reads "In Library" (with its icon) as owned', () => {
-    expect(readEpicPage(page(buyButton('In Library', '<svg aria-hidden="true"><path d="M0 0"/></svg>'))).kind).toBe('owned');
+    expect(readEpicPage(page(buyButton('In Library', '<svg aria-hidden="true"><path d="M0 0"/></svg>')), BUILT_IN_EPIC_LABELS).kind).toBe('owned');
   });
 
   it('reports a content gate over the page, even with "Get" behind it', () => {
-    const state = readEpicPage(page(dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`));
+    const state = readEpicPage(page(dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`), BUILT_IN_EPIC_LABELS);
     expect(state).toEqual({ kind: 'gate', heading: 'Enter your date of birth to continue' });
   });
 
   // Nobody can pass it: the claim tab closes instead of waiting for the user.
   it("reads Epic's region gate as unavailable, not as a gate for the user", () => {
-    expect(readEpicPage(page(header(true) + regionGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'unavailable' });
+    expect(readEpicPage(page(header(true) + regionGate + `<main inert="">${buyButton('Get')}</main>`), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'unavailable' });
   });
 
   it('finds the region message in the gate\'s text when its label is the game', () => {
     const gate = `<section data-testid="content-gate" role="dialog" aria-label="Pinlody Midnight Gold">` +
       `<h2>This content is currently unavailable in your <span>platform or region.</span></h2><a href="/">Back to Store</a></section>`;
-    expect(readEpicPage(page(gate)).kind).toBe('unavailable');
+    expect(readEpicPage(page(gate), BUILT_IN_EPIC_LABELS).kind).toBe('unavailable');
   });
 
   // #159: a mobile giveaway's claim tab ended on /site/en-US/p/<slug> minutes
   // after two claims went through, and its header was read as signed out.
   it("reads a /site/ page as no product page, whatever that page's header says", () => {
     const sitePage = 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3';
-    expect(readEpicPage(page(header(false) + '<h1>Page not found</h1>', 'Epic Games Store', sitePage))).toEqual({ kind: 'notFound' });
-    expect(readEpicPage(page(header(true), 'Epic Games Store', sitePage))).toEqual({ kind: 'notFound' });
+    expect(readEpicPage(page(header(false) + '<h1>Page not found</h1>', 'Epic Games Store', sitePage), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'notFound' });
+    expect(readEpicPage(page(header(true), 'Epic Games Store', sitePage), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'notFound' });
   });
 
   it('still reads a signed-out store before the region gate', () => {
-    expect(readEpicPage(page(header(false) + regionGate)).kind).toBe('signedOut');
+    expect(readEpicPage(page(header(false) + regionGate), BUILT_IN_EPIC_LABELS).kind).toBe('signedOut');
   });
 
   it('treats a gate that is still deciding as loading', () => {
-    expect(readEpicPage(page(`<output data-testid="content-gate-loading"></output>${buyButton('Get')}`)).kind).toBe('loading');
+    expect(readEpicPage(page(`<output data-testid="content-gate-loading"></output>${buyButton('Get')}`), BUILT_IN_EPIC_LABELS).kind).toBe('loading');
   });
 
   it("recognises Cloudflare's security check by its container or its title", () => {
-    expect(readEpicPage(page(cloudflareCheck, 'Just a moment...')).kind).toBe('securityCheck');
-    expect(readEpicPage(page(cloudflareCheck, 'Something else')).kind).toBe('securityCheck');
-    expect(readEpicPage(page('<p>Checking your browser</p>', 'Just a moment...')).kind).toBe('securityCheck');
+    expect(readEpicPage(page(cloudflareCheck, 'Just a moment...'), BUILT_IN_EPIC_LABELS).kind).toBe('securityCheck');
+    expect(readEpicPage(page(cloudflareCheck, 'Something else'), BUILT_IN_EPIC_LABELS).kind).toBe('securityCheck');
+    expect(readEpicPage(page('<p>Checking your browser</p>', 'Just a moment...'), BUILT_IN_EPIC_LABELS).kind).toBe('securityCheck');
   });
 
   it('reads a buy button with another label', () => {
-    expect(readEpicPage(page(buyButton('Unavailable')))).toEqual({ kind: 'otherButton', label: 'Unavailable' });
-    expect(readEpicPage(page(buyButton('Obter')))).toEqual({ kind: 'otherButton', label: 'Obter' });
+    expect(readEpicPage(page(buyButton('Unavailable')), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'otherButton', label: 'Unavailable' });
+    expect(readEpicPage(page(buyButton('Reservar')), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'otherButton', label: 'Reservar' });
   });
 
   it('treats a buy button saying "Loading" as loading', () => {
-    expect(readEpicPage(page(buyButton('Loading')))).toEqual({ kind: 'loading' });
+    expect(readEpicPage(page(buyButton('Loading')), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'loading' });
   });
 
   // A signed-in account's page can come in its own language despite ?lang=en-US (#189, #193).
   it('reads "In Library" and "Loading" in the languages Epic shows', () => {
     for (const label of ['В библиотеке', 'Na Biblioteca', 'In der Bibliothek', 'Dans la bibliothèque', '已在库中']) {
-      expect(readEpicPage(page(buyButton(label))).kind).toBe('owned');
+      expect(readEpicPage(page(buyButton(label)), BUILT_IN_EPIC_LABELS).kind).toBe('owned');
     }
     for (const label of ['Загрузка', 'Carregando', 'Wird geladen']) {
-      expect(readEpicPage(page(buyButton(label))).kind).toBe('loading');
+      expect(readEpicPage(page(buyButton(label)), BUILT_IN_EPIC_LABELS).kind).toBe('loading');
     }
   });
 
   // A sale that ended, or a game Epic sells in this country: not a change in the store (#186).
   it('reads "Buy Now", in any of its languages, as a priced game', () => {
-    expect(readEpicPage(page(buyButton('Buy Now')))).toEqual({ kind: 'priced', label: 'Buy Now' });
-    expect(readEpicPage(page(buyButton('Купить сейчас')))).toEqual({ kind: 'priced', label: 'Купить сейчас' });
+    expect(readEpicPage(page(buyButton('Buy Now')), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'priced', label: 'Buy Now' });
+    expect(readEpicPage(page(buyButton('Купить сейчас')), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'priced', label: 'Купить сейчас' });
   });
 
   it('reads anything else as unknown', () => {
-    expect(readEpicPage(page('<h1>Page not found</h1>')).kind).toBe('unknown');
+    expect(readEpicPage(page('<h1>Page not found</h1>'), BUILT_IN_EPIC_LABELS).kind).toBe('unknown');
   });
 
   // Epic shows the date-of-birth gate only to a signed-out visitor, and there
   // "Get" only leads to its sign-in page, which ends the claim.
   it('reads a signed-out store as signed out, ahead of the date-of-birth gate over it', () => {
-    expect(readEpicPage(page(header(false) + dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`))).toEqual({ kind: 'signedOut' });
-    expect(readEpicPage(page(header(false) + buyButton('Get')))).toEqual({ kind: 'signedOut' });
+    expect(readEpicPage(page(header(false) + dateOfBirthGate + `<main inert="">${buyButton('Get')}</main>`), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'signedOut' });
+    expect(readEpicPage(page(header(false) + buyButton('Get')), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'signedOut' });
   });
 
   it('reads a signed-in page as it shows', () => {
-    expect(readEpicPage(page(header(true) + buyButton('Get'))).kind).toBe('get');
-    expect(readEpicPage(page(header(true) + dateOfBirthGate)).kind).toBe('gate');
+    expect(readEpicPage(page(header(true) + buyButton('Get')), BUILT_IN_EPIC_LABELS).kind).toBe('get');
+    expect(readEpicPage(page(header(true) + dateOfBirthGate), BUILT_IN_EPIC_LABELS).kind).toBe('gate');
   });
 
   it('goes by the page alone while the sign-in marker is missing', () => {
-    expect(readEpicPage(page(`<egs-navigation></egs-navigation>${buyButton('Get')}`)).kind).toBe('get');
+    expect(readEpicPage(page(`<egs-navigation></egs-navigation>${buyButton('Get')}`), BUILT_IN_EPIC_LABELS).kind).toBe('get');
   });
 
   it("still sees Cloudflare's check first, which has no store header", () => {
-    expect(readEpicPage(page(header(false) + cloudflareCheck)).kind).toBe('securityCheck');
+    expect(readEpicPage(page(header(false) + cloudflareCheck), BUILT_IN_EPIC_LABELS).kind).toBe('securityCheck');
   });
 });
 
@@ -141,8 +142,8 @@ describe('readEpicPageContent', () => {
   // The canary runs signed out and says what the page showed when "Get" is
   // missing, so it reads the page without the sign-in.
   it('reads what the page shows, signed out too', () => {
-    expect(readEpicPageContent(page(header(false) + buyButton('Get'))).kind).toBe('get');
-    expect(readEpicPageContent(page(header(false) + dateOfBirthGate)).kind).toBe('gate');
+    expect(readEpicPageContent(page(header(false) + buyButton('Get')), BUILT_IN_EPIC_LABELS).kind).toBe('get');
+    expect(readEpicPageContent(page(header(false) + dateOfBirthGate), BUILT_IN_EPIC_LABELS).kind).toBe('gate');
   });
 });
 
@@ -172,50 +173,50 @@ describe('isEpicUserCheck', () => {
 describe('describeEpicPage', () => {
   it("says where a /site/ page was, without its query", () => {
     const doc = page('', 'Epic Games Store', 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3?lang=en-US');
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('no product page, at store.epicgames.com/site/en-US/p/horn-android-5df7e3');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('no product page, at store.epicgames.com/site/en-US/p/horn-android-5df7e3');
   });
 
   it('says a region gate is one', () => {
     const doc = page(regionGate);
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('not available in this region or platform');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('not available in this region or platform');
   });
 
   it('names the gate by its heading', () => {
     const doc = page(dateOfBirthGate);
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('Epic gate "Enter your date of birth to continue"');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('Epic gate "Enter your date of birth to continue"');
   });
 
   it('never copies the security check page, which shows the IP address', () => {
     const doc = page(cloudflareCheck, 'Just a moment...');
-    const text = describeEpicPage(readEpicPage(doc), doc);
+    const text = describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc);
     expect(text).toBe('Cloudflare security check');
     expect(text).not.toContain('192.0.2.10');
   });
 
   it('says a signed-out store is signed out', () => {
     const doc = page(header(false) + dateOfBirthGate);
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('signed out of the store');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('signed out of the store');
   });
 
   it('quotes another button label', () => {
     const doc = page(buyButton('Unavailable'));
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Unavailable"');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('buy button "Unavailable"');
   });
 
   it("names the page's language when it isn't English", () => {
-    const doc = page(buyButton('Obter'));
+    const doc = page(buyButton('Reservar'));
     doc.documentElement.lang = 'pt-BR';
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Obter", page in pt-BR');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('buy button "Reservar", page in pt-BR');
   });
 
   it('says a priced game is sold, not free', () => {
     const doc = page(buyButton('Buy Now'));
-    expect(describeEpicPage(readEpicPage(doc), doc)).toBe('buy button "Buy Now": sold, not free');
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('buy button "Buy Now": sold, not free');
   });
 
   it('gives the title and path of an unknown page, without the query', () => {
     const doc = page('<h1>Page not found</h1>', 'Page not found | Epic Games Store', 'https://store.epicgames.com/p/gone?lang=en-US&purchaseToken=secret');
-    const text = describeEpicPage(readEpicPage(doc), doc);
+    const text = describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc);
     expect(text).toBe('no buy button; page "Page not found | Epic Games Store" at store.epicgames.com/p/gone');
     expect(text).not.toContain('secret');
   });
@@ -223,7 +224,7 @@ describe('describeEpicPage', () => {
   it('drops a link from a heading, such as an age check\'s per-account short link', () => {
     const gate = `<section data-testid="content-gate" aria-label="Game"><span>You can also verify on another device at epic.gm/age/AB12CD or https://example.com/x?y=z</span></section>`;
     const doc = page(gate);
-    const text = describeEpicPage(readEpicPage(doc), doc);
+    const text = describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc);
     expect(text).not.toContain('AB12CD');
     expect(text).not.toContain('example.com');
   });
@@ -231,7 +232,7 @@ describe('describeEpicPage', () => {
   it('cuts a long heading and drops anything that looks like an e-mail address', () => {
     const gate = `<section data-testid="content-gate" aria-label="Game"><span>Enter the PIN sent to someone@example.com ${'x'.repeat(200)}</span></section>`;
     const doc = page(gate);
-    const text = describeEpicPage(readEpicPage(doc), doc);
+    const text = describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc);
     expect(text).not.toContain('someone@example.com');
     expect(text.length).toBeLessThanOrEqual(120);
   });

@@ -1,10 +1,5 @@
-import {
-    EPIC_BUY_NOW_LABELS,
-    EPIC_LOADING_LABELS,
-    findEpicGetButton,
-    isEpicGameOwned,
-    normalizeEpicLabel,
-} from "@/entrypoints/utils/helpers.ts";
+import { containsPhrase, type EpicLabels, hasLabel } from "@/entrypoints/utils/epicLabels.ts";
+import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.ts";
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 import { isEpicSitePage, readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 
@@ -35,32 +30,29 @@ const GATE_LOADING_SELECTOR = '[data-testid="content-gate-loading"]';
 // into ordinary pages too.
 const SECURITY_CHECK_SELECTOR = ".cf_challenge_container, #challenge-form, #challenge-running";
 const SECURITY_CHECK_TITLE = /^just a moment/i;
-// Claim tabs open Epic's pages in English (withEpicEnglishLocale).
-const REGION_GATE_TEXT = /unavailable in your (?:platform or )?region/i;
 const MAX_TEXT_LENGTH = 80;
 const MIN_HEADING_LENGTH = 12;
 
-export function readEpicPage(doc: Document): EpicPageState {
+export function readEpicPage(doc: Document, labels: EpicLabels): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
     if (isEpicSitePage(doc)) return { kind: "notFound" };
     if (readEpicLoginState(doc) === false) return { kind: "signedOut" };
-    return readEpicPageContent(doc);
+    return readEpicPageContent(doc, labels);
 }
 
 // Signed in or not: the canary, signed out, uses it to say what shows when "Get" is missing.
-export function readEpicPageContent(doc: Document): EpicPageState {
+export function readEpicPageContent(doc: Document, labels: EpicLabels): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
     const gate = doc.querySelector<HTMLElement>(CONTENT_GATE_SELECTOR);
-    if (gate) return isRegionGate(gate) ? { kind: "unavailable" } : { kind: "gate", heading: gateHeading(gate) };
+    if (gate) return isRegionGate(gate, labels) ? { kind: "unavailable" } : { kind: "gate", heading: gateHeading(gate) };
     if (doc.querySelector(GATE_LOADING_SELECTOR)) return { kind: "loading" };
-    const button = findEpicGetButton(doc);
+    const button = findEpicGetButton(doc, labels);
     if (button) return { kind: "get", button };
-    if (isEpicGameOwned(doc)) return { kind: "owned" };
+    if (isEpicGameOwned(doc, labels)) return { kind: "owned" };
     const label = buyButtonLabel(doc);
     if (label === null) return { kind: "unknown" };
-    const normalized = normalizeEpicLabel(label);
-    if (EPIC_LOADING_LABELS.has(normalized)) return { kind: "loading" };
-    return EPIC_BUY_NOW_LABELS.has(normalized) ? { kind: "priced", label } : { kind: "otherButton", label };
+    if (hasLabel(labels.loading, label)) return { kind: "loading" };
+    return hasLabel(labels.buyNow, label) ? { kind: "priced", label } : { kind: "otherButton", label };
 }
 
 // Another label or no button may still be the page loading, so it's waited out.
@@ -107,8 +99,8 @@ function isSecurityCheck(doc: Document): boolean {
 }
 
 // Its message can be the gate's label as well as its text.
-function isRegionGate(gate: HTMLElement): boolean {
-    return REGION_GATE_TEXT.test(`${gate.getAttribute("aria-label") ?? ""} ${(gate.textContent ?? "").replace(/\s+/g, " ")}`);
+function isRegionGate(gate: HTMLElement, labels: EpicLabels): boolean {
+    return containsPhrase(labels.regionGate, `${gate.getAttribute("aria-label") ?? ""} ${gate.textContent ?? ""}`);
 }
 
 // The first line that isn't the game's title (the gate's label, also on its card) or a field's placeholder.
