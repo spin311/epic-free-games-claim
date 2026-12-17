@@ -239,3 +239,28 @@ If the capture shows the checkout's messages are not in an inline script, do the
   2. The same through a NordVPN exit whose IPv4 ends in 10 to 99 (check the exit's address first). Expected: PASS.
   3. Svit sets the test account to another language; one claim; the note shows `labels: page` and the language.
 - [ ] **Step 5: Hand over** the branch, the PASS line and the PR text (with "How to test") for Svit's OK to push and open the PR.
+
+### Task 8: A missing buy button is reloaded once and warned about only when it repeats
+
+Added Dec 17 after the live claims. A fresh install's first claims, minutes after a first sign-in, found the signed-in product page without its buy button for the whole 15 s wait (live run, #209, #227): "Store changed" showed, and the retry claimed the same games 30 minutes later. Signed out, the button is in Epic's server HTML. The cause is not reproduced yet; a new test account will try. Nothing here touches the checkout or what is clicked.
+
+**Files:**
+- Modify: `wxt-dev-wxt/entrypoints/utils/claimResume.ts` (+ test), `wxt-dev-wxt/entrypoints/epic.content.ts`, `wxt-dev-wxt/entrypoints/utils/epicPageState.ts` (+ test), `wxt-dev-wxt/entrypoints/utils/health.ts` (+ test), `CLAUDE.md` (the `claimResume.ts`, `epicPageState.ts` and `health.ts` sentences)
+
+**Interfaces:**
+- Produces: `markButtonReload(storage: Pick<Storage, "setItem">, url: string, now: number): void` and `takeButtonReload(storage: Pick<Storage, "getItem" | "removeItem">, url: string, now: number): boolean` in `claimResume.ts`: key `freeGameClaimer.reloadForButton`, the same product-key and `CLAIM_RESUME_MAX_AGE_MS` rules as `markClaimResume`/`takeClaimResume`, used up when read.
+- Produces: `MISSING_BUTTON_GRACE_MS = 2 * 60 * 60 * 1000` in `health.ts`.
+- Consumes: `readEpicPage`, `waitForClaimablePage`, `BUY_BUTTON_TIMEOUT_MS`, `LOADING_TIMEOUT_MS`, `recordHealthError`, `activeProblem`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `takeButtonReload` after `markButtonReload` on the same game's page within 15 minutes is true, and false a second time; false on another game's page, after 15 minutes, or with nothing marked. The Cloudflare resume mark and this one don't read each other.
+  - `health.ts`: a claim-stage `changed` with `detailKey` `healthEpicGetButtonMissing` is not the active problem when it is the first of its streak, with or without an earlier OK; one recorded 2 hours or more after the first of an unbroken streak of the same detail key is; an OK, or a problem with another detail key, starts the streak over; `unresolvedProblem` still returns it (problem reports list it as not shown yet); every other `changed` stays active at once.
+  - `epicPageState.ts`: the note for a page with no buy button says `purchase area: none` when there is no `section[class*="_sidebar_"]`, and otherwise lists up to 4 of its buttons' labels (aria-label, else text) with digits and currency signs removed, each cut to 30 characters (`purchase area: "Add to Cart", "Wishlist"`). A page whose purchase box holds "Get" is still `get`.
+- [ ] **Step 2: Run** `npx vitest run entrypoints/utils/claimResume.test.ts entrypoints/utils/health.test.ts entrypoints/utils/epicPageState.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement.**
+  - `epic.content.ts`: when the page wait ends `unknown` (no buy button at all; not `otherButton`, not a gate) on a page that was not itself reloaded for this, mark it with `markButtonReload` and `location.reload()`, reporting nothing and leaving the tab open. At script start, `takeButtonReload` resumes the claim the way `takeClaimResume` does, and that page's wait gives an `unknown` page `LOADING_TIMEOUT_MS`. Still `unknown` there: report as today, the note saying `after a reload`. Without sessionStorage, no reload: report as today.
+  - `health.ts`: `recordHealthError` keeps a `since` for this detail key's streak as it does for "network"; `activeProblem` hides it while `at - since < MISSING_BUTTON_GRACE_MS`, whether or not the store had an OK.
+  - `epicPageState.ts`: the purchase-area summary in `describeEpicPage`'s `unknown` note. No prices, no body text, no account names: labels only, scrubbed with `scrubText`.
+- [ ] **Step 4: Run** `npm run compile && npm test && npm run build && npm run build:firefox`. Expected: PASS.
+- [ ] **Step 5: Commit** `fix(epic): reload a page without its buy button once, and warn only when it repeats`.
+- [ ] **Step 6: Live check (with Svit, a new test account):** in a fresh profile, install the build, sign in for the first time and press Claim now at once. Expected: PASS; if the state shows, the log has `after a reload` or the claim went through after it.
