@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   addCheckoutStep,
+  describeCheckoutNote,
   describeCheckoutScreen,
   describeCheckoutSteps,
   describeClaimLabels,
@@ -8,6 +9,7 @@ import {
   withoutPrice,
 } from './epicCheckoutTrace';
 import { splitTextLikeReact } from '@/entrypoints/tests/reactDom';
+import { MAX_HEALTH_NOTE_LENGTH, parseHealthNote } from './health';
 
 function page(body: string): Document {
   const doc = document.implementation.createHTMLDocument();
@@ -163,6 +165,8 @@ describe('withoutPrice', () => {
     ['Pay Now', 'Pay Now'],
     ['Add to library', 'Add to library'],
     ['€0.00', ''],
+    ['ادفع ٣٫٩٩ €', 'ادفع'],
+    ['Pay ١٬٢٣٤٫٥٠ US$', 'Pay US'],
   ])('writes %j as %j', (label, shown) => {
     expect(withoutPrice(label)).toBe(shown);
   });
@@ -182,5 +186,45 @@ describe('describeClaimLabels', () => {
 
   it('writes no price', () => {
     expect(describeClaimLabels('Pay €3.99', false, 'de-DE')).toBe('order button "Pay"; labels: built-in; lang=de-DE');
+  });
+});
+
+describe('describeCheckoutNote', () => {
+  function trace(...steps: [string, number][]) {
+    return steps.reduce((current, [step, at]) => addCheckoutStep(current, step, at), startCheckoutTrace(0));
+  }
+
+  it('lists the steps, the time in all and the labels', () => {
+    expect(describeCheckoutNote(trace(['Get', 0], ['Add to library', 3_000]), 9_000, 'labels: built-in'))
+      .toBe('Get 0s > Add to library 3s; 9s in all; labels: built-in');
+  });
+
+  it('ends with what the screen shows', () => {
+    expect(describeCheckoutNote(trace(['Get', 0]), 60_000, 'labels: built-in', 'no dialog open'))
+      .toBe('Get 0s; 60s in all; labels: built-in; showing: no dialog open');
+  });
+
+  // A health record keeps 400 characters, and the screen is what a held claim's report needs most.
+  it('keeps the labels and the whole screen after a long trace, dropping the oldest steps', () => {
+    const steps = Array.from({ length: 40 }, (_, i): [string, number] => [`Device not supported ${i}`, i * 15_000]);
+    const labels = describeClaimLabels('Adicionar à biblioteca', true, 'zh-Hant-TW');
+    const screen = describeCheckoutScreen(page(`<div role="dialog" aria-label="Checkout">${
+      Array.from({ length: 12 }, (_, i) => `<button>Option ${String.fromCharCode(65 + i)} for this order</button>`).join('')}</div>`));
+    expect(screen.length).toBeGreaterThanOrEqual(190);
+
+    const note = describeCheckoutNote(trace(...steps), 659_000, labels, screen);
+
+    expect(note.length).toBeLessThanOrEqual(MAX_HEALTH_NOTE_LENGTH);
+    expect(parseHealthNote(note)).toBe(note);
+    expect(note.endsWith(`; 659s in all; ${labels}; showing: ${screen}`)).toBe(true);
+    expect(note.startsWith('… > ')).toBe(true);
+    expect(note).toContain('Device not supported 39 585s');
+  });
+});
+
+describe('describeCheckoutSteps with a length', () => {
+  it('cuts a single step longer than the length', () => {
+    const text = describeCheckoutSteps(addCheckoutStep(startCheckoutTrace(0), 'x'.repeat(80), 0), 30);
+    expect(text.length).toBeLessThanOrEqual(30);
   });
 });

@@ -14,9 +14,10 @@ its tests passed. These pages keep the marks.
    checkouts: the production build has none of the code.
 2. `npm run live-claim -- dist/chrome-mv3-capture`, and claim as RELEASING.md step 4 says. When the claim is about
    to click a free order's button, the build saves the checkout's page with the game's page, the checkout frame's
-   path and the time (storage key `checkoutCaptures`), and stops without ordering. It keeps the last 10.
-3. After the run, live-claim writes this run's pages to `~/.fgc-test/captures/<version>/<n>-free.html`, outside the
-   repo. The comment at the top says the game's page, the frame's path and the time.
+   path and the time (storage key `checkoutCaptures`), and stops without ordering. A checkout that never reads free
+   before the deadline (another language, a reworded label) is saved too, as held. It keeps the last 10.
+3. After the run, live-claim writes this run's pages to `~/.fgc-test/captures/<version>/<n>-<free|held>.html`,
+   outside the repo. The comment at the top says the game's page, the frame's path and the time.
 
 A pass with the capture build doesn't count for the release gate, which needs the build from `npm run build`.
 

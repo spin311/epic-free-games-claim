@@ -31,20 +31,25 @@ const EMPTIED = "script, style, noscript, svg";
 const MESSAGES_SCRIPT = /window\.i18n|messageProperties/;
 const URL_ATTRIBUTES = ["href", "src", "action"];
 
+// "free": about to be ordered; "held": seen until the deadline without reading free.
+export type CaptureReading = "free" | "held";
+
 export interface CheckoutCapture {
     html: string;
+    read: CaptureReading;
     page: string;
     frame: string;
     at: string;
 }
 
-export async function saveCheckoutCapture(doc: Document): Promise<void> {
+export async function saveCheckoutCapture(doc: Document, read: CaptureReading): Promise<void> {
     try {
         const html = checkoutSnapshot(doc);
         const saved = (await getStorageItem<CheckoutCapture[]>(CHECKOUT_CAPTURES_KEY)) ?? [];
         if (saved.at(-1)?.html === html) return;
         const capture: CheckoutCapture = {
             html,
+            read,
             frame: (doc.location ?? location).pathname,
             page: `${location.origin}${location.pathname}`,
             at: new Date().toISOString(),

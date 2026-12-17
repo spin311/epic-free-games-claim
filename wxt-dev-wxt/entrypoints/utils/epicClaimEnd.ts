@@ -23,9 +23,15 @@ export interface EpicClaimEndDeps {
     closeTab: () => Promise<void>;
 }
 
-// Why an order never clicked ended: Epic shows "Pay Now" until its pricing call answers, so only the
-// last reading before the deadline counts.
-export function purchaseEndAtDeadline(last: OrderReading | null, sawCheckout: boolean): EpicPurchaseEnd {
+export interface CheckoutPending {
+    orderClicked: boolean;
+    captchaPending: boolean;
+}
+
+// An order already clicked, or a captcha still up, ran out of time: "Try again" or the captcha's own wait can
+// finish it. Otherwise Epic shows "Pay Now" until its pricing call answers, so only the last reading counts.
+export function purchaseEndAtDeadline(last: OrderReading | null, sawCheckout: boolean, pending: CheckoutPending): EpicPurchaseEnd {
+    if (pending.orderClicked || pending.captchaPending) return { kind: "timeout" };
     if (last?.kind === "notYet" && last.paidTotal !== null) return { kind: "notFree", total: last.paidTotal };
     return sawCheckout ? { kind: "refused" } : { kind: "timeout" };
 }

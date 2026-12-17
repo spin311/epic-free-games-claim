@@ -70,23 +70,40 @@ describe('finishEpicClaim', () => {
 // Epic shows "Pay Now", and maybe a price, until its pricing call answers: nothing ends the checkout
 // before its deadline, and only then does the last reading say why nothing was ordered.
 describe('purchaseEndAtDeadline', () => {
+  const nothingPending = { orderClicked: false, captchaPending: false };
+  const paid = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: '€3.99' } as const;
+
   it('names a paid total the checkout still showed', () => {
-    const last = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: '€3.99' } as const;
-    expect(purchaseEndAtDeadline(last, true)).toEqual({ kind: 'notFree', total: '€3.99' });
+    expect(purchaseEndAtDeadline(paid, true, nothingPending)).toEqual({ kind: 'notFree', total: '€3.99' });
   });
 
   it('refuses a checkout that never read free, without a paid total', () => {
     const last = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: null } as const;
-    expect(purchaseEndAtDeadline(last, true)).toEqual({ kind: 'refused' });
+    expect(purchaseEndAtDeadline(last, true, nothingPending)).toEqual({ kind: 'refused' });
   });
 
   it('refuses a checkout it saw but never read', () => {
-    expect(purchaseEndAtDeadline(null, true)).toEqual({ kind: 'refused' });
+    expect(purchaseEndAtDeadline(null, true, nothingPending)).toEqual({ kind: 'refused' });
+  });
+
+  // The free order's check failed right before the click: an earlier paid total no longer says why.
+  it('refuses a checkout whose last reading was free', () => {
+    const last = { kind: 'free', button: document.createElement('button') } as const;
+    expect(purchaseEndAtDeadline(last, true, nothingPending)).toEqual({ kind: 'refused' });
   });
 
   it('times out when no checkout showed', () => {
-    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, false)).toEqual({ kind: 'timeout' });
-    expect(purchaseEndAtDeadline(null, false)).toEqual({ kind: 'timeout' });
+    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, false, nothingPending)).toEqual({ kind: 'timeout' });
+    expect(purchaseEndAtDeadline(null, false, nothingPending)).toEqual({ kind: 'timeout' });
+  });
+
+  // "Try again" can finish an order already clicked; a captcha still up gets its own wait.
+  it('times out once the free order was clicked, whatever was read before', () => {
+    expect(purchaseEndAtDeadline(paid, true, { orderClicked: true, captchaPending: false })).toEqual({ kind: 'timeout' });
+  });
+
+  it('times out while a captcha is up', () => {
+    expect(purchaseEndAtDeadline(paid, true, { orderClicked: false, captchaPending: true })).toEqual({ kind: 'timeout' });
   });
 });
 

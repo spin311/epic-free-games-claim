@@ -21,6 +21,7 @@ import {waitForClaimablePage} from "@/entrypoints/utils/epicClaimStart.ts";
 import {
     addCheckoutStep,
     CheckoutTrace,
+    describeCheckoutNote,
     describeCheckoutScreen,
     describeCheckoutSteps,
     describeClaimLabels,
@@ -65,6 +66,8 @@ const CHECKOUT_TIMEOUT_MS = 60_000;
 const CAPTCHA_WAIT_MS = 10 * 60_000;
 const FREE_ORDER_STEP = 'free order';
 const CONSENT_STEP = 'consent';
+
+type OrderStep = 'none' | 'tried' | 'clicked' | 'refused';
 
 export default defineContentScript({
     // Both hosts serve Epic's product pages; claim tabs open the API's www.epicgames.com/store/ links.
@@ -211,8 +214,7 @@ export default defineContentScript({
                 reportUnfinished: async () => {
                     console.warn('[claimer] Could not complete claim within timeout');
                     logClaimDiagnostics();
-                    const seen = describeCheckout();
-                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${seen}; showing: ${describeCheckoutScreen(document)}`);
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckout(describeCheckoutScreen(document)));
                 },
                 reportNotFree: async (total) => {
                     console.warn(`[claimer] Epic's checkout total is ${total}; nothing ordered`);
@@ -221,17 +223,16 @@ export default defineContentScript({
                 },
                 reportRefused: async () => {
                     console.warn("[claimer] Stopped in Epic's checkout; nothing more clicked");
-                    await reportHealth('changed', 'healthEpicOrderUnchecked', `${describeCheckout()}; showing: ${describeCheckoutScreen(document)}`);
+                    await reportHealth('changed', 'healthEpicOrderUnchecked', describeCheckout(describeCheckoutScreen(document)));
                 },
                 closeTab: closeCurrentTab,
             });
         }
 
-        function describeCheckout(): string {
-            if (!checkoutTrace) return 'no steps';
-            const seconds = Math.round((Date.now() - checkoutTrace.start) / 1000);
+        function describeCheckout(screen?: string): string {
+            if (!checkoutTrace) return screen === undefined ? 'no steps' : `no steps; showing: ${screen}`;
             const labelsUsed = describeClaimLabels(orderLabelSeen, labels.fromPage, document.documentElement.lang);
-            return `${describeCheckoutSteps(checkoutTrace)}; ${seconds}s in all; ${labelsUsed}`;
+            return describeCheckoutNote(checkoutTrace, Date.now(), labelsUsed, screen);
         }
 
         // Unreadable storage just means the usual report.
@@ -413,7 +414,10 @@ export default defineContentScript({
         // Set once the free order's button was clicked: the consent after it belongs to that order, and a paid
         // order's button after it ends the claim.
         let isOrderFree = false;
-        let sawCheckout = false;
+        // The last checkout frame seen: whether a checkout showed at all, and what the capture build keeps.
+        let lastCheckout: Document | null = null;
+        // The latest reading before the free order's click: at the deadline it says why nothing was ordered.
+        let lastOrderReading: OrderReading | null = null;
         // The last order button the checkout showed, for the claim's note.
         let orderLabelSeen: string | null = null;
         let captchaNotice: CaptchaNotice | null = null;
@@ -446,13 +450,12 @@ export default defineContentScript({
             // Each step is clicked at most once: Epic keeps the button in the DOM through the modal
             // transition, and a second click mid-transition cancels the purchase.
             const clickedSteps = new Set<string>();
-            // The latest reading before the free order's click: at the deadline it says why nothing was ordered.
-            let last: OrderReading | null = null;
+            lastOrderReading = null;
 
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
                 const checkout = checkoutDocuments(roots);
-                if (checkout.length > 0) sawCheckout = true;
+                if (checkout.length > 0) lastCheckout = checkout[0];
 
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
                 if (done) {
@@ -490,45 +493,56 @@ export default defineContentScript({
                     continue;
                 }
 
-                const order = readOrder(checkout, labels);
-                noteOrderLabel(order);
-                if (isOrderFree && orderAfterClick(checkout, labels) === 'stop') {
-                    traceStep(`"${withoutPrice(orderLabelSeen ?? '')}" after Add to library`);
-                    return { kind: 'refused' };
-                }
-                if (order.kind === 'free' && !clickedSteps.has(FREE_ORDER_STEP)) {
-                    // Real checkouts for the tests' fixtures; the production build drops this code. Stops before
-                    // ordering, so the production build's live claim still has the game to claim.
-                    if (import.meta.env.MODE === 'capture') {
-                        await saveCheckoutCapture(order.button.ownerDocument);
-                        traceStep('captured, not ordered');
-                        return { kind: 'refused' };
-                    }
-                    const isStillFree = () => isStillFreeOrder(checkoutDocuments(getSearchRoots()), order.button, labels);
-                    if (await clickOnce(order.button, FREE_ORDER_STEP, clickedSteps, isStillFree)) {
-                        isOrderFree = true;
-                        deadline = checkoutDeadlineAfterClick(deadline, Date.now());
-                    }
-                    continue;
-                }
-                if (!isOrderFree) last = order;
+                const step = await orderStep(checkout, labels, clickedSteps);
+                if (step === 'refused') return { kind: 'refused' };
+                if (step === 'clicked') deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                if (step !== 'none') continue;
 
                 const consent = isOrderFree && !clickedSteps.has(CONSENT_STEP)
                     ? findConfirmButton(roots, labels.consent)
                     : null;
                 if (consent) {
-                    await clickOnce(consent, CONSENT_STEP, clickedSteps);
-                    deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots()), labels) === 'go on';
+                    if (await clickOnce(consent, CONSENT_STEP, clickedSteps, isOrderUnchanged)) {
+                        deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                    }
                     continue;
                 }
 
                 await wait(250);
             }
-            // An order already clicked, or a captcha still up, ran out of time: "Try again" can finish it.
-            if (isOrderFree || isCaptchaPending) return { kind: 'timeout' };
-            const end = purchaseEndAtDeadline(last, sawCheckout);
-            if (end.kind !== 'timeout') traceStep(end.kind === 'notFree' ? 'paid total' : 'not clicked');
+            const end = purchaseEndAtDeadline(lastOrderReading, lastCheckout !== null,
+                { orderClicked: isOrderFree, captchaPending: isCaptchaPending });
+            if (end.kind === 'timeout') return end;
+            traceStep(end.kind === 'notFree' ? 'paid total' : 'not clicked');
+            // A checkout never read free (another language, a reworded label) is what a later fix needs; the
+            // production build drops this code.
+            if (import.meta.env.MODE === 'capture' && lastCheckout) await saveCheckoutCapture(lastCheckout, 'held');
             return end;
+        }
+
+        // One pass's order step: reads the checkout's order, ends the claim on a paid order's button after the
+        // free click, and clicks the free order's button once. "none": nothing done, the pass goes on.
+        async function orderStep(checkout: Document[], labels: EpicLabels, clickedSteps: Set<string>): Promise<OrderStep> {
+            const order = readOrder(checkout, labels);
+            noteOrderLabel(order);
+            if (!isOrderFree) lastOrderReading = order;
+            if (isOrderFree && orderAfterClick(checkout, labels) === 'stop') {
+                traceStep(`"${withoutPrice(orderLabelSeen ?? '')}" after Add to library`);
+                return 'refused';
+            }
+            if (order.kind !== 'free' || clickedSteps.has(FREE_ORDER_STEP)) return 'none';
+            // Real checkouts for the tests' fixtures; the production build drops this code. Stops before
+            // ordering, so the production build's live claim still has the game to claim.
+            if (import.meta.env.MODE === 'capture') {
+                await saveCheckoutCapture(order.button.ownerDocument, 'free');
+                traceStep('captured, not ordered');
+                return 'refused';
+            }
+            const isStillFree = () => isStillFreeOrder(checkoutDocuments(getSearchRoots()), order.button, labels);
+            if (!await clickOnce(order.button, FREE_ORDER_STEP, clickedSteps, isStillFree)) return 'tried';
+            isOrderFree = true;
+            return 'clicked';
         }
 
         function noteOrderLabel(order: OrderReading) {

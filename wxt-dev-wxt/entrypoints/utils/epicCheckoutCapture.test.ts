@@ -137,32 +137,39 @@ describe('saveCheckoutCapture', () => {
     return (await getStorageItem<CheckoutCapture[]>(CHECKOUT_CAPTURES_KEY)) ?? [];
   }
 
-  it('saves the snapshot with the page and the time, and no price', async () => {
+  it('saves the snapshot with what the claim read, the page and the time, and no price', async () => {
     const live = reactPage(FREE_CHECKOUT);
-    await saveCheckoutCapture(live);
+    await saveCheckoutCapture(live, 'free');
     const [capture] = await captures();
-    expect(capture).toMatchObject({ html: checkoutSnapshot(live), page: `${location.origin}${location.pathname}` });
-    expect(Object.keys(capture).sort()).toEqual(['at', 'frame', 'html', 'page']);
+    expect(capture).toMatchObject({ html: checkoutSnapshot(live), read: 'free', page: `${location.origin}${location.pathname}` });
+    expect(Object.keys(capture).sort()).toEqual(['at', 'frame', 'html', 'page', 'read']);
     expect(Date.parse(capture.at)).not.toBeNaN();
+  });
+
+  // A checkout the claim never read free (another language, a reworded label) is what a later fix needs.
+  it('saves a checkout held to the deadline as held', async () => {
+    await saveCheckoutCapture(plainPage('<button disabled>Pay Now</button>'), 'held');
+    const [capture] = await captures();
+    expect(capture.read).toBe('held');
   });
 
   it("records the checkout frame's own path", async () => {
     const live = plainPage('<p>checkout</p>');
     Object.defineProperty(live, 'location', { value: { pathname: '/purchase' } });
-    await saveCheckoutCapture(live);
+    await saveCheckoutCapture(live, 'free');
     const [capture] = await captures();
     expect(capture.frame).toBe('/purchase');
   });
 
   it('skips a snapshot the same as the last one', async () => {
     const live = reactPage(FREE_CHECKOUT);
-    await saveCheckoutCapture(live);
-    await saveCheckoutCapture(live);
+    await saveCheckoutCapture(live, 'free');
+    await saveCheckoutCapture(live, 'free');
     expect(await captures()).toHaveLength(1);
   });
 
   it('keeps the last 10', async () => {
-    for (let i = 1; i <= 12; i++) await saveCheckoutCapture(plainPage(`<p>checkout ${i}</p>`));
+    for (let i = 1; i <= 12; i++) await saveCheckoutCapture(plainPage(`<p>checkout ${i}</p>`), 'free');
     const saved = await captures();
     expect(saved).toHaveLength(10);
     expect(saved[0].html).toContain('checkout 3');
