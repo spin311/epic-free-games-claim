@@ -73,6 +73,7 @@ const CHECKOUT_TIMEOUT_MS = 60_000;
 const CAPTCHA_WAIT_MS = 10 * 60_000;
 const FREE_ORDER_STEP = 'free order';
 const CONSENT_STEP = 'consent';
+const RELOAD_STEP = 'after a reload';
 
 type OrderStep = 'none' | 'tried' | 'clicked' | 'refused';
 
@@ -200,7 +201,10 @@ export default defineContentScript({
             ownedAtGet = countEpicOwnedButtons(document, labels);
             realClick(page.button);
             reportCheckoutStarted();
-            checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
+            const traceStart = startCheckoutTrace(Date.now());
+            // Without it, a claim the reload let through reads like one that never needed it.
+            const traceBeforeGet = isReloadedForButton ? addCheckoutStep(traceStart, RELOAD_STEP, Date.now()) : traceStart;
+            checkoutTrace = addCheckoutStep(traceBeforeGet, 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
 
             // The captcha banner goes whatever happens: once the script stops, nothing finishes the claim.
@@ -306,7 +310,7 @@ export default defineContentScript({
                 console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
                 return;
             }
-            const seen = `${describeEpicPage(page, document)}${isReloadedForButton ? '; after a reload' : ''}`;
+            const seen = `${describeEpicPage(page, document)}${isReloadedForButton ? `; ${RELOAD_STEP}` : ''}`;
             console.warn(`[claimer] No "Get" button on this page (${seen}); it may have changed`);
             logClaimDiagnostics();
             await reportHealth('changed', 'healthEpicGetButtonMissing', seen);

@@ -26,8 +26,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+// "Get" that Epic completes at once: its buy button then says "In Library".
+const GET_BUTTON = '<egs-navigation isloggedin="true"></egs-navigation>' +
+  '<section class="_sidebar_i0oc6_7"><button type="button" class="_sidebarBuyButton_i0oc6_33"><span>Get</span></button></section>';
+
+function completeOnClick() {
+  const button = document.querySelector('button')!;
+  button.addEventListener('click', () => { button.querySelector('span')!.textContent = 'In Library'; });
+}
+
 // A claim tab on GAME_PAGE: the background's message starts the claim unless the page resumes one itself.
-async function runClaimTab(body: string) {
+async function runClaimTab(body: string, preparePage: () => void = () => {}) {
   vi.useFakeTimers();
   const start = Date.now();
   const reload = vi.fn();
@@ -35,6 +44,7 @@ async function runClaimTab(body: string) {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   document.body.innerHTML = body;
+  preparePage();
   const sent: SentMessage[] = [];
   fakeBrowser.runtime.onMessage.addListener((message: Omit<SentMessage, 'afterMs'> & { target: string }) => {
     if (message.target === 'background') sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start });
@@ -87,4 +97,23 @@ it("doesn't reload a page that shows another buy button label", async () => {
 
   expect(reload).not.toHaveBeenCalled();
   expect(sent[0].data).toMatchObject({ detailKey: 'healthEpicGetButtonMissing', note: 'buy button "Unavailable"' });
+});
+
+// For the live check: a claim the reload let through must be told apart from one that never needed it.
+it('says in the note of a claim made on the reloaded page that it came after a reload', async () => {
+  markButtonReload(sessionStorage, GAME_PAGE, Date.now());
+
+  const { reload, sent } = await runClaimTab(GET_BUTTON, completeOnClick);
+
+  expect(reload).not.toHaveBeenCalled();
+  expect(sent[0].data?.problem).toBeUndefined();
+  expect(sent[0].data?.note).toMatch(/^after a reload 0s > Get 0s > In Library \d+s;/);
+});
+
+it("doesn't say so for a claim on a page that wasn't reloaded", async () => {
+  const { sent } = await runClaimTab(GET_BUTTON, completeOnClick);
+
+  expect(sent[0].data?.problem).toBeUndefined();
+  expect(sent[0].data?.note).toMatch(/^Get 0s > In Library \d+s;/);
+  expect(sent[0].data?.note).not.toContain('after a reload');
 });

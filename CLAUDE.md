@@ -341,7 +341,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
   no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open;
   the reloaded page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload`
-  in its note. That note also lists the purchase box's (`section[class*="_sidebar_"]`) button labels, up to 4,
+  in its note; a claim it does make starts its steps with `after a reload` (`after a reload 0s > Get 0s > …`). The no-buy-button note also lists the purchase box's (`section[class*="_sidebar_"]`) button labels, up to 4,
   without digits or currency signs (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy
   button's "Get", "In Library", "Loading" and "Buy Now" (and the Device-not-supported dialog's text and "Continue") are
   matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
