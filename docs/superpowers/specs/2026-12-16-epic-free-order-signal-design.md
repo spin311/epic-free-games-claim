@@ -7,7 +7,7 @@ PR #257, issues #231, #189, #193.
 
 - The order guard added in 4.3.0 refused free Epic checkouts twice in two days: in 4.3.0 because Epic's React splits
   text into many nodes, in 4.3.1 because the checkout's hidden security check shows the visitor's IP address, and one
-  ending in two digits ("…168.73") reads as a price (PR #257). Both came from one design: the guard reads every
+  ending in two digits ("…113.73") reads as a price (PR #257). Both came from one design: the guard reads every
   price-like text in the checkout and clicks only when all of it reads zero. 28 reports show it refusing free games.
   None shows it catching a paid checkout, and 149 earlier traces never showed a paid order button.
 - Signed-in users can get Epic's pages in their account's language even with `?lang=en-US` (#189 pt-BR "Obter",
@@ -179,7 +179,7 @@ Merged first as the contributor's PR, with its "Closes" list cut to #231 (Svit, 
 checkouts and its scrubbing land under their name. This change builds on it and removes the price scan it patched. The
 independent review's small points on its reader (an IP followed by a full stop, tests that pass without the fix) no
 longer matter once the scan is gone; the IPv6 scrub is in part 6. Merged 16 Dec 2026 as fbf6c8c. The CLAUDE.md
-paragraph it added quotes a real-looking address (201.252.…); 4.3.2 rewrites that paragraph and uses the documentation
+paragraph it added quotes a real-looking address; 4.3.2 rewrites that paragraph and uses the documentation
 address 203.0.113.73.
 
 ### 8. A held claim drops no game
