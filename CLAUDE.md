@@ -274,13 +274,15 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   shown only once the store has been failing with network errors for `NETWORK_PROBLEM_GRACE_MS`
   (20 h, so a daily run failing two days in a row shows it on the second), or never had an OK (one
   run's timeout and IndieGala down for 8 h on Dec 9 2026 were reported as problems), and a claim tab's
-  missing buy button ("changed", `healthEpicGetButtonMissing`), shown only once its streak has lasted
-  `MISSING_BUTTON_GRACE_MS` (2 h), whether or not the store ever had an OK (a fresh install's first claims,
-  minutes after a first sign-in, found no buy button and claimed fine half an hour later, #209, #227). Such an
-  error's `since` is when its streak began: `recordHealthError` keeps the stored one while the last
-  error is an unresolved one of the same kind ("network", or a missing buy button; its `at` for records saved
-  without `since`), and starts over after an OK or another problem. A problem report still lists one not shown
-  yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK). Epic's
+  missing buy button ("changed", `healthEpicGetButtonMissing`, sent for no buy button or one with an unknown
+  label), shown only once its streak has lasted `MISSING_BUTTON_GRACE_MS` (2 h), whether or not the store ever
+  had an OK (a fresh install's first claims, minutes after a first sign-in, found no buy button and claimed fine
+  half an hour later, #209, #227). Such an error's `since` is when its streak began (its `at` for records saved
+  without `since`, as 4.3.1's were). For "network", `recordHealthError` keeps the stored one while the last error
+  is an unresolved "network", and starts over after an OK or another problem. A missing buy button keeps it while
+  the last error is a missing buy button less than `MISSING_BUTTON_STREAK_MS` (48 h) old, even with an OK since:
+  other games' claims record OKs, and a game is tried again only a day later. A problem report still lists one not
+  shown yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK). Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
@@ -288,7 +290,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never
-  "notFree", which stays until a claim tab reports OK. A listed game Epic sells (`priced`, or `notFree` at the
+  "notFree", which stays until a claim tab reports OK or another problem replaces it (from 4.3.2 that can be a
+  missing buy button, which its grace keeps hidden, so no warning shows meanwhile). A listed game Epic sells (`priced`, or `notFree` at the
   checkout) is never settled, so while it is listed an older "unfinished" or "changed" warning also stays until a
   claim tab reports OK),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
@@ -340,10 +343,13 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
   `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
   no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open
-(never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop);
-  the reloaded page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload`
-  in its note; a claim it does make starts its steps with `after a reload` (`after a reload 0s > Get 0s > …`). The no-buy-button note also lists the purchase box's (`section[class*="_sidebar_"]`) button labels, up to 4,
-  without digits or currency signs (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy
+  (never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop). A reload
+  that throws, or leaves the script running for 30 s, reports as before with `reload did not happen`. The reloaded
+  page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload` in its note;
+  every other note it sends carries it too, a checkout's after its labels, where a long trace can't push it out
+  (`…; labels: built-in; after a reload`). The no-buy-button note also lists the purchase box's
+  (`section[class*="_sidebar_"]`) button labels, up to 4, without digits or currency signs
+  (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy
   button's "Get", "In Library", "Loading" and "Buy Now" (and the Device-not-supported dialog's text and "Continue") are
   matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
   17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
@@ -389,7 +395,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
-  "Claim now", "Try again". `claimGames` waits for each to close, at most 12 minutes (a tab the user
+  "Claim now", "Try again". `claimGames` waits for each to close, at most 13 minutes (a tab the user
   closed, or one that never got its message, counts as closed; one still open is logged and left to
   the user), then pauses a random 30 to 90 s before the next Epic game, but only after a tab that clicked "Get" (it
   sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s

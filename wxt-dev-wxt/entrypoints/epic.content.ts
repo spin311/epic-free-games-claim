@@ -73,7 +73,10 @@ const CHECKOUT_TIMEOUT_MS = 60_000;
 const CAPTCHA_WAIT_MS = 10 * 60_000;
 const FREE_ORDER_STEP = 'free order';
 const CONSENT_STEP = 'consent';
-const RELOAD_STEP = 'after a reload';
+const RELOAD_NOTE = 'after a reload';
+const RELOAD_MISSED_NOTE = 'reload did not happen';
+// A reload ends this script, so one still running this long after asking for it saw no reload.
+const RELOAD_TIMEOUT_MS = 30_000;
 
 type OrderStep = 'none' | 'tried' | 'clicked' | 'refused';
 
@@ -123,7 +126,7 @@ export default defineContentScript({
         window.addEventListener('pagehide', () => {
             if (!checkoutTrace || isClaimOver || isCaptchaPending) return;
             traceStep('page left');
-            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', describeCheckoutSteps(checkoutTrace));
+            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', withReloadNote(describeCheckoutSteps(checkoutTrace)));
         });
 
         // On a script error the tab still closes: left open, nothing in it would finish the claim.
@@ -140,8 +143,8 @@ export default defineContentScript({
                 isClaimOver = true;
                 hideCaptchaNotice();
                 if (!wasOver) {
-                    const steps = checkoutTrace ? `${describeCheckoutSteps(checkoutTrace)}; ` : '';
-                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps}script error: ${describeError(error)}`);
+                    const steps = withReloadNote(checkoutTrace ? describeCheckoutSteps(checkoutTrace) : '');
+                    await reportHealth('unfinished', 'healthEpicCheckoutUnfinished', `${steps ? `${steps}; ` : ''}script error: ${describeError(error)}`);
                 }
                 await closeCurrentTab().catch(() => undefined);
             }
@@ -193,20 +196,19 @@ export default defineContentScript({
             }
             // Not after Cloudflare's check either: the button mark is used up by then, so a check between
             // reloads would loop without ever reporting.
-            if (page.kind === 'unknown' && !isReloadedForButton && resumedSince === null && reloadForButton()) return;
+            const reloadMissed = page.kind === 'unknown' && !isReloadedForButton && resumedSince === null
+                ? await reloadForButton()
+                : null;
             if (page.kind !== 'get') {
                 // Not marked claimed, so the background retries it tomorrow.
-                await reportNoGetButton(page);
+                await reportNoGetButton(page, reloadMissed);
                 await closeCurrentTab();
                 return;
             }
             ownedAtGet = countEpicOwnedButtons(document, labels);
             realClick(page.button);
             reportCheckoutStarted();
-            const traceStart = startCheckoutTrace(Date.now());
-            // Without it, a claim the reload let through reads like one that never needed it.
-            const traceBeforeGet = isReloadedForButton ? addCheckoutStep(traceStart, RELOAD_STEP, Date.now()) : traceStart;
-            checkoutTrace = addCheckoutStep(traceBeforeGet, 'Get', Date.now());
+            checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
             console.log('[claimer] Clicked "Get"; completing claim');
 
             // The captcha banner goes whatever happens: once the script stops, nothing finishes the claim.
@@ -249,7 +251,13 @@ export default defineContentScript({
         function describeCheckout(screen?: string): string {
             if (!checkoutTrace) return screen === undefined ? 'no steps' : `no steps; showing: ${screen}`;
             const labelsUsed = describeClaimLabels(orderLabelSeen, labels.fromPage, document.documentElement.lang);
-            return describeCheckoutNote(checkoutTrace, Date.now(), labelsUsed, screen);
+            return describeCheckoutNote(checkoutTrace, Date.now(), withReloadNote(labelsUsed), screen);
+        }
+
+        // Without it, a claim the reload let through reads like one that never needed it. Beside the steps, not
+        // among them: describeCheckoutSteps drops the oldest steps first.
+        function withReloadNote(text: string): string {
+            return isReloadedForButton ? [text, RELOAD_NOTE].filter(Boolean).join('; ') : text;
         }
 
         // Unreadable storage just means the usual report.
@@ -295,15 +303,23 @@ export default defineContentScript({
 
         // Signed-in pages right after a first sign-in showed no buy button for the whole wait, and claimed
         // fine later (#209, #227). The tab stays open: the reloaded page resumes the claim from its mark.
-        function reloadForButton(): boolean {
-            if (!sessionStore || !markButtonReload(sessionStore, location.href, Date.now())) return false;
+        // Resolves only when no reload happened: with a note saying so, or null when none was tried.
+        async function reloadForButton(): Promise<string | null> {
+            if (!sessionStore || !markButtonReload(sessionStore, location.href, Date.now())) return null;
             console.warn('[claimer] No buy button; reloading the page once');
-            location.reload();
-            return true;
+            try {
+                location.reload();
+                await wait(RELOAD_TIMEOUT_MS);
+            } catch (error: unknown) {
+                console.error('[claimer] Could not reload the page:', error);
+            }
+            takeButtonReload(sessionStore, location.href, Date.now());
+            console.warn('[claimer] The page did not reload; reporting it as it is');
+            return RELOAD_MISSED_NOTE;
         }
 
         // A check the user left was reported when it showed, and an iOS giveaway has no "Get" outside the EU.
-        async function reportNoGetButton(page: EpicPageState) {
+        async function reportNoGetButton(page: EpicPageState, reloadMissed: string | null) {
             if (isEpicUserCheck(page)) {
                 console.warn('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
                 return;
@@ -312,7 +328,7 @@ export default defineContentScript({
                 console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
                 return;
             }
-            const seen = `${describeEpicPage(page, document)}${isReloadedForButton ? `; ${RELOAD_STEP}` : ''}`;
+            const seen = [withReloadNote(describeEpicPage(page, document)), reloadMissed].filter(Boolean).join('; ');
             console.warn(`[claimer] No "Get" button on this page (${seen}); it may have changed`);
             logClaimDiagnostics();
             await reportHealth('changed', 'healthEpicGetButtonMissing', seen);

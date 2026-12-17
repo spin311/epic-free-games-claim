@@ -3881,17 +3881,17 @@ describe('Epic claims, one at a time', () => {
     expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
   });
 
-  it('gives a claim tab that never closes 12 minutes, then goes on to the next game', async () => {
+  it('gives a claim tab that never closes 13 minutes, then goes on to the next game', async () => {
     const { runner, opened } = pacedRunner(() => Infinity);
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
-    const pause = opened[1].at - 12 * MINUTE;
+    const pause = opened[1].at - 13 * MINUTE;
     expect(pause).toBeGreaterThanOrEqual(30_000);
     expect(pause).toBeLessThanOrEqual(90_000);
     expect(await logTexts()).toContain(
-      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 12 minutes, so the next claim goes on'
+      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 13 minutes, so the next claim goes on'
     );
   });
 

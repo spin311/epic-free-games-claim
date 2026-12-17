@@ -14,6 +14,7 @@ import {
   healthKey,
   MAX_HEALTH_NOTE_LENGTH,
   MISSING_BUTTON_GRACE_MS,
+  MISSING_BUTTON_STREAK_MS,
   NETWORK_PROBLEM_GRACE_MS,
   PlatformHealth,
   recordHealthError,
@@ -191,8 +192,9 @@ describe('activeProblem for a missing buy button', () => {
     fakeBrowser.reset();
   });
 
-  it('waits for 2 hours of them', () => {
+  it('waits for 2 hours of them, and keeps a streak going for 48 hours', () => {
     expect(MISSING_BUTTON_GRACE_MS).toBe(2 * HOUR_MS);
+    expect(MISSING_BUTTON_STREAK_MS).toBe(48 * HOUR_MS);
   });
 
   it('is hidden when it is the first, whether or not the store had an OK', async () => {
@@ -218,14 +220,40 @@ describe('activeProblem for a missing buy button', () => {
     });
   });
 
-  it('starts over after an OK', async () => {
+  // Another game's claim records an OK, which must not hide this game's button for days.
+  it("is shown when it repeats a day later, though another game's claim worked in between", async () => {
     await failNoButton(at(START));
-    await recordHealthOk(Platforms.Epic, at(START, 60), 'claim');
-    await failNoButton(at(START, 61));
-    await failNoButton(at(START, 150));
-
-    expect((await record())?.lastError?.since).toBe('2026-12-17T12:01:00.000Z');
+    await recordHealthOk(Platforms.Epic, at(START, 1), 'claim');
     expect(activeProblem(await record())).toBeNull();
+
+    await failNoButton(at(START, 24 * 60));
+
+    expect(activeProblem(await record())).toMatchObject({ detailKey: 'healthEpicGetButtonMissing', since: '2026-12-17T11:00:00.000Z' });
+  });
+
+  it('starts over when the last one is 48 hours old or more', async () => {
+    await failNoButton(at(START));
+    await recordHealthOk(Platforms.Epic, at(START, 1), 'claim');
+    await failNoButton(at(START, 49 * 60));
+
+    expect((await record())?.lastError?.since).toBe('2026-12-19T12:00:00.000Z');
+    expect(activeProblem(await record())).toBeNull();
+  });
+
+  // 4.3.1 saved it without a start.
+  it('reads a record saved without a start as starting at that error', async () => {
+    const old: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: 'no buy button', detailKey: 'healthEpicGetButtonMissing', at: '2026-12-17T11:00:00.000Z' },
+    };
+    await setStorageItem(healthKey(Platforms.Epic, 'claim'), old);
+    expect(activeProblem(old)).toBeNull();
+
+    await failNoButton(at(START, 60));
+    expect(activeProblem(await record())).toBeNull();
+    await failNoButton(at(START, 120));
+
+    expect(activeProblem(await record())).toMatchObject({ since: '2026-12-17T11:00:00.000Z', at: '2026-12-17T13:00:00.000Z' });
   });
 
   it('starts over after a problem with another detail key', async () => {

@@ -97,8 +97,11 @@ function isDroppedResponse(error: unknown): boolean {
 // run failing twice shows it on the second day even when the alarm fires a little early.
 export const NETWORK_PROBLEM_GRACE_MS = 20 * 60 * 60 * 1000;
 // A fresh install's first claims, minutes after a first sign-in, found no buy button, and the same pages
-// claimed fine half an hour later (#209, #227). Shown even if the store never had an OK, unlike "network".
+// claimed fine half an hour later (#209, #227). Waits even when the store never had an OK, unlike "network".
 export const MISSING_BUTTON_GRACE_MS = 2 * 60 * 60 * 1000;
+// Other games' claims record OKs in between, and a game is tried again only a day later: within this, an
+// OK doesn't end a missing button's streak.
+export const MISSING_BUTTON_STREAK_MS = 48 * 60 * 60 * 1000;
 
 // The problems shown only once their streak has lasted a while.
 type Streak = "network" | "missingButton";
@@ -134,9 +137,16 @@ function isStreakTooRecent(error: HealthError, lastOkAt: string | null): boolean
 }
 
 function streakStart(previous: PlatformHealth, streak: Streak, now: string): string {
+    if (streak === "missingButton") return missingButtonStreakStart(previous.lastError, now);
     const unresolved = unresolvedProblem(previous);
     if (!unresolved || streakOf(unresolved) !== streak) return now;
     return unresolved.since ?? unresolved.at;
+}
+
+function missingButtonStreakStart(last: HealthError | null, now: string): string {
+    if (!last || streakOf(last) !== "missingButton") return now;
+    const isRecent = Date.parse(now) - Date.parse(last.at) < MISSING_BUTTON_STREAK_MS;
+    return isRecent ? (last.since ?? last.at) : now;
 }
 
 async function readHealth(key: string): Promise<PlatformHealth> {

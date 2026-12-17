@@ -101,9 +101,10 @@ test("different problems don't combine", () => {
 test("only a problem the popup shows counts", () => {
   const resolved = withEpicClaim(211, "OK (last 2026-12-16T05:30:00.000Z)");
   const notShownYet = withEpicClaim(211, "OK (last 2026-12-16T05:30:00.000Z); not shown yet: network at 2026-12-16T05:40:00.000Z: HTTP 503");
+  const neverOkNotShownYet = withEpicClaim(211, "never OK; not shown yet: changed at 2026-12-17T11:21:00.000Z: healthEpicGetButtonMissing (no buy button)");
   const storeOff = report(211, { body: fixtures.get(211).body.replace(/^Epic Games: on, .*$/m, "Epic Games: off") });
 
-  for (const issue of [resolved, notShownYet, storeOff]) {
+  for (const issue of [resolved, notShownYet, neverOkNotShownYet, storeOff]) {
     assert.deepEqual(parseReport(issue.body).problems, []);
     assert.deepEqual(plan([...reports(202, 203), issue]), []);
   }

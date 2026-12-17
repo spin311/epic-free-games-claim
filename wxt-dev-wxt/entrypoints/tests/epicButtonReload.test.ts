@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, type Mock, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import epic from '../epic.content';
@@ -9,6 +9,9 @@ const RELOAD_MARK = 'freeGameClaimer.reloadForButton';
 // Signed in, with the purchase box but no buy button in it.
 const NO_BUY_BUTTON = '<egs-navigation isloggedin="true"></egs-navigation>' +
   '<section class="_sidebar_i0oc6_7"><button aria-label="Wishlist"></button></section>';
+// "Get" that Epic completes at once: its buy button then says "In Library".
+const GET_BUTTON = '<egs-navigation isloggedin="true"></egs-navigation>' +
+  '<section class="_sidebar_i0oc6_7"><button type="button" class="_sidebarBuyButton_i0oc6_33"><span>Get</span></button></section>';
 
 interface SentMessage {
   action: string;
@@ -16,7 +19,11 @@ interface SentMessage {
   afterMs: number;
 }
 
+let context: ContentScriptContext | null = null;
+
 afterEach(() => {
+  context?.abort();
+  context = null;
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -26,23 +33,20 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-// "Get" that Epic completes at once: its buy button then says "In Library".
-const GET_BUTTON = '<egs-navigation isloggedin="true"></egs-navigation>' +
-  '<section class="_sidebar_i0oc6_7"><button type="button" class="_sidebarBuyButton_i0oc6_33"><span>Get</span></button></section>';
-
 function completeOnClick() {
   const button = document.querySelector('button')!;
   button.addEventListener('click', () => { button.querySelector('span')!.textContent = 'In Library'; });
 }
 
 // A claim tab on GAME_PAGE: the background's message starts the claim unless the page resumes one itself.
-async function runClaimTab(body: string, preparePage: () => void = () => {}) {
+// The mocked reload never unloads the page, as a reload that didn't happen.
+async function openClaimTab(body: string, { preparePage = () => {}, reload = vi.fn() }: { preparePage?: () => void; reload?: Mock } = {}) {
   vi.useFakeTimers();
   const start = Date.now();
-  const reload = vi.fn();
   vi.stubGlobal('location', Object.assign(new URL(GAME_PAGE), { reload }));
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   document.body.innerHTML = body;
   preparePage();
   const sent: SentMessage[] = [];
@@ -50,20 +54,55 @@ async function runClaimTab(body: string, preparePage: () => void = () => {}) {
     if (message.target === 'background') sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start });
   });
 
-  const context = new ContentScriptContext('epic');
+  context = new ContentScriptContext('epic');
   await epic.main(context);
   await fakeBrowser.runtime.sendMessage({ target: 'content', action: 'claimGames' });
+  const reported = () => sent.filter(({ action }) => action === 'reportHealth' || action === 'closeTab');
+  return { reload, reported };
+}
+
+async function runClaimTab(body: string, options?: { preparePage?: () => void; reload?: Mock }) {
+  const tab = await openClaimTab(body, options);
   await vi.runAllTimersAsync();
-  context.abort();
-  return { reload, sent: sent.filter(({ action }) => action === 'reportHealth' || action === 'closeTab') };
+  return { reload: tab.reload, sent: tab.reported() };
 }
 
 it('reloads a page without a buy button once, reporting nothing and leaving the tab open', async () => {
-  const { reload, sent } = await runClaimTab(NO_BUY_BUTTON);
+  const { reload, reported } = await openClaimTab(NO_BUY_BUTTON);
+
+  await vi.advanceTimersByTimeAsync(20_000);
 
   expect(reload).toHaveBeenCalledTimes(1);
-  expect(sent).toEqual([]);
+  expect(reported()).toEqual([]);
   expect(sessionStorage.getItem(RELOAD_MARK)).not.toBeNull();
+});
+
+it('reports as before, saying so, when the reload never unloads the page', async () => {
+  const { reload, reported } = await openClaimTab(NO_BUY_BUTTON);
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(reported()).toEqual([]);
+
+  await vi.runAllTimersAsync();
+
+  const sent = reported();
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(sent.map(({ action }) => action)).toEqual(['reportHealth', 'closeTab']);
+  expect(sent[0].data).toMatchObject({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' });
+  expect(sent[0].data?.note).toMatch(/; purchase area: "Wishlist"; reload did not happen$/);
+  expect(sent[0].afterMs).toBeGreaterThanOrEqual(45_000);
+  expect(sessionStorage.getItem(RELOAD_MARK)).toBeNull();
+});
+
+it('reports as before, saying so, when the reload throws', async () => {
+  const reload = vi.fn().mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError'); });
+
+  const { sent } = await runClaimTab(NO_BUY_BUTTON, { reload });
+
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(sent.map(({ action }) => action)).toEqual(['reportHealth', 'closeTab']);
+  expect(sent[0].data?.note).toMatch(/; reload did not happen$/);
+  expect(sent[0].afterMs).toBeLessThan(30_000);
+  expect(sessionStorage.getItem(RELOAD_MARK)).toBeNull();
 });
 
 it('reports the reloaded page if it still has no buy button, after waiting as long as for a loading page', async () => {
@@ -116,17 +155,16 @@ it("doesn't reload a page that shows another buy button label", async () => {
 it('says in the note of a claim made on the reloaded page that it came after a reload', async () => {
   markButtonReload(sessionStorage, GAME_PAGE, Date.now());
 
-  const { reload, sent } = await runClaimTab(GET_BUTTON, completeOnClick);
+  const { reload, sent } = await runClaimTab(GET_BUTTON, { preparePage: completeOnClick });
 
   expect(reload).not.toHaveBeenCalled();
   expect(sent[0].data?.problem).toBeUndefined();
-  expect(sent[0].data?.note).toMatch(/^after a reload 0s > Get 0s > In Library \d+s;/);
+  expect(sent[0].data?.note).toMatch(/^Get 0s > In Library \d+s; \d+s in all; labels: built-in; after a reload$/);
 });
 
 it("doesn't say so for a claim on a page that wasn't reloaded", async () => {
-  const { sent } = await runClaimTab(GET_BUTTON, completeOnClick);
+  const { sent } = await runClaimTab(GET_BUTTON, { preparePage: completeOnClick });
 
   expect(sent[0].data?.problem).toBeUndefined();
-  expect(sent[0].data?.note).toMatch(/^Get 0s > In Library \d+s;/);
-  expect(sent[0].data?.note).not.toContain('after a reload');
+  expect(sent[0].data?.note).toMatch(/^Get 0s > In Library \d+s; \d+s in all; labels: built-in$/);
 });
