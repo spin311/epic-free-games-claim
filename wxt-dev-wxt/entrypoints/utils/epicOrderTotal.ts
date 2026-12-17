@@ -48,6 +48,20 @@ export function isCheckoutPath(pathname: string): boolean {
     return CHECKOUT_PATH.test(pathname);
 }
 
+// The frame at the checkout's path or, if Epic moves that path, every frame that loaded a page. Never the top
+// page: it is the product page, which can show "Buy Now" for an edition or add-on.
+export function checkoutDocuments(roots: readonly Document[], top: Document): Document[] {
+    const frames = roots.filter((root) => root !== top && isLoadedPage(root));
+    const atCheckoutPath = frames.filter((frame) => isCheckoutPath(frame.location?.pathname ?? ""));
+    return atCheckoutPath.length > 0 ? atCheckoutPath : frames;
+}
+
+// An about:blank frame, or one still loading, is no checkout.
+function isLoadedPage(doc: Document): boolean {
+    const protocol = doc.location?.protocol;
+    return protocol === "https:" || protocol === "http:";
+}
+
 export type OrderReading =
     | { kind: "free"; button: HTMLButtonElement }
     | { kind: "notYet"; paidLabel: string | null; paidTotal: string | null };

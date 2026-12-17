@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasPaidOrderButton, isCheckoutPath, isStillFreeOrder, OrderReading, parseOrderTotal, readOrder } from './epicOrderTotal';
+import { checkoutDocuments, hasPaidOrderButton, isCheckoutPath, isStillFreeOrder, OrderReading, parseOrderTotal, readOrder } from './epicOrderTotal';
 import { BUILT_IN_EPIC_LABELS, EpicLabels, normalizeEpicLabel } from './epicLabels';
 import { reactPage } from '@/entrypoints/tests/reactDom';
 
@@ -102,6 +102,54 @@ describe('isCheckoutPath', () => {
 
   it.each(['/', '/p/some-game', '/en-US/p/purchase-simulator'])('rejects %s', (path) => {
     expect(isCheckoutPath(path)).toBe(false);
+  });
+});
+
+describe('checkoutDocuments', () => {
+  const pageAt = (path: string, body = '') => {
+    const doc = page(body);
+    Object.defineProperty(doc, 'location', { value: new URL(path, 'https://store.epicgames.com') });
+    return doc;
+  };
+  const top = () => pageAt('/p/sample-game', '<button>Get</button>');
+  const paths = (docs: Document[]) => docs.map((doc) => doc.location?.pathname);
+
+  it('takes the frame at /checkout over another frame', () => {
+    const product = top();
+    const checkout = pageAt('/checkout', LIVE_FREE_CHECKOUT);
+    const other = pageAt('/something-else', '<button>Add to library</button>');
+
+    expect(paths(checkoutDocuments([other, checkout, product], product))).toEqual(['/checkout']);
+  });
+
+  // Epic moving its checkout's path must not hold every claim.
+  it('takes the other readable frames when none is at a checkout path, never the top page', () => {
+    const product = top();
+    const moved = pageAt('/something-new', LIVE_FREE_CHECKOUT);
+
+    const checkout = checkoutDocuments([moved, product], product);
+
+    expect(paths(checkout)).toEqual(['/something-new']);
+    const order = readOrder(checkout, BUILT_IN_EPIC_LABELS);
+    expect(order.kind === 'free' && order.button.ownerDocument).toBe(moved);
+  });
+
+  it('never takes the top page, even at a checkout path', () => {
+    const product = top();
+    expect(checkoutDocuments([product], product)).toEqual([]);
+    const fullPage = pageAt('/purchase', LIVE_FREE_CHECKOUT);
+    expect(checkoutDocuments([fullPage], fullPage)).toEqual([]);
+  });
+
+  // A frame that never loaded a page is no checkout: it would make a claim that saw none end as "changed".
+  it('leaves out a blank frame', () => {
+    const product = top();
+    const blank = page('');
+    Object.defineProperty(blank, 'location', { value: new URL('about:blank') });
+    const moved = pageAt('/something-new', LIVE_FREE_CHECKOUT);
+
+    expect(checkoutDocuments([blank, product], product)).toEqual([]);
+    expect(paths(checkoutDocuments([blank, moved, product], product))).toEqual(['/something-new']);
   });
 });
 

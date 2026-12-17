@@ -1282,8 +1282,9 @@ export const background = {
         await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => {
           held = readProductKeys(stored).length;
           return held > 0 ? [] : stored;
-        });
-        if (held > 0) await logActivity(`cleared ${held} ${held === 1 ? "game" : "games"} held back by 4.3.0 and 4.3.1, to be tried again`);
+        })
+          .then(() => held > 0 ? logActivity(`cleared ${held} ${held === 1 ? "game" : "games"} held back by 4.3.0 and 4.3.1, to be tried again`) : undefined)
+          .catch((e: unknown) => logError("resetEpicUnavailable", e));
       }
       await startClaimHistory().catch((e: unknown) => logError("startClaimHistory", e));
       await setUninstallPage();

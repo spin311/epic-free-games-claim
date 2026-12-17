@@ -124,7 +124,7 @@ function countAlerts(doc: Document): number {
 }
 
 // "/checkout": the rest of a path could hold an order's id.
-function firstPathSegment(doc: Document): string {
+export function firstPathSegment(doc: Document): string {
     const segments = (doc.location?.pathname ?? "").split("/").filter(Boolean);
     if (!segments.length) return "/";
     return `/${segments[0]}${segments.length > 1 ? "/…" : ""}`;

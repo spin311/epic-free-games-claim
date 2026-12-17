@@ -25,6 +25,7 @@ import {
     describeCheckoutScreen,
     describeCheckoutSteps,
     describeClaimLabels,
+    firstPathSegment,
     hostOf,
     startCheckoutTrace,
     withoutPrice,
@@ -36,7 +37,13 @@ import {
     orderAfterClick,
     purchaseEndAtDeadline,
 } from "@/entrypoints/utils/epicClaimEnd.ts";
-import {isCheckoutPath, isStillFreeOrder, OrderReading, readOrder} from "@/entrypoints/utils/epicOrderTotal.ts";
+import {
+    checkoutDocuments,
+    isCheckoutPath,
+    isStillFreeOrder,
+    OrderReading,
+    readOrder
+} from "@/entrypoints/utils/epicOrderTotal.ts";
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import {BUILT_IN_EPIC_LABELS, EpicLabels, hasLabel} from "@/entrypoints/utils/epicLabels.ts";
@@ -402,12 +409,6 @@ export default defineContentScript({
             return [...sameOriginFrameDocuments(document), document];
         }
 
-        // The order is read in the checkout's own frame only: the product page behind it can show "Buy Now"
-        // for an edition or add-on.
-        function checkoutDocuments(roots: Document[]): Document[] {
-            return roots.filter((root) => isCheckoutPath(root.location?.pathname ?? ''));
-        }
-
         // Set while a captcha waits for the user, across completePurchase
         // calls, so each one is announced once.
         let isCaptchaPending = false;
@@ -420,6 +421,7 @@ export default defineContentScript({
         let lastOrderReading: OrderReading | null = null;
         // The last order button the checkout showed, for the claim's note.
         let orderLabelSeen: string | null = null;
+        let isMovedCheckoutNoted = false;
         let captchaNotice: CaptchaNotice | null = null;
 
         function hideCaptchaNotice() {
@@ -454,7 +456,7 @@ export default defineContentScript({
 
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
-                const checkout = checkoutDocuments(roots);
+                const checkout = checkoutDocuments(roots, document);
                 if (checkout.length > 0) lastCheckout = checkout[0];
 
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
@@ -502,7 +504,7 @@ export default defineContentScript({
                     ? findConfirmButton(roots, labels.consent)
                     : null;
                 if (consent) {
-                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots()), labels) === 'go on';
+                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots(), document), labels) === 'go on';
                     if (await clickOnce(consent, CONSENT_STEP, clickedSteps, isOrderUnchanged)) {
                         deadline = checkoutDeadlineAfterClick(deadline, Date.now());
                     }
@@ -532,6 +534,7 @@ export default defineContentScript({
                 return 'refused';
             }
             if (order.kind !== 'free' || clickedSteps.has(FREE_ORDER_STEP)) return 'none';
+            noteMovedCheckout(order.button.ownerDocument);
             // Real checkouts for the tests' fixtures; the production build drops this code. Stops before
             // ordering, so the production build's live claim still has the game to claim.
             if (import.meta.env.MODE === 'capture') {
@@ -539,10 +542,17 @@ export default defineContentScript({
                 traceStep('captured, not ordered');
                 return 'refused';
             }
-            const isStillFree = () => isStillFreeOrder(checkoutDocuments(getSearchRoots()), order.button, labels);
+            const isStillFree = () => isStillFreeOrder(checkoutDocuments(getSearchRoots(), document), order.button, labels);
             if (!await clickOnce(order.button, FREE_ORDER_STEP, clickedSteps, isStillFree)) return 'tried';
             isOrderFree = true;
             return 'clicked';
+        }
+
+        // A free order read outside Epic's checkout path: the note names that path once, so isCheckoutPath can follow.
+        function noteMovedCheckout(doc: Document) {
+            if (isMovedCheckoutNoted || isCheckoutPath(doc.location?.pathname ?? '')) return;
+            isMovedCheckoutNoted = true;
+            traceStep(`checkout at ${firstPathSegment(doc)}`);
         }
 
         function noteOrderLabel(order: OrderReading) {

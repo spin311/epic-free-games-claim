@@ -19,7 +19,7 @@
 - Diagnostics never carry prices, body text, IP addresses or names.
 - Tests that read Epic's pages build them with `entrypoints/tests/reactDom.ts` (`reactPage`).
 - Fixture data uses documentation values only: IPv4 `192.0.2.x` / `203.0.113.x`, IPv6 `2001:db8::…`, name `PlayerName1234`.
-- No public text mentions a paid-order report; a guard is described only as a guard.
+- Public text describes a guard only as a guard.
 - No new i18n keys in 4.3.2: a held claim keeps `healthEpicOrderUnchecked`, a priced total keeps `healthEpicNotFree`.
 - Gates after every task: `npm run compile`, `npm test`; after the last code task also `npm run build` and `npm run build:firefox`. Run from `wxt-dev-wxt/`.
 - Version 4.3.2. Pushing, the PR and the release need Svit's OK.

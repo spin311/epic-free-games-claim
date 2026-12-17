@@ -127,7 +127,8 @@ The claim clicks the free-order button when all of these hold:
 4. No Total row in the checkout reads a non-zero price. A Total row it can't read doesn't block.
 
 "The checkout" is the document or documents the checkout renders in: a same-origin frame whose path starts with
-`/checkout` or `/purchase`, or any document holding the checkout's messages. The product page is never scanned for
+`/checkout` or `/purchase`, or any document holding the checkout's messages. If no frame is at either path, every
+other frame that loaded a page is read. The product page is never scanned for
 checkout labels, so an edition's or add-on's button there can't block a claim. (Builder's note, my call.)
 
 All four are checked again right before the click, as `isStillFreeOrder` does now. After the click, a paid-order
@@ -260,6 +261,8 @@ release time.
 - A wrong parse of the messages script yields a wrong label: a wrong free label can only match Epic's own button text,
   and every paid check still applies.
 - A game Epic really sells to this account (`priced`, `notFree`) now gets a tab on every try while listed, and a
-  `notFree` warning each time. None has been reported since the guard shipped; the cost is a tab a day.
+  `notFree` warning each time. None has been reported since the guard shipped. A daily game always ends within a
+  day, so it is tried again after 3 h: with hourly checks that is up to about 8 tabs a day. A `notFree` tab holds
+  the checkout for 60 s after "Get"; a `priced` tab closes once its page has read, within about 15 s.
 - An account whose checkout picks Apple Pay or Google Pay before the zero total would never be clicked. Unknown
   whether Epic shows that on a free order; the report would name the label.

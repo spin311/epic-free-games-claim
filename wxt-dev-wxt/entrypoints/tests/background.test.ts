@@ -3700,6 +3700,23 @@ describe('getEpicGamesList claiming', () => {
       expect((await readActivityLog()).map((entry) => entry.text)).toContain('cleared 2 games held back by 4.3.0 and 4.3.1, to be tried again');
     });
 
+    it('still sets the uninstall address when the reset cannot be written, and logs the error', async () => {
+      await setStorageItem('epicUnavailable', ['p/a-111111']);
+      const runner = updateRunner();
+      const uninstall = vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      const write = fakeBrowser.storage.local.set.bind(fakeBrowser.storage.local);
+      vi.spyOn(fakeBrowser.storage.local, 'set').mockImplementation(async (items: Record<string, unknown>) =>
+        'epicUnavailable' in items ? Promise.reject(new Error('quota')) : write(items));
+
+      await expect(runner.handleInstall({ reason: 'update', previousVersion: '4.3.1' })).resolves.toBeUndefined();
+
+      expect(uninstall).toHaveBeenCalledTimes(1);
+      expect((await readActivityLog()).map((entry) => entry.text)).toEqual([
+        'updated from 4.3.1 to 4.1.0',
+        expect.stringMatching(/^error in resetEpicUnavailable: Error: quota/),
+      ]);
+    });
+
     it('leaves them for a user coming from an older version', async () => {
       await setStorageItem('epicUnavailable', ['p/a-111111']);
 
