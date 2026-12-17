@@ -191,7 +191,9 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
-            if (page.kind === 'unknown' && !isReloadedForButton && reloadForButton()) return;
+            // Not after Cloudflare's check either: the button mark is used up by then, so a check between
+            // reloads would loop without ever reporting.
+            if (page.kind === 'unknown' && !isReloadedForButton && resumedSince === null && reloadForButton()) return;
             if (page.kind !== 'get') {
                 // Not marked claimed, so the background retries it tomorrow.
                 await reportNoGetButton(page);

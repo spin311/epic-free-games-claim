@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import epic from '../epic.content';
-import { markButtonReload } from '@/entrypoints/utils/claimResume';
+import { markButtonReload, markClaimResume } from '@/entrypoints/utils/claimResume';
 
 const GAME_PAGE = 'https://store.epicgames.com/p/some-game-1a2b3c?lang=en-US';
 const RELOAD_MARK = 'freeGameClaimer.reloadForButton';
@@ -76,6 +76,19 @@ it('reports the reloaded page if it still has no buy button, after waiting as lo
   expect(sent[0].data).toMatchObject({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' });
   expect(sent[0].data?.note).toMatch(/; purchase area: "Wishlist"; after a reload$/);
   expect(sent[0].afterMs).toBeGreaterThanOrEqual(45_000);
+});
+
+// The button mark is used up by then, so a check between reloads would otherwise loop without a report.
+it("reports instead of reloading a page that Cloudflare's check reloaded", async () => {
+  markClaimResume(sessionStorage, GAME_PAGE, Date.now());
+
+  const { reload, sent } = await runClaimTab(NO_BUY_BUTTON);
+
+  expect(reload).not.toHaveBeenCalled();
+  expect(sent.map(({ action }) => action)).toEqual(['reportHealth', 'closeTab']);
+  expect(sent[0].data).toMatchObject({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' });
+  expect(sent[0].data?.note).not.toContain('after a reload');
+  expect(sessionStorage.getItem(RELOAD_MARK)).toBeNull();
 });
 
 it('reports as before when the page blocks storage, so no reload could resume the claim', async () => {

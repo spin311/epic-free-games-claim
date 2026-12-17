@@ -339,7 +339,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
   `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
-  no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open;
+  no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open
+(never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop);
   the reloaded page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload`
   in its note; a claim it does make starts its steps with `after a reload` (`after a reload 0s > Get 0s > …`). The no-buy-button note also lists the purchase box's (`section[class*="_sidebar_"]`) button labels, up to 4,
   without digits or currency signs (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy
