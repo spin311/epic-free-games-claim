@@ -285,7 +285,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never
-  "notFree", whose game is settled the moment it reports),
+  "notFree", which stays until a claim tab reports OK),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
@@ -338,12 +338,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
   17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
   The checkout's other labels are English entries there for now. "Buy Now" is
-  `priced` (a sale that ended, #186): the tab sends `epicClaimPriced` and the game joins `epicUnavailable`, with no
-  warning. Epic's region gate ("This content is currently
+  `priced` (a sale that ended, #186): the tab sends `epicClaimPriced`: no warning, and the game is not settled (only the region gate settles a game), so it is tried again after its retry interval (a day, or 3 hours when it ends within a day of the attempt: `epicRetryIntervalMs`). Epic's region gate ("This content is currently
   unavailable in your platform or region.", #103/#106, read from the gate's label and text, since claim
   tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
-  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed);
+  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed; nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
   Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not:
   Epic's list follows the IP address, and whether the gate follows it or the account's
@@ -368,8 +367,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `entrypoints/tests/reactDom.ts`, which cuts the text the same way. 4.3.0 read a line per text node, and every 4.3.0 report
   that reached the checkout frame ended "no total"; the split node at fault there is inferred, not seen. An IPv4 address is never a price: every checkout holds the markup of Epic's security check, hidden until a check is needed, with "IP Address: 201.252.168.73", and one ending in two digits read as a paid amount beside "$0.00", so 4.3.1 still read those users' free checkouts as unreadable (captured live Dec 16 2026, `ar-usd-weekly-free-security-check-free.html`). Every "Total" row must read, and its row holds one price and
   nothing else. The total and button are read again right before the click. A priced total ends the claim with nothing
-  ordered, the "notFree" warning and the game in `epicUnavailable` (`epicClaimNotFree`), so it isn't tried
-  again. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an
+  ordered, the "notFree" warning (`epicClaimNotFree`); the game is not settled and is tried again after its retry interval. No readable total within 10 s, or a paid order's button in any frame ("Place Order", "Pay Now" on an
   account without a saved payment method, "Pay" alone or with an amount, "Purchase", "Complete Order"; even after "Add to library"), is "changed" (`healthEpicOrderUnchecked`), nothing ordered, retried
   tomorrow. "I accept" (the EU consent) is clicked only after a free "Add to library". Checked live Dec 14
   2026 in Chrome, signed in to a test account in Slovenia, without ordering: Celeste's checkout read paid

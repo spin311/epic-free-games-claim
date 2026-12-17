@@ -468,6 +468,18 @@ describe('claim retry cooldown', () => {
     expect(kept.map((g) => g.title)).toEqual(['stale', 'never']);
   });
 
+  it('takes the interval from a function of the game and its last attempt', () => {
+    const attempts = {
+      [game('soon').link]: new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString(),
+      [game('later').link]: new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString(),
+    };
+    const hours = (g: { title: string }) => (g.title === 'soon' ? 3 : 24) * 60 * 60 * 1000;
+
+    const kept = excludeRecentlyAttempted([game('soon'), game('later')], attempts, now, hours);
+
+    expect(kept.map((g) => g.title)).toEqual(['soon']);
+  });
+
   it('records new attempts and forgets offers that are no longer listed', () => {
     const attempts = { 'https://old/expired': '2026-09-01T00:00:00.000Z', [game('kept').link]: '2026-10-01T00:00:00.000Z' };
 

@@ -3512,7 +3512,7 @@ describe('getEpicGamesList claiming', () => {
     await runner.getEpicGamesList(true);
     await runner.getEpicGamesList(true);
 
-    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: 1 game tried less than a day ago waits for its retry');
+    expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games: 1 game tried recently waits for its retry');
   });
 
   it('still lists the free games for the popup when nothing is claimed', async () => {
@@ -3621,31 +3621,92 @@ describe('getEpicGamesList claiming', () => {
 
   // Its checkout's total cost something (see epicOrderTotal.ts): nothing was
   // ordered, and the game is skipped like one behind the region gate.
-  it('records a game whose checkout was not free, once, so it is not tried again', async () => {
+  it('leaves a game whose checkout was not free to be tried again, and says so', async () => {
     const { runner } = epicRunner();
     const url = 'https://store.epicgames.com/p/sample-game-411758?lang=en-US';
+    await setStorageItem('epicUnavailable', ['p/other-game-111111']);
 
     await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
-    await runner.handleMessage({ target: 'background', action: 'epicClaimNotFree' }, { url } as never);
 
-    expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-411758']);
+    expect(await getStorageItem('epicUnavailable')).toEqual(['p/other-game-111111']);
     expect((await readActivityLog()).at(-1)?.text).toBe(
-      "Epic Games claim store.epicgames.com/p/sample-game-411758: Epic's checkout showed a price, so no order was placed and it isn't tried again while it's listed",
+      "Epic Games claim store.epicgames.com/p/sample-game-411758: Epic's checkout showed a price, so no order was placed and it is tried again",
     );
   });
 
   // Epic's page itself sells the game: the sale ended, or Epic doesn't give it away here (#186).
-  it('records a game its page sells, once, so it is not tried again while listed', async () => {
+  it('leaves a game its page sells to be tried again, and says so', async () => {
     const { runner } = epicRunner();
     const url = 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US';
 
     await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
-    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      "Epic Games claim store.epicgames.com/p/sample-game-03ca17: Epic's page sells it (no free \"Get\"), so it is tried again",
+    );
+  });
+
+  it("still settles a game behind Epic's region block", async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US';
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimUnavailable' }, { url } as never);
 
     expect(await getStorageItem('epicUnavailable')).toEqual(['p/sample-game-03ca17']);
-    expect((await readActivityLog()).at(-1)?.text).toBe(
-      "Epic Games claim store.epicgames.com/p/sample-game-03ca17: Epic's page sells it (no free \"Get\"), so it isn't tried again while it's listed",
-    );
+  });
+
+  it('opens a priced game again once its retry interval has passed, and not before', async () => {
+    const { runner, claimed } = epicRunner();
+    const game = { title: 'sample', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/sample-game-03ca17', img: '' };
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPriced' }, { url: 'https://store.epicgames.com/p/sample-game-03ca17?lang=en-US' } as never);
+    await setStorageItem('epicClaimAttempts', { [game.link]: new Date(Date.now() - 60 * 60 * 1000).toISOString() });
+
+    await runner.claimEpicGames([game], false);
+    expect(claimed).toEqual([]);
+
+    await setStorageItem('epicClaimAttempts', { [game.link]: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString() });
+    await runner.claimEpicGames([game], false);
+    expect(claimed).toEqual([[game.link]]);
+  });
+
+  it('retries a game that ends soon after 3 hours', async () => {
+    const { runner, claimed } = epicRunner();
+    const game = {
+      title: 'sample', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/sample-game-03ca17', img: '',
+      endDate: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
+    };
+    await setStorageItem('epicClaimAttempts', { [game.link]: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() });
+
+    await runner.claimEpicGames([game], false);
+
+    expect(claimed).toEqual([[game.link]]);
+  });
+
+  describe('the update to 4.3.2', () => {
+    const updateRunner = () => {
+      vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      return Object.create(background);
+    };
+
+    it('empties the games a 4.3.1 checkout reader may have refused, and logs it', async () => {
+      await setStorageItem('epicUnavailable', ['p/a-111111', 'p/b-222222']);
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.1' });
+
+      expect(await getStorageItem('epicUnavailable')).toEqual([]);
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('cleared 2 games held back by 4.3.0 and 4.3.1, to be tried again');
+    });
+
+    it('leaves them for a user coming from an older version', async () => {
+      await setStorageItem('epicUnavailable', ['p/a-111111']);
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.2.1' });
+
+      expect(await getStorageItem('epicUnavailable')).toEqual(['p/a-111111']);
+    });
   });
 
   it('records no priced checkout for a page that is no product page', async () => {
