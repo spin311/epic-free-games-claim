@@ -172,7 +172,7 @@ import {
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
 import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
-import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
+import {describeError, scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 import {
   gamesToNotify,
@@ -655,7 +655,7 @@ export const background = {
     this.storeChecksThisRun++;
     this.runOutcomes = [...this.runOutcomes, `${platform} ${problem}`];
     if (problem === "network") this.unreachableStoresThisRun++;
-    await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
+    await recordHealthError(platform, problem, describeError(error, "message"));
   },
 
   async showProblemBadge() {
@@ -1011,7 +1011,7 @@ export const background = {
     const landed = await browser.tabs.get(tabId).then((tab) => tab?.url, () => undefined);
     const requested = pageAddress(url);
     const elsewhere = landed && pageAddress(landed) !== requested ? `; it was on ${pageAddress(landed)}` : "";
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = describeError(error, "message");
     await logActivity(`${action} tab for ${requested} got no answer${elsewhere} (${reason})`);
   },
 

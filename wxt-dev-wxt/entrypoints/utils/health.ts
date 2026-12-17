@@ -1,5 +1,6 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 import { NetworkError, SignedOutError } from "@/entrypoints/utils/network.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
@@ -41,7 +42,7 @@ export const MAX_HEALTH_NOTE_LENGTH = 400;
 
 export function parseHealthNote(value: unknown): string | undefined {
     if (typeof value !== "string") return undefined;
-    const note = value.replace(/\s+/g, " ").trim().slice(0, MAX_HEALTH_NOTE_LENGTH);
+    const note = scrubText(value, MAX_HEALTH_NOTE_LENGTH, "detail");
     return note || undefined;
 }
 
@@ -172,7 +173,9 @@ export async function recordHealthError(
     stage: HealthStage = "check"
 ): Promise<PlatformHealth> {
     const key = healthKey(platform, stage);
-    const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
+    const described = typeof detail === "string"
+        ? { detail: scrubText(detail, MAX_HEALTH_NOTE_LENGTH, "detail") }
+        : { detail: parseHealthNote(detail.note) ?? "", detailKey: detail.key };
     const previous = await readHealth(key);
     const at = now.toISOString();
     const streak = streakOf({ problem, ...described });

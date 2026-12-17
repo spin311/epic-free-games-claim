@@ -395,6 +395,15 @@ describe('a claim tab\'s explanation', () => {
         .toEqual({ problem: 'captcha', detail: '', detailKey: 'healthEpicCaptcha', at: '2026-10-29T10:00:00.000Z' });
   });
 
+  it('removes an address even when the note limit falls before the @', async () => {
+    const note = `gate ${'x'.repeat(MAX_HEALTH_NOTE_LENGTH)}@example.org closed`;
+    expect(parseHealthNote(note)).toBe('gate … closed');
+    await recordHealthError(Platforms.Epic, 'action', { key: 'healthEpicGate', note }, new Date(), 'claim');
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError).toMatchObject({ detailKey: 'healthEpicGate', detail: 'gate … closed' });
+  });
+
   // What the tab saw, for a problem report; the popup still shows the key's text.
   it('keeps the tab\'s note on what the page showed beside the key', async () => {
     const at = new Date('2026-11-30T10:00:00Z');

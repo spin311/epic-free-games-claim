@@ -5048,6 +5048,30 @@ describe('store health', () => {
 
   const epicProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]));
 
+  it('keeps the network failure but not the address or account in its message', async () => {
+    const { runner } = healthRunner();
+    const error = new NetworkError('Failed to fetch https://store.example/checkout?purchaseToken=test#order for player@example.org');
+    await runner.recordStoreFailure(Platforms.Epic, error);
+
+    expect(await epicProblem()).toMatchObject({ problem: 'network', detail: 'Failed to fetch … for …' });
+  });
+
+  it('keeps the status but not a private path in a fetch error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('store.epicgames.com/checkout/SYNTHETIC answered 503')));
+    const { runner } = healthRunner();
+    await runner.runFreeGamesChecks();
+
+    expect(await epicProblem()).toMatchObject({ problem: 'network', detail: '… answered 503' });
+  });
+
+  it('does not save the part of a store response quoted by the JSON parser', async () => {
+    vi.stubGlobal('fetch', respondWith(200, '<private>not JSON</private>'));
+    const { runner } = healthRunner();
+    await runner.runFreeGamesChecks();
+
+    expect(await epicProblem()).toMatchObject({ problem: 'changed', detail: 'SyntaxError' });
+  });
+
   // A tab on the store home page finds nothing: Epic's redesign removed the
   // selectors it would read.
   it('records Epic as unreachable and opens no tab when its API cannot be reached', async () => {
@@ -5288,6 +5312,24 @@ describe('store health', () => {
     expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games claim store.epicgames.com/p/game: OK (Get 0s > Add to library 3s > confirmed 8s)');
   });
 
+  it('scrubs claim notes in both the warning and the log, even when the claim worked', async () => {
+    const { runner } = healthRunner();
+    const sender = { url: 'https://store.epicgames.com/p/game?lang=en-US' };
+    const data = { platform: Platforms.Epic, note: 'gate epic.gm/age/PRIVATE for user@example.org' };
+    await runner.handleMessage({
+      target: 'background', action: 'reportHealth',
+      data: { ...data, problem: 'action', detailKey: 'healthEpicGate' },
+    }, sender);
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data }, sender);
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError).toMatchObject({ detailKey: 'healthEpicGate', detail: 'gate … for …' });
+    expect((await readActivityLog()).map((entry) => entry.text)).toEqual([
+      'Epic Games claim store.epicgames.com/p/game: action healthEpicGate (gate … for …)',
+      'Epic Games claim store.epicgames.com/p/game: OK (gate … for …)',
+    ]);
+  });
+
   it('drops a claim tab\'s report with a problem it doesn\'t know', async () => {
     const runner = Object.create(background);
     runner.setBadgeText = async () => {};
@@ -5330,6 +5372,15 @@ describe('store health', () => {
       'claimGames tab for store.epicgames.com/en-US/p/game got no answer; it was on www.epicgames.com/id/login ' +
       '(Could not establish connection. Receiving end does not exist.)'
     );
+  });
+
+  it('keeps the unanswered tab and the reason without the link from the exception', async () => {
+    const { runner } = healthRunner();
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 7 } as never);
+    await runner.logUnansweredTab('https://store.epicgames.com/p/game', 'claimGames', 7,
+        new Error('No receiver at https://store.example/checkout?purchaseToken=test#order'));
+
+    expect((await readActivityLog()).at(-1)?.text).toBe('claimGames tab for store.epicgames.com/p/game got no answer (No receiver at …)');
   });
 
   // Checked at the message boundary: the popup would show whatever key it got.

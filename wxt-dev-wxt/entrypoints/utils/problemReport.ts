@@ -4,6 +4,7 @@ import { getStorageItem, getStorageItems } from "@/entrypoints/hooks/useStorage.
 import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
+import { describeError, scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
 import { EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
@@ -126,8 +127,9 @@ function describeProblem(error: HealthError): string {
 }
 
 function describeDetail(error: HealthError): string {
-    if (error.detailKey && error.detail) return `${error.detailKey} (${error.detail})`;
-    return error.detailKey ?? error.detail;
+    const detail = typeof error.detail === "string" ? scrubText(error.detail, MAX_DETAIL_LENGTH, "detail") : "";
+    if (error.detailKey && detail) return `${error.detailKey} (${detail})`;
+    return error.detailKey ?? detail;
 }
 
 function describeToggle(toggle: string, isOn: boolean | null, granted: ReadonlySet<AccessGroup>): string {
@@ -247,7 +249,7 @@ async function describeAlarms(): Promise<string[]> {
             ...(firstClaim ? [`first claim alarm ${iso(firstClaim)}`] : []),
         ];
     } catch (error: unknown) {
-        return [`next check unknown (${messageOf(error)})`];
+        return [`next check unknown (${describeError(error)})`];
     }
 }
 
@@ -270,7 +272,7 @@ export async function collectDiagnostics(
     ].join("\n");
     const budget = MAX_DIAGNOSTICS_LENGTH - base.length - ACTIVITY_HEADER.length - 2;
     const activity = formatActivity(await readActivityLog(), budget);
-    return activity.length > 0 ? [base, ACTIVITY_HEADER, ...activity].join("\n") : base;
+    return activity.length > 0 ? [base, ACTIVITY_HEADER, ...activity].join("\n") : truncate(base, MAX_DIAGNOSTICS_LENGTH);
 }
 
 // Once per click, or a double click opens two forms. Never rejects: a report opens with what it could
@@ -297,7 +299,7 @@ async function collectDiagnosticsOrNote(): Promise<string> {
     try {
         return await collectDiagnostics();
     } catch (error: unknown) {
-        return `Diagnostics unavailable: ${messageOf(error)}`;
+        return `Diagnostics unavailable: ${describeError(error)}`;
     }
 }
 
@@ -308,8 +310,4 @@ async function openReportTab(url: string): Promise<void> {
         console.error("[report] Could not open the report tab:", error);
         window.open(url, "_blank", "noopener");
     }
-}
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }

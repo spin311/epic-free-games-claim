@@ -13,6 +13,13 @@ describe('scrubText', () => {
     expect(text).not.toContain('someone@example.com');
   });
 
+  it.each([
+    'epic.gm./age/SYNTHETIC',
+    '192.0.2.1/checkout?token=SYNTHETIC',
+  ])('drops a link without a scheme: %s', (link) => {
+    expect(scrubText(`fetch ${link} failed`, 80)).toBe('fetch … failed');
+  });
+
   it('cuts long text with an ellipsis', () => {
     const text = scrubText('x'.repeat(100), 20);
     expect(text).toHaveLength(20);

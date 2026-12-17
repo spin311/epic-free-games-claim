@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
+import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
-import { HEALTH_KEYS, PlatformHealth } from '@/entrypoints/utils/health.ts';
+import { HEALTH_KEYS, healthKey, PlatformHealth } from '@/entrypoints/utils/health.ts';
 import { ACCESS_GROUP_ORIGINS } from '@/entrypoints/utils/optionalAccess.ts';
-import { logActivity } from '@/entrypoints/utils/activityLog.ts';
+import { ACTIVITY_LOG_KEY, logActivity } from '@/entrypoints/utils/activityLog.ts';
 import { ALARM_NAME } from '@/entrypoints/utils/scheduling.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -194,6 +194,81 @@ describe('openProblemReport', () => {
     expect(url.searchParams.get('title')).toBe("[Epic Games] Can't reach store");
     expect(url.searchParams.get('store')).toBe('Epic Games');
     expect(url.searchParams.get('diagnostics')).toMatch(/^Extension: 4\.1\.5\n/);
+  });
+
+  it('scrubs old records for both the Chrome form and the Firefox clipboard without rewriting them', async () => {
+    const at = '2026-11-14T05:30:00.000Z';
+    const link = 'https://store.example/checkout?purchaseToken=PRIVATE#order';
+    const health = {
+      lastOkAt: null,
+      lastError: { problem: 'changed', at, detailKey: 'healthEpicGetButtonMissing', detail: `gate ${link} for player@example.org` },
+    };
+    const parserMessage = `Unexpected token '<', "<private>" is not valid JSON`;
+    const log = [
+      { at, text: `claimGames tab for store.epicgames.com/p/game got no answer; it was on www.epicgames.com/id/login (fetch ${link} failed)` },
+      { at, text: 'claimGames tab for epic.gm./age/SYNTHETIC got no answer (fetch 192.0.2.1/checkout?token=SYNTHETIC failed)' },
+      { at, text: 'Epic Games claim store.epicgames.com/p/game: OK (after claim epic.gm/age/PRIVATE for player@example.org)' },
+      { at, text: `error in checkGog: SyntaxError: ${parserMessage}` },
+    ];
+    await setStorageItem(healthKey(Platforms.Epic, 'claim'), health);
+    await setStorageItem(HEALTH_KEYS[Platforms.GOG], {
+      lastOkAt: null, lastError: { problem: 'changed', at, detail: parserMessage },
+    });
+    await setStorageItem(HEALTH_KEYS[Platforms.Steam], {
+      lastOkAt: null, lastError: { problem: 'changed', at, detail: '"private" is not valid JSON' },
+    });
+    await setStorageItem(ACTIVITY_LOG_KEY, log);
+
+    await openProblemReport(undefined, false);
+    await openProblemReport(undefined, true);
+
+    const text = new URL(openedUrls[0]).searchParams.get('diagnostics')!;
+    expect(text).not.toMatch(/private|synthetic|purchaseToken|#order|player@example|store\.example/i);
+    expect(text).toContain(`not shown yet: changed at ${at}: healthEpicGetButtonMissing (gate … for …)`);
+    expect(text).toContain(`changed at ${at}: SyntaxError`);
+    expect(text).toContain('store.epicgames.com/p/game got no answer; it was on www.epicgames.com/id/login (fetch … failed)');
+    expect(text).toContain('claimGames tab for … got no answer (fetch … failed)');
+    expect(text).toContain('error in checkGog: SyntaxError');
+    expect(writeText).toHaveBeenCalledWith(text);
+    expect(openedUrls[1]).toBe(pasteReportUrl());
+    expect(await getStorageItem(healthKey(Platforms.Epic, 'claim'))).toEqual(health);
+    expect(await getStorageItem(ACTIVITY_LOG_KEY)).toEqual(log);
+  });
+
+  it('keeps the status but not an extra path on a known store endpoint in an old error', async () => {
+    const at = '2026-11-14T05:30:00.000Z';
+    const endpoint = 'luna.amazon.de/claims/home';
+    const status = 'answered 503 (retried until the time limit)';
+    await setStorageItem(HEALTH_KEYS[Platforms.PrimeGaming], {
+      lastOkAt: null, lastError: { problem: 'network', at, detail: `${endpoint} ${status}` },
+    });
+    await setStorageItem(healthKey(Platforms.PrimeGaming, 'claim'), {
+      lastOkAt: null, lastError: { problem: 'network', at, detail: `${endpoint}/SYNTHETIC ${status}` },
+    });
+
+    await openProblemReport(undefined, false);
+    await openProblemReport(undefined, true);
+
+    const text = new URL(openedUrls[0]).searchParams.get('diagnostics')!;
+    expect(text).toContain(`${endpoint} ${status}`);
+    expect(text).toContain(`… ${status}`);
+    expect(text).not.toContain('SYNTHETIC');
+    expect(writeText).toHaveBeenCalledWith(text);
+  });
+
+  it('scrubs errors from the alarm lookup and from collecting the report itself', async () => {
+    vi.spyOn(fakeBrowser.alarms, 'get').mockRejectedValue(new Error('Alarm denied for player@example.org'));
+    await openProblemReport(undefined, false);
+    const text = new URL(openedUrls[0]).searchParams.get('diagnostics');
+    expect(text).toContain('next check unknown');
+    expect(text).toContain('Alarm denied for …');
+
+    vi.spyOn(fakeBrowser.runtime, 'getManifest').mockImplementation(() => {
+      throw new Error('Cannot read https://store.example/?purchaseToken=PRIVATE#order');
+    });
+    await openProblemReport(undefined, true);
+    expect(writeText.mock.calls[0][0]).toMatch(/^Diagnostics unavailable: .*Cannot read …/);
+    expect(writeText.mock.calls[0][0]).not.toContain('PRIVATE');
   });
 
   it('opens one form for a double click', async () => {
@@ -426,6 +501,19 @@ describe('collectDiagnostics', () => {
     expect(text.length).toBeLessThanOrEqual(MAX_DIAGNOSTICS_LENGTH);
     expect(text).toContain('entry 29');
     expect(text).not.toContain('entry 0 ');
+  });
+
+  it('limits the diagnostics even when old errors alone fill the report', async () => {
+    const detail = `failed for ${'x'.repeat(MAX_DETAIL_LENGTH)}@example.org ${'y'.repeat(MAX_DETAIL_LENGTH)}`;
+    const health = { lastOkAt: null, lastError: { problem: 'changed', at: '2026-11-14T05:30:00Z', detail } };
+    for (const platform of Object.values(Platforms)) {
+      await setStorageItem(healthKey(platform), health);
+      await setStorageItem(healthKey(platform, 'claim'), health);
+    }
+
+    const text = await collectDiagnostics(grantedNothing);
+    expect(text).toContain('failed for … y');
+    expect(text.length).toBeLessThanOrEqual(MAX_DIAGNOSTICS_LENGTH);
   });
 
   it('says when a store is on but its site access is missing', async () => {

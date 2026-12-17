@@ -1,5 +1,5 @@
 import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
-import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
+import { describeError, scrubText } from "@/entrypoints/utils/diagnosticText.ts";
 
 // So a problem report shows what happened, not only the last error. Background-only, in English;
 // public store data only: page addresses without their query, Epic's own labels, never page text.
@@ -67,7 +67,7 @@ export function formatActivity(entries: readonly ActivityEntry[], budget: number
     const lines: string[] = [];
     let used = 0;
     for (const entry of [...entries].reverse()) {
-        const line = `  ${entry.at} ${entry.text}`;
+        const line = `  ${entry.at} ${scrubText(entry.text, MAX_ACTIVITY_TEXT, "activity")}`;
         if (used + line.length + 1 > budget) break;
         lines.push(line);
         used += line.length + 1;

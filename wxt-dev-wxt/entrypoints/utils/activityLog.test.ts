@@ -134,6 +134,12 @@ describe('logError', () => {
     ]);
   });
 
+  it('does not log the input quoted by a parser', async () => {
+    await logError('checkGog', new SyntaxError('Invalid input: <private>'), at(0));
+
+    expect((await readActivityLog())[0].text).toBe('error in checkGog: SyntaxError');
+  });
+
   // An error on every alarm or message must not push everything else out.
   it('logs the same error again only after an hour', async () => {
     const start = at(10).getTime();
