@@ -9,7 +9,7 @@ import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
 import {CaptchaNotice, showCaptchaNotice} from "@/entrypoints/utils/captchaNotice.ts";
-import {markClaimResume, takeClaimResume} from "@/entrypoints/utils/claimResume.ts";
+import {markButtonReload, markClaimResume, takeButtonReload, takeClaimResume} from "@/entrypoints/utils/claimResume.ts";
 import {
     describeEpicPage,
     EpicPageState,
@@ -96,11 +96,14 @@ export default defineContentScript({
         // Cloudflare's security check reloads the tab once passed: this page
         // carries on with the claim the one before it was making.
         const resumedSince = sessionStore ? takeClaimResume(sessionStore, location.href, Date.now()) : null;
+        // Set when the page before this one had no buy button: reloaded once, never again.
+        const isReloadedForButton = sessionStore !== null && takeButtonReload(sessionStore, location.href, Date.now());
         if (resumedSince !== null) {
             console.log('[claimer] Resuming the claim after the security check');
             securityCheckSince = resumedSince;
-            void claimCurrentFreeGame();
         }
+        if (isReloadedForButton) console.log('[claimer] Resuming the claim after reloading for the buy button');
+        if (resumedSince !== null || isReloadedForButton) void claimCurrentFreeGame();
 
         // With isClaimOver set, the tab closing doesn't read as the page being left mid-checkout.
         let checkoutTrace: CheckoutTrace | null = null;
@@ -148,7 +151,7 @@ export default defineContentScript({
             await wait(getRndInteger(100, 500));
             const page = await waitForClaimablePage(
                 { read: () => readEpicPage(document, labels), wait, now: Date.now, waitForUser },
-                { pageMs: BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
+                { pageMs: isReloadedForButton ? LOADING_TIMEOUT_MS : BUY_BUTTON_TIMEOUT_MS, loadingMs: LOADING_TIMEOUT_MS },
             );
             if (page.kind === 'signedOut') {
                 // "Get" would only lead to Epic's sign-in page, which ends this script. Not marked
@@ -187,6 +190,7 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'unknown' && !isReloadedForButton && reloadForButton()) return;
             if (page.kind !== 'get') {
                 // Not marked claimed, so the background retries it tomorrow.
                 await reportNoGetButton(page);
@@ -283,6 +287,15 @@ export default defineContentScript({
             }
         }
 
+        // Signed-in pages right after a first sign-in showed no buy button for the whole wait, and claimed
+        // fine later (#209, #227). The tab stays open: the reloaded page resumes the claim from its mark.
+        function reloadForButton(): boolean {
+            if (!sessionStore || !markButtonReload(sessionStore, location.href, Date.now())) return false;
+            console.warn('[claimer] No buy button; reloading the page once');
+            location.reload();
+            return true;
+        }
+
         // A check the user left was reported when it showed, and an iOS giveaway has no "Get" outside the EU.
         async function reportNoGetButton(page: EpicPageState) {
             if (isEpicUserCheck(page)) {
@@ -293,7 +306,7 @@ export default defineContentScript({
                 console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
                 return;
             }
-            const seen = describeEpicPage(page, document);
+            const seen = `${describeEpicPage(page, document)}${isReloadedForButton ? '; after a reload' : ''}`;
             console.warn(`[claimer] No "Get" button on this page (${seen}); it may have changed`);
             logClaimDiagnostics();
             await reportHealth('changed', 'healthEpicGetButtonMissing', seen);

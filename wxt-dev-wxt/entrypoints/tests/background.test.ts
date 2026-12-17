@@ -5223,15 +5223,33 @@ describe('store health', () => {
     await runner.handleMessage({
       target: 'background',
       action: 'reportHealth',
-      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicGetButtonMissing' },
+      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicOrderUnchecked' },
     });
 
     const claimProblem = async () => activeProblem(await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')));
-    expect((await claimProblem())?.detailKey).toBe('healthEpicGetButtonMissing');
+    expect((await claimProblem())?.detailKey).toBe('healthEpicOrderUnchecked');
     expect(badges).toEqual(['!']);
 
     await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
     expect(await claimProblem()).toBeNull();
+  });
+
+  // It cleared by itself on fresh installs' first claims (#209, #227): flagged only once it repeats.
+  it('records a first missing buy button without flagging it', async () => {
+    const runner = Object.create(background);
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+
+    await runner.handleMessage({
+      target: 'background',
+      action: 'reportHealth',
+      data: { platform: Platforms.Epic, problem: 'changed', detailKey: 'healthEpicGetButtonMissing', note: 'no buy button' },
+    });
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError).toMatchObject({ problem: 'changed', detailKey: 'healthEpicGetButtonMissing' });
+    expect(activeProblem(health)).toBeNull();
+    expect(badges).toEqual([]);
   });
 
   // What the page showed goes in the record for problem reports, and in the

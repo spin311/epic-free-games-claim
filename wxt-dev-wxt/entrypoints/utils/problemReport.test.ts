@@ -85,10 +85,20 @@ describe('describeHealth', () => {
   it('adds the claim tab\'s note on what its page showed', () => {
     const health: PlatformHealth = {
       lastOkAt: null,
-      lastError: { problem: 'changed', detail: 'buy button "Unavailable"', detailKey: 'healthEpicGetButtonMissing', at: '2026-11-27T19:40:53.258Z' },
+      lastError: { problem: 'changed', detail: 'buy button "Unavailable"', detailKey: 'healthEpicGetButtonMissing', at: '2026-11-27T19:40:53.258Z', since: '2026-11-26T19:40:53.258Z' },
     };
 
-    expect(describeHealth(health)).toBe('changed at 2026-11-27T19:40:53.258Z: healthEpicGetButtonMissing (buy button "Unavailable") (never OK)');
+    expect(describeHealth(health)).toBe('changed at 2026-11-27T19:40:53.258Z, failing since 2026-11-26T19:40:53.258Z: healthEpicGetButtonMissing (buy button "Unavailable") (never OK)');
+  });
+
+  // A first missing buy button waits for a second one; a fresh install has no OK yet.
+  it('lists a problem not shown yet on a store that never had an OK', () => {
+    const health: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: 'no buy button', detailKey: 'healthEpicGetButtonMissing', at: '2026-12-17T11:21:00.000Z', since: '2026-12-17T11:21:00.000Z' },
+    };
+
+    expect(describeHealth(health)).toBe('never OK; not shown yet: changed at 2026-12-17T11:21:00.000Z: healthEpicGetButtonMissing (no buy button)');
   });
 
   it('treats a problem older than the last success as cleared', () => {

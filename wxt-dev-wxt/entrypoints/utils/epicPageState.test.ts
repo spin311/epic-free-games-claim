@@ -225,8 +225,41 @@ describe('describeEpicPage', () => {
   it('gives the title and path of an unknown page, without the query', () => {
     const doc = page('<h1>Page not found</h1>', 'Page not found | Epic Games Store', 'https://store.epicgames.com/p/gone?lang=en-US&purchaseToken=secret');
     const text = describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc);
-    expect(text).toBe('no buy button; page "Page not found | Epic Games Store" at store.epicgames.com/p/gone');
+    expect(text).toBe('no buy button; page "Page not found | Epic Games Store" at store.epicgames.com/p/gone; purchase area: none');
     expect(text).not.toContain('secret');
+  });
+
+  // Seen live: the purchase box holds the price, the sale's end, the buy button and a footer row.
+  const purchaseBox = (buttons: string) =>
+    `<section class="_sidebar_i0oc6_7"><div class="_sidebarPrice_i0oc6_20"><span>€19.99</span><span>-100%</span><span>€0.00</span></div>` +
+    `<p class="_sidebarSaleEnd_i0oc6_30">Sale ends 12/18/2026 at 5:00 PM</p>${buttons}<div class="_sidebarFooterRow_i0oc6_40"></div></section>`;
+
+  it("lists the purchase area's button labels when it has no buy button, never its prices or text", () => {
+    const doc = page(header(true) + purchaseBox('<button aria-label="Add to Cart"><span>Add To Cart</span></button><button><span>Wishlist</span></button>'));
+    const text = describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc);
+    expect(text).toBe('no buy button; page "Game | Epic Games Store" at store.epicgames.com/p/some-game; purchase area: "Add to Cart", "Wishlist"');
+    expect(text).not.toMatch(/19|0\.00|Sale ends/);
+  });
+
+  it('drops digits and currency signs from a label and cuts it to 30 characters', () => {
+    const doc = page(purchaseBox(`<button><span>Pay €3.99 now</span></button><button><span>${'Gift this game to a friend of yours today'}</span></button>`));
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toMatch(/; purchase area: "Pay now", "Gift this game to a friend of…"$/);
+  });
+
+  it('lists at most 4 of its buttons', () => {
+    const buttons = ['One', 'Two', 'Three', 'Four', 'Five'].map((label) => `<button>${label}</button>`).join('');
+    const doc = page(purchaseBox(buttons));
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toMatch(/; purchase area: "One", "Two", "Three", "Four"$/);
+  });
+
+  it('says so when the purchase area has no buttons', () => {
+    const doc = page(purchaseBox(''));
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toMatch(/; purchase area: no buttons$/);
+  });
+
+  it('still reads "Get" in the purchase area as "Get"', () => {
+    const doc = page(header(true) + purchaseBox('<button type="button" class="eds_370_3ezmi30 _sidebarBuyButton_i0oc6_33"><span>Get</span></button>'));
+    expect(readEpicPage(doc, BUILT_IN_EPIC_LABELS).kind).toBe('get');
   });
 
   it('drops a link from a heading, such as an age check\'s per-account short link', () => {

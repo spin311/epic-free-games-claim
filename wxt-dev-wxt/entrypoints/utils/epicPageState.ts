@@ -1,6 +1,7 @@
 import { containsPhrase, type EpicLabels, hasLabel } from "@/entrypoints/utils/epicLabels.ts";
 import { findEpicGetButton, isEpicGameOwned } from "@/entrypoints/utils/helpers.ts";
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
+import { withoutPrice } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import { isEpicSitePage, readEpicLoginState } from "@/entrypoints/utils/loginState.ts";
 
 // "signedOut": "Get" would only lead to Epic's sign-in page, and the date-of-birth gate is the signed-out one
@@ -30,8 +31,12 @@ const GATE_LOADING_SELECTOR = '[data-testid="content-gate-loading"]';
 // into ordinary pages too.
 const SECURITY_CHECK_SELECTOR = ".cf_challenge_container, #challenge-form, #challenge-running";
 const SECURITY_CHECK_TITLE = /^just a moment/i;
+// The box holding the price, the sale's end and the buy button.
+const PURCHASE_AREA_SELECTOR = 'section[class*="_sidebar_"]';
 const MAX_TEXT_LENGTH = 80;
 const MIN_HEADING_LENGTH = 12;
+const MAX_PURCHASE_LABELS = 4;
+const MAX_PURCHASE_LABEL_LENGTH = 30;
 
 export function readEpicPage(doc: Document, labels: EpicLabels): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
@@ -90,8 +95,19 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
         case "otherButton":
             return `buy button "${state.label}"${pageLanguageNote(doc)}`;
         case "unknown":
-            return `no buy button; page "${clean(doc.title)}" at ${pageAddress(doc)}`;
+            return `no buy button; page "${clean(doc.title)}" at ${pageAddress(doc)}; purchase area: ${describePurchaseArea(doc)}`;
     }
+}
+
+// Its buttons' labels only: the box also shows prices.
+function describePurchaseArea(doc: Document): string {
+    const area = doc.querySelector(PURCHASE_AREA_SELECTOR);
+    if (!area) return "none";
+    const labels = Array.from(area.querySelectorAll("button"))
+        .map((button) => scrubText(withoutPrice(button.getAttribute("aria-label") || button.textContent || ""), MAX_PURCHASE_LABEL_LENGTH))
+        .filter((label) => label.length > 0)
+        .slice(0, MAX_PURCHASE_LABELS);
+    return labels.length ? labels.map((label) => `"${label}"`).join(", ") : "no buttons";
 }
 
 function isSecurityCheck(doc: Document): boolean {

@@ -273,11 +273,14 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   tab's report) and a problem report's active problem: every problem at once, except "network",
   shown only once the store has been failing with network errors for `NETWORK_PROBLEM_GRACE_MS`
   (20 h, so a daily run failing two days in a row shows it on the second), or never had an OK (one
-  run's timeout and IndieGala down for 8 h on Dec 9 2026 were reported as problems). A network
+  run's timeout and IndieGala down for 8 h on Dec 9 2026 were reported as problems), and a claim tab's
+  missing buy button ("changed", `healthEpicGetButtonMissing`), shown only once its streak has lasted
+  `MISSING_BUTTON_GRACE_MS` (2 h), whether or not the store ever had an OK (a fresh install's first claims,
+  minutes after a first sign-in, found no buy button and claimed fine half an hour later, #209, #227). Such an
   error's `since` is when its streak began: `recordHealthError` keeps the stored one while the last
-  error is an unresolved "network" (its `at` for records saved without `since`), and starts over
-  after an OK or another problem. A problem report still lists one not shown yet ("not shown yet:
-  network at …, failing since …"). Epic's
+  error is an unresolved one of the same kind ("network", or a missing buy button; its `at` for records saved
+  without `since`), and starts over after an OK or another problem. A problem report still lists one not shown
+  yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK). Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
@@ -335,7 +338,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
   Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
   the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
-  `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). The buy
+  `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
+  no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open;
+  the reloaded page waits `LOADING_TIMEOUT_MS` (45 s) and, still without one, reports "changed" with `after a reload`
+  in its note. That note also lists the purchase box's (`section[class*="_sidebar_"]`) button labels, up to 4,
+  without digits or currency signs (`purchase area: "Add to Cart", "Wishlist"`, or `none`). The buy
   button's "Get", "In Library", "Loading" and "Buy Now" (and the Device-not-supported dialog's text and "Continue") are
   matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
   17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
@@ -373,7 +380,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
   sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first
   shown, so a check that keeps reloading itself is announced once and given up after the same 10
-  minutes), `epicClaimEnd.ts`
+  minutes. A page without a buy button is reloaded once under its own mark, `markButtonReload` /
+  `takeButtonReload`, with the same rules: the same game's page, 15 minutes, used up when read; no mark
+  written, as without sessionStorage, means no reload. The background sent its claim message to the first
+  page only: it keeps waiting for the same tab to close, and paces the next claim by whether "Get" was clicked,
+  as for any tab), `epicClaimEnd.ts`
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,

@@ -2,18 +2,22 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import epic from '../epic.content';
+import { markButtonReload } from '@/entrypoints/utils/claimResume';
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   fakeBrowser.reset();
+  sessionStorage.clear();
   delete window._myEpicContentScriptInjected;
   document.body.replaceChildren();
 });
 
-// A page without "Get" logs the dialogs and frames the claim script found.
+// A page without "Get" logs the dialogs and frames the claim script found. A game's page is reloaded once
+// first, so it is that reloaded page here.
 async function diagnostics(page: string, src: string) {
+  markButtonReload(sessionStorage, page, Date.now());
   vi.useFakeTimers();
   vi.stubGlobal('location', new URL(page));
   const log = vi.spyOn(console, 'log').mockImplementation(() => {});
