@@ -123,9 +123,12 @@ What both tracks share, and the rule for each:
 
 ### 2. The order window
 
-An **order** is a claim tab clicking Epic's free-order button ("Add to library" in any of Epic's languages). Opening
-a checkout, a page already "In Library", or a claim stopped before the order button is no order. The claim tab tells
-the background when it clicks (a new message, like today's `epicCheckoutStarted`).
+An **order** is a free order Epic took: a claim tab clicking Epic's free-order button ("Add to library" in any of
+Epic's languages), or a claim Epic completed on "Get" alone (the quick purchase that ends on the launcher dialog, with
+no order button: 13 of 126 checkouts in 4.2.x, Bunnyhop and Sandrock among them). Opening a checkout, a page already
+"In Library", or a claim stopped before the order button is no order. The claim tab tells the background at the click,
+or when the claim completes with no click (a new message, like today's `epicCheckoutStarted`). (My call: the report
+analysis counted only clicked orders, so counting quick purchases too is the cautious side of the limit.)
 
 The background keeps the times of the recent orders: in memory, and in `storage.local` (`epicRecentOrders`, pruned
 to the last 5 minutes), so two card picks minutes apart see each other across a worker restart. A new stored key goes
@@ -163,14 +166,25 @@ Today an Epic gate (date of birth, age verification, parental PIN) holds its tab
   would meet them too.
 - A run doesn't wait for a gate tab it has moved past: the run ends when its other games are done. The gate tab
   reports on its own, as a claim tab finishing outside a run does today (the badge is worked out again on its OK).
+- **One gate tab in front at a time.** An account's own age controls (age verification, parental PIN) gate every
+  mature game, so one run can leave several gate tabs. Only the first is brought forward; the next is brought forward
+  when the one before it closes. While a gate tab waits for the user and is the selected tab, a stalled checkout is
+  not switched to. (My call, from "keep the focusing tab when needed behaviour for now": in 4.3.3 the held track
+  meant one gate tab at a time, and a PIN being typed must not lose its tab.)
 
 ### 4. The popup explains the wait
 
 While Epic waits for the order window (not for the 15 s spacing, which is too short to read), the background stores
-when the next Epic game opens. The popup's run status shows it, for example "Next Epic game in 3:40", with an "i" tip:
-"Epic asks for a captcha when more than three games are claimed within 5 minutes." (Wording is my call, to be
-shortened in the plan; all 17 catalogs.) The value is cleared when the wait ends and when a run starts or is cleared
-(`clearUnfinishedRun`).
+when the next Epic game opens. The popup shows it, for example "Next Epic game in 3:40", with an "i" tip: "Epic asks
+for a captcha when more than three games are claimed within 5 minutes." (Wording is my call, to be shortened in the
+plan; all 17 catalogs.)
+
+- It shows for a card's pick and for a gate tab's turn too, not only during a run: a pick can wait up to 5 minutes
+  after its card says "Started". So the line doesn't depend on `isClaiming`; it shows wherever the run status shows,
+  and in the same place when no run is going. (My call.)
+- The stored value is the time the wait ends. The popup ignores one already past, so a worker stopped mid-wait
+  leaves nothing stale behind; the background also clears it when the wait ends and at every start. No new card
+  wording: "Started" stays.
 
 ### 5. The claim's note records the wait
 
@@ -185,7 +199,7 @@ trace that follows, 4.4's reports show whether fourth orders still meet captchas
 - How the note gets the wait (in the `claimGames` message to the tab, or added by the background when the tab
   reports).
 - Where the order-click message is sent from in epic.content.ts (the free-order click and its re-read just before).
-- Tests: the window as a pure function (no orders, 2, 3 within 5 minutes, 3 spread over more); spacing; picks waiting
+- Tests: the window as a pure function (no orders, 2, 3 within 5 minutes, 3 spread over more; a quick purchase counted); one gate tab in front at a time; spacing; picks waiting
   on a run's orders and the other way round; the two tracks (Steam claimed while an Epic tab waits on a captcha);
   a gate releasing the track; the run's log line order; progress ownership; the worker keep-alive during a window
   wait.
