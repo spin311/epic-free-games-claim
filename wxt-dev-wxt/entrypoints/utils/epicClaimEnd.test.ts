@@ -86,6 +86,16 @@ describe('purchaseEndAtDeadline', () => {
     expect(purchaseEndAtDeadline(null, true, nothingPending)).toEqual({ kind: 'refused' });
   });
 
+  // A label we don't know, such as "Add to library" in another language: the store changed for the extension.
+  it('refuses a checkout that drew buttons none of which it knows', () => {
+    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, true, nothingPending)).toEqual({ kind: 'refused' });
+  });
+
+  // #386: a background tab's /checkout frame loaded but drew nothing in time. Nothing was read, so it's unfinished.
+  it('times out on a checkout that drew no button', () => {
+    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, false, nothingPending)).toEqual({ kind: 'timeout' });
+  });
+
   // The free order's check failed right before the click: an earlier paid total no longer says why.
   it('refuses a checkout whose last reading was free', () => {
     const last = { kind: 'free', button: document.createElement('button') } as const;

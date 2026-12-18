@@ -29,10 +29,10 @@ function virtualTime() {
 const longestGap = (times: number[]) => Math.max(0, ...times.slice(1).map((time, i) => time - times[i]));
 
 describe('the Epic pacing limits', () => {
-  it('pause 30 to 90 seconds between claims, give a tab 13 minutes, and keep the worker awake well within 30 s', () => {
+  it('pause 30 to 90 seconds between claims, give a tab 14 minutes, and keep the worker awake well within 30 s', () => {
     expect(EPIC_CLAIM_PAUSE_MIN_MS).toBe(30_000);
     expect(EPIC_CLAIM_PAUSE_MAX_MS).toBe(90_000);
-    expect(EPIC_CLAIM_TAB_MAX_WAIT_MS).toBe(13 * 60_000);
+    expect(EPIC_CLAIM_TAB_MAX_WAIT_MS).toBe(14 * 60_000);
     expect(KEEP_ALIVE_INTERVAL_MS).toBeLessThanOrEqual(MAX_API_GAP_MS);
   });
 });
@@ -68,11 +68,11 @@ describe('waitForTabToClose', () => {
     expect(time.now()).toBeLessThan(20_000 + KEEP_ALIVE_INTERVAL_MS);
   });
 
-  it('gives up on a tab still open after 13 minutes', async () => {
+  it('gives up on a tab still open after 14 minutes', async () => {
     const time = virtualTime();
 
     expect(await waitForTabToClose(async () => true, time.sleep)).toBe('timed out');
-    expect(time.now()).toBe(13 * 60_000);
+    expect(time.now()).toBe(14 * 60_000);
   });
 
   it('takes a shorter cap', async () => {

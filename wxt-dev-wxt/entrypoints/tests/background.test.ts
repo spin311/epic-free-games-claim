@@ -3943,17 +3943,17 @@ describe('Epic claims, one at a time', () => {
     expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
   });
 
-  it('gives a claim tab that never closes 13 minutes, then goes on to the next game', async () => {
+  it('gives a claim tab that never closes 14 minutes, then goes on to the next game', async () => {
     const { runner, opened } = pacedRunner(() => Infinity);
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
-    const pause = opened[1].at - 13 * MINUTE;
+    const pause = opened[1].at - 14 * MINUTE;
     expect(pause).toBeGreaterThanOrEqual(30_000);
     expect(pause).toBeLessThanOrEqual(90_000);
     expect(await logTexts()).toContain(
-      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 13 minutes, so the next claim goes on'
+      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 14 minutes, so the next claim goes on'
     );
   });
 
@@ -5516,6 +5516,86 @@ describe('bringing a captcha tab to the user', () => {
 
     await expect(runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: 7, windowId: 3 } }))
         .resolves.toBeUndefined();
+  });
+});
+
+// Firefox and Edge stall Epic's checkout in a background tab (#386): the claim tab asks to be shown. It is
+// selected in its window, nothing more, and the tab the user was on is selected again when it closes.
+describe('showing a stalled checkout', () => {
+  let calls: unknown[];
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    background.stalledCheckoutReturnTabs.clear();
+    calls = [];
+    vi.spyOn(fakeBrowser.tabs, 'query').mockImplementation((async (query: unknown) => {
+      calls.push(['query', query]);
+      return [{ id: 4, windowId: 3, active: true }];
+    }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'update').mockImplementation((async (id: number, props: unknown) => { calls.push(['update', id, props]); }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockImplementation((async (id: number) => { calls.push(['remove', id]); }) as never);
+    vi.spyOn(fakeBrowser.windows, 'update').mockImplementation((async (id: number, props: unknown) => { calls.push(['window', id, props]); }) as never);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("selects the claim tab in its window, without flagging the window", async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(calls).toEqual([['query', { active: true, windowId: 3 }], ['update', 7, { active: true }]]);
+  });
+
+  it("selects the user's tab again when the claim tab closes while it is selected", async () => {
+    const runner = Object.create(background);
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+    calls = [];
+
+    await runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: true } });
+
+    expect(calls).toEqual([['update', 4, { active: true }], ['remove', 7]]);
+  });
+
+  it('leaves the tab the user moved to meanwhile', async () => {
+    const runner = Object.create(background);
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+    calls = [];
+
+    await runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(calls).toEqual([['remove', 7]]);
+  });
+
+  it('closes any other claim tab without selecting another', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 9, windowId: 3, active: true } });
+
+    expect(calls).toEqual([['remove', 9]]);
+  });
+
+  it('does nothing for a message that did not come from a tab in a window', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, {});
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7 } });
+
+    expect(calls).toEqual([]);
+  });
+
+  it('survives the tabs having been closed meanwhile', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'update').mockRejectedValue(new Error('No tab with id: 7') as never);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const runner = Object.create(background);
+
+    await expect(runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } }))
+        .resolves.toBeUndefined();
+    await expect(runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: true } }))
+        .resolves.toBeUndefined();
+    expect(calls).toContainEqual(['remove', 7]);
   });
 });
 

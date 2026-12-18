@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkoutDocuments, hasPaidOrderButton, isCheckoutPath, isStillFreeOrder, OrderReading, parseOrderTotal, readOrder } from './epicOrderTotal';
+import { checkoutDocuments, hasPaidOrderButton, isCheckoutDrawn, isCheckoutPath, isStillFreeOrder, OrderReading, parseOrderTotal, readOrder } from './epicOrderTotal';
 import { BUILT_IN_EPIC_LABELS, EpicLabels, normalizeEpicLabel } from './epicLabels';
 import { reactPage } from '@/entrypoints/tests/reactDom';
 
@@ -150,6 +150,22 @@ describe('checkoutDocuments', () => {
 
     expect(checkoutDocuments([blank, product], product)).toEqual([]);
     expect(paths(checkoutDocuments([blank, moved, product], product))).toEqual(['/something-new']);
+  });
+});
+
+// At the deadline, a checkout that drew no button is unfinished, one with buttons it can't read changed (#386).
+describe('isCheckoutDrawn', () => {
+  it('reads a checkout with no button, or only unlabelled or menu buttons, as not drawn', () => {
+    expect(isCheckoutDrawn([page('')])).toBe(false);
+    expect(isCheckoutDrawn([page('<div class="spinner"></div><button></button>')])).toBe(false);
+    expect(isCheckoutDrawn([page('<button aria-haspopup="true">Account</button>')])).toBe(false);
+    expect(isCheckoutDrawn([])).toBe(false);
+  });
+
+  it('reads any labelled button as drawn, one it does not know included', () => {
+    expect(isCheckoutDrawn([page(LIVE_FREE_CHECKOUT)])).toBe(true);
+    expect(isCheckoutDrawn([page(''), page('<button>Zur Bibliothek hinzufügen</button>')])).toBe(true);
+    expect(isCheckoutDrawn([page('<button aria-label="Close"></button>')])).toBe(true);
   });
 });
 

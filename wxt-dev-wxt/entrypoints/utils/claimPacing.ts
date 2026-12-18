@@ -2,8 +2,8 @@
 // hCaptcha on nearly every claim. hCaptcha is risk-based, so whether this helps is an experiment.
 
 // A claim tab closes itself after at most 10 minutes of captcha, gate or Cloudflare check; the rest is for
-// the checkout around them and a page reloaded for its buy button (about 65 s more before "Get").
-export const EPIC_CLAIM_TAB_MAX_WAIT_MS = 13 * 60_000;
+// the checkout around them (2 minutes) and a page reloaded for its buy button (about 65 s more before "Get").
+export const EPIC_CLAIM_TAB_MAX_WAIT_MS = 14 * 60_000;
 
 // The random pause between one Epic claim tab closing and the next one opening.
 export const EPIC_CLAIM_PAUSE_MIN_MS = 30_000;

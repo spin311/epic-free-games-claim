@@ -258,6 +258,8 @@ export const background = {
   pickQueue: Promise.resolve() as Promise<void>,
   // Only Epic tabs that clicked "Get" are followed by the pause between checkouts.
   epicCheckoutTabs: new Set<number>(),
+  // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
+  stalledCheckoutReturnTabs: new Map<number, number>(),
 
   async main() {
     // First, so nothing below can fail unseen.
@@ -1145,6 +1147,9 @@ export const background = {
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
+    } else if (request.action === "showStalledCheckout") {
+      const tab = sender?.tab;
+      if (tab?.id != null && tab.windowId != null) await this.showStalledCheckout(tab.id, tab.windowId);
     } else if (request.action === "epicClaimSignedOut") {
       // No claim tab opens until an Epic page shows the session again, and this
       // game is tried on the first run after it.
@@ -1218,6 +1223,7 @@ export const background = {
     } else if (request.action === "closeTab") {
       const tabId = sender?.tab?.id;
       if (tabId != null) {
+        await this.returnFromStalledCheckout(tabId, sender?.tab?.active === true);
         try {
           await browser.tabs.remove(tabId);
         } catch (e) {
@@ -1225,6 +1231,26 @@ export const background = {
         }
       }
     }
+  },
+
+  // Firefox and Edge slow a background tab's checkout for minutes (#386). Only selected: no one needs to act,
+  // so the window is neither flagged nor raised, and a minimized one stays hidden.
+  async showStalledCheckout(tabId: number, windowId: number) {
+    try {
+      const [userTab] = await browser.tabs.query({ active: true, windowId });
+      if (userTab?.id != null && userTab.id !== tabId) this.stalledCheckoutReturnTabs.set(tabId, userTab.id);
+      await browser.tabs.update(tabId, { active: true });
+    } catch (e) {
+      console.warn("showStalledCheckout failed:", e);
+    }
+  },
+
+  // Before the claim tab goes, so the browser doesn't select its neighbour. Not if the user moved on meanwhile.
+  async returnFromStalledCheckout(tabId: number, isClaimTabSelected: boolean) {
+    const userTabId = this.stalledCheckoutReturnTabs.get(tabId);
+    this.stalledCheckoutReturnTabs.delete(tabId);
+    if (userTabId == null || !isClaimTabSelected) return;
+    await browser.tabs.update(userTabId, { active: true }).catch((e: unknown) => console.warn("returnFromStalledCheckout failed:", e));
   },
 
   // The window is flagged (dock bounce, taskbar flash), not raised over what the
