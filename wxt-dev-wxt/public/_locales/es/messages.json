@@ -355,7 +355,7 @@
     "message": "No es gratis para ti"
   },
   "healthNotFreeHelp": {
-    "message": "El pedido en $STORE$ mostraba un precio para un juego que la extensión tenía como gratis, así que la extensión no hizo el pedido y no volverá a intentarlo con ese juego.",
+    "message": "El pedido en $STORE$ mostraba un precio para un juego que la extensión tenía como gratis, así que la extensión no hizo el pedido. Volverá a intentarlo con ese juego más tarde.",
     "placeholders": {
       "store": {
         "content": "$1",

@@ -409,7 +409,7 @@
     "message": "Nie za darmo"
   },
   "healthNotFreeHelp": {
-    "message": "W zamówieniu w sklepie $STORE$ pojawiła się cena gry, którą rozszerzenie podało jako darmową, więc rozszerzenie niczego nie zamówiło i nie spróbuje już odebrać tej gry.",
+    "message": "W zamówieniu w sklepie $STORE$ pojawiła się cena gry, którą rozszerzenie podało jako darmową, więc rozszerzenie niczego nie zamówiło. Spróbuje odebrać tę grę ponownie później.",
     "placeholders": {
       "store": {
         "content": "$1",

@@ -384,7 +384,7 @@
     "message": "Pre vás platené"
   },
   "healthNotFreeHelp": {
-    "message": "Pokladňa obchodu $STORE$ ukázala cenu pri hre, ktorú rozšírenie uvádzalo ako bezplatnú. Rozšírenie preto nič neobjednalo a o túto hru sa už nebude pokúšať.",
+    "message": "Pokladňa obchodu $STORE$ ukázala cenu pri hre, ktorú rozšírenie uvádzalo ako bezplatnú. Rozšírenie preto nič neobjednalo. O túto hru sa pokúsi znova neskôr.",
     "placeholders": {
       "store": {
         "content": "$1",

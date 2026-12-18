@@ -357,7 +357,7 @@
     "message": "Nicht gratis"
   },
   "healthNotFreeHelp": {
-    "message": "Der Bezahlvorgang von $STORE$ zeigte einen Preis für ein Spiel, das die Erweiterung als gratis aufgelistet hatte. Daher hat die Erweiterung keine Bestellung aufgegeben und versucht es bei diesem Spiel nicht erneut.",
+    "message": "Der Bezahlvorgang von $STORE$ zeigte einen Preis für ein Spiel, das die Erweiterung als gratis aufgelistet hatte. Daher hat die Erweiterung keine Bestellung aufgegeben. Sie versucht es bei diesem Spiel später erneut.",
     "placeholders": {
       "store": {
         "content": "$1",

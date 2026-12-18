@@ -355,7 +355,7 @@
     "message": "Não é grátis para você"
   },
   "healthNotFreeHelp": {
-    "message": "O checkout da loja $STORE$ mostrou um preço para um jogo que a extensão listou como grátis, então a extensão não fez o pedido e não vai tentar resgatar esse jogo de novo.",
+    "message": "O checkout da loja $STORE$ mostrou um preço para um jogo que a extensão listou como grátis, então a extensão não fez o pedido. Ela vai tentar resgatar esse jogo de novo mais tarde.",
     "placeholders": {
       "store": {
         "content": "$1",

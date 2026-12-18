@@ -398,7 +398,7 @@
     "description": "Settings: warning after a ⚠ sign on a store's row: a game the extension listed as free costs something for this account at the store's checkout, so nothing was bought. Doesn't wrap: keep it short."
   },
   "healthNotFreeHelp": {
-    "message": "$STORE$'s checkout showed a price for a game the extension listed as free, so the extension placed no order and won't try that game again.",
+    "message": "$STORE$'s checkout showed a price for a game the extension listed as free, so the extension placed no order. It tries that game again later.",
     "description": "Explanation of the \"Not free for you\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
