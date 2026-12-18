@@ -49,7 +49,11 @@ function openCheckout(frameBody: string) {
   document.body.append(dialog);
 }
 
-async function runClaimTab({ isHidden, onGetClicked }: { isHidden: boolean; onGetClicked?: (button: HTMLButtonElement) => void }) {
+async function runClaimTab({ isHidden, onGetClicked, stallAnswer = 'shown' }: {
+  isHidden: boolean;
+  onGetClicked?: (button: HTMLButtonElement) => void;
+  stallAnswer?: 'shown' | 'left';
+}) {
   vi.useFakeTimers();
   const start = Date.now();
   vi.stubGlobal('location', Object.assign(new URL(GAME_PAGE), { reload: vi.fn() }));
@@ -61,7 +65,9 @@ async function runClaimTab({ isHidden, onGetClicked }: { isHidden: boolean; onGe
   if (onGetClicked) onGet(onGetClicked);
   const sent: SentMessage[] = [];
   fakeBrowser.runtime.onMessage.addListener((message: Omit<SentMessage, 'afterMs'> & { target: string }) => {
-    if (message.target === 'background') sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start });
+    if (message.target !== 'background') return undefined;
+    sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start });
+    return message.action === 'showStalledCheckout' ? Promise.resolve(stallAnswer) : undefined;
   });
 
   context = new ContentScriptContext('epic');
@@ -82,7 +88,16 @@ it("brings a hidden tab's stalled checkout forward once, 30 s after Get, and giv
   expect(sent[0].afterMs).toBeLessThan(32_000);
   expect(sent[1].data).toMatchObject({ problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished' });
   expect(sent[1].data?.note).toContain('brought forward');
+  expect(sent[1].data?.note).not.toContain('not brought forward');
   expect(sent[1].afterMs).toBeGreaterThanOrEqual(120_000);
+});
+
+// The background left it where it was: the user is in the browser, and the schedule started the claim.
+it('says in the note when the background left the stalled tab where it was', async () => {
+  const sent = await runClaimTab({ isHidden: true, stallAnswer: 'left' });
+
+  expect(sent.map(({ action }) => action)).toEqual(['showStalledCheckout', 'reportHealth', 'closeTab']);
+  expect(sent[1].data?.note).toContain('not brought forward');
 });
 
 it('leaves a tab the user can see where it is', async () => {

@@ -394,8 +394,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   daily claims there ended "unfinished" (#386). A hidden tab whose claim isn't done 30 s after "Get"
   (`CHECKOUT_STALL_MS`) sends `showStalledCheckout` once: the background selects it in its window, without flagging
   or raising the window, and when the tab sends `closeTab` while still selected it selects the tab the user was on
-  first (`stalledCheckoutReturnTabs`). A minimized browser still hides it, which the longer wait is for. The claim's
-  note says "brought forward", and "visible" once the page is shown. Unverified live in Firefox and Edge),
+  first (`stalledCheckoutReturnTabs`). Only for a claim the user started ("Claim now", "Try again", a card's pick:
+  `userStartedClaimTabs`), or while no browser window has focus (`windows.getLastFocused`; unknown counts as
+  focused): a scheduled claim doesn't take the tab of a user who is browsing. A minimized browser still hides it,
+  which the longer wait is for. The claim's note says "brought forward" or "not brought forward", and "visible"
+  once the page is shown. Unverified live in Firefox and Edge),
   `diagnosticText.ts` (`scrubText`: one line, no links or e-mail addresses; `describeError`:
   message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
   sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first

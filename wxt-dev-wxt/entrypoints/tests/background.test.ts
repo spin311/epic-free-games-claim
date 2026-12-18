@@ -3919,6 +3919,36 @@ describe('Epic claims, one at a time', () => {
     return { runner, opened, apiCalls, keepAlive, now: () => clock };
   }
 
+  // A stalled checkout's tab is brought forward for a claim the user started (see 'showing a stalled checkout').
+  describe('remembering which claim tabs the user started', () => {
+    async function startedWhileOpen(claim: (runner: typeof background) => Promise<void>, prepare: (runner: typeof background) => void = () => {}) {
+      const { runner } = pacedRunner(() => MINUTE);
+      runner.userStartedClaimTabs = new Set<number>();
+      prepare(runner);
+      const seen: boolean[] = [];
+      const wait = runner.wait;
+      runner.wait = async (ms: number) => { seen.push(runner.userStartedClaimTabs.has(100)); return wait(ms); };
+      await claim(runner);
+      return { seen, isKeptAfter: runner.userStartedClaimTabs.has(100) };
+    }
+
+    it("remembers a card's pick while its tab is open", async () => {
+      const { seen, isKeptAfter } = await startedWhileOpen((runner) => runner.claimGames([epicGame('a')], undefined, { pickedByUser: true }));
+      expect(seen).toContain(true);
+      expect(isKeptAfter).toBe(false);
+    });
+
+    it('remembers the tabs of a run the user started', async () => {
+      const { seen } = await startedWhileOpen((runner) => runner.claimGames([epicGame('a')]), (runner) => { runner.isUserStartedRun = true; });
+      expect(seen).toContain(true);
+    });
+
+    it("doesn't count a scheduled run's tabs as the user's", async () => {
+      const { seen } = await startedWhileOpen((runner) => runner.claimGames([epicGame('a')]), (runner) => { runner.isUserStartedRun = false; });
+      expect(seen).not.toContain(true);
+    });
+  });
+
   it('opens the next Epic game only once the tab before it has closed, then after a pause of 30 to 90 seconds', async () => {
     const { runner, opened, now } = pacedRunner(() => 5 * MINUTE);
 
@@ -5548,14 +5578,19 @@ describe('bringing a captcha tab to the user', () => {
 });
 
 // Firefox and Edge stall Epic's checkout in a background tab (#386): the claim tab asks to be shown. It is
-// selected in its window, nothing more, and the tab the user was on is selected again when it closes.
+// selected in its window, nothing more, and the tab the user was on is selected again when it closes. Not
+// while the user is in the browser, unless they started the claim.
 describe('showing a stalled checkout', () => {
   let calls: unknown[];
+  let isBrowserFocused: boolean;
 
   beforeEach(() => {
     fakeBrowser.reset();
     background.stalledCheckoutReturnTabs.clear();
+    background.userStartedClaimTabs.clear();
     calls = [];
+    isBrowserFocused = false;
+    vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockImplementation((async () => ({ id: 3, focused: isBrowserFocused })) as never);
     vi.spyOn(fakeBrowser.tabs, 'query').mockImplementation((async (query: unknown) => {
       calls.push(['query', query]);
       return [{ id: 4, windowId: 3, active: true }];
@@ -5569,12 +5604,44 @@ describe('showing a stalled checkout', () => {
     vi.restoreAllMocks();
   });
 
-  it("selects the claim tab in its window, without flagging the window", async () => {
+  it("selects a scheduled claim's tab in its window while the user is in another app, without flagging the window", async () => {
     const runner = Object.create(background);
 
-    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
 
+    expect(answer).toBe('shown');
     expect(calls).toEqual([['query', { active: true, windowId: 3 }], ['update', 7, { active: true }]]);
+  });
+
+  it("leaves a scheduled claim's tab in the background while the user is in the browser", async () => {
+    isBrowserFocused = true;
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([]);
+  });
+
+  it('selects the tab of a claim the user started, even while they are in the browser', async () => {
+    isBrowserFocused = true;
+    background.userStartedClaimTabs.add(7);
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('shown');
+    expect(calls).toContainEqual(['update', 7, { active: true }]);
+  });
+
+  it("leaves the tab in the background when it can't tell whether the user is in the browser", async () => {
+    vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockRejectedValue(new Error('No window') as never);
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([]);
   });
 
   it("selects the user's tab again when the claim tab closes while it is selected", async () => {
@@ -5620,7 +5687,7 @@ describe('showing a stalled checkout', () => {
     const runner = Object.create(background);
 
     await expect(runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } }))
-        .resolves.toBeUndefined();
+        .resolves.toBe('left');
     await expect(runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: true } }))
         .resolves.toBeUndefined();
     expect(calls).toContainEqual(['remove', 7]);

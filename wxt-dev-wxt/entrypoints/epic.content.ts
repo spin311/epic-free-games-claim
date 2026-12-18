@@ -425,19 +425,20 @@ export default defineContentScript({
         }
 
         // Once, and not for a tab the user can see. The background selects the tab, nothing more, and selects
-        // the user's tab again when this one closes.
+        // the user's tab again when this one closes; it leaves a scheduled claim's tab while the user is in the browser.
         async function showStalledCheckout() {
             if (isStalledCheckoutShown || document.visibilityState !== 'hidden') return;
             if (Date.now() - getClickedAt < CHECKOUT_STALL_MS) return;
             isStalledCheckoutShown = true;
-            traceStep('brought forward');
-            // The report then says whether the browser showed it: not while its window is minimized.
+            // The report then says whether the page was shown: a minimized window still hides it.
             document.addEventListener('visibilitychange', () => traceStep('visible'), { once: true });
+            let answer: unknown;
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'showStalledCheckout' });
+                answer = await browser.runtime.sendMessage({ target: 'background', action: 'showStalledCheckout' });
             } catch (error: unknown) {
                 console.error('[claimer] Could not bring the stalled checkout forward:', error);
             }
+            traceStep(answer === 'shown' ? 'brought forward' : 'not brought forward');
         }
 
         // Never throws: the claim carries on either way.

@@ -260,6 +260,10 @@ export const background = {
   epicCheckoutTabs: new Set<number>(),
   // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
   stalledCheckoutReturnTabs: new Map<number, number>(),
+  // "Claim now" or "Try again", not the schedule.
+  isUserStartedRun: false,
+  // Epic claim tabs of a run or a card's pick the user started, while open.
+  userStartedClaimTabs: new Set<number>(),
 
   async main() {
     // First, so nothing below can fail unseen.
@@ -501,6 +505,7 @@ export const background = {
     this.runOutcomes = [];
     this.claimTabsThisRun = 0;
     this.listOnlyThisRun = false;
+    this.isUserStartedRun = trigger !== "scheduled";
     // One left behind by a worker stopped mid-run would show until a claim tab.
     await setStorageItem(CLAIM_PROGRESS_KEY, null);
     await setStorageItem("isClaiming", true);
@@ -515,6 +520,7 @@ export const background = {
       }
     } finally {
       this.isRunInProgress = false;
+      this.isUserStartedRun = false;
       await setStorageItem("isClaiming", false);
       await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
       await this.showRunResult();
@@ -817,7 +823,7 @@ export const background = {
         const tabId = await this.openClaimTab(game);
         // A tab that never got its message was closed already: nothing to wait for.
         const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
-        if (isWaitedFor) await this.waitForClaimTabToClose(tabId, game.link);
+        if (isWaitedFor) await this.waitForEpicClaimTab(tabId, game.link, pickedByUser || this.isUserStartedRun);
         startedCheckout = isWaitedFor && this.epicCheckoutTabs.delete(tabId);
       }
     } finally {
@@ -849,6 +855,15 @@ export const background = {
     const isCheckoutPair = previousStartedCheckout && previous.platform === Platforms.Epic && next.platform === Platforms.Epic;
     await (isCheckoutPair ? this.pauseBetweenEpicClaims() : this.wait(CLAIM_TAB_SPACING_MS));
     return stopReason();
+  },
+
+  async waitForEpicClaimTab(tabId: number, link: string, isUserStarted: boolean): Promise<void> {
+    if (isUserStarted) this.userStartedClaimTabs.add(tabId);
+    try {
+      await this.waitForClaimTabToClose(tabId, link);
+    } finally {
+      this.userStartedClaimTabs.delete(tabId);
+    }
   },
 
   // Every Epic claim tab closes itself at the end; one still open after the cap
@@ -1151,7 +1166,8 @@ export const background = {
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
     } else if (request.action === "showStalledCheckout") {
       const tab = sender?.tab;
-      if (tab?.id != null && tab.windowId != null) await this.showStalledCheckout(tab.id, tab.windowId);
+      if (tab?.id == null || tab.windowId == null) return "left";
+      return this.showStalledCheckout(tab.id, tab.windowId);
     } else if (request.action === "epicClaimSignedOut") {
       // No claim tab opens until an Epic page shows the session again, and this
       // game is tried on the first run after it.
@@ -1236,14 +1252,27 @@ export const background = {
   },
 
   // Firefox and Edge slow a background tab's checkout for minutes (#386). Only selected: no one needs to act,
-  // so the window is neither flagged nor raised, and a minimized one stays hidden.
-  async showStalledCheckout(tabId: number, windowId: number) {
+  // so the window is neither flagged nor raised, and a minimized one stays hidden. A scheduled claim doesn't
+  // take the tab of a user who is in the browser.
+  async showStalledCheckout(tabId: number, windowId: number): Promise<"shown" | "left"> {
+    if (!this.userStartedClaimTabs.has(tabId) && !(await this.isBrowserInBackground())) return "left";
     try {
       const [userTab] = await browser.tabs.query({ active: true, windowId });
       if (userTab?.id != null && userTab.id !== tabId) this.stalledCheckoutReturnTabs.set(tabId, userTab.id);
       await browser.tabs.update(tabId, { active: true });
+      return "shown";
     } catch (e) {
       console.warn("showStalledCheckout failed:", e);
+      return "left";
+    }
+  },
+
+  // No browser window has focus while the user is in another app. Unknown counts as in the browser.
+  async isBrowserInBackground(): Promise<boolean> {
+    try {
+      return (await browser.windows.getLastFocused()).focused === false;
+    } catch {
+      return false;
     }
   },
 
