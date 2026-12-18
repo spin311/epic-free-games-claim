@@ -3,6 +3,7 @@ import { wait } from "@/entrypoints/utils/helpers.ts";
 // Kept short in total: a check can run right after browser start, before the network is up,
 // and an MV3 service worker is shut down after ~30 s without extension activity.
 export const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+const PROXY_LOGIN_REQUIRED = 407;
 
 // No answer even after the retries. Kept apart from a store's real answer so the health
 // status can say "can't reach the store" rather than "the store changed".
@@ -94,11 +95,13 @@ function describeUrl(input: RequestInfo | URL): string {
     }
 }
 
-// After the retries, 429/5xx means the store is struggling and 403 that it refuses the worker for now:
-// both are reported like an unreachable store. Any other non-OK answer means it changed.
+// After the retries, 429/5xx means the store is struggling, 403 that it refuses the worker for now and 407 that
+// a proxy on the user's side wants its login (#381): all are reported like an unreachable store. Any other
+// non-OK answer means it changed.
 export function assertStoreOk(response: Response, what: string): Response {
     if (response.ok) return response;
     const message = `${what} answered ${response.status}`;
     if (response.status === 403) throw new StoreRefusedError(message);
-    throw isRetryableStatus(response.status) ? new NetworkError(message) : new StoreChangedError(message);
+    if (response.status === PROXY_LOGIN_REQUIRED || isRetryableStatus(response.status)) throw new NetworkError(message);
+    throw new StoreChangedError(message);
 }

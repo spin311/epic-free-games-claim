@@ -176,6 +176,12 @@ describe('assertStoreOk', () => {
     expect(() => assertStoreOk(new Response('', { status: 403 }), 'Steam')).toThrow(StoreRefusedError);
   });
 
+  // A proxy on the user's side asked for its login (#381 right after browser start, #266): not the store.
+  it('reads a 407 as the network, not the store', () => {
+    expect(() => assertStoreOk(new Response('', { status: 407 }), "Epic's free-games API")).toThrow(NetworkError);
+    expect(() => assertStoreOk(new Response('', { status: 407 }), "Epic's free-games API")).not.toThrow(StoreRefusedError);
+  });
+
   it('reads any other failure status as the store having changed', () => {
     expect(() => assertStoreOk(new Response('', { status: 410 }), 'GOG')).toThrow(StoreChangedError);
   });
