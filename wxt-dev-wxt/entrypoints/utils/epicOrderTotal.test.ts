@@ -155,17 +155,17 @@ describe('checkoutDocuments', () => {
 
 // At the deadline, a checkout that drew no button is unfinished, one with buttons it can't read changed (#386).
 describe('isCheckoutDrawn', () => {
-  it('reads a checkout with no button, or only unlabelled or menu buttons, as not drawn', () => {
+  it('reads a checkout with no button, or only unlabelled, icon or menu buttons, as not drawn', () => {
     expect(isCheckoutDrawn([page('')])).toBe(false);
+    expect(isCheckoutDrawn([page('<button aria-label="Close"></button>')])).toBe(false);
     expect(isCheckoutDrawn([page('<div class="spinner"></div><button></button>')])).toBe(false);
     expect(isCheckoutDrawn([page('<button aria-haspopup="true">Account</button>')])).toBe(false);
     expect(isCheckoutDrawn([])).toBe(false);
   });
 
-  it('reads any labelled button as drawn, one it does not know included', () => {
+  it('reads any button with text as drawn, one it does not know included', () => {
     expect(isCheckoutDrawn([page(LIVE_FREE_CHECKOUT)])).toBe(true);
     expect(isCheckoutDrawn([page(''), page('<button>Claim it free</button>')])).toBe(true);
-    expect(isCheckoutDrawn([page('<button aria-label="Close"></button>')])).toBe(true);
   });
 });
 

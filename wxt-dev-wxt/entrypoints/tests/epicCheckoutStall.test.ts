@@ -113,6 +113,14 @@ it('reports a checkout frame that drew no button as unfinished', async () => {
   expect(sent[0].data?.note).toContain('frame /checkout');
 });
 
+// A slow checkout still pricing the order shows "Pay Now" and no total.
+it('reports a checkout still showing "Pay Now" at the deadline as unfinished', async () => {
+  const sent = await runClaimTab({ isHidden: false, onGetClicked: () => openCheckout('<button disabled>Pay Now</button>') });
+
+  expect(sent.map(({ action }) => action)).toEqual(['reportHealth', 'closeTab']);
+  expect(sent[0].data).toMatchObject({ problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished' });
+});
+
 // Buttons it can't read (a label Epic reworded) are what a store change looks like.
 it("still reports a checkout whose buttons it can't read as changed", async () => {
   const sent = await runClaimTab({ isHidden: false, onGetClicked: () => openCheckout('<button>Claim it free</button>') });

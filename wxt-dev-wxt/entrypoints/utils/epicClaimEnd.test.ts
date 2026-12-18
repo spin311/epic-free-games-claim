@@ -77,9 +77,10 @@ describe('purchaseEndAtDeadline', () => {
     expect(purchaseEndAtDeadline(paid, true, nothingPending)).toEqual({ kind: 'notFree', total: '€3.99' });
   });
 
-  it('refuses a checkout that never read free, without a paid total', () => {
+  // Epic shows "Pay Now" until its pricing call answers: a background tab's checkout can still be there.
+  it('times out on a checkout still showing "Pay Now" without a paid total', () => {
     const last = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: null } as const;
-    expect(purchaseEndAtDeadline(last, true, nothingPending)).toEqual({ kind: 'refused' });
+    expect(purchaseEndAtDeadline(last, true, nothingPending)).toEqual({ kind: 'timeout' });
   });
 
   it('refuses a checkout it saw but never read', () => {

@@ -5,7 +5,7 @@ import { hasPaidOrderButton, OrderReading } from "@/entrypoints/utils/epicOrderT
 // other tab opens for a game whose tab is open. The captcha warning stays and offers "Try again".
 
 // How the checkout ended: done, out of time, or nothing ordered: a Total row still costing something at the
-// deadline ("notFree"), or a checkout that drew buttons but never read free, or showed a paid order's button
+// deadline ("notFree"), or a checkout that drew only buttons it doesn't know, or showed a paid order's button
 // after the free one was clicked ("refused"; see epicOrderTotal.ts).
 export type EpicPurchaseEnd =
     | { kind: "done" }
@@ -28,12 +28,13 @@ export interface CheckoutPending {
     captchaPending: boolean;
 }
 
-// An order already clicked, a captcha still up, or a checkout that never drew a button ran out of time: "Try
-// again" or the captcha's own wait can finish it. Otherwise Epic shows "Pay Now" until its pricing call answers,
-// so only the last reading counts.
+// An order already clicked, a captcha still up, or a checkout not drawn yet ran out of time: "Try again" or the
+// captcha's own wait can finish it. Epic shows "Pay Now" until its pricing call answers, so only the last
+// reading counts, and "Pay Now" without a paid total is a checkout still loading (#386: slow background tabs).
 export function purchaseEndAtDeadline(last: OrderReading | null, isCheckoutDrawn: boolean, pending: CheckoutPending): EpicPurchaseEnd {
     if (pending.orderClicked || pending.captchaPending) return { kind: "timeout" };
     if (last?.kind === "notYet" && last.paidTotal !== null) return { kind: "notFree", total: last.paidTotal };
+    if (last?.kind === "notYet" && last.paidLabel !== null) return { kind: "timeout" };
     return isCheckoutDrawn ? { kind: "refused" } : { kind: "timeout" };
 }
 

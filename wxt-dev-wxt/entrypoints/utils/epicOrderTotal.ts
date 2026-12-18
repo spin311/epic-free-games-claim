@@ -87,11 +87,10 @@ export function hasPaidOrderButton(checkout: readonly Document[], labels: EpicLa
     return paidButtonLabel(checkout, labels) !== null;
 }
 
-// Whether the checkout drew any button of its own (not a menu's). A background tab's frame can load and stay
-// empty past the deadline (#386): nothing was read, so the claim is unfinished, not refused.
+// Whether the checkout drew a button with text (not a menu's or an icon's): its order button has one. A background
+// tab's frame can load and stay empty past the deadline (#386): nothing was read, so it's unfinished, not refused.
 export function isCheckoutDrawn(checkout: readonly Document[]): boolean {
-    return buttonsIn(checkout).some((button) => !button.hasAttribute("aria-haspopup")
-        && normalize(button.textContent || button.getAttribute("aria-label") || "") !== "");
+    return buttonsIn(checkout).some((button) => !button.hasAttribute("aria-haspopup") && normalize(button.textContent ?? "") !== "");
 }
 
 function buttonsIn(checkout: readonly Document[]): HTMLButtonElement[] {
