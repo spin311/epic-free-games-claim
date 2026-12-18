@@ -82,10 +82,10 @@ function readSalesPage(data: unknown): { elements: EpicElement[]; total: number 
   return { elements, total: typeof total === "number" ? total : elements.length };
 }
 
-// "CatalogQuery/searchStore: Request failed with status code 401". A 400 or
-// 404 there would mean the query itself no longer fits: a change.
+// "CatalogQuery/searchStore: Request failed with status code 401". A 403 is a refusal for now, as from Epic's
+// other services (#352). A 400 or 404 there would mean the query itself no longer fits: a change.
 function isCatalogServiceFailure(reason: string | undefined): boolean {
-  return typeof reason === "string" && /Request failed with status code (401|429|5\d\d)\b/.test(reason);
+  return typeof reason === "string" && /Request failed with status code (401|403|429|5\d\d)\b/.test(reason);
 }
 
 export function parseEpicFreeSales(data: unknown): FreeGame[] {

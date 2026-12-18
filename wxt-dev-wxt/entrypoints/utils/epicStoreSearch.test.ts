@@ -161,6 +161,13 @@ describe('parseEpicFreeSales', () => {
     expect(() => parseEpicFreeSales(failed)).toThrow(/status code 401/);
   });
 
+  // #352: answered 403 an hour after it worked, as Epic's other services refuse a browser for a while.
+  it("reports the catalog service refusing the request for now as unreachable", () => {
+    const refused = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 403' }], data: { Catalog: { searchStore: null } } };
+
+    expect(() => parseEpicFreeSales(refused)).toThrow(NetworkError);
+  });
+
   it('still reports a store change when the catalog service rejects the request itself', () => {
     const rejected = { errors: [{ message: 'CatalogQuery/searchStore: Request failed with status code 400' }], data: { Catalog: { searchStore: null } } };
 
