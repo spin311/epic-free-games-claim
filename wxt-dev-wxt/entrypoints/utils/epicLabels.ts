@@ -1,7 +1,8 @@
 // Every text a claim step matches, in one place. Epic's own messages in its 16 store languages were read
 // from a free game's product page on Dec 17 2026 (epic.purchase.action.get, epic.purchase.compatibility.*,
-// epic.common.action.continue), the region and error pages' on Dec 18 2026 (epic.pdp.content_gate.region.title,
-// epic.pdp.content_gate.error.title);
+// epic.common.action.continue), the region and error pages' and the free order's on Dec 18 2026
+// (epic.pdp.content_gate.region.title, epic.pdp.content_gate.error.title, epic.purchase.action.add_to_library,
+// which the checkout shows in lower case: "Add to library", Turkish "Kütüphaneye ekle", #391);
 // In Library, Loading and Buy Now on Dec 15 2026. A signed-in account's page can come in the account's
 // language despite ?lang=en-US (#189, #193, #302).
 export interface EpicLabels {
@@ -96,7 +97,11 @@ export const BUILT_IN_EPIC_LABELS: EpicLabels = {
         'Continue', 'متابعة', 'Weiter', 'Continuar', 'Continuer', 'Continua', '続ける', '계속', 'Kontynuuj',
         'Продолжить', 'ดำเนินการต่อ', 'Devam Et', '继续', '繼續',
     ]),
-    freeOrder: labelSet(['add to library']),
+    freeOrder: labelSet([
+        'Add to Library', 'أضف إلى المكتبة', 'Zur Bibliothek hinzufügen', 'Añadir a la biblioteca', 'Agregar a la biblioteca',
+        'Ajouter à la bibliothèque', 'Aggiungi alla libreria', 'ライブラリに追加', '라이브러리에 추가', 'Dodaj do biblioteki',
+        'Adicionar à Biblioteca', 'Добавить в библиотеку', 'เพิ่มไปยังไลบรารี', 'Kütüphaneye Ekle', '添加到库', '新增至收藏庫',
+    ]),
     paidOrder: labelSet([
         'place order', 'place your order', 'complete order', 'pay now', 'purchase', 'complete purchase', 'confirm purchase',
     ]),

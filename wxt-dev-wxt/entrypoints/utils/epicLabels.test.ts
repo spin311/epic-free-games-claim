@@ -91,8 +91,24 @@ describe('epic labels', () => {
     expect(hasLabel(BUILT_IN_EPIC_LABELS.continueLabel, 'Continuar')).toBe(true);
   });
 
+  // #391: a Turkish account's checkout said "Kütüphaneye ekle", which read as a store that changed.
+  it("reads the free order's button in Epic's 16 store languages", () => {
+    for (const label of ['Add to library', 'Kütüphaneye ekle', 'Zur Bibliothek hinzufügen', 'Adicionar à Biblioteca',
+      'Добавить в библиотеку', 'ライブラリに追加', '新增至收藏庫']) {
+      expect(hasLabel(BUILT_IN_EPIC_LABELS.freeOrder, label), label).toBe(true);
+    }
+    expect(BUILT_IN_EPIC_LABELS.freeOrder.size).toBe(16);
+  });
+
+  // Only the free order's button is ever clicked: none of its labels may read as a paid order's or as "Get".
+  it('keeps every free-order label off the paid labels', () => {
+    for (const entry of BUILT_IN_EPIC_LABELS.freeOrder) {
+      expect(isPaidOrderLabel(BUILT_IN_EPIC_LABELS, entry), entry).toBe(false);
+      expect(hasLabel(BUILT_IN_EPIC_LABELS.get, entry), entry).toBe(false);
+    }
+  });
+
   it('holds today\'s English labels for the later steps', () => {
-    expect([...BUILT_IN_EPIC_LABELS.freeOrder]).toEqual(['add to library']);
     expect([...BUILT_IN_EPIC_LABELS.consent]).toEqual(['i accept']);
     for (const total of ['total', 'order total', 'total:', 'order total:']) expect(BUILT_IN_EPIC_LABELS.total.has(total)).toBe(true);
     expect(BUILT_IN_EPIC_LABELS.done).toEqual(expect.arrayContaining([

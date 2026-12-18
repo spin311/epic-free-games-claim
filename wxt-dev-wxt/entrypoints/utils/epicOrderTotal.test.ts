@@ -164,7 +164,7 @@ describe('isCheckoutDrawn', () => {
 
   it('reads any labelled button as drawn, one it does not know included', () => {
     expect(isCheckoutDrawn([page(LIVE_FREE_CHECKOUT)])).toBe(true);
-    expect(isCheckoutDrawn([page(''), page('<button>Zur Bibliothek hinzufügen</button>')])).toBe(true);
+    expect(isCheckoutDrawn([page(''), page('<button>Claim it free</button>')])).toBe(true);
     expect(isCheckoutDrawn([page('<button aria-label="Close"></button>')])).toBe(true);
   });
 });
