@@ -178,6 +178,9 @@
   "notifyNewGamesSwitch": {
     "message": "Upozorňovať na nové hry"
   },
+  "freeGamesPageLink": {
+    "message": "Všetky hry zadarmo"
+  },
   "notificationsRequestFailed": {
     "message": "Prehliadač tomuto rozšíreniu nedovolil zobrazovať upozornenia. Povoľte ich v nastaveniach rozšírení prehliadača a skúste to znova."
   },

@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Avvisa dei nuovi giochi"
   },
+  "freeGamesPageLink": {
+    "message": "Vedi tutti i giochi gratuiti"
+  },
   "notificationsRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di mostrare notifiche. Consentile nelle impostazioni delle estensioni del browser, poi riprova."
   },

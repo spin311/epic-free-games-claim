@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "有新游戏时通知"
   },
+  "freeGamesPageLink": {
+    "message": "查看全部免费游戏"
+  },
   "notificationsRequestFailed": {
     "message": "浏览器不允许此扩展显示通知。请在浏览器的扩展设置中允许，然后重试。"
   },

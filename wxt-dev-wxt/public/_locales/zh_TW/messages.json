@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "有新遊戲時通知"
   },
+  "freeGamesPageLink": {
+    "message": "查看全部免費遊戲"
+  },
   "notificationsRequestFailed": {
     "message": "瀏覽器不允許此擴充功能顯示通知。請在瀏覽器的擴充功能設定中允許，然後再試一次。"
   },

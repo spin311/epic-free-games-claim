@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Thông báo khi có game mới"
   },
+  "freeGamesPageLink": {
+    "message": "Xem tất cả game miễn phí"
+  },
   "notificationsRequestFailed": {
     "message": "Trình duyệt không cho phép tiện ích này hiển thị thông báo. Hãy cho phép trong phần cài đặt tiện ích của trình duyệt rồi thử lại."
   },

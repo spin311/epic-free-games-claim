@@ -196,6 +196,9 @@
   "notifyNewGamesSwitch": {
     "message": "Obvesti o novih igrah"
   },
+  "freeGamesPageLink": {
+    "message": "Vse brezplačne igre"
+  },
   "notificationsRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil prikazovanja obvestil. Dovolite jih v nastavitvah razširitev v brskalniku in poskusite znova."
   },

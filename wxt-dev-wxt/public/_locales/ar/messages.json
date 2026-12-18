@@ -232,6 +232,9 @@
   "notifyNewGamesSwitch": {
     "message": "إشعار بالألعاب الجديدة"
   },
+  "freeGamesPageLink": {
+    "message": "عرض كل الألعاب المجانية"
+  },
   "notificationsRequestFailed": {
     "message": "لم يسمح المتصفح لهذا الامتداد بإظهار الإشعارات. اسمح بها في إعدادات الامتدادات في المتصفح، ثم حاول مرة أخرى."
   },

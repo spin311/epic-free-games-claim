@@ -390,6 +390,10 @@ select {
   flex-basis: 100%;
 }
 
+.switch-link {
+  margin-inline-start: auto;
+}
+
 .info-tip__button {
   display: inline-flex;
   padding: 2px;

@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Yeni oyunları bildir"
   },
+  "freeGamesPageLink": {
+    "message": "Tüm ücretsiz oyunları gör"
+  },
   "notificationsRequestFailed": {
     "message": "Tarayıcı bu uzantının bildirim göstermesine izin vermedi. Tarayıcının uzantı ayarlarından bildirimlere izin verip tekrar deneyin."
   },

@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Über neue Spiele benachrichtigen"
   },
+  "freeGamesPageLink": {
+    "message": "Alle Gratis-Spiele ansehen"
+  },
   "notificationsRequestFailed": {
     "message": "Der Browser hat der Erweiterung nicht erlaubt, Benachrichtigungen anzuzeigen. Erlauben Sie sie in den Erweiterungseinstellungen des Browsers und versuchen Sie es erneut."
   },
