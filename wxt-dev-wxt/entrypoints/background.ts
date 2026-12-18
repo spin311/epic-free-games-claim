@@ -1176,6 +1176,9 @@ export const background = {
       // Its page says "Buy Now": the sale ended, or Epic doesn't give it away in this country.
       // Not settled, since a stale page or a wrong read must not cost a free game.
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: Epic's page sells it (no free "Get"), so it is tried again`);
+    } else if (request.action === "steamClaimNoFreeOffer") {
+      // No warning: a sale that ended looks the same. The attempt stands, so the game is tried again tomorrow.
+      await logActivity(`${Platforms.Steam} claim ${pageAddress(sender?.url)}: no free offer on its page, so not claimed`);
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);

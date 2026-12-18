@@ -47,6 +47,20 @@ export function readRowTraits(row: {getAttribute(name: string): string | null | 
   return contentDescriptorIds === null ? {tagIds} : {tagIds, contentDescriptorIds};
 }
 
+type SearchRow = { querySelector(selector: string): { getAttribute(name: string): string | null | undefined } | null };
+
+// The search also returns a game whose free package is sold on another app's page, with its own price (#350).
+// A price that doesn't read keeps the row, so a layout change can't empty the list.
+export function isPricedSearchRow(row: SearchRow): boolean {
+  return (searchRowPrice(row) ?? 0) > 0;
+}
+
+// In the currency's smallest unit; null when the row has no price that reads.
+export function searchRowPrice(row: SearchRow): number | null {
+  const price = row.querySelector('[data-price-final]')?.getAttribute('data-price-final') ?? '';
+  return /^\d+$/.test(price) ? Number(price) : null;
+}
+
 // Null when the result container has no rows: the layout changed or the search found nothing.
 export function parseSteamFreeGames(html: string): FreeGame[] | null {
   const root = parse(html);
@@ -73,7 +87,7 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
         imgEl?.getAttribute('data-lazy')?.trim() ||
         '';
 
-    if (href && title) {
+    if (href && title && !isPricedSearchRow(node)) {
       gamesArr.push({
         link: withoutQuery(resolveUrl(href)),
         img: imgRaw ? resolveUrl(imgRaw) : '',

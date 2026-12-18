@@ -28,6 +28,7 @@ import {
   hasSteamResultList,
   parseSteamFreeGames,
   parseSteamLoginState,
+  searchRowPrice,
   STEAM_GAMES_URL,
 } from '@/entrypoints/utils/steamGames';
 import { fetchSteamAiDisclosures, parseSteamCountry } from '@/entrypoints/utils/steamTraits';
@@ -224,9 +225,12 @@ describe('Steam', () => {
     skipIfBlocked(response, 'Steam', ctx.skip);
     expect(response.status).toBe(200);
 
-    const games = parseSteamFreeGames(await response.text()) ?? [];
+    const html = await response.text();
+    const games = parseSteamFreeGames(html) ?? [];
+    const rows = [...parseHtml(html).querySelectorAll('#search_result_container a.search_result_row')];
 
     expect(games.length, 'parsed rows').toBeGreaterThan(0);
+    expect(rows.some((row) => searchRowPrice(row) !== null), "a row's own price, which leaves out a game sold on another app's page (#350)").toBe(true);
     expect(games.every((game) => game.title && game.link.startsWith('https://store.steampowered.com/')), 'title and link per row').toBe(true);
     expect(games.every((game) => Array.isArray(game.traits?.tagIds)), "tag ids per row, which the skip rules read").toBe(true);
   });

@@ -16,7 +16,7 @@ import {
     takeAgeCheckMark
 } from "@/entrypoints/utils/steamAgeCheck.ts";
 import type {HealthProblem} from "@/entrypoints/utils/health.ts";
-import {readRowTraits} from "@/entrypoints/utils/steamGames.ts";
+import {isPricedSearchRow, readRowTraits} from "@/entrypoints/utils/steamGames.ts";
 import {readSteamCountry} from "@/entrypoints/utils/steamTraits.ts";
 import {
     waitForAllElements,
@@ -112,6 +112,7 @@ export default defineContentScript({
             const loginState = await loginStateDetected;
             let gamesArr: FreeGame[] = [];
             freeGames?.forEach((freeGame) => {
+                if (isPricedSearchRow(freeGame)) return;
                 const newFreeGame = {
                     link: freeGame.href ?? '',
                     img: freeGame.getElementsByTagName('img')[0]?.src ?? '',
@@ -149,12 +150,7 @@ export default defineContentScript({
                 return;
             }
             const buyOptions = await waitForAllElements(document, "div.game_area_purchase_game");
-            if (!buyOptions) {
-                await closeCurrentTab();
-                return;
-            }
-
-            for (const buyOption of buyOptions) {
+            for (const buyOption of buyOptions ?? []) {
                 if (buyOption && isCurrentGameFree(buyOption)) {
                     const anchor = await waitForElement(buyOption, "div.btn_addtocart a");
                     if (!anchor) continue;
@@ -163,7 +159,19 @@ export default defineContentScript({
                     break;
                 }
             }
+            // Read from the whole page, hidden options too, so a free offer the claim couldn't use isn't called missing.
+            const isFreeOfferShown = Array.from(document.querySelectorAll("div.game_area_purchase_game")).some(isCurrentGameFree);
+            if (!isFreeOfferShown) await reportNoFreeOffer();
             await closeCurrentTab();
+        }
+
+        // Never throws: the tab must still close after it.
+        async function reportNoFreeOffer() {
+            try {
+                await browser.runtime.sendMessage({ target: "background", action: "steamClaimNoFreeOffer" });
+            } catch (error: unknown) {
+                console.error("[steam] couldn't report the missing free offer:", error);
+            }
         }
 
         // Answered once: shown again, or the answer leading nowhere, the claim is reported and

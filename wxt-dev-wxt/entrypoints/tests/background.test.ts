@@ -2890,6 +2890,41 @@ describe('Steam claim retries', () => {
 
     expect(runner.getSteamGamesList).toHaveBeenCalledWith(true, true);
   });
+  // #350: Steam's free search also returns a game whose free package belongs to another app; its row has a price.
+  it('neither lists nor claims a search result whose own price is above zero', async () => {
+    const pricedPage = `<div id="search_result_container">
+      <a class="search_result_row" href="https://store.steampowered.com/app/24010/Train_Simulator_Classic/"><span class="title">Train Simulator Classic</span>
+        <div class="discount_block search_discount_block" data-price-final="599" data-discount="80"></div></a>
+      <a class="search_result_row" href="${NEW_GAME_LINK}"><span class="title">New Game</span>
+        <div class="discount_block search_discount_block" data-price-final="0" data-discount="100"></div></a>
+    </div>`;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes('/dynamicstore/userdata/')
+            ? new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 })
+            : new Response(pricedPage, { status: 200 })));
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['New Game']);
+    expect((await getStorageItem<{ title: string }[]>('steamGames'))?.map((game) => game.title)).toEqual(['New Game']);
+  });
+
+  // #350: the claim tab found no -100% offer on the game's page. Logged for problem reports, with no warning,
+  // since a sale that ended looks the same; the game's attempt stands, so it's tried again tomorrow.
+  it('logs a Steam claim tab that found no free offer, and records no health', async () => {
+    const runner = Object.create(background);
+    const url = 'https://store.steampowered.com/app/24010/Train_Simulator_Classic/?snr=1_7_7_2300_150_1';
+    await setStorageItem('steamClaimAttempts', { 'https://store.steampowered.com/app/24010/Train_Simulator_Classic/': '2026-12-18T08:08:42.864Z' });
+
+    await runner.handleMessage({ target: 'background', action: 'steamClaimNoFreeOffer' }, { url } as never);
+
+    expect(await getStorageItem(healthKey(Platforms.Steam, 'claim'))).toBeFalsy();
+    expect(await getStorageItem('steamClaimAttempts')).toEqual({ 'https://store.steampowered.com/app/24010/Train_Simulator_Classic/': '2026-12-18T08:08:42.864Z' });
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Steam claim store.steampowered.com/app/24010/Train_Simulator_Classic/: no free offer on its page, so not claimed',
+    );
+  });
 });
 
 // The list is written even when empty, or the popup keeps showing the last
