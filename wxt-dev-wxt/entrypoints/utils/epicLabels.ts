@@ -1,7 +1,8 @@
 // Every text a claim step matches, in one place. Epic's own messages in its 16 store languages were read
 // from a free game's product page on Dec 17 2026 (epic.purchase.action.get, epic.purchase.compatibility.*,
-// epic.common.action.continue); In Library, Loading and Buy Now on Dec 15 2026. A signed-in account's page
-// can come in the account's language despite ?lang=en-US (#189, #193).
+// epic.common.action.continue), the region gate's on Dec 18 2026 (epic.pdp.content_gate.region.title);
+// In Library, Loading and Buy Now on Dec 15 2026. A signed-in account's page can come in the account's
+// language despite ?lang=en-US (#189, #193, #302).
 export interface EpicLabels {
     get: ReadonlySet<string>;
     owned: ReadonlySet<string>;
@@ -100,6 +101,23 @@ export const BUILT_IN_EPIC_LABELS: EpicLabels = {
     consent: labelSet(['i accept']),
     total: labelSet(['total', 'order total', 'total:', 'order total:']),
     done: phraseList(['thanks for your order', "it's all yours", 'it’s all yours', 'has been added to your library']),
-    regionGate: phraseList(['unavailable in your platform or region', 'unavailable in your region']),
+    regionGate: phraseList([
+        'unavailable in your platform or region', 'unavailable in your region',
+        'هذا المحتوى غير متوفر حاليًا لمنصتك أو في منطقتك',
+        'Dieser Inhalt ist für deine Plattform oder in deiner Region derzeit nicht verfügbar',
+        'Este contenido no se encuentra actualmente disponible en tu plataforma o región',
+        'Este contenido no está disponible actualmente en tu plataforma o región',
+        'Ce contenu est actuellement indisponible sur votre plateforme ou dans votre région',
+        'Questo contenuto non è attualmente disponibile sulla tua piattaforma o nella tua regione',
+        'このコンテンツはお客様のプラットフォームまたは地域では現在ご利用になれません',
+        '본 게임의 대한민국 출시 절차를 확인 또는 준비 중입니다',
+        'Produkt jest obecnie niedostępny na Twojej platformie lub w Twoim regionie',
+        'Este conteúdo está indisponível no momento em sua plataforma ou região',
+        'Этот контент в настоящее время недоступен на вашей платформе или в вашем регионе',
+        'ขณะนี้เนื้อหานี้ไม่พร้อมให้บริการบนแพลตฟอร์มหรือในภูมิภาคของคุณ',
+        'Bu içerik şu anda platformunda veya bölgende mevcut değil',
+        '当前在您所在平台或地区不可用',
+        '此內容目前並未在你所使用的平台或你所在的地區中開放',
+    ]),
     fromPage: false,
 };

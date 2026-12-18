@@ -357,8 +357,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
   The checkout's other labels are English entries there for now. "Buy Now" is
   `priced` (a sale that ended, #186): the tab sends `epicClaimPriced`: no warning, and the game is not settled (only the region gate settles a game), so it is tried again after its retry interval (a day, or 3 hours when it ends within a day of the attempt: `epicRetryIntervalMs`). Epic's region gate ("This content is currently
-  unavailable in your platform or region.", #103/#106, read from the gate's label and text, since claim
-  tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
+  unavailable in your platform or region.", #103/#106, read from the gate's label and text in Epic's 16 store
+  languages, read Dec 18 2026: a signed-in account's page can come in its language, and a Portuguese one was
+  handed to the user as a gate until 4.3.3, #302) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
   adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed; nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by

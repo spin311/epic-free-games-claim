@@ -48,6 +48,33 @@ describe('epic labels', () => {
     expect(containsPhrase(BUILT_IN_EPIC_LABELS.done, 'Cookie preferences')).toBe(false);
   });
 
+  // Epic's epic.pdp.content_gate.region.title and .error.title as its store pages showed them on Dec 18 2026.
+  // The error page went away within minutes (#336), so it must never read as the region gate.
+  it("finds Epic's region message in its 16 store languages, never its error message", () => {
+    const gateMessages: Record<string, [region: string, error: string]> = {
+      'en-US': ['This content is currently unavailable in your platform or region.', 'This content is currently unavailable.'],
+      ar: ['هذا المحتوى غير متوفر حاليًا لمنصتك أو في منطقتك.', 'هذا المحتوى غير متوفر حاليًا.'],
+      de: ['Dieser Inhalt ist für deine Plattform oder in deiner Region derzeit nicht verfügbar.', 'Dieser Inhalt ist derzeit nicht verfügbar.'],
+      'es-ES': ['Este contenido no se encuentra actualmente disponible en tu plataforma o región.', 'Este contenido no se encuentra actualmente disponible.'],
+      'es-MX': ['Este contenido no está disponible actualmente en tu plataforma o región.', 'Este contenido no está disponible en este momento.'],
+      fr: ['Ce contenu est actuellement indisponible sur votre plateforme ou dans votre région.', 'Ce contenu est actuellement indisponible.'],
+      it: ['Questo contenuto non è attualmente disponibile sulla tua piattaforma o nella tua regione.', 'Questo contenuto non è attualmente disponibile.'],
+      ja: ['このコンテンツはお客様のプラットフォームまたは地域では現在ご利用になれません。', 'このコンテンツは現在ご利用になれません。'],
+      ko: ['본 게임의 대한민국 출시 절차를 확인 또는 준비 중입니다.', '이 콘텐츠는 현재 이용할 수 없습니다.'],
+      pl: ['Produkt jest obecnie niedostępny na Twojej platformie lub w Twoim regionie.', 'Zawartość jest obecnie niedostępna.'],
+      'pt-BR': ['Este conteúdo está indisponível no momento em sua plataforma ou região.', 'Este conteúdo está indisponível no momento.'],
+      ru: ['Этот контент в настоящее время недоступен на вашей платформе или в вашем регионе.', 'Этот контент в настоящее время недоступен.'],
+      th: ['ขณะนี้เนื้อหานี้ไม่พร้อมให้บริการบนแพลตฟอร์มหรือในภูมิภาคของคุณ', 'เนื้อหานี้ไม่พร้อมใช้งานในขณะนี้'],
+      tr: ['Bu içerik şu anda platformunda veya bölgende mevcut değil.', 'Bu içerik şu anda mevcut değil.'],
+      'zh-CN': ['内容品当前在您所在平台或地区不可用。', '此内容当前不可用。'],
+      'zh-Hant': ['此內容目前並未在你所使用的平台或你所在的地區中開放。', '此內容目前無法使用。'],
+    };
+    for (const [locale, [region, error]] of Object.entries(gateMessages)) {
+      expect(containsPhrase(BUILT_IN_EPIC_LABELS.regionGate, region), locale).toBe(true);
+      expect(containsPhrase(BUILT_IN_EPIC_LABELS.regionGate, error), locale).toBe(false);
+    }
+  });
+
   it('reads the device-not-supported dialog in Epic\'s store languages', () => {
     expect(containsPhrase(BUILT_IN_EPIC_LABELS.deviceNotSupported, 'Dispositivo incompatível Este produto não é compatível com seu dispositivo atual')).toBe(true);
     expect(containsPhrase(BUILT_IN_EPIC_LABELS.deviceNotSupported, 'This product is not compatible with your current device')).toBe(true);

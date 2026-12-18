@@ -74,6 +74,14 @@ describe('readEpicPage', () => {
     expect(readEpicPage(page(gate), BUILT_IN_EPIC_LABELS).kind).toBe('unavailable');
   });
 
+  // #302: a signed-in account's page came in Portuguese, and the gate was read as one for the user.
+  it("reads the region gate in the language Epic shows the page in", () => {
+    const message = 'Este conteúdo está indisponível no momento em sua plataforma ou região.';
+    const gate = `<section data-testid="content-gate" role="dialog" aria-label="${message}">` +
+      `<h2>${message}</h2><a href="/">Voltar à Loja</a></section>`;
+    expect(readEpicPage(page(header(true) + gate), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'unavailable' });
+  });
+
   // #159: a mobile giveaway's claim tab ended on /site/en-US/p/<slug> minutes
   // after two claims went through, and its header was read as signed out.
   it("reads a /site/ page as no product page, whatever that page's header says", () => {
