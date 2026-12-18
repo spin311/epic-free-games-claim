@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Thông báo khi có game mới"
   },
+  "freeGamesPageLink": {
+    "message": "Xem tất cả game miễn phí"
+  },
   "notificationsRequestFailed": {
     "message": "Trình duyệt không cho phép tiện ích này hiển thị thông báo. Hãy cho phép trong phần cài đặt tiện ích của trình duyệt rồi thử lại."
   },
@@ -352,7 +355,7 @@
     "message": "Không miễn phí cho bạn"
   },
   "healthNotFreeHelp": {
-    "message": "Bước thanh toán của $STORE$ hiện giá cho một game mà tiện ích ghi là miễn phí, nên tiện ích không đặt hàng và sẽ không thử nhận game đó nữa.",
+    "message": "Bước thanh toán của $STORE$ hiện giá cho một game mà tiện ích ghi là miễn phí, nên tiện ích không đặt hàng. Tiện ích sẽ thử nhận game đó lại sau.",
     "placeholders": {
       "store": {
         "content": "$1",

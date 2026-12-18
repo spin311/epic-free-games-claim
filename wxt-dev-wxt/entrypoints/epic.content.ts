@@ -39,6 +39,7 @@ import {
 } from "@/entrypoints/utils/epicClaimEnd.ts";
 import {
     checkoutDocuments,
+    isCheckoutDrawn,
     isCheckoutPath,
     isStillFreeOrder,
     OrderReading,
@@ -66,9 +67,12 @@ const BUY_BUTTON_TIMEOUT_MS = 15_000;
 // A page still showing "Loading" (or a gate's spinner) gets longer: a signed-in page loads what the
 // account owns before it shows "Get".
 const LOADING_TIMEOUT_MS = 45_000;
-// Each click on the checkout's buttons adds time (see epicPurchaseDone.ts); its frame can take 40 s
-// to show "Add to library".
-const CHECKOUT_TIMEOUT_MS = 60_000;
+// Each click on the checkout's buttons adds time (see epicPurchaseDone.ts). Firefox and Edge slow a background
+// tab's checkout: "Add to library" took 37 and 56 s there, and some never showed in 61 s (#386).
+const CHECKOUT_TIMEOUT_MS = 120_000;
+// A hidden tab still without a finished claim this long after "Get" is selected in its window, which lets
+// the browser run its checkout at full speed. Chrome's background tabs finish in 5 to 16 s.
+const CHECKOUT_STALL_MS = 30_000;
 // Also covers Epic's gates and Cloudflare's check, which are left to the user like a captcha.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
 const FREE_ORDER_STEP = 'free order';
@@ -173,6 +177,15 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'pageError') {
+                // Epic's "content unavailable" page went away within minutes (#336, #386): reloaded once,
+                // then left to the game's next retry, with no warning, since no one can pass it.
+                if (!isReloadedForButton && resumedSince === null) await reloadForButton();
+                console.warn('[claimer] Epic showed its "content unavailable" page; not claiming');
+                await reportPageError(isReloadedForButton);
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind === 'notFound') {
                 // Neither claimed nor unavailable: the background tries it again tomorrow.
                 console.warn('[claimer] Epic showed no product page; not claiming');
@@ -206,6 +219,7 @@ export default defineContentScript({
                 return;
             }
             ownedAtGet = countEpicOwnedButtons(document, labels);
+            getClickedAt = Date.now();
             realClick(page.button);
             reportCheckoutStarted();
             checkoutTrace = addCheckoutStep(startCheckoutTrace(Date.now()), 'Get', Date.now());
@@ -293,7 +307,7 @@ export default defineContentScript({
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
                     if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
-                        || state.kind === 'notFound') return state;
+                        || state.kind === 'pageError' || state.kind === 'notFound') return state;
                 }
                 return state;
             } finally {
@@ -374,6 +388,15 @@ export default defineContentScript({
             }
         }
 
+        // For the activity log only. Never throws: the tab must still close after it.
+        async function reportPageError(afterReload: boolean) {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPageError', data: { afterReload } });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report Epic\'s error page:', error);
+            }
+        }
+
         // Never throws: the tab must still close after it.
         async function reportNotFree() {
             try {
@@ -399,6 +422,23 @@ export default defineContentScript({
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the region gate:', error);
             }
+        }
+
+        // Once, and not for a tab the user can see. The background selects the tab, nothing more, and selects
+        // the user's tab again when this one closes; it leaves a scheduled claim's tab while the user is in the browser.
+        async function showStalledCheckout() {
+            if (isStalledCheckoutShown || document.visibilityState !== 'hidden') return;
+            if (Date.now() - getClickedAt < CHECKOUT_STALL_MS) return;
+            isStalledCheckoutShown = true;
+            // The report then says whether the page was shown: a minimized window still hides it.
+            document.addEventListener('visibilitychange', () => traceStep('visible'), { once: true });
+            let answer: unknown;
+            try {
+                answer = await browser.runtime.sendMessage({ target: 'background', action: 'showStalledCheckout' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not bring the stalled checkout forward:', error);
+            }
+            traceStep(answer === 'shown' ? 'brought forward' : 'not brought forward');
         }
 
         // Never throws: the claim carries on either way.
@@ -450,8 +490,12 @@ export default defineContentScript({
         // Set once the free order's button was clicked: the consent after it belongs to that order, and a paid
         // order's button after it ends the claim.
         let isOrderFree = false;
-        // The last checkout frame seen: whether a checkout showed at all, and what the capture build keeps.
+        // The last checkout frame seen, which the capture build keeps.
         let lastCheckout: Document | null = null;
+        // Whether the checkout drew a button: at the deadline, one that never did is unfinished, not refused.
+        let hasCheckoutDrawn = false;
+        let getClickedAt = 0;
+        let isStalledCheckoutShown = false;
         // The latest reading before the free order's click: at the deadline it says why nothing was ordered.
         let lastOrderReading: OrderReading | null = null;
         // The last order button the checkout showed, for the claim's note.
@@ -493,6 +537,7 @@ export default defineContentScript({
                 const roots = getSearchRoots();
                 const checkout = checkoutDocuments(roots, document);
                 if (checkout.length > 0) lastCheckout = checkout[0];
+                hasCheckoutDrawn ||= isCheckoutDrawn(checkout);
 
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
                 if (done) {
@@ -546,9 +591,10 @@ export default defineContentScript({
                     continue;
                 }
 
+                await showStalledCheckout();
                 await wait(250);
             }
-            const end = purchaseEndAtDeadline(lastOrderReading, lastCheckout !== null,
+            const end = purchaseEndAtDeadline(lastOrderReading, hasCheckoutDrawn,
                 { orderClicked: isOrderFree, captchaPending: isCaptchaPending });
             if (end.kind === 'timeout') return end;
             traceStep(end.kind === 'notFree' ? 'paid total' : 'not clicked');

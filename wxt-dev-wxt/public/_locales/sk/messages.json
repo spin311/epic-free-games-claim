@@ -178,6 +178,9 @@
   "notifyNewGamesSwitch": {
     "message": "Upozorňovať na nové hry"
   },
+  "freeGamesPageLink": {
+    "message": "Všetky hry zadarmo"
+  },
   "notificationsRequestFailed": {
     "message": "Prehliadač tomuto rozšíreniu nedovolil zobrazovať upozornenia. Povoľte ich v nastaveniach rozšírení prehliadača a skúste to znova."
   },
@@ -381,7 +384,7 @@
     "message": "Pre vás platené"
   },
   "healthNotFreeHelp": {
-    "message": "Pokladňa obchodu $STORE$ ukázala cenu pri hre, ktorú rozšírenie uvádzalo ako bezplatnú. Rozšírenie preto nič neobjednalo a o túto hru sa už nebude pokúšať.",
+    "message": "Pokladňa obchodu $STORE$ ukázala cenu pri hre, ktorú rozšírenie uvádzalo ako bezplatnú. Rozšírenie preto nič neobjednalo. O túto hru sa pokúsi znova neskôr.",
     "placeholders": {
       "store": {
         "content": "$1",

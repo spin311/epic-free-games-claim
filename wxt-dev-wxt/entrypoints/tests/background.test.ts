@@ -2890,6 +2890,41 @@ describe('Steam claim retries', () => {
 
     expect(runner.getSteamGamesList).toHaveBeenCalledWith(true, true);
   });
+  // #350: Steam's free search also returns a game whose free package belongs to another app; its row has a price.
+  it('neither lists nor claims a search result whose own price is above zero', async () => {
+    const pricedPage = `<div id="search_result_container">
+      <a class="search_result_row" href="https://store.steampowered.com/app/24010/Train_Simulator_Classic/"><span class="title">Train Simulator Classic</span>
+        <div class="discount_block search_discount_block" data-price-final="599" data-discount="80"></div></a>
+      <a class="search_result_row" href="${NEW_GAME_LINK}"><span class="title">New Game</span>
+        <div class="discount_block search_discount_block" data-price-final="0" data-discount="100"></div></a>
+    </div>`;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes('/dynamicstore/userdata/')
+            ? new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 })
+            : new Response(pricedPage, { status: 200 })));
+    const { runner, claimed } = claimRecorder();
+
+    await runner.getSteamGamesList(true);
+
+    expect(claimed).toEqual(['New Game']);
+    expect((await getStorageItem<{ title: string }[]>('steamGames'))?.map((game) => game.title)).toEqual(['New Game']);
+  });
+
+  // #350: the claim tab found no -100% offer on the game's page. Logged for problem reports, with no warning,
+  // since a sale that ended looks the same; the game's attempt stands, so it's tried again tomorrow.
+  it('logs a Steam claim tab that found no free offer, and records no health', async () => {
+    const runner = Object.create(background);
+    const url = 'https://store.steampowered.com/app/24010/Train_Simulator_Classic/?snr=1_7_7_2300_150_1';
+    await setStorageItem('steamClaimAttempts', { 'https://store.steampowered.com/app/24010/Train_Simulator_Classic/': '2026-12-18T08:08:42.864Z' });
+
+    await runner.handleMessage({ target: 'background', action: 'steamClaimNoFreeOffer' }, { url } as never);
+
+    expect(await getStorageItem(healthKey(Platforms.Steam, 'claim'))).toBeFalsy();
+    expect(await getStorageItem('steamClaimAttempts')).toEqual({ 'https://store.steampowered.com/app/24010/Train_Simulator_Classic/': '2026-12-18T08:08:42.864Z' });
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Steam claim store.steampowered.com/app/24010/Train_Simulator_Classic/: no free offer on its page, so not claimed',
+    );
+  });
 });
 
 // The list is written even when empty, or the popup keeps showing the last
@@ -3611,6 +3646,33 @@ describe('getEpicGamesList claiming', () => {
     );
   });
 
+  // Epic's "content unavailable" page went away within minutes (#336, #386): no warning, nothing marked,
+  // and the game's attempt stands, so it is tried again after its retry interval.
+  it("logs a claim tab that met Epic's error page, and marks nothing", async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/en-US/p/my-time-at-sandrock';
+    await setStorageItem('epicClaimAttempts', { [epicLink('my-time-at-sandrock')]: '2026-12-18T11:20:40.000Z' });
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPageError', data: { afterReload: true } }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [epicLink('my-time-at-sandrock')]: '2026-12-18T11:20:40.000Z' });
+    expect(await getStorageItem('epicClaimHealth')).toBeFalsy();
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Epic Games claim store.epicgames.com/en-US/p/my-time-at-sandrock: Epic showed its "content unavailable" page, also after a reload, so it is tried again later',
+    );
+  });
+
+  it("says nothing of a reload that didn't happen", async () => {
+    const { runner } = epicRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPageError' }, { url: 'https://store.epicgames.com/p/bunnyhop-a179fb' } as never);
+
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Epic Games claim store.epicgames.com/p/bunnyhop-a179fb: Epic showed its "content unavailable" page, so it is tried again later',
+    );
+  });
+
   it('records nothing for a page that is no product page', async () => {
     const { runner } = epicRunner();
 
@@ -3857,6 +3919,36 @@ describe('Epic claims, one at a time', () => {
     return { runner, opened, apiCalls, keepAlive, now: () => clock };
   }
 
+  // A stalled checkout's tab is brought forward for a claim the user started (see 'showing a stalled checkout').
+  describe('remembering which claim tabs the user started', () => {
+    async function startedWhileOpen(claim: (runner: typeof background) => Promise<void>, prepare: (runner: typeof background) => void = () => {}) {
+      const { runner } = pacedRunner(() => MINUTE);
+      runner.userStartedClaimTabs = new Set<number>();
+      prepare(runner);
+      const seen: boolean[] = [];
+      const wait = runner.wait;
+      runner.wait = async (ms: number) => { seen.push(runner.userStartedClaimTabs.has(100)); return wait(ms); };
+      await claim(runner);
+      return { seen, isKeptAfter: runner.userStartedClaimTabs.has(100) };
+    }
+
+    it("remembers a card's pick while its tab is open", async () => {
+      const { seen, isKeptAfter } = await startedWhileOpen((runner) => runner.claimGames([epicGame('a')], undefined, { pickedByUser: true }));
+      expect(seen).toContain(true);
+      expect(isKeptAfter).toBe(false);
+    });
+
+    it('remembers the tabs of a run the user started', async () => {
+      const { seen } = await startedWhileOpen((runner) => runner.claimGames([epicGame('a')]), (runner) => { runner.isUserStartedRun = true; });
+      expect(seen).toContain(true);
+    });
+
+    it("doesn't count a scheduled run's tabs as the user's", async () => {
+      const { seen } = await startedWhileOpen((runner) => runner.claimGames([epicGame('a')]), (runner) => { runner.isUserStartedRun = false; });
+      expect(seen).not.toContain(true);
+    });
+  });
+
   it('opens the next Epic game only once the tab before it has closed, then after a pause of 30 to 90 seconds', async () => {
     const { runner, opened, now } = pacedRunner(() => 5 * MINUTE);
 
@@ -3881,17 +3973,17 @@ describe('Epic claims, one at a time', () => {
     expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
   });
 
-  it('gives a claim tab that never closes 13 minutes, then goes on to the next game', async () => {
+  it('gives a claim tab that never closes 15 minutes, then goes on to the next game', async () => {
     const { runner, opened } = pacedRunner(() => Infinity);
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
-    const pause = opened[1].at - 13 * MINUTE;
+    const pause = opened[1].at - 15 * MINUTE;
     expect(pause).toBeGreaterThanOrEqual(30_000);
     expect(pause).toBeLessThanOrEqual(90_000);
     expect(await logTexts()).toContain(
-      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 13 minutes, so the next claim goes on'
+      'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on'
     );
   });
 
@@ -5234,6 +5326,34 @@ describe('store health', () => {
     expect(await claimProblem()).toBeNull();
   });
 
+  // A card's pick that worked after an "unfinished" one: the tab confirms the claim before its OK, so the
+  // badge worked out then still read the warning and kept "!".
+  it('works the badge out again when a claim tab reports OK outside a run', async () => {
+    const runner = Object.create(background);
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+    await runner.handleMessage({
+      target: 'background',
+      action: 'reportHealth',
+      data: { platform: Platforms.Epic, problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished' },
+    });
+
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
+
+    expect(badges).toEqual(['!', '✓']);
+  });
+
+  it("leaves the badge to the run's end while a run is going", async () => {
+    const runner = Object.create(background);
+    runner.isRunInProgress = true;
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
+
+    expect(badges).toEqual([]);
+  });
+
   // It cleared by itself on fresh installs' first claims (#209, #227): flagged only once it repeats.
   it('records a first missing buy button without flagging it', async () => {
     const runner = Object.create(background);
@@ -5454,6 +5574,123 @@ describe('bringing a captcha tab to the user', () => {
 
     await expect(runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: 7, windowId: 3 } }))
         .resolves.toBeUndefined();
+  });
+});
+
+// Firefox and Edge stall Epic's checkout in a background tab (#386): the claim tab asks to be shown. It is
+// selected in its window, nothing more, and the tab the user was on is selected again when it closes. Not
+// while the user is in the browser, unless they started the claim.
+describe('showing a stalled checkout', () => {
+  let calls: unknown[];
+  let isBrowserFocused: boolean;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    background.stalledCheckoutReturnTabs.clear();
+    background.userStartedClaimTabs.clear();
+    calls = [];
+    isBrowserFocused = false;
+    vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockImplementation((async () => ({ id: 3, focused: isBrowserFocused })) as never);
+    vi.spyOn(fakeBrowser.tabs, 'query').mockImplementation((async (query: unknown) => {
+      calls.push(['query', query]);
+      return [{ id: 4, windowId: 3, active: true }];
+    }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'update').mockImplementation((async (id: number, props: unknown) => { calls.push(['update', id, props]); }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockImplementation((async (id: number) => { calls.push(['remove', id]); }) as never);
+    vi.spyOn(fakeBrowser.windows, 'update').mockImplementation((async (id: number, props: unknown) => { calls.push(['window', id, props]); }) as never);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("selects a scheduled claim's tab in its window while the user is in another app, without flagging the window", async () => {
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('shown');
+    expect(calls).toEqual([['query', { active: true, windowId: 3 }], ['update', 7, { active: true }]]);
+  });
+
+  it("leaves a scheduled claim's tab in the background while the user is in the browser", async () => {
+    isBrowserFocused = true;
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([]);
+  });
+
+  it('selects the tab of a claim the user started, even while they are in the browser', async () => {
+    isBrowserFocused = true;
+    background.userStartedClaimTabs.add(7);
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('shown');
+    expect(calls).toContainEqual(['update', 7, { active: true }]);
+  });
+
+  it("leaves the tab in the background when it can't tell whether the user is in the browser", async () => {
+    vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockRejectedValue(new Error('No window') as never);
+    const runner = Object.create(background);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([]);
+  });
+
+  it("selects the user's tab again when the claim tab closes while it is selected", async () => {
+    const runner = Object.create(background);
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+    calls = [];
+
+    await runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: true } });
+
+    expect(calls).toEqual([['update', 4, { active: true }], ['remove', 7]]);
+  });
+
+  it('leaves the tab the user moved to meanwhile', async () => {
+    const runner = Object.create(background);
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+    calls = [];
+
+    await runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(calls).toEqual([['remove', 7]]);
+  });
+
+  it('closes any other claim tab without selecting another', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 9, windowId: 3, active: true } });
+
+    expect(calls).toEqual([['remove', 9]]);
+  });
+
+  it('does nothing for a message that did not come from a tab in a window', async () => {
+    const runner = Object.create(background);
+
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, {});
+    await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7 } });
+
+    expect(calls).toEqual([]);
+  });
+
+  it('survives the tabs having been closed meanwhile', async () => {
+    vi.spyOn(fakeBrowser.tabs, 'update').mockRejectedValue(new Error('No tab with id: 7') as never);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const runner = Object.create(background);
+
+    await expect(runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } }))
+        .resolves.toBe('left');
+    await expect(runner.handleMessage({ target: 'background', action: 'closeTab' }, { tab: { id: 7, windowId: 3, active: true } }))
+        .resolves.toBeUndefined();
+    expect(calls).toContainEqual(['remove', 7]);
   });
 });
 

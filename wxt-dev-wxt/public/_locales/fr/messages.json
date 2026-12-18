@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Avertir des nouveaux jeux"
   },
+  "freeGamesPageLink": {
+    "message": "Voir tous les jeux gratuits"
+  },
   "notificationsRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension à afficher des notifications. Autorisez-les dans les paramètres des extensions du navigateur, puis réessayez."
   },
@@ -352,7 +355,7 @@
     "message": "Pas gratuit pour vous"
   },
   "healthNotFreeHelp": {
-    "message": "La commande sur $STORE$ affichait un prix pour un jeu que l’extension indiquait comme gratuit : l’extension n’a donc rien commandé et ne tentera plus de récupérer ce jeu.",
+    "message": "La commande sur $STORE$ affichait un prix pour un jeu que l’extension indiquait comme gratuit : l’extension n’a donc rien commandé. Elle réessaiera plus tard de récupérer ce jeu.",
     "placeholders": {
       "store": {
         "content": "$1",

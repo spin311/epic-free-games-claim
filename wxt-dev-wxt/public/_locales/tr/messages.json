@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Yeni oyunları bildir"
   },
+  "freeGamesPageLink": {
+    "message": "Tüm ücretsiz oyunları gör"
+  },
   "notificationsRequestFailed": {
     "message": "Tarayıcı bu uzantının bildirim göstermesine izin vermedi. Tarayıcının uzantı ayarlarından bildirimlere izin verip tekrar deneyin."
   },
@@ -354,7 +357,7 @@
     "message": "Size ücretsiz değil"
   },
   "healthNotFreeHelp": {
-    "message": "Uzantının ücretsiz olarak listelediği bir oyun $STORE$ ödeme ekranında ücretli göründü; bu yüzden sipariş verilmedi ve bu oyun tekrar denenmeyecek.",
+    "message": "Uzantının ücretsiz olarak listelediği bir oyun $STORE$ ödeme ekranında ücretli göründü; bu yüzden sipariş verilmedi. Bu oyun daha sonra tekrar denenecek.",
     "placeholders": {
       "store": {
         "content": "$1",

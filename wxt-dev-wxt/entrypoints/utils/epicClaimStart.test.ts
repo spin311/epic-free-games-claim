@@ -8,6 +8,7 @@ const LOADING: EpicPageState = { kind: 'loading' };
 const UNKNOWN: EpicPageState = { kind: 'unknown' };
 const SIGNED_OUT: EpicPageState = { kind: 'signedOut' };
 const UNAVAILABLE: EpicPageState = { kind: 'unavailable' };
+const PAGE_ERROR: EpicPageState = { kind: 'pageError' };
 const TIMEOUTS = { pageMs: 15_000, loadingMs: 45_000 };
 
 // A page that shows `states` one read after another (the last one stays),
@@ -98,6 +99,21 @@ describe('waitForClaimablePage', () => {
     const { deps } = fakePage([GET, UNAVAILABLE]);
 
     expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('unavailable');
+  });
+
+  // Epic's "content unavailable" page: nothing for the user to pass, and no use waiting the page out.
+  it("stops on Epic's error page, handing nothing to the user", async () => {
+    const { deps, handedToUser, elapsed } = fakePage([LOADING, PAGE_ERROR]);
+
+    expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('pageError');
+    expect(handedToUser).toEqual([]);
+    expect(elapsed()).toBeLessThan(TIMEOUTS.pageMs);
+  });
+
+  it('does not click "Get" behind an error page that renders just before the click', async () => {
+    const { deps } = fakePage([GET, PAGE_ERROR]);
+
+    expect((await waitForClaimablePage(deps, TIMEOUTS)).kind).toBe('pageError');
   });
 
   it('takes "In Library" as it is', async () => {

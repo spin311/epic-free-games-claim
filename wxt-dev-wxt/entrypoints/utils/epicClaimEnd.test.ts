@@ -77,13 +77,24 @@ describe('purchaseEndAtDeadline', () => {
     expect(purchaseEndAtDeadline(paid, true, nothingPending)).toEqual({ kind: 'notFree', total: '€3.99' });
   });
 
-  it('refuses a checkout that never read free, without a paid total', () => {
+  // Epic shows "Pay Now" until its pricing call answers: a background tab's checkout can still be there.
+  it('times out on a checkout still showing "Pay Now" without a paid total', () => {
     const last = { kind: 'notYet', paidLabel: 'Pay Now', paidTotal: null } as const;
-    expect(purchaseEndAtDeadline(last, true, nothingPending)).toEqual({ kind: 'refused' });
+    expect(purchaseEndAtDeadline(last, true, nothingPending)).toEqual({ kind: 'timeout' });
   });
 
   it('refuses a checkout it saw but never read', () => {
     expect(purchaseEndAtDeadline(null, true, nothingPending)).toEqual({ kind: 'refused' });
+  });
+
+  // A label we don't know, such as "Add to library" in another language: the store changed for the extension.
+  it('refuses a checkout that drew buttons none of which it knows', () => {
+    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, true, nothingPending)).toEqual({ kind: 'refused' });
+  });
+
+  // #386: a background tab's /checkout frame loaded but drew nothing in time. Nothing was read, so it's unfinished.
+  it('times out on a checkout that drew no button', () => {
+    expect(purchaseEndAtDeadline({ kind: 'notYet', paidLabel: null, paidTotal: null }, false, nothingPending)).toEqual({ kind: 'timeout' });
   });
 
   // The free order's check failed right before the click: an earlier paid total no longer says why.

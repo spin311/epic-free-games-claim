@@ -61,7 +61,7 @@ avoid an esbuild/jsdom `TextEncoder` clash. Test files live next to sources as `
 **Store canary:** `canary/stores.canary.ts` checks, signed out and against the live stores, what
 the extension depends on (Epic's API and product-page "Get" button, Epic's store search and mobile
 store — both fetched from a store.epicgames.com page, since they answer anything but a browser with
-403 — Steam's search page (and the tag ids and country the skip rules read), Steam's GetItems AI
+403 — Steam's search page (and the tag ids, country and row prices the extension reads), Steam's GetItems AI
 disclosure, GOG's 401 contract, IndieGala's freebies, Prime Gaming's lookup), using
 the extension's own parsers. It runs
 daily in `.github/workflows/canary.yml` (headed Chromium under `xvfb-run`: Epic answers headless
@@ -201,7 +201,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   was last opened (`counter` minus `badgeSeenCounter`, green), else in list-only mode the games left to
   claim (`waitingGames`, blue), else a green "✓". The popup's `markBadgeSeen` clears it and stores
   `badgeSeenCounter`; an update stores it when unset, so claims from before don't count. A claim tab
-  reporting a problem, or Epic or IndieGala signed out, shows "!" at once. Until 4.2.0 the badge kept
+  reporting a problem, or Epic or IndieGala signed out, shows "!" at once; one reporting OK outside a run works the
+  badge out again (it confirms its claim before the OK, so a card's pick after a warning kept "!" until 4.3.3). Until 4.2.0 the badge kept
   the last store's count of claim tabs, which read as claimed),
   `loginState.ts`, `steamReviews.ts`, `skipRules.ts` (#152: the Settings group "Skip games",
   `SkipRulesSettings.tsx`, folded by default and shown after the stores. Rules: a generative AI disclosure
@@ -221,12 +222,13 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `claimSteamGames` leaves skipped games out before stamping attempts (`withoutSkipped`, which logs "1 game
   skipped by your rules (mature content)" once a day while the line stays the same, `logActivityUnlessRecent`),
   "Claim now" too; the badge's list-only count leaves them out; problem reports
-  have a `Skip rules:` line and "skipped: <rule>" per game), `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world (only to the action it resolves to on `https://store.steampowered.com/freelicense/`, else "no-form"; the function is sent as source, so it stays self-contained) and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out during it (its page header). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
+  have a `Skip rules:` line and "skipped: <rule>" per game), `steamFreeLicense.ts` (how a Steam claim tab adds a free-to-keep game: the background sends the page's own free-license form with fetch in the page's MAIN world (only to the action it resolves to on `https://store.steampowered.com/freelicense/`, else "no-form"; the function is sent as source, so it stays self-contained) and answers "sent", "signed-out", "no-form" or "failed"; the tab closes only after that, and reports the claim's health. `claimSteamGames` claims every listed game the account doesn't own (the in-library mark from `dynamicstore/userdata`), at most once a day per game (`steamClaimAttempts`, in problem reports too) and not while Steam is recorded signed out; "Claim now" skips both. A run stops opening Steam tabs once one records Steam signed out during it (its page header). A search row whose own price is above zero (`isPricedSearchRow`, its `data-price-final`; one that doesn't read stays) is neither listed nor claimed: Steam's free search also returns a game whose free package is sold on another app's page (Train Simulator Classic for The Holiday Express's, #350, Dec 18 2026). A claim tab that finds no -100% offer on its page sends `steamClaimNoFreeOffer`, which only logs it (a sale that ended looks the same). Before 4.1.6 a game already in the stored list was never claimed again by a scheduled run. Steam's "Add to Account" submits that form and navigates, so a tab closed right after it cancelled the request (seen live Dec 10 2026, fixed in 4.1.6). `steamAgeCheck.ts` (#116): when Steam sends a claim tab to its age check (`/agecheck/app/<id>/`) instead of the game's page, the tab marks itself in sessionStorage and asks the background (`steamPassAgeCheck`) to fill `#ageDay`/`#ageMonth`/`#ageYear` with an adult's date and press `#view_product_page_btn` in the page's MAIN world; Steam then opens the game's page, whose script finds the mark and claims. Shown again, or no game page within 30 s, it reports "changed" and closes. Steam showed no age check to this machine, so the markup comes from other claimers; verified Dec 11 2026 against stand-in pages in Chromium with the built extension, not on Steam itself)), `epicGames.ts` (the curated `freeGamesPromotions` feed, product
   keys, `mergeEpicGames`), `epicStoreSearch.ts` (the store's own `/graphql` search for publishers'
   -100% sales, issue #16: full games and bundles that normally cost something; never an Android or
   iOS product, told apart only by its page slug's `-android-`/`-ios-` + 6-hex ending
   (`isEpicMobileSlug`, which the canary checks on each week's giveaways), since mobile games come
-  only from the mobile source while their switch is on, #99. It also asks each offer's `countriesBlacklist`; the
+  only from the mobile source while their switch is on, #99. Epic's catalog service behind it failing with 401, 403,
+  429 or 5xx (in the GraphQL error's text) is "network"; a 403 there was "changed" until 4.3.3 (#352). It also asks each offer's `countriesBlacklist`; the
   source fetches the visitor's country alongside (`epicRegion.ts`: a `HEAD` of the store's front page, whose
   `x-egs-edge-ip-country` header Epic's edge sets from the IP address; at most 5 s, never rejects, null when
   missing), and a sale blocked there is listed with `unavailable: true` (#153: Pinlody Midnight Gold, blocked in
@@ -256,7 +258,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   is only a fallback. A signed-out answer still carries the offers, without claim state, and they are
   listed, so list-only mode shows them; the canary checks that), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
-  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134. `assertStoreOk` reads 429, 5xx and 403 as "network": a 403 is a rate limit or bot check refusing this browser for now (Steam's search page and IndieGala's freebies page, #166, #168), so it waits out the grace (`StoreRefusedError`, a `NetworkError`), but unlike other network errors still opens the store's fallback tab, which a real browser may get through; only Luna's GraphQL keeps 403 as "changed", since there it means the Origin rule failed),
+  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134. `assertStoreOk` reads 429, 5xx, 407 (a proxy on the user's side asking for its login, #381) and 403 as "network": a 403 is a rate limit or bot check refusing this browser for now (Steam's search page and IndieGala's freebies page, #166, #168), so it waits out the grace (`StoreRefusedError`, a `NetworkError`), but unlike other network errors still opens the store's fallback tab, which a real browser may get through; only Luna's GraphQL keeps 403 as "changed", since there it means the Origin rule failed),
   `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared
   list changes only through it, in the background: `epicClaimed` (an Epic claim tab sends `epicClaimed`),
   `epicUnavailable`, the claim attempts, `indieGalaClaimed`, `indieGalaGames`' marks and `pendingRedemptions`
@@ -355,10 +357,13 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   button's "Get", "In Library", "Loading" and "Buy Now" (and the Device-not-supported dialog's text and "Continue") are
   matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
   17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
-  The checkout's other labels are English entries there for now. "Buy Now" is
+  So is the checkout's "Add to library" (`freeOrder`, Epic's `epic.purchase.action.add_to_library`, read Dec 18 2026;
+  the checkout writes it in lower case; a Turkish one read as "changed" until 4.3.3, #391). The checkout's other labels
+  (the EU consent's "I accept", "Total", the paid ones) are English entries for now. "Buy Now" is
   `priced` (a sale that ended, #186): the tab sends `epicClaimPriced`: no warning, and the game is not settled (only the region gate settles a game), so it is tried again after its retry interval (a day, or 3 hours when it ends within a day of the attempt: `epicRetryIntervalMs`). Epic's region gate ("This content is currently
-  unavailable in your platform or region.", #103/#106, read from the gate's label and text, since claim
-  tabs open Epic in English) is `unavailable`, not a gate: no one can pass it, so the tab sends
+  unavailable in your platform or region.", #103/#106, read from the gate's label and text in Epic's 16 store
+  languages, read Dec 18 2026: a signed-in account's page can come in its language, and a Portuguese one was
+  handed to the user as a gate until 4.3.3, #302) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
   adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed; nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
@@ -368,7 +373,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
   (`isEpicSitePage`) is `notFound`: `readEpicLoginState` reads nothing there, since one such page said signed out
   between two claims that went through (#159), and the tab only sends `epicClaimNoProductPage` for the activity log,
-  so the game keeps its attempt and is tried again tomorrow, not marked unavailable on one sighting), `epicCheckoutTrace.ts` (the steps a claim
+  so the game keeps its attempt and is tried again tomorrow, not marked unavailable on one sighting. Epic's error page ("This content is currently unavailable.", `epic.pdp.content_gate.error.title`, matched as a whole message in its 16 store languages, since the region message starts with the same words in some) is `pageError`: it went away within minutes (#336, #386), so the tab reloads once (the buy-button reload's mark; not a page Cloudflare's check just reloaded) and, still there, sends `epicClaimPageError` for the activity log and closes, with no warning; the game keeps its attempt, so it is tried again after its retry interval. Until 4.3.3 it was handed to the user as a gate ("Back to Store")), `epicCheckoutTrace.ts` (the steps a claim
   took after "Get" — dialogs dismissed, buttons clicked, captcha, with seconds — and, when it stalls,
   what's in front: open dialogs, their buttons, the first part of the checkout frame's path, a count
   of Epic's alerts (never their text: it could name the account); sent as the
@@ -376,7 +381,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   throws), `epicOrderTotal.ts` (the paid-order guard, so a claim never completes an order that isn't free: `readOrder` reads only the checkout's own documents (`checkoutDocuments`): the frame at `/checkout` or `/purchase`, or, if Epic moves that path, every other frame that loaded a page (a free order read there adds `checkout at /<path>` to the claim's note), never the product page. Epic's own label decides. Epic draws "Add to library" only when its server priced the order at zero, so the order is free when an enabled button has a free label, no paid-labelled button shows anywhere in the checkout (a disabled one counts: "Pay Now" on an account without a saved payment method) and no readable "Total" row is non-zero. A "Total" row that doesn't read is ignored. Nothing outside a "Total" row is read as a price, so the security check's "IP Address: 203.0.113.73", an avatar initial or a game title can't block a claim (4.3.0 and 4.3.1 scanned every price, and an address ending in two digits read as a paid amount). A button with an unknown label is never clicked. `isStillFreeOrder` reads the order again right before the click. A "Total" row holds one price and nothing else, read a line per run between elements, not per text node:
   Epic's server-rendered React writes each value in a sentence as its own text node between `<!-- -->` marks, which
   HTML test fixtures never have (re-parsed text merges); tests of code that reads Epic's pages build them with
-  `entrypoints/tests/reactDom.ts`, which cuts the text the same way. Epic shows "Pay Now" until its pricing call answers, so `completePurchase` holds the claim on a paid or unread order until the existing deadline (60 s from "Get", at least 30 s after each click) instead of refusing it. At the deadline a non-zero "Total" ends the claim with nothing ordered and the "notFree" warning (`epicClaimNotFree`); any other held checkout is "changed" (`healthEpicOrderUnchecked`); a free click already made, or a captcha waiting, is a timeout. Neither settles the game: it is tried again after its retry interval. After the free click, a paid label stops the claim, and "I accept" (the EU consent) is clicked only after that click and only while no paid label shows. The claim's note carries the order button's label with prices removed, `labels: built-in` or `labels: page`, and `lang=` when the page isn't English, and never a price. The capture build (`MODE=capture`) saves a checkout it reads free, and stops before ordering, or one held at the deadline; the captured fixtures are the tests' real pages (`ar-usd-weekly-free-security-check-free.html`). Checked live Dec 14
+  `entrypoints/tests/reactDom.ts`, which cuts the text the same way. Epic shows "Pay Now" until its pricing call answers, so `completePurchase` holds the claim on a paid or unread order until the existing deadline (120 s from "Get", at least 30 s after each click) instead of refusing it. At the deadline a non-zero "Total" ends the claim with nothing ordered and the "notFree" warning (`epicClaimNotFree`); a checkout that drew only buttons it doesn't know (a reworded label, a language it lacks) is "changed" (`healthEpicOrderUnchecked`); a free click already made, a captcha waiting, a checkout still showing "Pay Now" without a paid total, or a checkout frame that drew no button with text (`isCheckoutDrawn`; a background tab's frame on Edge loaded empty, #386) is a timeout ("unfinished", with Try again). Until 4.3.3 the last two were "changed". Neither settles the game: it is tried again after its retry interval. After the free click, a paid label stops the claim, and "I accept" (the EU consent) is clicked only after that click and only while no paid label shows. The claim's note carries the order button's label with prices removed, `labels: built-in` or `labels: page`, and `lang=` when the page isn't English, and never a price. The capture build (`MODE=capture`) saves a checkout it reads free, and stops before ordering, or one held at the deadline; the captured fixtures are the tests' real pages (`ar-usd-weekly-free-security-check-free.html`). Checked live Dec 14
   2026 in Chrome, signed in to a test account in Slovenia, without ordering: Celeste's checkout read paid
   (€3.99, "Pay Now"); a publisher's -100% sale and Skull and Bones Deluxe Edition (the
   week's free game) free (€0.00, "Add to library"). A whole claim with the build wasn't run),
@@ -384,7 +389,16 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   checkout frame's confirmation text, Epic's post-purchase launcher dialog — "Get" is a quick
   purchase, and when Epic completes it at once it goes straight to "Is Epic Games Launcher
   installed?", with no checkout frame and no "It's all yours" — or the buy button saying "In
-  Library"; the checkout gets 60 s from "Get" and at least 30 s after each click on its buttons),
+  Library"; the checkout gets 120 s from "Get" and at least 30 s after each click on its buttons. Firefox and Edge slow
+  a background tab's checkout: "Add to library" took 37 and 56 s there, and some never showed in 61 s, so 4.3.2's
+  daily claims there ended "unfinished" (#386). A hidden tab whose claim isn't done 30 s after "Get"
+  (`CHECKOUT_STALL_MS`) sends `showStalledCheckout` once: the background selects it in its window, without flagging
+  or raising the window, and when the tab sends `closeTab` while still selected it selects the tab the user was on
+  first (`stalledCheckoutReturnTabs`). Only for a claim the user started ("Claim now", "Try again", a card's pick:
+  `userStartedClaimTabs`), or while no browser window has focus (`windows.getLastFocused`; unknown counts as
+  focused): a scheduled claim doesn't take the tab of a user who is browsing. A minimized browser still hides it,
+  which the longer wait is for. The claim's note says "brought forward" or "not brought forward", and "visible"
+  once the page is shown. Unverified live in Firefox and Edge),
   `diagnosticText.ts` (`scrubText`: one line, no links or e-mail addresses; `describeError`:
   message and file:line, no extension id), `claimResume.ts` (Cloudflare's check reloads the tab: a
   sessionStorage mark lets the reloaded page resume the claim; the mark keeps when the check was first
@@ -397,7 +411,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
   any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
-  "Claim now", "Try again". `claimGames` waits for each to close, at most 13 minutes (a tab the user
+  "Claim now", "Try again". `claimGames` waits for each to close, at most 15 minutes (a tab the user
   closed, or one that never got its message, counts as closed; one still open is logged and left to
   the user), then pauses a random 30 to 90 s before the next Epic game, but only after a tab that clicked "Get" (it
   sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s

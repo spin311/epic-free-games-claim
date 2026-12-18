@@ -189,6 +189,10 @@
     "message": "Notify about new games",
     "description": "Settings: label of the on/off switch under \"List only, don't claim\". When it is on, the browser shows a desktop notification when a check finds a free game that no notification named before. Turning it on asks the browser for permission to show notifications."
   },
+  "freeGamesPageLink": {
+    "message": "See all free games",
+    "description": "Settings: small link next to the \"Notify about new games\" switch. It opens a web page, in English, that lists the games free right now on Epic Games, Steam, GOG, itch.io and other stores."
+  },
   "notificationsRequestFailed": {
     "message": "The browser didn't let this extension show notifications. Allow them in the browser's extension settings, then try again.",
     "description": "Settings, under the \"Notify about new games\" switch: shown when the browser refused to ask for, or grant, the permission to show notifications."
@@ -394,7 +398,7 @@
     "description": "Settings: warning after a ⚠ sign on a store's row: a game the extension listed as free costs something for this account at the store's checkout, so nothing was bought. Doesn't wrap: keep it short."
   },
   "healthNotFreeHelp": {
-    "message": "$STORE$'s checkout showed a price for a game the extension listed as free, so the extension placed no order and won't try that game again.",
+    "message": "$STORE$'s checkout showed a price for a game the extension listed as free, so the extension placed no order. It tries that game again later.",
     "description": "Explanation of the \"Not free for you\" warning. $STORE$ is the store's name.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }

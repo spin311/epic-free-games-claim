@@ -26,7 +26,7 @@ export async function waitForClaimablePage(deps: ClaimStartDeps, timeouts: Claim
     // "Get" did, and a click behind it does nothing.
     await deps.wait(CLICK_DELAY_MIN_MS + Math.floor(Math.random() * (CLICK_DELAY_MAX_MS - CLICK_DELAY_MIN_MS)));
     const latest = deps.read();
-    if (latest.kind === "signedOut" || latest.kind === "unavailable") return latest;
+    if (latest.kind === "signedOut" || latest.kind === "unavailable" || latest.kind === "pageError") return latest;
     if (isEpicUserCheck(latest)) return deps.waitForUser(latest);
     return latest.kind === "get" ? latest : page;
 }

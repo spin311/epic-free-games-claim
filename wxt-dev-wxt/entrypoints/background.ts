@@ -258,6 +258,12 @@ export const background = {
   pickQueue: Promise.resolve() as Promise<void>,
   // Only Epic tabs that clicked "Get" are followed by the pause between checkouts.
   epicCheckoutTabs: new Set<number>(),
+  // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
+  stalledCheckoutReturnTabs: new Map<number, number>(),
+  // "Claim now" or "Try again", not the schedule.
+  isUserStartedRun: false,
+  // Epic claim tabs of a run or a card's pick the user started, while open.
+  userStartedClaimTabs: new Set<number>(),
 
   async main() {
     // First, so nothing below can fail unseen.
@@ -499,6 +505,7 @@ export const background = {
     this.runOutcomes = [];
     this.claimTabsThisRun = 0;
     this.listOnlyThisRun = false;
+    this.isUserStartedRun = trigger !== "scheduled";
     // One left behind by a worker stopped mid-run would show until a claim tab.
     await setStorageItem(CLAIM_PROGRESS_KEY, null);
     await setStorageItem("isClaiming", true);
@@ -513,6 +520,7 @@ export const background = {
       }
     } finally {
       this.isRunInProgress = false;
+      this.isUserStartedRun = false;
       await setStorageItem("isClaiming", false);
       await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
       await this.showRunResult();
@@ -815,7 +823,7 @@ export const background = {
         const tabId = await this.openClaimTab(game);
         // A tab that never got its message was closed already: nothing to wait for.
         const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
-        if (isWaitedFor) await this.waitForClaimTabToClose(tabId, game.link);
+        if (isWaitedFor) await this.waitForEpicClaimTab(tabId, game.link, pickedByUser || this.isUserStartedRun);
         startedCheckout = isWaitedFor && this.epicCheckoutTabs.delete(tabId);
       }
     } finally {
@@ -847,6 +855,15 @@ export const background = {
     const isCheckoutPair = previousStartedCheckout && previous.platform === Platforms.Epic && next.platform === Platforms.Epic;
     await (isCheckoutPair ? this.pauseBetweenEpicClaims() : this.wait(CLAIM_TAB_SPACING_MS));
     return stopReason();
+  },
+
+  async waitForEpicClaimTab(tabId: number, link: string, isUserStarted: boolean): Promise<void> {
+    if (isUserStarted) this.userStartedClaimTabs.add(tabId);
+    try {
+      await this.waitForClaimTabToClose(tabId, link);
+    } finally {
+      this.userStartedClaimTabs.delete(tabId);
+    }
   },
 
   // Every Epic claim tab closes itself at the end; one still open after the cap
@@ -1132,6 +1149,8 @@ export const background = {
       if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
         await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);
+        // The tab confirmed its claim before this OK, so the badge then still showed an older warning's "!".
+        if (!this.isRunInProgress) await this.showRunResult();
         return;
       }
       const problem = parseHealthProblem(request.data.problem);
@@ -1145,6 +1164,10 @@ export const background = {
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
+    } else if (request.action === "showStalledCheckout") {
+      const tab = sender?.tab;
+      if (tab?.id == null || tab.windowId == null) return "left";
+      return this.showStalledCheckout(tab.id, tab.windowId);
     } else if (request.action === "epicClaimSignedOut") {
       // No claim tab opens until an Epic page shows the session again, and this
       // game is tried on the first run after it.
@@ -1168,6 +1191,11 @@ export const background = {
       // Epic sent a claim tab to a /site/ page (see epicPageState.ts): logged
       // for problem reports; the game's attempt stands, so it's tried tomorrow.
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: no product page, so tried again tomorrow`);
+    } else if (request.action === "epicClaimPageError") {
+      // Epic's "content unavailable" page (see epicPageState.ts) went away within minutes (#336, #386): no
+      // warning, and the game's attempt stands, so it is tried again after its retry interval.
+      const reload = request.data?.afterReload === true ? ", also after a reload" : "";
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: Epic showed its "content unavailable" page${reload}, so it is tried again later`);
     } else if (request.action === "epicClaimNotFree") {
       // The checkout showed a price (see epicOrderTotal.ts). Only the region block settles a game:
       // the attempt stands, so the next run after its retry interval tries again.
@@ -1176,6 +1204,9 @@ export const background = {
       // Its page says "Buy Now": the sale ended, or Epic doesn't give it away in this country.
       // Not settled, since a stale page or a wrong read must not cost a free game.
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: Epic's page sells it (no free "Get"), so it is tried again`);
+    } else if (request.action === "steamClaimNoFreeOffer") {
+      // No warning: a sale that ended looks the same. The attempt stands, so the game is tried again tomorrow.
+      await logActivity(`${Platforms.Steam} claim ${pageAddress(sender?.url)}: no free offer on its page, so not claimed`);
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);
@@ -1210,6 +1241,7 @@ export const background = {
     } else if (request.action === "closeTab") {
       const tabId = sender?.tab?.id;
       if (tabId != null) {
+        await this.returnFromStalledCheckout(tabId, sender?.tab?.active === true);
         try {
           await browser.tabs.remove(tabId);
         } catch (e) {
@@ -1217,6 +1249,39 @@ export const background = {
         }
       }
     }
+  },
+
+  // Firefox and Edge slow a background tab's checkout for minutes (#386). Only selected: no one needs to act,
+  // so the window is neither flagged nor raised, and a minimized one stays hidden. A scheduled claim doesn't
+  // take the tab of a user who is in the browser.
+  async showStalledCheckout(tabId: number, windowId: number): Promise<"shown" | "left"> {
+    if (!this.userStartedClaimTabs.has(tabId) && !(await this.isBrowserInBackground())) return "left";
+    try {
+      const [userTab] = await browser.tabs.query({ active: true, windowId });
+      if (userTab?.id != null && userTab.id !== tabId) this.stalledCheckoutReturnTabs.set(tabId, userTab.id);
+      await browser.tabs.update(tabId, { active: true });
+      return "shown";
+    } catch (e) {
+      console.warn("showStalledCheckout failed:", e);
+      return "left";
+    }
+  },
+
+  // No browser window has focus while the user is in another app. Unknown counts as in the browser.
+  async isBrowserInBackground(): Promise<boolean> {
+    try {
+      return (await browser.windows.getLastFocused()).focused === false;
+    } catch {
+      return false;
+    }
+  },
+
+  // Before the claim tab goes, so the browser doesn't select its neighbour. Not if the user moved on meanwhile.
+  async returnFromStalledCheckout(tabId: number, isClaimTabSelected: boolean) {
+    const userTabId = this.stalledCheckoutReturnTabs.get(tabId);
+    this.stalledCheckoutReturnTabs.delete(tabId);
+    if (userTabId == null || !isClaimTabSelected) return;
+    await browser.tabs.update(userTabId, { active: true }).catch((e: unknown) => console.warn("returnFromStalledCheckout failed:", e));
   },
 
   // The window is flagged (dock bounce, taskbar flash), not raised over what the

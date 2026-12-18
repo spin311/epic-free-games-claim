@@ -196,6 +196,9 @@
   "notifyNewGamesSwitch": {
     "message": "Obvesti o novih igrah"
   },
+  "freeGamesPageLink": {
+    "message": "Vse brezplačne igre"
+  },
   "notificationsRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil prikazovanja obvestil. Dovolite jih v nastavitvah razširitev v brskalniku in poskusite znova."
   },
@@ -408,7 +411,7 @@
     "message": "Ni brezplačno"
   },
   "healthNotFreeHelp": {
-    "message": "Trgovina $STORE$ je pri nakupu pokazala ceno igre, ki jo je razširitev navedla kot brezplačno, zato razširitev ni oddala naročila in te igre ne bo več poskusila prevzeti.",
+    "message": "Trgovina $STORE$ je pri nakupu pokazala ceno igre, ki jo je razširitev navedla kot brezplačno, zato razširitev ni oddala naročila. To igro bo poskusila prevzeti znova pozneje.",
     "placeholders": {
       "store": {
         "content": "$1",

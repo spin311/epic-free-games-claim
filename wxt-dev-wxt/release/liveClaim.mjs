@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { buildHash } from "./buildHash.mjs";
+import { profileProcessPattern } from "./profileProcess.mjs";
 
 const [buildArg = "dist/chrome-mv3", maxMinutes = "60"] = process.argv.slice(2);
 const BUILD = resolve(buildArg);
@@ -37,7 +38,7 @@ function levelDb() {
 
 function chromeRunning() {
     try {
-        execFileSync("pgrep", ["-f", "--", `--user-data-dir=${PROFILE}`], { stdio: "ignore" });
+        execFileSync("pgrep", ["-f", "--", profileProcessPattern(PROFILE)], { stdio: "ignore" });
         return true;
     } catch {
         return false;

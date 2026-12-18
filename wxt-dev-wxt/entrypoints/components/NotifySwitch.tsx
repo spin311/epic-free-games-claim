@@ -4,6 +4,9 @@ import {setStorageItem, useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import {useNotificationsPermission} from "@/entrypoints/hooks/useNotificationsPermission.ts";
 import {NOTIFY_NEW_GAMES_KEY, PENDING_NOTIFICATIONS_REQUEST_KEY, toggleNotifications} from "@/entrypoints/utils/newGameNotice.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
+
+const FREE_GAMES_URL = "https://svitspindler.com/free-games";
 
 // On only with the browser's permission as well: the switch asks for it when turned on.
 function NotifySwitch() {
@@ -25,6 +28,10 @@ function NotifySwitch() {
                        onChange={e => handleChange(e.target.checked)}/>
                 {t("notifyNewGamesSwitch")}
             </label>
+            <a href={withSiteLanguage(FREE_GAMES_URL)} className="prompt-link switch-link" target="_blank"
+               rel="noopener noreferrer">
+                {t("freeGamesPageLink")}
+            </a>
             {hasFailed && <p className="hint hint-warn switch-hint" role="alert">{t("notificationsRequestFailed")}</p>}
         </div>
     );

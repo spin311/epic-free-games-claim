@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "有新游戏时通知"
   },
+  "freeGamesPageLink": {
+    "message": "查看全部免费游戏"
+  },
   "notificationsRequestFailed": {
     "message": "浏览器不允许此扩展显示通知。请在浏览器的扩展设置中允许，然后重试。"
   },
@@ -352,7 +355,7 @@
     "message": "需要付费"
   },
   "healthNotFreeHelp": {
-    "message": "$STORE$ 结账页面显示这款游戏需要付费（扩展原本将其列为免费），因此扩展没有下单，也不会再尝试领取这款游戏。",
+    "message": "$STORE$ 结账页面显示这款游戏需要付费（扩展原本将其列为免费），因此扩展没有下单，稍后会再尝试领取这款游戏。",
     "placeholders": {
       "store": {
         "content": "$1",

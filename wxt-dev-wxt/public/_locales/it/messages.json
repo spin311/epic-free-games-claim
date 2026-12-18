@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Avvisa dei nuovi giochi"
   },
+  "freeGamesPageLink": {
+    "message": "Vedi tutti i giochi gratuiti"
+  },
   "notificationsRequestFailed": {
     "message": "Il browser non ha permesso a questa estensione di mostrare notifiche. Consentile nelle impostazioni delle estensioni del browser, poi riprova."
   },
@@ -352,7 +355,7 @@
     "message": "Non gratis per te"
   },
   "healthNotFreeHelp": {
-    "message": "L'ordine su $STORE$ mostrava un prezzo per un gioco che l'estensione indicava come gratuito, quindi l'estensione non ha effettuato l'ordine e non riproverà con quel gioco.",
+    "message": "L'ordine su $STORE$ mostrava un prezzo per un gioco che l'estensione indicava come gratuito, quindi l'estensione non ha effettuato l'ordine. Riproverà con quel gioco più tardi.",
     "placeholders": {
       "store": {
         "content": "$1",
