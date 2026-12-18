@@ -196,6 +196,9 @@
   "notifyNewGamesSwitch": {
     "message": "Powiadamiaj o nowych grach"
   },
+  "freeGamesPageLink": {
+    "message": "Zobacz wszystkie darmowe gry"
+  },
   "notificationsRequestFailed": {
     "message": "Przeglądarka nie zezwoliła rozszerzeniu na wyświetlanie powiadomień. Włącz je w ustawieniach rozszerzenia i spróbuj ponownie."
   },

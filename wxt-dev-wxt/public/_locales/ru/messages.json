@@ -196,6 +196,9 @@
   "notifyNewGamesSwitch": {
     "message": "Уведомлять о новых играх"
   },
+  "freeGamesPageLink": {
+    "message": "Все раздачи"
+  },
   "notificationsRequestFailed": {
     "message": "Браузер не разрешил расширению показывать уведомления. Разрешите их в настройках расширений браузера и повторите попытку."
   },

@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "Avertir des nouveaux jeux"
   },
+  "freeGamesPageLink": {
+    "message": "Voir tous les jeux gratuits"
+  },
   "notificationsRequestFailed": {
     "message": "Le navigateur n'a pas autorisé cette extension à afficher des notifications. Autorisez-les dans les paramètres des extensions du navigateur, puis réessayez."
   },
