@@ -6,7 +6,8 @@ import { isEpicSitePage, readEpicLoginState } from "@/entrypoints/utils/loginSta
 
 // "signedOut": "Get" would only lead to Epic's sign-in page, and the date-of-birth gate is the signed-out one
 // (signed in, Epic asks the account's age controls). Only the user can pass a "gate" or Cloudflare's
-// "securityCheck" (which reloads the page once passed); no one can pass the region gate ("unavailable").
+// "securityCheck" (which reloads the page once passed); no one can pass the region gate ("unavailable") or
+// Epic's "content unavailable" page ("pageError"), which went away within minutes (#336, #386).
 // "notFound", a /site/ page (isEpicSitePage), proves little on one sighting (#159): tried again tomorrow.
 // "priced": the page sells the game ("Buy Now"), as after a sale ends (#186).
 export type EpicPageState =
@@ -15,6 +16,7 @@ export type EpicPageState =
     | { kind: "signedOut" }
     | { kind: "gate"; heading: string }
     | { kind: "unavailable" }
+    | { kind: "pageError" }
     | { kind: "notFound" }
     | { kind: "securityCheck" }
     | { kind: "loading" }
@@ -49,7 +51,7 @@ export function readEpicPage(doc: Document, labels: EpicLabels): EpicPageState {
 export function readEpicPageContent(doc: Document, labels: EpicLabels): EpicPageState {
     if (isSecurityCheck(doc)) return { kind: "securityCheck" };
     const gate = doc.querySelector<HTMLElement>(CONTENT_GATE_SELECTOR);
-    if (gate) return isRegionGate(gate, labels) ? { kind: "unavailable" } : { kind: "gate", heading: gateHeading(gate) };
+    if (gate) return readGate(gate, labels);
     if (doc.querySelector(GATE_LOADING_SELECTOR)) return { kind: "loading" };
     const button = findEpicGetButton(doc, labels);
     if (button) return { kind: "get", button };
@@ -63,7 +65,7 @@ export function readEpicPageContent(doc: Document, labels: EpicLabels): EpicPage
 // Another label or no button may still be the page loading, so it's waited out.
 export function isEpicPageSettled(state: EpicPageState): boolean {
     return state.kind === "get" || state.kind === "owned" || state.kind === "signedOut" || state.kind === "unavailable"
-        || state.kind === "notFound" || isEpicUserCheck(state);
+        || state.kind === "pageError" || state.kind === "notFound" || isEpicUserCheck(state);
 }
 
 export function isEpicUserCheck(state: EpicPageState): state is EpicUserCheck {
@@ -84,6 +86,8 @@ export function describeEpicPage(state: EpicPageState, doc: Document): string {
             return `Epic gate "${state.heading}"`;
         case "unavailable":
             return "not available in this region or platform";
+        case "pageError":
+            return 'Epic\'s "content unavailable" page';
         case "notFound":
             return `no product page, at ${pageAddress(doc)}`;
         case "securityCheck":
@@ -114,9 +118,20 @@ function isSecurityCheck(doc: Document): boolean {
     return SECURITY_CHECK_TITLE.test(doc.title.trim()) || doc.querySelector(SECURITY_CHECK_SELECTOR) !== null;
 }
 
+// The region message contains the error one's words in some languages, so it is read first.
+function readGate(gate: HTMLElement, labels: EpicLabels): EpicPageState {
+    if (isRegionGate(gate, labels)) return { kind: "unavailable" };
+    if (isErrorGate(gate, labels)) return { kind: "pageError" };
+    return { kind: "gate", heading: gateHeading(gate) };
+}
+
 // Its message can be the gate's label as well as its text.
 function isRegionGate(gate: HTMLElement, labels: EpicLabels): boolean {
     return containsPhrase(labels.regionGate, `${gate.getAttribute("aria-label") ?? ""} ${gate.textContent ?? ""}`);
+}
+
+function isErrorGate(gate: HTMLElement, labels: EpicLabels): boolean {
+    return [gate.getAttribute("aria-label") ?? "", ...leafTexts(gate)].some((text) => hasLabel(labels.errorGate, text));
 }
 
 // The first line that isn't the game's title (the gate's label, also on its card) or a field's placeholder.

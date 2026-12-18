@@ -1,6 +1,7 @@
 // Every text a claim step matches, in one place. Epic's own messages in its 16 store languages were read
 // from a free game's product page on Dec 17 2026 (epic.purchase.action.get, epic.purchase.compatibility.*,
-// epic.common.action.continue), the region gate's on Dec 18 2026 (epic.pdp.content_gate.region.title);
+// epic.common.action.continue), the region and error pages' on Dec 18 2026 (epic.pdp.content_gate.region.title,
+// epic.pdp.content_gate.error.title);
 // In Library, Loading and Buy Now on Dec 15 2026. A signed-in account's page can come in the account's
 // language despite ?lang=en-US (#189, #193, #302).
 export interface EpicLabels {
@@ -16,6 +17,7 @@ export interface EpicLabels {
     total: ReadonlySet<string>;
     done: readonly string[];
     regionGate: readonly string[];
+    errorGate: ReadonlySet<string>;
     fromPage: boolean;
 }
 
@@ -118,6 +120,15 @@ export const BUILT_IN_EPIC_LABELS: EpicLabels = {
         'Bu içerik şu anda platformunda veya bölgende mevcut değil',
         '当前在您所在平台或地区不可用',
         '此內容目前並未在你所使用的平台或你所在的地區中開放',
+    ]),
+    // Whole messages: the region message starts with the same words in some languages.
+    errorGate: labelSet([
+        'This content is currently unavailable.', 'هذا المحتوى غير متوفر حاليًا.', 'Dieser Inhalt ist derzeit nicht verfügbar.',
+        'Este contenido no se encuentra actualmente disponible.', 'Este contenido no está disponible en este momento.',
+        'Ce contenu est actuellement indisponible.', 'Questo contenuto non è attualmente disponibile.',
+        'このコンテンツは現在ご利用になれません。', '이 콘텐츠는 현재 이용할 수 없습니다.', 'Zawartość jest obecnie niedostępna.',
+        'Este conteúdo está indisponível no momento.', 'Этот контент в настоящее время недоступен.',
+        'เนื้อหานี้ไม่พร้อมใช้งานในขณะนี้', 'Bu içerik şu anda mevcut değil.', '此内容当前不可用。', '此內容目前無法使用。',
     ]),
     fromPage: false,
 };

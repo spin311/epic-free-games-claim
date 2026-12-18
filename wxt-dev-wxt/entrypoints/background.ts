@@ -1168,6 +1168,11 @@ export const background = {
       // Epic sent a claim tab to a /site/ page (see epicPageState.ts): logged
       // for problem reports; the game's attempt stands, so it's tried tomorrow.
       await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: no product page, so tried again tomorrow`);
+    } else if (request.action === "epicClaimPageError") {
+      // Epic's "content unavailable" page (see epicPageState.ts) went away within minutes (#336, #386): no
+      // warning, and the game's attempt stands, so it is tried again after its retry interval.
+      const reload = request.data?.afterReload === true ? ", also after a reload" : "";
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: Epic showed its "content unavailable" page${reload}, so it is tried again later`);
     } else if (request.action === "epicClaimNotFree") {
       // The checkout showed a price (see epicOrderTotal.ts). Only the region block settles a game:
       // the attempt stands, so the next run after its retry interval tries again.

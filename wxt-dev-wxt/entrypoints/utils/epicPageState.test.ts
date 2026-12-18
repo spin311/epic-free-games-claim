@@ -82,6 +82,15 @@ describe('readEpicPage', () => {
     expect(readEpicPage(page(header(true) + gate), BUILT_IN_EPIC_LABELS)).toEqual({ kind: 'unavailable' });
   });
 
+  // Its message is its label and its text, like the region page without the game's card. It went away within
+  // minutes (#336, #386), so it is neither the user's to pass nor a region block.
+  it("reads Epic's error page as one, in the page's language", () => {
+    for (const [message, back] of [['This content is currently unavailable.', 'Back to Store'], ['Este conteúdo está indisponível no momento.', 'Voltar à Loja']]) {
+      const gate = `<section data-testid="content-gate" role="dialog" aria-label="${message}"><h2>${message}</h2><a href="/">${back}</a></section>`;
+      expect(readEpicPage(page(header(true) + gate + `<main inert="">${buyButton('Get')}</main>`), BUILT_IN_EPIC_LABELS), message).toEqual({ kind: 'pageError' });
+    }
+  });
+
   // #159: a mobile giveaway's claim tab ended on /site/en-US/p/<slug> minutes
   // after two claims went through, and its header was read as signed out.
   it("reads a /site/ page as no product page, whatever that page's header says", () => {
@@ -190,6 +199,12 @@ describe('describeEpicPage', () => {
   it("says where a /site/ page was, without its query", () => {
     const doc = page('', 'Epic Games Store', 'https://store.epicgames.com/site/en-US/p/horn-android-5df7e3?lang=en-US');
     expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('no product page, at store.epicgames.com/site/en-US/p/horn-android-5df7e3');
+  });
+
+  it("says Epic's error page is one", () => {
+    const message = 'This content is currently unavailable.';
+    const doc = page(`<section data-testid="content-gate" role="dialog" aria-label="${message}"><h2>${message}</h2><a href="/">Back to Store</a></section>`);
+    expect(describeEpicPage(readEpicPage(doc, BUILT_IN_EPIC_LABELS), doc)).toBe('Epic\'s "content unavailable" page');
   });
 
   it('says a region gate is one', () => {

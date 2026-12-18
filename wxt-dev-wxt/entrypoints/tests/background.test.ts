@@ -3646,6 +3646,33 @@ describe('getEpicGamesList claiming', () => {
     );
   });
 
+  // Epic's "content unavailable" page went away within minutes (#336, #386): no warning, nothing marked,
+  // and the game's attempt stands, so it is tried again after its retry interval.
+  it("logs a claim tab that met Epic's error page, and marks nothing", async () => {
+    const { runner } = epicRunner();
+    const url = 'https://store.epicgames.com/en-US/p/my-time-at-sandrock';
+    await setStorageItem('epicClaimAttempts', { [epicLink('my-time-at-sandrock')]: '2026-12-18T11:20:40.000Z' });
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPageError', data: { afterReload: true } }, { url } as never);
+
+    expect(await getStorageItem('epicUnavailable')).toBeFalsy();
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [epicLink('my-time-at-sandrock')]: '2026-12-18T11:20:40.000Z' });
+    expect(await getStorageItem('epicClaimHealth')).toBeFalsy();
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Epic Games claim store.epicgames.com/en-US/p/my-time-at-sandrock: Epic showed its "content unavailable" page, also after a reload, so it is tried again later',
+    );
+  });
+
+  it("says nothing of a reload that didn't happen", async () => {
+    const { runner } = epicRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimPageError' }, { url: 'https://store.epicgames.com/p/bunnyhop-a179fb' } as never);
+
+    expect((await readActivityLog()).at(-1)?.text).toBe(
+      'Epic Games claim store.epicgames.com/p/bunnyhop-a179fb: Epic showed its "content unavailable" page, so it is tried again later',
+    );
+  });
+
   it('records nothing for a page that is no product page', async () => {
     const { runner } = epicRunner();
 

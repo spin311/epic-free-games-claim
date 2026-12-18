@@ -173,6 +173,15 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            if (page.kind === 'pageError') {
+                // Epic's "content unavailable" page went away within minutes (#336, #386): reloaded once,
+                // then left to the game's next retry, with no warning, since no one can pass it.
+                if (!isReloadedForButton && resumedSince === null) await reloadForButton();
+                console.warn('[claimer] Epic showed its "content unavailable" page; not claiming');
+                await reportPageError(isReloadedForButton);
+                await closeCurrentTab();
+                return;
+            }
             if (page.kind === 'notFound') {
                 // Neither claimed nor unavailable: the background tries it again tomorrow.
                 console.warn('[claimer] Epic showed no product page; not claiming');
@@ -293,7 +302,7 @@ export default defineContentScript({
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
                     if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
-                        || state.kind === 'notFound') return state;
+                        || state.kind === 'pageError' || state.kind === 'notFound') return state;
                 }
                 return state;
             } finally {
@@ -371,6 +380,15 @@ export default defineContentScript({
                 await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimNoProductPage' });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the missing product page:', error);
+            }
+        }
+
+        // For the activity log only. Never throws: the tab must still close after it.
+        async function reportPageError(afterReload: boolean) {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPageError', data: { afterReload } });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report Epic\'s error page:', error);
             }
         }
 
