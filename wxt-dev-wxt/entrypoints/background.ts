@@ -1134,6 +1134,8 @@ export const background = {
       if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
         await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);
+        // The tab confirmed its claim before this OK, so the badge then still showed an older warning's "!".
+        if (!this.isRunInProgress) await this.showRunResult();
         return;
       }
       const problem = parseHealthProblem(request.data.problem);

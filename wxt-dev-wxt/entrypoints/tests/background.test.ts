@@ -5296,6 +5296,34 @@ describe('store health', () => {
     expect(await claimProblem()).toBeNull();
   });
 
+  // A card's pick that worked after an "unfinished" one: the tab confirms the claim before its OK, so the
+  // badge worked out then still read the warning and kept "!".
+  it('works the badge out again when a claim tab reports OK outside a run', async () => {
+    const runner = Object.create(background);
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+    await runner.handleMessage({
+      target: 'background',
+      action: 'reportHealth',
+      data: { platform: Platforms.Epic, problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished' },
+    });
+
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
+
+    expect(badges).toEqual(['!', '✓']);
+  });
+
+  it("leaves the badge to the run's end while a run is going", async () => {
+    const runner = Object.create(background);
+    runner.isRunInProgress = true;
+    const badges: string[] = [];
+    runner.setBadgeText = async (text: string) => { badges.push(text); };
+
+    await runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic } });
+
+    expect(badges).toEqual([]);
+  });
+
   // It cleared by itself on fresh installs' first claims (#209, #227): flagged only once it repeats.
   it('records a first missing buy button without flagging it', async () => {
     const runner = Object.create(background);
