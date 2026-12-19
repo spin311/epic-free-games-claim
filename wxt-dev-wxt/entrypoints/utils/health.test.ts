@@ -510,37 +510,38 @@ describe('set-aside warnings', () => {
     expect(health.lastError?.since).toBe(iso(2));
   });
 
-  // The set-aside's read answers only once the error has been written, so an unqueued set-aside would write
-  // the older error back. With the queue the error's write comes after the set-aside's and never happens
-  // first, so the timer only releases the gate there.
+  // The set-aside's read answers only after the error is written, so unqueued it writes the older error back.
+  // Queued, the error's write waits for the set-aside's, so only the timer releases the gate.
   it('keeps a newer error recorded between a set-aside\'s read and its write', async () => {
     await setStorageItem(key, { lastOkAt: null, lastError: changed(4) });
     const local = fakeBrowser.storage.local;
     const realGet = local.get.bind(local);
     const realSet = local.set.bind(local);
-    let openGate!: () => void;
-    const gate = new Promise<void>((resolve) => { openGate = resolve; });
-    const guard = setTimeout(openGate, 200);
-    let held = false;
-    vi.spyOn(local, 'set').mockImplementation(async (...args: Parameters<typeof realSet>) => {
-      const result = await realSet(...args);
-      openGate();
-      return result;
-    });
-    vi.spyOn(local, 'get').mockImplementation(async (...args: Parameters<typeof realGet>) => {
-      const result = await realGet(...args);
-      if (!held) {
-        held = true;
-        await gate;
-      }
-      return result;
-    });
-
+    let guard: ReturnType<typeof setTimeout> | undefined;
     try {
-      const aside = setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(5));
-      const newer = recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim');
-      expect(await aside).toBe(true);
-      await newer;
+      let openGate!: () => void;
+      const gate = new Promise<void>((resolve) => { openGate = resolve; });
+      guard = setTimeout(openGate, 200);
+      let held = false;
+      vi.spyOn(local, 'set').mockImplementation(async (...args: Parameters<typeof realSet>) => {
+        const result = await realSet(...args);
+        openGate();
+        return result;
+      });
+      vi.spyOn(local, 'get').mockImplementation(async (...args: Parameters<typeof realGet>) => {
+        const result = await realGet(...args);
+        if (!held) {
+          held = true;
+          await gate;
+        }
+        return result;
+      });
+
+      const [isSetAside] = await Promise.all([
+        setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(5)),
+        recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim'),
+      ]);
+      expect(isSetAside).toBe(true);
     } finally {
       clearTimeout(guard);
       vi.restoreAllMocks();

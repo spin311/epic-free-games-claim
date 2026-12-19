@@ -323,20 +323,24 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   claim tab reports OK, is set aside (below), or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never
-  "notFree", which stays until a claim tab reports OK or another problem replaces it (from 4.3.2 that can be a
-  missing buy button, which its grace keeps hidden, so no warning shows meanwhile). A listed game Epic sells (`priced`, or `notFree` at the
+  "notFree", which stays until a claim tab reports OK, another problem replaces it (from 4.3.2 that can be a
+  missing buy button, which its grace keeps hidden, so no warning shows meanwhile) or it is set aside. A listed game Epic sells (`priced`, or `notFree` at the
   checkout) is never settled, so while it is listed an older "unfinished" or "changed" warning also stays until a
-  claim tab reports OK. A warning can also be set aside: the record gets `dismissedAt` and `dismissedWhy`
+  claim tab reports OK or it is set aside. A warning can also be set aside: the record gets `dismissedAt` and `dismissedWhy`
   (`dismissed`, `gameGone`, `update` or `storeOff`), and `activeProblem` hides an error recorded at or before
-  `dismissedAt`, so one recorded later shows at once. Set aside is never an OK: it leaves `lastOkAt` and the
-  network and missing-button streaks alone. Records without these fields read as before. Four rules do it, each
+  `dismissedAt`, so one recorded later shows at once; `recordHealthError` drops both fields, so a clock set back
+  can't hide a new error. Set aside is never an OK: it leaves `lastOkAt` and the
+  network and missing-button streaks alone. Records without these fields read as before. `setAsideHealth`'s
+  `onlyIf` is asked about the error stored at the key's turn in the queue, so an error recorded after a rule or
+  Dismiss decided stays shown. Four rules do it, each
   logging a line when it set something aside; all but the update rule then work the badge out again outside a run. After each Epic or Steam listing, list-only runs included,
   `setAsideStaleClaimWarning` sets aside a claim warning whose `game` is no longer listed or is settled (Epic:
-  claimed or in `epicUnavailable`; Steam: claimed); it skips a game whose Epic tab is open, a warning without a
+  claimed, in `epicUnavailable` or marked `unavailable` by the search, `epicListingKeys`; Steam: claimed), only while
+  the stored warning still names that game, and logs the game; it skips a game whose Epic tab is open, a warning without a
   `game`, and a listing where an Epic source failed, and a failure of its own is logged, never thrown. After an
   update, `setAsideClaimWarningsAfterUpdate` sets aside Epic's and Steam's claim warnings. When a store's switch
   goes off, `handleStoreSwitchOff` sets aside both stages of that store. The dialog's "Dismiss" button
-  (`dismissHealthWarning`) sets aside both stages of its store),
+  (`dismissHealthWarning`) sets aside both stages of its store, up to the time of the warning it showed),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`

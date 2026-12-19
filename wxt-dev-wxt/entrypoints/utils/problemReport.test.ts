@@ -119,6 +119,17 @@ describe('describeHealth', () => {
     );
   });
 
+  it.each(['somethingNew', 'toString', undefined])('words a set-aside reason it does not know (%s) as dismissed', (why) => {
+    const health = {
+      lastOkAt: null,
+      lastError: { problem: 'captcha', detail: 'hCaptcha', at: '2026-11-14T05:30:00.000Z' },
+      dismissedAt: '2026-11-14T06:00:00.000Z',
+      dismissedWhy: why,
+    } as unknown as PlatformHealth;
+
+    expect(describeHealth(health)).toBe('never OK; set aside at 2026-11-14T06:00:00.000Z (dismissed): captcha at 2026-11-14T05:30:00.000Z: hCaptcha');
+  });
+
   it('says never OK when a set-aside problem has no success before it', () => {
     const health: PlatformHealth = {
       lastOkAt: null,

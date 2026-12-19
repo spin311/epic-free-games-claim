@@ -109,8 +109,8 @@ export function reportClipboardText(diagnostics: string, context?: ReportContext
     return context ? `${reportTitle(context)}\n${diagnostics}` : diagnostics;
 }
 
-// A problem the popup doesn't show yet ("can't reach", a first missing buy button) is still listed, so a
-// report filed for anything else has it.
+// A problem the popup doesn't show, not yet ("can't reach", a first missing buy button) or set aside, is still
+// listed, so a report filed for anything else has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
@@ -118,7 +118,7 @@ export function describeHealth(health: PlatformHealth | null): string {
     if (problem) return `${describeProblem(problem)} (${lastOk})`;
     const ok = health.lastOkAt ? `OK (last ${health.lastOkAt})` : lastOk;
     const setAside = setAsideProblem(health);
-    if (setAside) return `${ok}; set aside at ${health.dismissedAt} (${SET_ASIDE_WORDS[health.dismissedWhy ?? "dismissed"]}): ${describeProblem(setAside)}`;
+    if (setAside) return `${ok}; set aside at ${health.dismissedAt} (${setAsideWords(health.dismissedWhy)}): ${describeProblem(setAside)}`;
     const notShown = unresolvedProblem(health);
     return notShown ? `${ok}; not shown yet: ${describeProblem(notShown)}` : ok;
 }
@@ -129,6 +129,12 @@ const SET_ASIDE_WORDS: Record<HealthSetAsideReason, string> = {
     update: "update",
     storeOff: "store off",
 };
+
+// A reason this version doesn't know, from a newer one or a damaged record, reads as dismissed.
+function setAsideWords(why: unknown): string {
+    const words: unknown = typeof why === "string" ? SET_ASIDE_WORDS[why as HealthSetAsideReason] : undefined;
+    return typeof words === "string" ? words : SET_ASIDE_WORDS.dismissed;
+}
 
 function describeProblem(error: HealthError): string {
     const detail = truncate(describeDetail(error), MAX_DETAIL_LENGTH);

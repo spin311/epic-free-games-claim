@@ -176,7 +176,7 @@ import {
   recordHealthOk,
   setAsideHealth,
 } from "@/entrypoints/utils/health.ts";
-import {epicListingKeys, isClaimWarningStale} from "@/entrypoints/utils/staleWarnings.ts";
+import {epicListedKeys, epicListingKeys, isClaimWarningStale} from "@/entrypoints/utils/staleWarnings.ts";
 import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {claimGameKey} from "@/entrypoints/utils/claimGameKey.ts";
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
@@ -1549,15 +1549,14 @@ export const background = {
     // Every Epic page records what its header shows, and a claim tab finding
     // the store signed out records it too.
     const isSignedOut = async () => (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false;
+    const listedKeys = epicListedKeys(listed);
     // Pruned to what's still free, so the records can't grow forever.
-    const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
     const isKept = (key: string) => !isComplete || listedKeys.has(key);
     const claimedKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_CLAIMED_KEY, (stored) => pruneProductKeys(stored, isKept)));
     const unavailableKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => pruneProductKeys(stored, isKept)));
-    const keys = epicListingKeys(listed, claimedKeys, unavailableKeys);
-    const { isClaimed, isSettled } = keys;
+    const { isClaimed, isSettled, settledKeys } = epicListingKeys(listed, claimedKeys, unavailableKeys);
     if (isComplete && listed.every(isSettled)) await this.clearSettledEpicClaimWarning();
-    if (isComplete) await this.setAsideStaleClaimWarning(Platforms.Epic, keys.listedKeys, keys.settledKeys);
+    if (isComplete) await this.setAsideStaleClaimWarning(Platforms.Epic, listedKeys, settledKeys);
     const blocked = listed.filter((game) => game.unavailable === true && !isClaimed(game));
     if (blocked.length > 0) {
       const addresses = blocked.map((game) => pageAddress(game.link)).join(", ");
@@ -1592,11 +1591,11 @@ export const background = {
 
   // A list-only run prunes and checks warnings like a claiming one, but opens no tab.
   async tidyEpicListing(listed: FreeGame[]) {
-    const listedKeys = new Set(listed.map((game) => epicProductKey(game.link)));
+    const listedKeys = epicListedKeys(listed);
     const unavailableKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => pruneProductKeys(stored, (key) => listedKeys.has(key))));
     const claimedKeys = readProductKeys(await getStorageItem<unknown>(EPIC_CLAIMED_KEY));
-    const keys = epicListingKeys(listed, claimedKeys, unavailableKeys);
-    await this.setAsideStaleClaimWarning(Platforms.Epic, keys.listedKeys, keys.settledKeys);
+    const { settledKeys } = epicListingKeys(listed, claimedKeys, unavailableKeys);
+    await this.setAsideStaleClaimWarning(Platforms.Epic, listedKeys, settledKeys);
   },
 
   async setAsideStaleSteamWarning(listed: readonly FreeGame[]) {

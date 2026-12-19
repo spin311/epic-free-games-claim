@@ -12,14 +12,18 @@ export function isClaimWarningStale(
     return !listedKeys.has(game) || settledKeys.has(game);
 }
 
+const epicKeyOf = (game: FreeGame) => epicProductKey(game.link) ?? "";
+
+export function epicListedKeys(listed: readonly FreeGame[]): Set<string> {
+    return new Set(listed.map(epicKeyOf));
+}
+
 export function epicListingKeys(listed: readonly FreeGame[], claimedKeys: readonly string[], unavailableKeys: readonly string[]) {
-    const keyOf = (game: FreeGame) => epicProductKey(game.link) ?? "";
-    const isClaimed = (game: FreeGame) => claimedKeys.includes(keyOf(game));
-    const isSettled = (game: FreeGame) => isClaimed(game) || game.unavailable === true || unavailableKeys.includes(keyOf(game));
+    const isClaimed = (game: FreeGame) => claimedKeys.includes(epicKeyOf(game));
+    const isSettled = (game: FreeGame) => isClaimed(game) || game.unavailable === true || unavailableKeys.includes(epicKeyOf(game));
     return {
         isClaimed,
         isSettled,
-        listedKeys: new Set(listed.map(keyOf)),
-        settledKeys: new Set(listed.filter(isSettled).map(keyOf)),
+        settledKeys: new Set(listed.filter(isSettled).map(epicKeyOf)),
     };
 }
