@@ -496,8 +496,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
 - **PR workflow:** feature branches (e.g. `feat/<topic>`) merged via PR as **one squashed commit**
   (`gh pr merge <n> --squash --delete-branch`), so main has one entry per change. The squash
   subject is a Conventional Commits message for the whole change, ending in `(#<n>)`.
-- **Translations:** `public/_locales/<catalog>/messages.json`, 15 catalogs (de, en, es, es_419, fr, it, pl, pt_BR, ru,
-  sk, sl, uk, vi, zh_CN, zh_TW). A new key goes in all of them, with a `description` in English's; run `npx wxt prepare`
+- **Translations:** `public/_locales/<catalog>/messages.json`, 18 catalogs (ar, de, en, es, es_419, fr, it, ja, pl,
+  pt_BR, ru, sk, sl, tr, uk, vi, zh_CN, zh_TW). A new key goes in all of them, with a `description` in English's; run `npx wxt prepare`
   after. `localeParity.test.ts` checks each against English. Count messages have `_one` and `_other`, plus the
   forms a language adds (Polish `_few`/`_many`, Slovenian `_two`/`_few`; see the plural note above). Slovenian (Dec 12 2026) addresses the user formally, as Chrome's and Firefox's do.
 - **Current users (20,000+):** every change keeps `RELEASING.md`'s rules: no new required permission, host or

@@ -1,0 +1,22 @@
+{
+  "screenshot-1-games": {
+    "h": "5つのストアの無料ゲームを自動入手",
+    "s": "Epic Games、Steam、GOG、Prime Gaming、IndieGala に対応。"
+  },
+  "screenshot-2-settings": {
+    "h": "ストアと確認する時間を選択",
+    "s": "最短1時間ごとのチェックにも対応。"
+  },
+  "screenshot-3-prime": {
+    "h": "Prime Gaming の受け取り先を選択",
+    "s": "Amazon Games、Epic、GOG、Microsoft Store、Legacy Games。"
+  },
+  "screenshot-4-library": {
+    "h": "今無料と次回無料のゲームを確認",
+    "s": "すでに所持しているゲームも一目でわかります。"
+  },
+  "screenshot-5-pending": {
+    "h": "引き換えるまでコードを保管",
+    "s": "CAPTCHA が必要な場合、コードはここに残ります。"
+  }
+}
