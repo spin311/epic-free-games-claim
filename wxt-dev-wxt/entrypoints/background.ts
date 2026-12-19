@@ -449,9 +449,14 @@ export const background = {
       await browser.alarms.create(EPIC_UNLOCK_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
       return;
     }
-    const result = await getStorageItems(["active", "lastOpened", FIRST_CLAIM_AT_KEY]);
-    if (!isActive(result?.active) || isFirstClaimWaiting(result?.lastOpened, result?.[FIRST_CLAIM_AT_KEY], new Date())) return;
-    await this.getFreeGamesAndSetOpenedFlag(new Date().toISOString());
+    isChecking = true;
+    try {
+      const result = await getStorageItems(["active", "lastOpened", FIRST_CLAIM_AT_KEY]);
+      if (!isActive(result?.active) || isFirstClaimWaiting(result?.lastOpened, result?.[FIRST_CLAIM_AT_KEY], new Date())) return;
+      await this.getFreeGamesAndSetOpenedFlag(new Date().toISOString());
+    } finally {
+      isChecking = false;
+    }
   },
 
   // Sets or clears the one-shot alarm for the next upcoming Epic game. It never throws: a failure only

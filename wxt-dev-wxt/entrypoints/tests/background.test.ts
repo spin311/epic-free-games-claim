@@ -501,6 +501,42 @@ describe('the unlock check', () => {
     expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
   });
 
+  function blockedRunner() {
+    const runner = Object.create(background);
+    const state = { claims: 0, release: () => {} };
+    runner.getFreeGamesAndSetOpenedFlag = async () => {
+      state.claims++;
+      await new Promise<void>((resolve) => { state.release = resolve; });
+    };
+    return { runner, state };
+  }
+
+  it('firing while a scheduled check runs starts nothing and retries in 5 minutes', async () => {
+    const { runner, state } = blockedRunner();
+    const scheduled = runner.checkIfActiveAndDue();
+    await vi.waitFor(() => expect(state.claims).toBe(1));
+
+    await runner.handleUnlockAlarm();
+    state.release();
+    await scheduled;
+
+    expect(state.claims).toBe(1);
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
+  });
+
+  it('a scheduled check started during the unlock check starts no second run', async () => {
+    const { runner, state } = blockedRunner();
+    const unlock = runner.handleUnlockAlarm();
+    await vi.waitFor(() => expect(state.claims).toBe(1));
+
+    await runner.checkIfActiveAndDue();
+    state.release();
+    await unlock;
+
+    expect(state.claims).toBe(1);
+  });
+
   it('firing during the first-claim wait runs nothing', async () => {
     await setStorageItem('firstClaimAt', new Date(Date.now() + 20 * minute).toISOString());
     const { runner, state } = countingRunner();
