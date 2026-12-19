@@ -40,14 +40,49 @@ export function isScheduleDue(schedule: CheckSchedule, lastOpened: string, now: 
   }
 }
 
+export const EPIC_UNLOCK_ALARM = "epicUnlock";
+export const UNLOCK_CHECK_DELAY_MS = 60_000;
+export const UNLOCK_CHECK_SPREAD_MS = 5 * 60_000;
+export const UNLOCK_LAG_RETRY_MS = 15 * 60_000;
+export const UNLOCK_LAG_LIMIT_MS = 60 * 60_000;
+
+// A missing start is stored as 1970, so it never reads as a recent unlock.
+function startTime(game: FreeGame): number | null {
+  const time = game.startDate ? Date.parse(game.startDate) : NaN;
+  return Number.isNaN(time) || time <= 0 ? null : time;
+}
+
+export function hasEpicGameUnlockedSince(futureGames: readonly FreeGame[], lastOpened: string, now: Date): boolean {
+  const since = new Date(lastOpened).getTime();
+  return futureGames.some((game) => {
+    const start = startTime(game);
+    return start !== null && start > since && start <= now.getTime();
+  });
+}
+
+// The spread keeps every browser from asking Epic in the same minute when a game unlocks.
+export function nextUnlockCheckAt(
+  futureGames: readonly FreeGame[],
+  now: Date,
+  random: () => number = Math.random,
+): number | null {
+  const times = futureGames.flatMap((game) => {
+    const start = startTime(game);
+    if (start === null) return [];
+    if (start > now.getTime()) return [start + UNLOCK_CHECK_DELAY_MS + random() * UNLOCK_CHECK_SPREAD_MS];
+    // Still listed as upcoming after its start: the feed lags, so ask again for a while.
+    return now.getTime() - start < UNLOCK_LAG_LIMIT_MS ? [now.getTime() + UNLOCK_LAG_RETRY_MS] : [];
+  });
+  return times.length > 0 ? Math.min(...times) : null;
+}
+
 export function isCheckDue(
   schedule: CheckSchedule,
   lastOpened: string,
   now: Date,
   futureGames: readonly FreeGame[],
 ): boolean {
-  void futureGames;
-  return isScheduleDue(schedule, lastOpened, now);
+  return isScheduleDue(schedule, lastOpened, now) || hasEpicGameUnlockedSince(futureGames, lastOpened, now);
 }
 
 // Nothing is stored until the user flips the switch, so unset must read as active: otherwise a fresh

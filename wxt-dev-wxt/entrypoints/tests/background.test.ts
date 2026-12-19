@@ -412,6 +412,114 @@ describe('first claim wait', () => {
   });
 });
 
+describe('the unlock check', () => {
+  const minute = 60_000;
+  const startInHours = (hours: number) => new Date(Date.now() + hours * 60 * minute).toISOString();
+  const futureGame = (startDate: string) => ({ title: 'Game', platform: 'epic', link: 'https://example.com', startDate });
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function countingRunner() {
+    const runner = Object.create(background);
+    const state = { claims: 0 };
+    runner.getFreeGamesAndSetOpenedFlag = async () => { state.claims++; };
+    return { runner, state };
+  }
+
+  it('is set after a run for the upcoming game start plus 1 to 6 minutes', async () => {
+    const start = startInHours(2);
+    await setStorageItem('futureGames', [futureGame(start)]);
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => {});
+
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(alarm).toBeDefined();
+    expect(alarm!.scheduledTime).toBeGreaterThanOrEqual(Date.parse(start) + minute);
+    expect(alarm!.scheduledTime).toBeLessThanOrEqual(Date.parse(start) + 6 * minute);
+  });
+
+  it('is recreated on start, since Firefox keeps no alarms', async () => {
+    const start = startInHours(3);
+    await setStorageItem('futureGames', [futureGame(start)]);
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('epicUnlock'))?.scheduledTime).toBeGreaterThanOrEqual(Date.parse(start) + minute);
+  });
+
+  it('is cleared when Auto-claim is off', async () => {
+    await setStorageItem('futureGames', [futureGame(startInHours(3))]);
+    await setStorageItem('active', false);
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('is cleared and not set on "On browser start"', async () => {
+    await setStorageItem('futureGames', [futureGame(startInHours(3))]);
+    await setStorageItem('claimFrequency', 'browser_start');
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('is cleared when no upcoming game is left', async () => {
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('firing runs a check without comparing times', async () => {
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(1);
+  });
+
+  it('firing waits 5 minutes while a run is going', async () => {
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
+  });
+
+  it('firing during the first-claim wait runs nothing', async () => {
+    await setStorageItem('firstClaimAt', new Date(Date.now() + 20 * minute).toISOString());
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('firing with Auto-claim off runs nothing', async () => {
+    await setStorageItem('active', false);
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+  });
+});
+
 describe('ending the first claim wait', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -473,7 +581,7 @@ describe('ending the first claim wait', () => {
     await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
 
     expect(await getStorageItem('lastOpened')).toBeNull();
-    expect(clear).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalledWith('firstClaim');
   });
 
   it('ends the wait after the alarm already cleared firstClaimAt', async () => {

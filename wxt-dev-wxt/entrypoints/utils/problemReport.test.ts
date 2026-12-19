@@ -292,6 +292,16 @@ describe('collectDiagnostics', () => {
     expect(text).toContain('first claim alarm 2026-12-04T10:30:00.000Z');
   });
 
+  it('names the unlock check while it is set', async () => {
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.parse('2026-12-19T16:03:00.000Z') });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('unlock check 2026-12-19T16:03:00.000Z');
+  });
+
+  it('does not mention an unlock check without the alarm', async () => {
+    expect(await collectDiagnostics(grantedNothing)).not.toContain('unlock check');
+  });
+
   it('does not mention the first claim without a wait or alarm', async () => {
     expect(await collectDiagnostics(grantedNothing)).not.toContain('first claim');
   });

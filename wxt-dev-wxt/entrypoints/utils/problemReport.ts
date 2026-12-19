@@ -8,7 +8,7 @@ import {
     activeProblem, HealthError, HealthSetAsideReason, healthKey, HealthProblem, PlatformHealth, setAsideProblem, unresolvedProblem,
 } from "@/entrypoints/utils/health.ts";
 import { EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
-import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
+import { ALARM_NAME, EPIC_UNLOCK_ALARM, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -254,14 +254,15 @@ async function describeSchedule(): Promise<string> {
 
 async function describeAlarms(): Promise<string[]> {
     try {
-        const [next, retry, firstClaim] = await Promise.all([
-            browser.alarms.get(ALARM_NAME), browser.alarms.get(OFFLINE_RETRY_ALARM), browser.alarms.get(FIRST_CLAIM_ALARM),
+        const [next, retry, firstClaim, unlock] = await Promise.all([
+            browser.alarms.get(ALARM_NAME), browser.alarms.get(OFFLINE_RETRY_ALARM), browser.alarms.get(FIRST_CLAIM_ALARM), browser.alarms.get(EPIC_UNLOCK_ALARM),
         ]);
         const iso = (alarm: { scheduledTime: number }) => new Date(alarm.scheduledTime).toISOString();
         return [
             `next check ${next ? iso(next) : "none"}`,
             ...(retry ? [`offline retry ${iso(retry)}`] : []),
             ...(firstClaim ? [`first claim alarm ${iso(firstClaim)}`] : []),
+            ...(unlock ? [`unlock check ${iso(unlock)}`] : []),
         ];
     } catch (error: unknown) {
         return [`next check unknown (${messageOf(error)})`];

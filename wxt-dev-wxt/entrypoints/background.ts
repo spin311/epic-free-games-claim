@@ -114,10 +114,12 @@ import {
   areDatesDifferent,
   isCheckDue,
   firstClaimTime,
+  EPIC_UNLOCK_ALARM,
   FIRST_CLAIM_ALARM,
   FIRST_CLAIM_AT_KEY,
   isActive,
   isFirstClaimWaiting,
+  nextUnlockCheckAt,
   nextHourStart,
   OFFLINE_RETRY_ALARM,
   readClaimHour,
@@ -302,6 +304,8 @@ export const background = {
         void this.checkIfActiveAndDue();
       } else if (alarm.name === FIRST_CLAIM_ALARM) {
         void this.handleFirstClaimAlarm();
+      } else if (alarm.name === EPIC_UNLOCK_ALARM) {
+        void this.handleUnlockAlarm();
       }
     });
 
@@ -402,14 +406,14 @@ export const background = {
     try {
       const today = new Date().toISOString();
       const lastOpened = await getStorageItem("lastOpened");
-      const storedFutureGames = await getStorageItem("futureGames");
-      const futureGames: FreeGame[] = Array.isArray(storedFutureGames) ? storedFutureGames : [];
       const firstClaimAt = await getStorageItem(FIRST_CLAIM_AT_KEY);
       if (isFirstClaimWaiting(lastOpened, firstClaimAt, new Date())) return;
       if (!lastOpened) {
         await this.getFreeGamesAndSetOpenedFlag(today);
         return;
       }
+      const storedFutureGames = await getStorageItem("futureGames");
+      const futureGames: FreeGame[] = Array.isArray(storedFutureGames) ? storedFutureGames : [];
       if (isCheckDue({ frequency, claimHour }, lastOpened, new Date(), futureGames)) {
         await this.getFreeGamesAndSetOpenedFlag(today);
       }
@@ -440,7 +444,34 @@ export const background = {
     await this.checkIfActiveAndDue();
   },
 
+  async handleUnlockAlarm() {
+    if (this.isRunInProgress || isChecking) {
+      await browser.alarms.create(EPIC_UNLOCK_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
+      return;
+    }
+    const result = await getStorageItems(["active", "lastOpened", FIRST_CLAIM_AT_KEY]);
+    if (!isActive(result?.active) || isFirstClaimWaiting(result?.lastOpened, result?.[FIRST_CLAIM_AT_KEY], new Date())) return;
+    await this.getFreeGamesAndSetOpenedFlag(new Date().toISOString());
+  },
+
+  // Sets or clears the one-shot alarm for the next upcoming Epic game. It never throws: a failure only
+  // costs the early check, and the next run sets it again.
+  async scheduleUnlockCheck() {
+    try {
+      const result = await getStorageItems(["active", "claimFrequency", "futureGames"]);
+      const futureGames: FreeGame[] = Array.isArray(result?.futureGames) ? result.futureGames : [];
+      const when = !isActive(result?.active) || result?.claimFrequency === ClaimFrequency.BROWSER_START
+        ? null
+        : nextUnlockCheckAt(futureGames, new Date());
+      if (when === null) await browser.alarms.clear(EPIC_UNLOCK_ALARM);
+      else await browser.alarms.create(EPIC_UNLOCK_ALARM, { when });
+    } catch (e: unknown) {
+      await logError("scheduleUnlockCheck", e);
+    }
+  },
+
   async initializeAlarms() {
+    await this.scheduleUnlockCheck();
     // Firefox keeps no alarms across a restart: re-create the first-claim alarm
     // while no run has happened, a minute from now if its time already passed.
     const waiting = await getStorageItems(["lastOpened", FIRST_CLAIM_AT_KEY]);
@@ -523,6 +554,7 @@ export const background = {
       this.isUserStartedRun = false;
       await setStorageItem("isClaiming", false);
       await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
+      await this.scheduleUnlockCheck();
       await this.showRunResult();
       await this.notifyNewGames();
       await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
