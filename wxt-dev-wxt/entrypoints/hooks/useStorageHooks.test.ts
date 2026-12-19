@@ -194,9 +194,16 @@ describe('useNextCheck', () => {
 
   it('falls back to the last check alone when the alarms cannot be read', async () => {
     await storage.setItem('local:lastOpened', new Date(now.getTime() - 60_000).toISOString());
-    vi.spyOn(fakeBrowser.alarms, 'getAll').mockRejectedValue(new Error('no alarms'));
+    await fakeBrowser.alarms.create('epicUnlock', { when: now.getTime() + 20 * 60_000 });
+    const realGetAll = fakeBrowser.alarms.getAll.bind(fakeBrowser.alarms);
+    let isFailing = false;
+    vi.spyOn(fakeBrowser.alarms, 'getAll').mockImplementation(() => (isFailing ? Promise.reject(new Error('no alarms')) : realGetAll()));
     const result = renderHook(() => useNextCheck(now));
     await settle();
+    expect(result.current).not.toBeNull();
+
+    isFailing = true;
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1100)); });
 
     expect(result.current).toBeNull();
   });
