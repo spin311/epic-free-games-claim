@@ -49,20 +49,22 @@ export function epicClaimWait(input: {
   return windowMs >= spacingMs ? { waitMs: windowMs, reason: "window" } : { waitMs: spacingMs, reason: "spacing" };
 }
 
+// `sinceCheckoutMs` is set after a spacing wait: the gap since the checkout is what the reports tune.
 export function describeEpicClaimWait(input: {
-  waitedMs: number;
-  reason: EpicWaitReason | null;
+  slotWaitedMs: number;
+  windowWaitedMs: number;
+  sinceCheckoutMs: number | null;
   ordersInWindow: number;
 }): string {
-  const { waitedMs, reason, ordersInWindow } = input;
-  const orders = `${ordersInWindow} ${ordersInWindow === 1 ? "order" : "orders"} in 5 min`;
-  if (reason === "window") {
-    const seconds = Math.round(waitedMs / 1000);
-    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    return `waited ${clock} for the order window; ${orders}`;
-  }
-  if (reason === "spacing") return `waited ${Math.round(waitedMs / 1000)} s after the last checkout; ${orders}`;
-  return orders;
+  const { slotWaitedMs, windowWaitedMs, sinceCheckoutMs, ordersInWindow } = input;
+  const seconds = (ms: number) => Math.round(ms / 1000);
+  const clock = (ms: number) => `${Math.floor(seconds(ms) / 60)}:${String(seconds(ms) % 60).padStart(2, "0")}`;
+  return [
+    slotWaitedMs > 0 ? `waited ${seconds(slotWaitedMs)} s for another Epic claim` : null,
+    windowWaitedMs > 0 ? `waited ${clock(windowWaitedMs)} for the order window` : null,
+    sinceCheckoutMs !== null ? `${seconds(sinceCheckoutMs)} s after the last checkout` : null,
+    `${ordersInWindow} ${ordersInWindow === 1 ? "order" : "orders"} in 5 min`,
+  ].filter((part) => part !== null).join("; ");
 }
 
 // A checkout note's oldest steps matter least, so its start gives way when the text is too long.

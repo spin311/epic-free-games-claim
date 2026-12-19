@@ -115,20 +115,34 @@ describe('epicClaimWait', () => {
 });
 
 describe('describeEpicClaimWait', () => {
+  const nothing = { slotWaitedMs: 0, windowWaitedMs: 0, sinceCheckoutMs: null, ordersInWindow: 0 };
+
   it('says no orders when nothing waited', () => {
-    expect(describeEpicClaimWait({ waitedMs: 0, reason: null, ordersInWindow: 0 })).toBe('0 orders in 5 min');
+    expect(describeEpicClaimWait(nothing)).toBe('0 orders in 5 min');
   });
 
   it('says a window wait as m:ss', () => {
-    expect(describeEpicClaimWait({ waitedMs: 220_000, reason: 'window', ordersInWindow: 2 }))
+    expect(describeEpicClaimWait({ ...nothing, windowWaitedMs: 220_000, ordersInWindow: 2 }))
         .toBe('waited 3:40 for the order window; 2 orders in 5 min');
-    expect(describeEpicClaimWait({ waitedMs: 59_000, reason: 'window', ordersInWindow: 3 }))
+    expect(describeEpicClaimWait({ ...nothing, windowWaitedMs: 59_000, ordersInWindow: 3 }))
         .toBe('waited 0:59 for the order window; 3 orders in 5 min');
   });
 
-  it('says a spacing wait in whole seconds', () => {
-    expect(describeEpicClaimWait({ waitedMs: 12_000, reason: 'spacing', ordersInWindow: 1 }))
-        .toBe('waited 12 s after the last checkout; 1 order in 5 min');
+  // The gap since the checkout is what the reports tune, not how much of it was this wait.
+  it('says how long after the last checkout it came, in whole seconds', () => {
+    expect(describeEpicClaimWait({ ...nothing, sinceCheckoutMs: 15_000, ordersInWindow: 1 }))
+        .toBe('15 s after the last checkout; 1 order in 5 min');
+  });
+
+  it("says a wait for another claim's tab apart from any checkout", () => {
+    expect(describeEpicClaimWait({ ...nothing, slotWaitedMs: 3_000 })).toBe('waited 3 s for another Epic claim; 0 orders in 5 min');
+  });
+
+  it('says each wait in the order they came', () => {
+    expect(describeEpicClaimWait({ slotWaitedMs: 30_000, windowWaitedMs: 0, sinceCheckoutMs: 15_000, ordersInWindow: 1 }))
+        .toBe('waited 30 s for another Epic claim; 15 s after the last checkout; 1 order in 5 min');
+    expect(describeEpicClaimWait({ slotWaitedMs: 9_000, windowWaitedMs: 204_000, sinceCheckoutMs: null, ordersInWindow: 3 }))
+        .toBe('waited 9 s for another Epic claim; waited 3:24 for the order window; 3 orders in 5 min');
   });
 });
 

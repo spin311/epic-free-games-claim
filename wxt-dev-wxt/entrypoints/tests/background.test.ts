@@ -4652,7 +4652,74 @@ describe('Epic claims, one at a time', () => {
     const turns = await Promise.all([runner.waitForEpicTurn(noStop), runner.waitForEpicTurn(noStop)]);
 
     expect(heldBy).toEqual(['opening']);
-    expect(turns.map((turn) => turn.note).sort()).toEqual(['0 orders in 5 min', 'waited 3 s after the last checkout; 0 orders in 5 min']);
+    expect(turns.map((turn) => turn.note).sort()).toEqual(['0 orders in 5 min', 'waited 3 s for another Epic claim; 0 orders in 5 min']);
+  });
+
+  it("says in the wait note how long it waited for another claim's tab, and how long after that checkout it came", async () => {
+    const { runner, closesAt } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+    closesAt.set(7, 30_000);
+    await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: 7 } } as never);
+
+    const turn = await runner.waitForEpicTurn(async () => null);
+
+    expect(turn.note).toBe('waited 30 s for another Epic claim; 15 s after the last checkout; 0 orders in 5 min');
+  });
+
+  it('says in the wait note how long it waited for the order window', async () => {
+    await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+    const { runner } = pacedRunner();
+
+    const turn = await runner.waitForEpicTurn(async () => null);
+
+    expect(turn.note).toBe('waited 4:58 for the order window; 3 orders in 5 min');
+  });
+
+  // A clock set back after a checkout stamped its end in the future.
+  it('waits no more than 15 s after a checkout that ended later than now', async () => {
+    const { runner, opened } = pacedRunner();
+    runner.lastEpicCheckoutEndedAt = 10 * MINUTE;
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([15_000]);
+  });
+
+  it("keeps Epic's next claim time while another window wait goes on after one stopped", async () => {
+    await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+    const { runner, keepAlive, now } = pacedRunner();
+    const seenAfterStop: unknown[] = [];
+    let isFirstStopped = false;
+    keepAlive.mockImplementation((async () => {
+      if (isFirstStopped) seenAfterStop.push(await nextClaimAt());
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    const first = runner.waitForEpicTurn(async () => (now() >= 30_000 ? 'list only' : null))
+        .finally(() => { isFirstStopped = true; });
+    const [stopped, taken] = await Promise.all([first, runner.waitForEpicTurn(async () => null)]);
+
+    expect(stopped.stop).toBe('list only');
+    expect(taken.stop).toBeNull();
+    expect(seenAfterStop.length).toBeGreaterThan(0);
+    expect(seenAfterStop.every((value) => value === 298_000)).toBe(true);
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it("still opens the claim tab when storing Epic's next claim time fails", async () => {
+    spies.push(vi.spyOn(console, 'error').mockImplementation(() => {}));
+    await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+    const write = storage.setItem.bind(storage);
+    spies.push(vi.spyOn(storage, 'setItem').mockImplementation((async (key: string, value: unknown) => {
+      if (key === `local:${EPIC_NEXT_CLAIM_AT_KEY}` && value !== null) throw new Error('storage full');
+      return write(key as never, value as never);
+    }) as never));
+    const { runner, opened } = pacedRunner();
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([298_000]);
+    expect((await logTexts()).some((text) => text.startsWith('error in storeEpicNextClaimAt: Error: storage full'))).toBe(true);
   });
 
   it.each<[string, (runner: typeof background) => Promise<unknown>]>([
@@ -4699,7 +4766,7 @@ describe('Epic claims, one at a time', () => {
     expect(health?.lastError?.detail).toBe('0 orders in 5 min; Get 0s > captcha 4s');
     const texts = await logTexts();
     expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/a: unfinished healthEpicCheckoutUnfinished (0 orders in 5 min; Get 0s > captcha 4s)');
-    expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/b: OK (waited 12 s after the last checkout; 1 order in 5 min; Get 0s > Add to library 2s)');
+    expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/b: OK (15 s after the last checkout; 1 order in 5 min; Get 0s > Add to library 2s)');
   });
 
   it("adds no wait note to a report from a tab whose claim is no longer waited for", async () => {

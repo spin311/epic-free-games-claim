@@ -210,7 +210,6 @@ import {
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
   EPIC_RECENT_ORDERS_KEY,
   epicClaimWait,
-  EpicWaitReason,
   KEEP_ALIVE_INTERVAL_MS,
   pauseWithKeepAlive,
   readRecentOrders,
@@ -296,8 +295,10 @@ export const background = {
   // The one Epic claim tab that may check out ("opening" while it opens), so two checkouts never run at once.
   epicCheckoutHolder: null as number | "opening" | null,
   lastEpicCheckoutEndedAt: null as number | null,
-  // The wait before each Epic claim tab still waited for, for its reports.
+  // What each Epic claim tab waited for before it opened, put first in its reports.
   epicClaimWaitNotes: new Map<number, string>(),
+  // Each Epic order-window wait's end, so the popup's countdown stays while any of them goes on.
+  epicWindowWaitEnds: new Map<object, number>(),
   // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
   stalledCheckoutReturnTabs: new Map<number, number>(),
   // "Claim now" or "Try again", not the schedule.
@@ -342,7 +343,7 @@ export const background = {
 
     void this.clearUnfinishedRun();
     // No wait outlives the worker that waited.
-    void this.clearEpicNextClaimAt();
+    void this.storeEpicNextClaimAt();
 
     // Runtime registrations don't outlive the browser session, so every start
     // re-syncs, before the alarm setup so a claim run can't get ahead of it.
@@ -941,9 +942,8 @@ export const background = {
   // Before every Epic claim tab, a run's or a card's pick: the slot free, 15 s after the last checkout and
   // fewer than 3 orders in 5 minutes. Every 3 s step asks the stop reason again, so no wait is spent on a stop.
   async waitForEpicTurn(stopReason: () => Promise<ClaimStop | null>): Promise<{ stop: ClaimStop | null; note: string }> {
-    let waitedMs = 0;
-    let reason: EpicWaitReason | null = null;
-    let shownUntil: number | null = null;
+    const waited = { slot: 0, window: 0, spacing: 0 };
+    const windowWait = {};
     try {
       for (;;) {
         const stop = await stopReason();
@@ -951,32 +951,47 @@ export const background = {
         await this.freeEpicSlotOfClosedTab();
         const orders = await this.readEpicOrders();
         const now = this.now();
+        // A clock set back after a checkout left its end ahead: counted from now, the spacing stays 15 s at most.
+        if (this.lastEpicCheckoutEndedAt !== null && this.lastEpicCheckoutEndedAt > now) this.lastEpicCheckoutEndedAt = now;
         // No await from this check to taking the slot, so two claims can't both take it.
         const wait = this.epicCheckoutHolder === null
             ? epicClaimWait({ orders, lastCheckoutEndedAt: this.lastEpicCheckoutEndedAt, now })
-            : { waitMs: KEEP_ALIVE_INTERVAL_MS, reason: "spacing" as const };
-        if (wait.waitMs <= 0) {
+            : { waitMs: KEEP_ALIVE_INTERVAL_MS, reason: "slot" as const };
+        if (wait.waitMs <= 0 || wait.reason === null) {
           this.epicCheckoutHolder = "opening";
-          return { stop: null, note: describeEpicClaimWait({ waitedMs, reason, ordersInWindow: orders.length }) };
+          const lastEnded = this.lastEpicCheckoutEndedAt;
+          const sinceCheckoutMs = waited.spacing > 0 && lastEnded !== null ? now - lastEnded : null;
+          return {
+            stop: null,
+            note: describeEpicClaimWait({ slotWaitedMs: waited.slot, windowWaitedMs: waited.window, sinceCheckoutMs, ordersInWindow: orders.length }),
+          };
         }
-        const until = now + wait.waitMs;
-        if (wait.reason === "window" && until !== shownUntil) {
-          shownUntil = until;
-          await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, until);
-        }
+        if (wait.reason === "window") await this.showEpicWindowWait(windowWait, now + wait.waitMs);
         const stepMs = Math.min(wait.waitMs, KEEP_ALIVE_INTERVAL_MS);
         await pauseWithKeepAlive(stepMs, () => this.keepWorkerAlive(), (ms) => this.wait(ms));
-        waitedMs += stepMs;
-        reason = reason === "window" ? reason : wait.reason;
+        waited[wait.reason] += stepMs;
       }
     } finally {
-      if (shownUntil !== null) await this.clearEpicNextClaimAt();
+      await this.endEpicWindowWait(windowWait);
     }
   },
 
-  // Never rejects: the popup ignores a time left behind once it has passed.
-  async clearEpicNextClaimAt(): Promise<void> {
-    await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, null).catch((e: unknown) => logError("clearEpicNextClaimAt", e));
+  async showEpicWindowWait(waiter: object, until: number): Promise<void> {
+    if (this.epicWindowWaitEnds.get(waiter) === until) return;
+    this.epicWindowWaitEnds.set(waiter, until);
+    await this.storeEpicNextClaimAt();
+  },
+
+  async endEpicWindowWait(waiter: object): Promise<void> {
+    if (this.epicWindowWaitEnds.delete(waiter)) await this.storeEpicNextClaimAt();
+  },
+
+  // The earliest end of the window waits going on, or none. Never rejects: a failed write must not end the
+  // claims, and the popup ignores a time already past.
+  async storeEpicNextClaimAt(): Promise<void> {
+    const ends = [...this.epicWindowWaitEnds.values()];
+    await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, ends.length === 0 ? null : Math.min(...ends))
+        .catch((e: unknown) => logError("storeEpicNextClaimAt", e));
   },
 
   // The claim waiting for the holding tab may not have seen it close yet: whoever sees it first ends its checkout.
