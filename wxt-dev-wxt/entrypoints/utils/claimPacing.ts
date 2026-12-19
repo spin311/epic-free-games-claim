@@ -32,13 +32,16 @@ export function readRecentOrders(value: unknown, now: number): number[] {
       .sort((a, b) => a - b);
 }
 
+// Capped at the spacing, so a clock set back after a checkout can't make a long wait.
 export function epicClaimWait(input: {
   orders: readonly number[];
   lastCheckoutEndedAt: number | null;
   now: number;
 }): { waitMs: number; reason: EpicWaitReason | null } {
   const { orders, lastCheckoutEndedAt, now } = input;
-  const spacingMs = lastCheckoutEndedAt === null ? 0 : lastCheckoutEndedAt + EPIC_CLAIM_SPACING_MS - now;
+  const spacingMs = lastCheckoutEndedAt === null
+    ? 0
+    : Math.min(EPIC_CLAIM_SPACING_MS, lastCheckoutEndedAt + EPIC_CLAIM_SPACING_MS - now);
   const windowMs = orders.length >= EPIC_ORDERS_PER_WINDOW
     ? orders[orders.length - EPIC_ORDERS_PER_WINDOW] + EPIC_ORDER_WINDOW_MS - now
     : 0;

@@ -101,6 +101,11 @@ describe('epicClaimWait', () => {
     expect(epicClaimWait({ orders: [], lastCheckoutEndedAt: 80 * S, now: 100 * S })).toEqual({ waitMs: 0, reason: null });
   });
 
+  it('never waits longer than the spacing after a checkout that ended later than now (the clock set back)', () => {
+    expect(epicClaimWait({ orders: [], lastCheckoutEndedAt: 400 * S, now: 100 * S }))
+        .toEqual({ waitMs: EPIC_CLAIM_SPACING_MS, reason: 'spacing' });
+  });
+
   it('takes the longer of the two, with its reason', () => {
     const orders = [0, 35 * S, 70 * S];
     expect(epicClaimWait({ orders, lastCheckoutEndedAt: 89 * S, now: 90 * S })).toEqual({ waitMs: 210 * S, reason: 'window' });

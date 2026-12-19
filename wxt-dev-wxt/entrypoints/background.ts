@@ -135,7 +135,7 @@ import {
   resolveEpicExtras,
   resolvePlatformToggles,
 } from "@/entrypoints/utils/platformToggles.ts";
-import { CLAIM_PROGRESS_KEY } from "@/entrypoints/utils/claimProgress.ts";
+import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from "@/entrypoints/utils/claimProgress.ts";
 import { LAST_CHECK_AT_KEY } from "@/entrypoints/utils/newGames.ts";
 import {
   BADGE_SEEN_COUNTER_KEY,
@@ -173,6 +173,7 @@ import {
   HealthError,
   healthKey,
   HealthProblem,
+  MAX_HEALTH_NOTE_LENGTH,
   parseHealthDetailKey,
   parseHealthNote,
   parseHealthProblem,
@@ -205,12 +206,17 @@ import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
 import {isEpicSignInPage} from "@/entrypoints/utils/loginUrls.ts";
 import {
   CLAIM_TAB_SPACING_MS,
-  EPIC_CLAIM_SPACING_MS,
+  describeEpicClaimWait,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
   EPIC_RECENT_ORDERS_KEY,
+  epicClaimWait,
+  EpicWaitReason,
+  KEEP_ALIVE_INTERVAL_MS,
   pauseWithKeepAlive,
   readRecentOrders,
+  TabWaitOutcome,
   waitForTabToClose,
+  withWaitNote,
 } from "@/entrypoints/utils/claimPacing.ts";
 import {
   isListOnly,
@@ -285,8 +291,13 @@ export const background = {
   unreachableStoresThisRun: 0,
   listOnlyThisRun: false,
   pickQueue: Promise.resolve() as Promise<void>,
-  // Only Epic tabs that clicked "Get" are followed by the pause between checkouts.
+  // Epic tabs that clicked "Get": the 15 s before the next Epic claim run from their close.
   epicCheckoutTabs: new Set<number>(),
+  // The one Epic claim tab that may check out ("opening" while it opens), so two checkouts never run at once.
+  epicCheckoutHolder: null as number | "opening" | null,
+  lastEpicCheckoutEndedAt: null as number | null,
+  // The wait before each Epic claim tab still waited for, for its reports.
+  epicClaimWaitNotes: new Map<number, string>(),
   // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
   stalledCheckoutReturnTabs: new Map<number, number>(),
   // "Claim now" or "Try again", not the schedule.
@@ -330,6 +341,8 @@ export const background = {
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
     void this.clearUnfinishedRun();
+    // No wait outlives the worker that waited.
+    void this.clearEpicNextClaimAt();
 
     // Runtime registrations don't outlive the browser session, so every start
     // re-syncs, before the alarm setup so a claim run can't get ahead of it.
@@ -870,27 +883,35 @@ export const background = {
     // once it is on.
     const listOnlyStop = async (): Promise<ClaimStop | null> => (!pickedByUser && await this.readListOnly() ? "list only" : null);
     const stopBeforeNext = async () => (await listOnlyStop()) ?? ((await shouldContinue()) ? null : "signed out");
-    let startedCheckout = false;
     try {
       for (let i = 0; i < uniqueByLink.length; i++) {
         const game = uniqueByLink[i];
-        const stop = i === 0
-            ? await listOnlyStop()
-            : await this.readyForNextClaim(uniqueByLink[i - 1], game, stopBeforeNext, startedCheckout);
-        if (stop) {
-          await logActivity(`${game.platform}: ${CLAIM_STOP_NOTES[stop]}; ${uniqueByLink.length - i} not opened`);
+        const stop = i === 0 ? await listOnlyStop() : await this.readyForNextClaim(stopBeforeNext);
+        // The first game asks list-only mode only: "Claim now" opens it though Epic was recorded signed out.
+        const turn = !stop && game.platform === Platforms.Epic
+            ? await this.waitForEpicTurn(i === 0 ? listOnlyStop : stopBeforeNext)
+            : null;
+        const stopped = stop ?? turn?.stop ?? null;
+        if (stopped) {
+          await logActivity(`${game.platform}: ${CLAIM_STOP_NOTES[stopped]}; ${uniqueByLink.length - i} not opened`);
           break;
         }
-        if (!pickedByUser) {
-          this.claimTabsThisRun++;
-          await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
+        let tabId: number | undefined;
+        try {
+          if (!pickedByUser) {
+            this.claimTabsThisRun++;
+            await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
+          }
+          await beforeOpen?.(game);
+          tabId = await this.openClaimTab(game);
+        } finally {
+          // The turn took the slot as "opening": a tab that didn't open frees it.
+          if (turn) this.epicCheckoutHolder = tabId ?? null;
         }
-        await beforeOpen?.(game);
-        const tabId = await this.openClaimTab(game);
         // A tab that never got its message was closed already: nothing to wait for.
-        const isWaitedFor = game.platform === Platforms.Epic && tabId !== undefined;
-        if (isWaitedFor) await this.waitForEpicClaimTab(tabId, game.link, pickedByUser || this.isUserStartedRun);
-        startedCheckout = isWaitedFor && this.epicCheckoutTabs.delete(tabId);
+        if (turn && tabId !== undefined) {
+          await this.waitForEpicCheckout(tabId, game.link, turn.note, pickedByUser || this.isUserStartedRun);
+        }
       }
     } finally {
       if (!pickedByUser) await setStorageItem(CLAIM_PROGRESS_KEY, null);
@@ -910,23 +931,82 @@ export const background = {
 
   // The stop reason is asked before the spacing (an Epic tab reports a signed-out
   // store before it closes, so no pause is spent on a stop) and after it.
-  async readyForNextClaim(
-      previous: FreeGame,
-      next: FreeGame,
-      stopReason: () => Promise<ClaimStop | null>,
-      previousStartedCheckout: boolean,
-  ): Promise<ClaimStop | null> {
+  async readyForNextClaim(stopReason: () => Promise<ClaimStop | null>): Promise<ClaimStop | null> {
     const stop = await stopReason();
     if (stop) return stop;
-    const isCheckoutPair = previousStartedCheckout && previous.platform === Platforms.Epic && next.platform === Platforms.Epic;
-    await (isCheckoutPair ? this.pauseBetweenEpicClaims() : this.wait(CLAIM_TAB_SPACING_MS));
+    await this.wait(CLAIM_TAB_SPACING_MS);
     return stopReason();
   },
 
-  async waitForEpicClaimTab(tabId: number, link: string, isUserStarted: boolean): Promise<void> {
+  // Before every Epic claim tab, a run's or a card's pick: the slot free, 15 s after the last checkout and
+  // fewer than 3 orders in 5 minutes. Every 3 s step asks the stop reason again, so no wait is spent on a stop.
+  async waitForEpicTurn(stopReason: () => Promise<ClaimStop | null>): Promise<{ stop: ClaimStop | null; note: string }> {
+    let waitedMs = 0;
+    let reason: EpicWaitReason | null = null;
+    let shownUntil: number | null = null;
+    try {
+      for (;;) {
+        const stop = await stopReason();
+        if (stop) return { stop, note: "" };
+        await this.freeEpicSlotOfClosedTab();
+        const orders = await this.readEpicOrders();
+        const now = this.now();
+        // No await from this check to taking the slot, so two claims can't both take it.
+        const wait = this.epicCheckoutHolder === null
+            ? epicClaimWait({ orders, lastCheckoutEndedAt: this.lastEpicCheckoutEndedAt, now })
+            : { waitMs: KEEP_ALIVE_INTERVAL_MS, reason: "spacing" as const };
+        if (wait.waitMs <= 0) {
+          this.epicCheckoutHolder = "opening";
+          return { stop: null, note: describeEpicClaimWait({ waitedMs, reason, ordersInWindow: orders.length }) };
+        }
+        const until = now + wait.waitMs;
+        if (wait.reason === "window" && until !== shownUntil) {
+          shownUntil = until;
+          await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, until);
+        }
+        const stepMs = Math.min(wait.waitMs, KEEP_ALIVE_INTERVAL_MS);
+        await pauseWithKeepAlive(stepMs, () => this.keepWorkerAlive(), (ms) => this.wait(ms));
+        waitedMs += stepMs;
+        reason = reason === "window" ? reason : wait.reason;
+      }
+    } finally {
+      if (shownUntil !== null) await this.clearEpicNextClaimAt();
+    }
+  },
+
+  // Never rejects: the popup ignores a time left behind once it has passed.
+  async clearEpicNextClaimAt(): Promise<void> {
+    await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, null).catch((e: unknown) => logError("clearEpicNextClaimAt", e));
+  },
+
+  // The claim waiting for the holding tab may not have seen it close yet: whoever sees it first ends its checkout.
+  async freeEpicSlotOfClosedTab(): Promise<void> {
+    const holder = this.epicCheckoutHolder;
+    if (typeof holder === "number" && !(await this.isTabOpen(holder))) this.endEpicCheckout(holder, "closed");
+  },
+
+  // The slot is this tab's until the claim's wait for it ends.
+  async waitForEpicCheckout(tabId: number, link: string, waitNote: string, isUserStarted: boolean): Promise<void> {
+    this.epicClaimWaitNotes.set(tabId, waitNote);
+    let outcome: TabWaitOutcome | null = null;
+    try {
+      outcome = await this.waitForEpicClaimTab(tabId, link, isUserStarted);
+    } finally {
+      this.epicClaimWaitNotes.delete(tabId);
+      this.endEpicCheckout(tabId, outcome);
+    }
+  },
+
+  // A tab still open after the cap hasn't ended its checkout, so only a close starts the 15 s.
+  endEpicCheckout(tabId: number, outcome: TabWaitOutcome | null): void {
+    if (this.epicCheckoutHolder === tabId) this.epicCheckoutHolder = null;
+    if (this.epicCheckoutTabs.delete(tabId) && outcome === "closed") this.lastEpicCheckoutEndedAt = this.now();
+  },
+
+  async waitForEpicClaimTab(tabId: number, link: string, isUserStarted: boolean): Promise<TabWaitOutcome> {
     if (isUserStarted) this.userStartedClaimTabs.add(tabId);
     try {
-      await this.waitForClaimTabToClose(tabId, link);
+      return await this.waitForClaimTabToClose(tabId, link);
     } finally {
       this.userStartedClaimTabs.delete(tabId);
     }
@@ -934,16 +1014,13 @@ export const background = {
 
   // Every Epic claim tab closes itself at the end; one still open after the cap
   // is left to the user, and the run goes on.
-  async waitForClaimTabToClose(tabId: number, link: string): Promise<void> {
+  async waitForClaimTabToClose(tabId: number, link: string): Promise<TabWaitOutcome> {
     const outcome = await waitForTabToClose(() => this.isTabOpen(tabId), (ms) => this.wait(ms));
     if (outcome === "timed out") {
       const minutes = EPIC_CLAIM_TAB_MAX_WAIT_MS / 60_000;
       await logActivity(`${Platforms.Epic} claim ${pageAddress(link)}: tab still open after ${minutes} minutes, so the next claim goes on`);
     }
-  },
-
-  async pauseBetweenEpicClaims(): Promise<void> {
-    await pauseWithKeepAlive(EPIC_CLAIM_SPACING_MS, () => this.keepWorkerAlive(), (ms) => this.wait(ms));
+    return outcome;
   },
 
   // An extension API call, so polling it also keeps Chrome's worker awake.
@@ -1214,7 +1291,10 @@ export const background = {
       const platform = request.data?.platform as Platforms | undefined;
       if (!platform) return;
       const page = pageAddress(sender?.url);
-      const note = parseHealthNote(request.data?.note);
+      const tabId = sender?.tab?.id;
+      const waitNote = tabId == null ? undefined : this.epicClaimWaitNotes.get(tabId);
+      const reported = parseHealthNote(request.data?.note);
+      const note = waitNote === undefined ? reported : withWaitNote(waitNote, reported, MAX_HEALTH_NOTE_LENGTH);
       if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
         await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);

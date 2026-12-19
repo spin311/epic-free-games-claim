@@ -22,7 +22,7 @@ import { readActivityLog } from '../utils/activityLog';
 import { storage } from '#imports';
 import { t } from '../utils/i18n';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
-import { CLAIM_PROGRESS_KEY } from '../utils/claimProgress';
+import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from '../utils/claimProgress';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -4402,8 +4402,9 @@ describe('getEpicGamesList claiming', () => {
   });
 });
 
-// Several Epic checkouts at once met a captcha on nearly every claim, so Epic's
-// claim tabs open one at a time, each waited for, with a pause between.
+// Several Epic checkouts at once met a captcha on nearly every claim, and so did a fourth
+// order within 5 minutes: Epic's claim tabs open one at a time, 15 s after the last checkout,
+// at most 3 orders in any 5 minutes.
 describe('Epic claims, one at a time', () => {
   const MINUTE = 60_000;
   // Chrome ends an MV3 worker idle for about 30 s; a timer doesn't count.
@@ -4425,8 +4426,9 @@ describe('Epic claims, one at a time', () => {
     vi.unstubAllGlobals();
   });
 
-  // `wait` moves a virtual clock. A tab stays open `openForMs(url)` (Infinity: until given
-  // up on); an Epic one reports clicking "Get" unless `startsCheckout(url)` says no.
+  // `wait` moves a virtual clock, which is also the runner's `now`. A tab stays open `openForMs(url)`
+  // (Infinity: until given up on); an Epic one reports clicking "Get" and placing its order as it
+  // opens, unless `startsCheckout(url)` says no.
   function pacedRunner(openForMs: (url: string) => number = () => MINUTE, startsCheckout: (url: string) => boolean = () => true) {
     const runner = Object.create(background);
     let clock = 0;
@@ -4436,14 +4438,21 @@ describe('Epic claims, one at a time', () => {
     const apiCalls: number[] = [];
     runner.setBadgeText = async () => {};
     runner.openEpicProductKeys = async () => new Set();
-    runner.wait = async (ms: number) => { clock += ms; };
+    // A wait loop that never ends fails instead of hanging the suite.
+    runner.wait = async (ms: number) => {
+      clock += ms;
+      if (clock > 3 * 60 * MINUTE) throw new Error('the virtual clock ran past 3 hours');
+    };
+    runner.now = () => clock;
     runner.openTabAndSendActionToContent = async (url: string) => {
       apiCalls.push(clock);
       opened.push({ url, at: clock });
       const tabId = nextTabId++;
       closesAt.set(tabId, clock + openForMs(url));
       if (isOnHost(url, 'store.epicgames.com') && startsCheckout(url)) {
-        await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: tabId }, url } as never);
+        const sender = { tab: { id: tabId }, url } as never;
+        await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, sender);
+        await runner.handleMessage({ target: 'background', action: 'epicOrderPlaced' }, sender);
       }
       return tabId;
     };
@@ -4458,8 +4467,10 @@ describe('Epic claims, one at a time', () => {
       return { os: 'mac', arch: 'arm' };
     }) as never);
     spies.push(keepAlive);
-    return { runner, opened, apiCalls, keepAlive, now: () => clock };
+    return { runner, opened, apiCalls, keepAlive, closesAt, now: () => clock };
   }
+  const sixGames = ['a', 'b', 'c', 'd', 'e', 'f'].map((slug) => epicGame(slug));
+  const nextClaimAt = () => getStorageItem(EPIC_NEXT_CLAIM_AT_KEY);
 
   // A stalled checkout's tab is brought forward for a claim the user started (see 'showing a stalled checkout').
   describe('remembering which claim tabs the user started', () => {
@@ -4505,17 +4516,202 @@ describe('Epic claims, one at a time', () => {
     expect(now()).toBeGreaterThanOrEqual(opened[2].at + 5 * MINUTE);
   });
 
-  it('gives a claim tab that never closes 15 minutes, then goes on to the next game', async () => {
+  // The 15 s run from a checkout's end, and a tab still open has not ended.
+  it('gives a claim tab that never closes 15 minutes, then goes on to the next game 3 s later', async () => {
     const { runner, opened } = pacedRunner(() => Infinity);
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
     const pause = opened[1].at - 15 * MINUTE;
-    expect(pause).toBe(15_000);
+    expect(pause).toBe(3_000);
     expect(await logTexts()).toContain(
       'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on'
     );
+  });
+
+  // A 20 s tab's close is seen at the next 3 s poll, 21 s after it opened.
+  it('opens 3 Epic games 15 s after each close, the fourth once the first order is 5 minutes old, then 15 s apart again', async () => {
+    const { runner, opened } = pacedRunner(() => 20_000);
+
+    await runner.claimGames(sixGames);
+
+    expect(opened.map((tab) => tab.at)).toEqual([0, 36_000, 72_000, 300_000, 336_000, 372_000]);
+  });
+
+  it('makes an extension API call at least every 10 seconds through a window wait of 4 minutes', async () => {
+    const { runner, opened, apiCalls } = pacedRunner(() => 6_000);
+
+    await runner.claimGames(sixGames.slice(0, 4));
+
+    expect(opened[3].at - (opened[2].at + 6_000)).toBeGreaterThanOrEqual(4 * MINUTE);
+    expect(longestGap(apiCalls)).toBeLessThan(MAX_API_GAP_MS);
+  });
+
+  // The popup counts down to it (a card's pick waits outside a run too).
+  it('stores when the next Epic game opens while it waits for the order window, and only then', async () => {
+    const { runner, keepAlive, now } = pacedRunner(() => 20_000);
+    const seen: { at: number; nextClaimAt: unknown }[] = [];
+    keepAlive.mockImplementation((async () => {
+      seen.push({ at: now(), nextClaimAt: await nextClaimAt() });
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    await runner.claimGames(sixGames.slice(0, 4));
+
+    const spacingWaits = seen.filter((entry) => entry.at < 72_000);
+    const windowWait = seen.filter((entry) => entry.at >= 72_000);
+    expect(spacingWaits.length).toBeGreaterThan(0);
+    expect(spacingWaits.every((entry) => entry.nextClaimAt === null)).toBe(true);
+    expect(windowWait.length).toBeGreaterThan(60);
+    expect(windowWait.every((entry) => entry.nextClaimAt === 300_000)).toBe(true);
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it("makes a card's pick 2 minutes after a run's three orders wait for the order window", async () => {
+    const { runner, opened, now } = pacedRunner(() => 20_000);
+    await runner.claimGames(sixGames.slice(0, 3));
+    await runner.wait(72_000 + 2 * MINUTE - now());
+
+    await runner.claimGames([epicGame('d')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([0, 36_000, 72_000, 300_000]);
+  });
+
+  it.each([
+    ['list-only mode was switched on', 'listOnly', true, 'stopped because list-only mode was switched on'],
+    ['Epic was recorded signed out', 'epicLoggedIn', false, 'stopped after a claim tab found the account signed out'],
+  ])('opens no claim tab after a window wait during which %s, and ends the wait at once', async (_, key, value, note) => {
+    const { runner, opened, keepAlive, now } = pacedRunner(() => 20_000);
+    keepAlive.mockImplementation((async () => {
+      if ((await nextClaimAt()) !== null) await setStorageItem(key, value);
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    await runner.claimEpicGames(sixGames.slice(0, 4), false);
+
+    expect(opened).toHaveLength(3);
+    expect(await logTexts()).toContain(`Epic Games: ${note}; 1 not opened`);
+    expect(now()).toBeLessThan(2 * MINUTE);
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it("waits while another claim's tab holds the checkout, and opens once that tab is gone", async () => {
+    const { runner, opened, closesAt } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+    closesAt.set(7, 30_000);
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([30_000]);
+  });
+
+  it('keeps the 15 s after a holding tab that clicked "Get" and is gone', async () => {
+    const { runner, opened, closesAt } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+    closesAt.set(7, 30_000);
+    await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: 7 } } as never);
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([45_000]);
+  });
+
+  // The user closed it while the worker slept, so nothing saw it close.
+  it('frees the checkout slot held by a tab that is no longer open', async () => {
+    const { runner, opened } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([0]);
+  });
+
+  it("makes a card's pick wait for the claim tab a run has open, and 15 s more", async () => {
+    const { runner, opened } = pacedRunner(() => 20_000);
+
+    await Promise.all([
+      runner.claimGames([epicGame('a')]),
+      runner.claimGames([epicGame('b')], undefined, { pickedByUser: true }),
+    ]);
+
+    expect(opened).toHaveLength(2);
+    expect(opened[1].at - opened[0].at).toBeGreaterThanOrEqual(20_000 + 15_000);
+  });
+
+  it('gives the checkout slot to one claim at a time', async () => {
+    const { runner, keepAlive } = pacedRunner();
+    const heldBy: unknown[] = [];
+    keepAlive.mockImplementation((async () => {
+      heldBy.push(runner.epicCheckoutHolder);
+      runner.epicCheckoutHolder = null;
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+    const noStop = async () => null;
+
+    const turns = await Promise.all([runner.waitForEpicTurn(noStop), runner.waitForEpicTurn(noStop)]);
+
+    expect(heldBy).toEqual(['opening']);
+    expect(turns.map((turn) => turn.note).sort()).toEqual(['0 orders in 5 min', 'waited 3 s after the last checkout; 0 orders in 5 min']);
+  });
+
+  it.each<[string, (runner: typeof background) => Promise<unknown>]>([
+    ['its tab fails to open', (runner) => {
+      const open = runner.openTabAndSendActionToContent;
+      runner.openTabAndSendActionToContent = async () => { throw new Error('No tab'); };
+      return runner.claimGames([epicGame('a')], undefined, { pickedByUser: true })
+          .finally(() => { runner.openTabAndSendActionToContent = open; });
+    }],
+    ['opening it throws', (runner) =>
+      runner.claimGames([epicGame('a')], undefined, { beforeOpen: async () => { throw new Error('boom'); } }).catch(() => {})],
+  ])('frees the checkout slot when %s, so the next claim is not held', async (_, failedClaim) => {
+    spies.push(vi.spyOn(console, 'error').mockImplementation(() => {}));
+    const { runner, opened, now } = pacedRunner();
+    await failedClaim(runner);
+    const failedAt = now();
+
+    await runner.claimGames([epicGame('b')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([failedAt]);
+  });
+
+  // Problem reports carry it, so 4.4's reports show whether a wait came before a captcha.
+  it("starts a claim tab's note with the wait before it, in its health and its log line", async () => {
+    const { runner, opened } = pacedRunner(() => 6_000);
+    const reports = [
+      { platform: Platforms.Epic, problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished', note: 'Get 0s > captcha 4s' },
+      { platform: Platforms.Epic, note: 'Get 0s > Add to library 2s' },
+    ];
+    const isTabOpen = runner.isTabOpen;
+    const reported = new Set<number>();
+    runner.isTabOpen = async (tabId: number) => {
+      if (!reported.has(tabId)) {
+        reported.add(tabId);
+        const sender = { tab: { id: tabId }, url: opened.at(-1)!.url } as never;
+        await runner.handleMessage({ target: 'background', action: 'reportHealth', data: reports[reported.size - 1] }, sender);
+      }
+      return isTabOpen.call(runner, tabId);
+    };
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError?.detail).toBe('0 orders in 5 min; Get 0s > captcha 4s');
+    const texts = await logTexts();
+    expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/a: unfinished healthEpicCheckoutUnfinished (0 orders in 5 min; Get 0s > captcha 4s)');
+    expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/b: OK (waited 12 s after the last checkout; 1 order in 5 min; Get 0s > Add to library 2s)');
+  });
+
+  it("adds no wait note to a report from a tab whose claim is no longer waited for", async () => {
+    const { runner } = pacedRunner(() => 6_000);
+    await runner.claimGames([epicGame('a')]);
+
+    await runner.handleMessage(
+      { target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, note: 'Get 0s' } },
+      { tab: { id: 100 }, url: epicLink('a') } as never,
+    );
+
+    expect(await logTexts()).toContain('Epic Games claim store.epicgames.com/en-US/p/a: OK (Get 0s)');
   });
 
   it('goes on soon after the user closes a claim tab', async () => {
@@ -5567,6 +5763,23 @@ describe('a run left unfinished', () => {
     await runner.main();
 
     expect(runner.clearUnfinishedRun).toHaveBeenCalledOnce();
+  });
+
+  // A worker stopped during Epic's order-window wait leaves its end behind; no wait outlives it.
+  it("clears Epic's next claim time when the background starts", async () => {
+    await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, Date.now() + 3 * 60_000);
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    await runner.main();
+
+    await vi.waitFor(async () => expect(await getStorageItem(EPIC_NEXT_CLAIM_AT_KEY)).toBeNull());
   });
 
   it('is cleared when the background starts, and logged', async () => {
