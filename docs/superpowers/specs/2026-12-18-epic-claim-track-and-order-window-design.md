@@ -1,5 +1,7 @@
 # Epic claims on their own track, paced by recent orders (4.4.0)
 
+Status: built on feat/4.4 (19 Dec 2026), not released; live checks pending.
+
 Svit, 18 Dec 2026. Part of 4.4.0 with Fab, Hide, the store-filter fix and the schedule fixes
 (`2026-12-18-schedule-and-region-list-design.md`).
 

@@ -118,19 +118,21 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
 
 - `background.ts` — service worker: Epic/Steam/GOG/IndieGala/Prime Gaming fetching,
   alarms-based scheduling, claim logic. **List-only mode** (`utils/listOnly.ts`, storage `listOnly`,
-  default off): `runFreeGamesChecks` still lists every store that's on (Epic with its effective
+  default off): `runFreeGamesChecks` (Epic's track and `runOtherStores`, which does Steam, GOG, IndieGala's wheel, IndieGala and Prime Gaming in that order, run together: the run ends when both end, and each track's error is logged and never stops the other; the run's log line lists stores in `RUN_STORE_RANK` order, Epic first) still lists every store that's on (Epic with its effective
   extras) but passes `shouldClaim` false to each, so no claim tab, wheel spin or Prime Gaming claim;
   "Try again" (`retryEpicClaim`) only lists, and a store page's `claimFreeGames` (fallback tabs) is
   logged, not claimed; the run's log line says `list only`. Switched on during a run (an Epic claim run can take
   minutes), it stops the claims still to come: `claimGames` opens no more claim tabs (logged "stopped because
-  list-only mode was switched on") and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends
+  list-only mode was switched on"; the first game of a list asks only about list-only, as "Claim now" always has)
+  and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
   (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
   every offer at once), from a store that's on with its access (`pickablePlatforms`). In list-only mode runs open no claim tab, so a pick takes no run lock and "Check
   now" can list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Outside list-only
   mode (4.3) a pick is taken for any listed game too (one a run tried less than a day ago, a rule skips, Epic doesn't
-  sell here, or the first run still waits for), but not while a run is going, and a run's claims wait for a pick
-  still going (`claimGames` awaits `pickQueue`), so two checkouts never run at once. Picks queue
+  sell here, or the first run still waits for), but not while a run is going, and a run's Epic claims wait for a pick
+  still going (`claimGames` awaits `pickQueue`; the other stores' claims don't), while the checkout slot (see
+  `claimPacing.ts`) keeps a pick's and a run's Epic checkouts apart. Picks queue
   (`pickQueue`), one tab after another, and are answered at once (`answerMessage`);
   `recordListedClaim` holds each store's rules (already claimed, Epic's open tab) and stamps its
   attempt record (Epic, Steam, IndieGala, GOG), then `claimGames([game], …, { pickedByUser: true })`
@@ -413,8 +415,19 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `epicClaimSignedOut` and closes; the background records Epic signed out and drops that game's
   `epicClaimAttempts` entry so the first run after sign-in claims it; a run stamps each game's attempt only as its tab opens (`claimGames`' `beforeOpen`), so the games after a signed-out tab, never opened, aren't held for a day either), one of Epic's full-screen
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
-  Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a gate or check goes to
-  the user like a captcha and the claim goes on once "Get" shows; anything else is reported with
+  Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a check or captcha goes to
+  the user and holds Epic's track, as a captcha does, and the claim goes on once "Get" shows. A content gate
+  (not the region gate) leaves the track: the tab sends `epicGateWaiting`, the run's wait for it returns
+  "released" (the slot is given back, no spacing stamp) and the next game goes on. Once the user passes the
+  gate, the tab asks for its turn (`epicCheckoutTurn`) before clicking "Get", under a banner (`epicTurnNotice`:
+  the claim goes on by itself); with no answer, an error or after 15 minutes it clicks anyway, since no free game
+  is skipped for pacing. While a gate tab holds the slot, `watchGateCheckout` watches it with the keep-alive tab
+  wait (15 minutes, renewed for each turn). A tab at a gate sends `epicGateWaiting` again every 20 s
+  (`GATE_HEARTBEAT_MS`), which keeps the worker awake and lets a restarted one learn its gate tabs again; a tab
+  already seen isn't brought forward again. One gate tab is in front at a time, the others queue
+  (`shownGateTab`, `gateTabsToShow`): a queued tab's 10 minutes start when it is first visible, at most 30 minutes
+  from its gate. Leaving a gate page sends `epicGateLeft`, which shows the next queued tab, and
+  `showStalledCheckout` answers "left" while the selected tab is at a gate; anything else is reported with
   `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
   no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open
   (never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop). A reload
@@ -485,26 +498,39 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   as for any tab), `epicClaimEnd.ts`
   (every claim tab closes itself at the end, an unsolved captcha after its 10-minute wait too, whose
   "captcha" warning then offers "Try again"; a game whose tab is open never gets a second one, on
-  any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
-  "Claim now", "Try again". `claimGames` waits for each to close, at most 15 minutes (a tab the user
-  closed, or one that never got its message, counts as closed; one still open is logged and left to
-  the user), then pauses 15 s (`EPIC_CLAIM_SPACING_MS`) before the next Epic game, but only after a tab that clicked "Get" (it
-  sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s
-  spacing (five owned games took five minutes on Dec 12 2026). It stops, without the pause,
-  once a claim tab recorded Epic signed out (`claimEpicGames`' `shouldContinue`). Other stores' tabs
-  open 3 s apart, not waited for. The run stays in progress meanwhile, and the popup's header counts its claim
-  tabs ("Claiming 2 of 5", `claimProgress.ts`: `claimGames` stores which tab of how many for a store's claims of two
-  or more, never for a card's pick, and clears it when they end and when a run starts; `runStatusLabel` shows it
-  before the list-only "Checking…"). Added Dec 2026 after users met
-  a captcha on nearly every claim with several checkouts at once; whether it helps is an experiment.
+  any run), `claimPacing.ts` (Epic's claim tabs go one checkout at a time, on every path: scheduled runs,
+  "Claim now", "Try again" and a card's pick. Each first waits for its turn in `waitForEpicTurn`, which comes
+  when no other Epic checkout holds the one slot (`epicCheckoutHolder`; "opening" counts as taken), 15 s have
+  passed since the last checkout ended (`EPIC_CLAIM_SPACING_MS`, from its close; capped at 15 s if the clock was
+  set back), and fewer than 3 orders fall in the last 5 minutes (`EPIC_ORDERS_PER_WINDOW`,
+  `EPIC_ORDER_WINDOW_MS`). Orders come from the claim tab's `epicOrderPlaced`, sent once per page after the free
+  click or when the purchase is done, and stored as `epicRecentOrders` (`updateStorageItem`). `claimGames` then
+  waits for each tab to close, at most 15 minutes (a tab the user closed, or one that never got its message,
+  counts as closed; one still open is logged and left to the user). The 15 s run from a tab that clicked "Get"
+  (it sends `epicCheckoutStarted`); one that found the game "In Library", or never got to "Get", leaves no
+  stamp, only the 3 s spacing between tabs (five owned games took five minutes on Dec 12 2026). A stop reason
+  (list-only switched on, Epic recorded signed out: `claimEpicGames`' `shouldContinue`) ends a wait within 3 s;
+  the first game of a list asks only about list-only. Other stores' tabs open 3 s apart, not waited for, on
+  their own track. While an order-window wait lasts, `epicNextClaimAt` holds its end (the earliest of all window
+  waits, cleared when the last one ends and at every worker start, ignored once past), and the popup's header
+  shows "Next Epic game in 3:40" with an "i" tip, also outside a run. Each Epic claim's note (`reportHealth`)
+  starts with what it waited for: "15 s after the last checkout", "waited N s for another Epic claim" or
+  "waited 3:40 for the order window", then "; N orders in 5 min". The popup's "Claiming 2 of 5"
+  (`claimProgress.ts`) belongs to one batch of two or more games (`claimProgressHolder`): Epic's always,
+  another store's while free; a single game or a card's pick never takes it. `claimGames` clears it when its
+  batch ends and a run start clears it; `runStatusLabel` shows it before the list-only "Checking…". The run
+  clears `isRunInProgress` and `isClaiming` only after its end steps (results, notice, log line), so no run can
+  start in that tail. Added Dec 2026 after users met a captcha on nearly every claim with several checkouts at
+  once; whether it helps is an experiment.
   **Keep-alive rule:** Chrome ends an MV3 worker after ~30 s without an event or extension API call,
   and a pending timer doesn't count, so every long background wait makes a cheap API call every 3 s:
-  `tabs.get` while waiting for a tab, `runtime.getPlatformInfo` during the pause. The popup's
+  `tabs.get` while waiting for a tab (a run's claim tab, a gate tab's checkout watch), `runtime.getPlatformInfo`
+  during a turn wait (`pauseWithKeepAlive`). The popup's
   "Claim now", "Try again" and a card's "Claim" are answered at once (`answerMessage`), and their
   claims go on, so no message is held open for claims that can take many minutes).
   "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`). The stored `isClaiming` flag
   that disables the popup's buttons outlives a browser or worker stopped mid-run, so `clearUnfinishedRun` clears it
-  (with `claimProgress`) whenever the background starts without a run of its own, and logs it (#134),
+  (with `claimProgress`; `clearStoredEpicWait` clears `epicNextClaimAt`) whenever the background starts without a run of its own, and logs it (#134),
   `problemReport.ts` (a warning's dialog and the footer open `.github/ISSUE_TEMPLATE/problem-report.yml`
   with diagnostics: on Chrome prefilled through its address, on Firefox copied to the clipboard with nothing
   in the address, because the Firefox manifest declares `data_collection_permissions: none`. The form's
