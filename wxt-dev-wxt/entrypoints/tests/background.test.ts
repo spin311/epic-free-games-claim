@@ -5087,16 +5087,18 @@ describe('Epic claims, one at a time', () => {
     const gateWaiting = (runner: typeof background, tabId: number) =>
       runner.handleMessage({ target: 'background', action: 'epicGateWaiting' }, { tab: { id: tabId, windowId: 3 } } as never);
     const askTurn = (runner: typeof background, tabId: number) =>
-      runner.handleMessage({ target: 'background', action: 'epicCheckoutTurn' }, { tab: { id: tabId, windowId: 3 } } as never);
+      runner.handleMessage({ target: 'background', action: 'epicCheckoutTurn' }, { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never);
     const checkoutStarted = (runner: typeof background, tabId: number) =>
       runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: tabId } } as never);
 
     // The claim tab of /p/a meets a gate: it clicks no "Get" and stays open for the user. It says so once the run
     // waits for it (its page loads first), at the run's first check, and `atGate` runs then. `shown` lists the
-    // tabs brought forward.
+    // tabs brought forward. The watch over a gate tab's checkout is left out: its 3 s steps would move the shared
+    // virtual clock under the run's own waits ('watching a gate tab's checkout' tests it).
     function gateRunner(atGate: (runner: typeof background, tabId: number) => Promise<unknown> = async () => {}) {
       const paced = pacedRunner((url) => (url.includes('/p/a') ? Infinity : 20_000), (url) => !url.includes('/p/a'));
       const { runner } = paced;
+      runner.watchGateCheckout = async () => {};
       const shown: number[] = [];
       spies.push(vi.spyOn(fakeBrowser.tabs, 'update').mockImplementation((async (tabId: number) => { shown.push(tabId); }) as never));
       spies.push(vi.spyOn(fakeBrowser.windows, 'update').mockResolvedValue(undefined as never));
@@ -5339,6 +5341,72 @@ describe('Epic claims, one at a time', () => {
       await gateWaiting(runner, 7);
 
       expect(runner.epicCheckoutHolder).toBeNull();
+    });
+
+    // No claim waits for a gate tab's own checkout, so the background watches it: that keeps Chrome's worker up
+    // (a restarted one would forget who holds the checkout) and frees the checkout when the tab closes.
+    describe("watching a gate tab's checkout", () => {
+      const stillOpenLine = 'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on';
+
+      function watchRunner() {
+        const gate = gateRunner();
+        delete (gate.runner as { watchGateCheckout?: unknown }).watchGateCheckout;
+        return gate;
+      }
+
+      it('makes an API call at least every 3 s until the tab closes, then frees the checkout and shows the next gate tab', async () => {
+        const { runner, apiCalls, closesAt, shown, now } = watchRunner();
+        closesAt.set(7, 2 * MINUTE);
+        closesAt.set(8, Infinity);
+        await gateWaiting(runner, 7);
+        await gateWaiting(runner, 8);
+
+        await askTurn(runner, 7);
+        await checkoutStarted(runner, 7);
+        await vi.waitFor(() => expect(runner.epicCheckoutHolder).toBeNull());
+
+        expect(now()).toBe(2 * MINUTE);
+        expect(longestGap(apiCalls)).toBeLessThanOrEqual(3_000);
+        expect(runner.lastEpicCheckoutEndedAt).toBe(2 * MINUTE);
+        expect(shown).toEqual([7, 8]);
+      });
+
+      // After a worker restart while the user was at the gate, nothing remembers the tab met one.
+      it('frees the checkout of a tab the worker had not seen at a gate', async () => {
+        const { runner, closesAt } = watchRunner();
+        closesAt.set(7, 30_000);
+
+        await askTurn(runner, 7);
+        await vi.waitFor(() => expect(runner.epicCheckoutHolder).toBeNull());
+      });
+
+      it("stops at 15 minutes with the checkout freed, and logs the tab like a run's claim tab", async () => {
+        const { runner, closesAt, now } = watchRunner();
+        closesAt.set(7, Infinity);
+        await gateWaiting(runner, 7);
+
+        await askTurn(runner, 7);
+        await checkoutStarted(runner, 7);
+        await vi.waitFor(async () => expect(await logTexts()).toContain(stillOpenLine));
+
+        expect(now()).toBe(15 * MINUTE);
+        expect(runner.epicCheckoutHolder).toBeNull();
+        expect(runner.lastEpicCheckoutEndedAt).toBeNull();
+      });
+
+      it('starts no second watch for a tab it watches already', async () => {
+        const { runner, closesAt, now } = watchRunner();
+        closesAt.set(7, Infinity);
+        await gateWaiting(runner, 7);
+        await askTurn(runner, 7);
+
+        await gateWaiting(runner, 7);
+        await askTurn(runner, 7);
+        await vi.waitFor(async () => expect(await logTexts()).toContain(stillOpenLine));
+
+        expect(now()).toBe(15 * MINUTE);
+        expect((await logTexts()).filter((text) => text === stillOpenLine)).toHaveLength(1);
+      });
     });
   });
 });

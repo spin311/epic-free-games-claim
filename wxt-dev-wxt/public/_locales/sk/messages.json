@@ -523,6 +523,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: urobte, čo táto stránka žiada, a získavanie sa dokončí samo."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: získavanie o chvíľu pokračuje samo. Nemusíte na nič klikať."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },

@@ -494,6 +494,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer : faites ce que demande cette page et la récupération se terminera toute seule."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer : la récupération reprendra toute seule dans un instant. Inutile de cliquer sur quoi que ce soit."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },

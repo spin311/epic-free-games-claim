@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import epic from '../epic.content';
+import { CAPTCHA_NOTICE_ID } from '@/entrypoints/utils/captchaNotice';
 
 // A gate (date of birth, age verification, parental PIN) waits for the user without holding Epic's other games:
 // the tab tells the background, and once the user is past it, asks for its turn before "Get".
@@ -18,6 +19,8 @@ const CLOUDFLARE_CHECK =
   '<div class="_takeover_1q1t6_27 cf_challenge_container"><div class="cf_challenge_section"><h1>One more step</h1>' +
   '<p>Please complete a security check to continue</p></div></div>';
 const PASSED_AFTER_MS = 5_000;
+const PAGE_TITLE = 'Some Game | Epic Games Store';
+const TURN_NOTICE = 'Free Game Claimer: the claim goes on by itself in a moment. No need to click anything.';
 
 type TurnAnswer = { waitMs: number } | undefined | Error;
 
@@ -25,6 +28,9 @@ interface SentMessage {
   action: string;
   data?: { problem?: string; detailKey?: string; note?: string };
   afterMs: number;
+  // The page as the message was sent.
+  banner: string | null;
+  title: string;
 }
 
 let context: ContentScriptContext | null = null;
@@ -59,6 +65,7 @@ async function runCheckTab({ check = DATE_OF_BIRTH_GATE, answers = [{ waitMs: 0 
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
   document.body.innerHTML = `${HEADER}${check}<main inert="">${GET_BUTTON}</main>`;
+  document.title = PAGE_TITLE;
   buyButton().addEventListener('click', () => { buyButton().querySelector('span')!.textContent = 'In Library'; });
   setTimeout(() => {
     document.querySelector('._takeover_1q1t6_27')?.remove();
@@ -66,9 +73,10 @@ async function runCheckTab({ check = DATE_OF_BIRTH_GATE, answers = [{ waitMs: 0 
   }, PASSED_AFTER_MS);
   const queue = [...answers];
   const sent: SentMessage[] = [];
-  fakeBrowser.runtime.onMessage.addListener((message: Omit<SentMessage, 'afterMs'> & { target: string }) => {
+  fakeBrowser.runtime.onMessage.addListener((message: Pick<SentMessage, 'action' | 'data'> & { target: string }) => {
     if (message.target !== 'background') return undefined;
-    sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start });
+    const banner = document.getElementById(CAPTCHA_NOTICE_ID)?.textContent ?? null;
+    sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start, banner, title: document.title });
     if (message.action !== 'epicCheckoutTurn') return undefined;
     onTurnAsked();
     const answer = queue.length > 1 ? queue.shift() : queue[0];
@@ -82,7 +90,9 @@ async function runCheckTab({ check = DATE_OF_BIRTH_GATE, answers = [{ waitMs: 0 
   const actions = sent.map(({ action }) => action);
   const turns = sent.filter(({ action }) => action === 'epicCheckoutTurn').map(({ afterMs }) => afterMs);
   const getAt = sent.find(({ action }) => action === 'epicCheckoutStarted')?.afterMs;
-  return { sent, actions, turns, getAt };
+  const turnPages = sent.filter(({ action }) => action === 'epicCheckoutTurn').map(({ banner, title }) => ({ banner, title }));
+  const getPage = sent.filter(({ action }) => action === 'epicCheckoutStarted').map(({ banner, title }) => ({ banner, title }))[0];
+  return { sent, actions, turns, getAt, turnPages, getPage };
 }
 
 it('tells the background a gate waits for the user, with its "action" warning, and leaves showing the tab to it', async () => {
@@ -150,4 +160,30 @@ it('asks for no turn when the user never gets past the gate', async () => {
   expect(actions).not.toContain('epicCheckoutTurn');
   expect(actions).not.toContain('epicCheckoutStarted');
   expect(actions.at(-1)).toBe('closeTab');
+});
+
+// The user, past the gate, sees "Get" while the tab waits: a click by hand would order outside the pacing.
+it('says on the page that the claim goes on by itself while it waits for its turn, and stops saying it at its turn', async () => {
+  const { turnPages, getPage } = await runCheckTab({ answers: [{ waitMs: 40_000 }, { waitMs: 5_000 }, { waitMs: 0 }] });
+
+  expect(turnPages[0]).toEqual({ banner: null, title: PAGE_TITLE });
+  expect(turnPages.slice(1)).toEqual([
+    { banner: TURN_NOTICE, title: `⏳ ${PAGE_TITLE}` },
+    { banner: TURN_NOTICE, title: `⏳ ${PAGE_TITLE}` },
+  ]);
+  expect(getPage).toEqual({ banner: null, title: PAGE_TITLE });
+});
+
+it('shows nothing when its turn comes at once', async () => {
+  const { turnPages, getPage } = await runCheckTab({ answers: [{ waitMs: 0 }] });
+
+  expect(turnPages).toEqual([{ banner: null, title: PAGE_TITLE }]);
+  expect(getPage).toEqual({ banner: null, title: PAGE_TITLE });
+});
+
+it('stops saying it when it gives up waiting after 15 minutes', async () => {
+  const { turnPages, getPage } = await runCheckTab({ answers: [{ waitMs: 5 * 60_000 }] });
+
+  expect(turnPages.at(-1)?.banner).toBe(TURN_NOTICE);
+  expect(getPage).toEqual({ banner: null, title: PAGE_TITLE });
 });

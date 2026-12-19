@@ -604,6 +604,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: افعل ما تطلبه هذه الصفحة وسيكتمل الحصول من تلقاء نفسه."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: سيُستأنف الحصول من تلقاء نفسه بعد قليل. لا داعي للنقر على أي شيء."
+  },
   "captchaTabTitle": {
     "message": "كابتشا"
   },

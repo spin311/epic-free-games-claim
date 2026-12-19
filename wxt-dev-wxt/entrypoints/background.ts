@@ -305,6 +305,8 @@ export const background = {
   // One gate tab in front at a time (an account's age controls gate every mature game); the rest wait their turn.
   shownGateTab: null as number | null,
   gateTabsToShow: [] as { tabId: number; windowId?: number }[],
+  // Gate tabs whose own checkout watchGateCheckout is watching.
+  watchedGateTabs: new Set<number>(),
   // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
   stalledCheckoutReturnTabs: new Map<number, number>(),
   // "Claim now" or "Try again", not the schedule.
@@ -1053,11 +1055,13 @@ export const background = {
       await logActivity(`${Platforms.Epic} claim ${pageAddress(link)}: waits for the user at a gate, so the next game goes on`);
       return "released";
     }
-    if (outcome === "timed out") {
-      const minutes = EPIC_CLAIM_TAB_MAX_WAIT_MS / 60_000;
-      await logActivity(`${Platforms.Epic} claim ${pageAddress(link)}: tab still open after ${minutes} minutes, so the next claim goes on`);
-    }
+    if (outcome === "timed out") await this.logClaimTabStillOpen(link);
     return outcome;
+  },
+
+  async logClaimTabStillOpen(link: string | undefined): Promise<void> {
+    const minutes = EPIC_CLAIM_TAB_MAX_WAIT_MS / 60_000;
+    await logActivity(`${Platforms.Epic} claim ${pageAddress(link)}: tab still open after ${minutes} minutes, so the next claim goes on`);
   },
 
   // An extension API call, so polling it also keeps Chrome's worker awake.
@@ -1355,7 +1359,7 @@ export const background = {
     } else if (request.action === "epicCheckoutTurn") {
       const tabId = sender?.tab?.id;
       if (tabId == null) return;
-      return this.answerCheckoutTurn(tabId);
+      return this.answerCheckoutTurn(tabId, sender?.url);
     } else if (request.action === "showStalledCheckout") {
       const tab = sender?.tab;
       if (tab?.id == null || tab.windowId == null) return "left";
@@ -1462,7 +1466,7 @@ export const background = {
 
   // Past its gate, a tab asks before "Get": its turn comes as a run's tab's would, once no other tab holds the
   // checkout and the spacing and order window allow. At 0 the checkout is the tab's.
-  async answerCheckoutTurn(tabId: number): Promise<{ waitMs: number }> {
+  async answerCheckoutTurn(tabId: number, url: string | undefined): Promise<{ waitMs: number }> {
     await this.freeEpicSlotOfClosedTab();
     const orders = await this.readEpicOrders();
     const now = this.now();
@@ -1473,6 +1477,7 @@ export const background = {
         : this.epicPacingWait(orders, now);
     if (wait.waitMs <= 0 || wait.reason === null) {
       this.epicCheckoutHolder = tabId;
+      void this.watchGateCheckout(tabId, url);
       await this.endEpicWindowWait(tabId);
       return { waitMs: 0 };
     }
@@ -1503,12 +1508,36 @@ export const background = {
     }
   },
 
+  // No claim waits for a gate tab's own checkout, so this one keeps Chrome's worker up through it (a restarted
+  // worker would forget who holds the checkout) and ends it, like a run's claim tab, at its close or the cap.
+  async watchGateCheckout(tabId: number, url: string | undefined): Promise<void> {
+    if (this.watchedGateTabs.has(tabId)) return;
+    this.watchedGateTabs.add(tabId);
+    try {
+      const outcome = await waitForTabToClose(() => this.isTabOpen(tabId), (ms) => this.wait(ms));
+      if (outcome === "timed out") {
+        await this.logClaimTabStillOpen(url);
+        this.endEpicCheckout(tabId, "timed out");
+      } else {
+        await this.endGateTab(tabId);
+      }
+    } finally {
+      this.watchedGateTabs.delete(tabId);
+    }
+  },
+
   // No claim waits for a gate tab, so its close is seen here. A closed tab reports nothing more: any tab's note
   // and countdown go.
   async handleTabRemoved(tabId: number): Promise<void> {
     this.epicClaimWaitNotes.delete(tabId);
     await this.endEpicWindowWait(tabId);
-    if (!this.epicGateTabs.delete(tabId)) return;
+    if (this.epicGateTabs.has(tabId)) await this.endGateTab(tabId);
+  },
+
+  // Not only for tabs in epicGateTabs: a worker restarted while the user was at the gate has forgotten it.
+  // Seen twice (its watch and its removal), the second time changes nothing.
+  async endGateTab(tabId: number): Promise<void> {
+    this.epicGateTabs.delete(tabId);
     this.endEpicCheckout(tabId, "closed");
     if (this.shownGateTab !== tabId) return;
     this.shownGateTab = null;

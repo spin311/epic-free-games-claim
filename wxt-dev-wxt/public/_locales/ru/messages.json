@@ -550,6 +550,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: выполните то, что просит эта страница, и получение игры завершится само."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: получение игры скоро продолжится само. Ничего нажимать не нужно."
+  },
   "captchaTabTitle": {
     "message": "Капча"
   },

@@ -494,6 +494,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer：依此頁面的要求完成後，領取會自動完成。"
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer：領取稍後會自動繼續，無需點擊任何按鈕。"
+  },
   "captchaTabTitle": {
     "message": "驗證碼"
   },

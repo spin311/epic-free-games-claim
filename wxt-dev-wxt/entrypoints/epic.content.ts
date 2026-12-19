@@ -82,6 +82,8 @@ const RELOAD_NOTE = 'after a reload';
 const RELOAD_MISSED_NOTE = 'reload did not happen';
 // A reload ends this script, so one still running this long after asking for it saw no reload.
 const RELOAD_TIMEOUT_MS = 30_000;
+// Before the tab's title while it waits for its turn: nothing for the user to do, unlike the ⚠ marks.
+const TURN_TITLE_MARK = '⏳ ';
 
 type OrderStep = 'none' | 'tried' | 'clicked' | 'refused';
 
@@ -475,9 +477,15 @@ export default defineContentScript({
         async function waitForCheckoutTurn() {
             const giveUpAt = Date.now() + CHECKOUT_TURN_MAX_WAIT_MS;
             let waitMs = await askCheckoutTurn();
-            while (waitMs > 0 && Date.now() < giveUpAt) {
-                await wait(Math.min(waitMs, CHECKOUT_TURN_POLL_MAX_MS, giveUpAt - Date.now()));
-                waitMs = await askCheckoutTurn();
+            // The user past the gate sees "Get": a click by hand would order outside the pacing.
+            const notice = waitMs > 0 ? showNotice(t('epicTurnNotice'), TURN_TITLE_MARK) : null;
+            try {
+                while (waitMs > 0 && Date.now() < giveUpAt) {
+                    await wait(Math.min(waitMs, CHECKOUT_TURN_POLL_MAX_MS, giveUpAt - Date.now()));
+                    waitMs = await askCheckoutTurn();
+                }
+            } finally {
+                notice?.remove();
             }
             if (waitMs > 0) console.warn('[claimer] No turn for the checkout in time; clicking "Get" anyway');
         }

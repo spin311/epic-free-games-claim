@@ -494,6 +494,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: hãy làm theo yêu cầu của trang này, việc nhận game sẽ tự hoàn tất."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: việc nhận game sẽ tự tiếp tục trong giây lát. Bạn không cần nhấn gì cả."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },

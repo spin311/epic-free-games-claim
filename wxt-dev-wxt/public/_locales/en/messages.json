@@ -550,6 +550,10 @@
     "message": "Free Game Claimer: do what this page asks and the claim will finish by itself.",
     "description": "Banner shown on Epic's page while an age check or a security check waits for the user. Keep \"Free Game Claimer\" in English."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: the claim goes on by itself in a moment. No need to click anything.",
+    "description": "Banner shown on Epic's page after the user passed an age check, while the claim waits a few seconds to a few minutes for the extension's previous Epic claim. Tells the user not to click the page's Get button themselves. Keep \"Free Game Claimer\" in English."
+  },
   "captchaTabTitle": {
     "message": "Captcha",
     "description": "Put before the page's title in its browser tab while a captcha waits (as \"⚠ Captcha: <title>\"): the usual word for a captcha. Keep it short."
