@@ -160,6 +160,9 @@
   "notifyNewGamesSwitch": {
     "message": "新しいゲームを通知"
   },
+  "freeGamesPageLink": {
+    "message": "無料ゲーム一覧"
+  },
   "notificationsRequestFailed": {
     "message": "ブラウザによって通知が許可されませんでした。ブラウザの拡張機能設定で通知を許可してから、もう一度お試しください。"
   },
@@ -354,7 +357,7 @@
     "message": "無料対象外"
   },
   "healthNotFreeHelp": {
-    "message": "無料と表示されたゲームが $STORE$ のチェックアウトで有料だったため、注文は行わず、今後は再試行しません。",
+    "message": "無料と表示されたゲームが $STORE$ のチェックアウトで有料だったため、注文は行いませんでした。このゲームは後でもう一度試します。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -527,7 +530,7 @@
     "message": "you@example.com"
   },
   "legacyEmailInvalid": {
-    "message": "有効なメールアドレスではありません。完了できるようにコードが入力されます。"
+    "message": "有効なメールアドレスではありません。コードは自動入力されます。引き換えを完了してください。"
   },
   "legacyEmailHint": {
     "message": "コードはこのメールに届きます（ニュースレターはありません）。空欄のままなら、それぞれご自身で完了してください。"
@@ -560,7 +563,7 @@
     "message": "入手済み"
   },
   "gameInLibrary": {
-    "message": "ライブラリにあり"
+    "message": "ライブラリに所有"
   },
   "gameUnavailableRegion": {
     "message": "お住まいの地域では利用できません"
@@ -630,7 +633,7 @@
     "message": "再試行"
   },
   "pendingDismiss": {
-    "message": "閉じる"
+    "message": "非表示"
   },
   "pendingReasonSteamInvalid": {
     "message": "Steam によると、キーは無効です"
