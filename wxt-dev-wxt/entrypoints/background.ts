@@ -207,7 +207,9 @@ import {
   CLAIM_TAB_SPACING_MS,
   EPIC_CLAIM_SPACING_MS,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
+  EPIC_RECENT_ORDERS_KEY,
   pauseWithKeepAlive,
+  readRecentOrders,
   waitForTabToClose,
 } from "@/entrypoints/utils/claimPacing.ts";
 import {
@@ -1269,6 +1271,8 @@ export const background = {
     } else if (request.action === "epicCheckoutStarted") {
       const tabId = sender?.tab?.id;
       if (tabId != null) this.epicCheckoutTabs.add(tabId);
+    } else if (request.action === "epicOrderPlaced") {
+      await this.recordEpicOrder();
     } else if (request.action === "epicClaimed") {
       // Claimed or already in the library; the game comes from the tab's own address.
       const key = sender?.url ? epicProductKey(sender.url) : null;
@@ -1366,6 +1370,20 @@ export const background = {
 
   wait(ms: number) {
     return new Promise((r) => setTimeout(r, ms));
+  },
+
+  // Separate so tests can set the clock.
+  now(): number {
+    return Date.now();
+  },
+
+  async recordEpicOrder(): Promise<void> {
+    const at = this.now();
+    await updateStorageItem<unknown>(EPIC_RECENT_ORDERS_KEY, (stored) => [...readRecentOrders(stored, at), at]);
+  },
+
+  async readEpicOrders(): Promise<number[]> {
+    return readRecentOrders(await getStorageItem<unknown>(EPIC_RECENT_ORDERS_KEY), this.now());
   },
 
   // A claim tab's report of a problem.

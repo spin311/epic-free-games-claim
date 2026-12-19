@@ -8056,3 +8056,54 @@ describe('allowing the country\'s Luna site', () => {
     expect(recheck).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('recording Epic orders', () => {
+  const KEY = 'epicRecentOrders';
+  const MINUTE = 60_000;
+  const CLOCK = 1_800_000_000_000;
+
+  beforeEach(() => fakeBrowser.reset());
+
+  function runnerAt(time: () => number) {
+    const runner = Object.create(background);
+    runner.now = time;
+    return runner;
+  }
+  const placeOrder = (runner: typeof background) =>
+    runner.handleMessage({ target: 'background', action: 'epicOrderPlaced' }, { tab: { id: 7 } } as never);
+
+  it('stores the time of an order and drops the ones past the window', async () => {
+    await setStorageItem(KEY, [CLOCK - 6 * MINUTE, CLOCK - 2 * MINUTE]);
+
+    await placeOrder(runnerAt(() => CLOCK));
+
+    expect(await getStorageItem(KEY)).toEqual([CLOCK - 2 * MINUTE, CLOCK]);
+  });
+
+  it('keeps both orders when two arrive at once', async () => {
+    let tick = CLOCK;
+    const runner = runnerAt(() => tick++);
+
+    await Promise.all([placeOrder(runner), placeOrder(runner)]);
+
+    expect(await getStorageItem(KEY)).toEqual([CLOCK, CLOCK + 1]);
+  });
+
+  it('replaces a corrupt stored value', async () => {
+    await setStorageItem(KEY, 'not a list');
+
+    await placeOrder(runnerAt(() => CLOCK));
+
+    expect(await getStorageItem(KEY)).toEqual([CLOCK]);
+  });
+
+  it('reads the orders still inside the window', async () => {
+    await setStorageItem(KEY, [CLOCK - 9 * MINUTE, CLOCK - MINUTE, 'x', CLOCK + MINUTE]);
+
+    expect(await runnerAt(() => CLOCK).readEpicOrders()).toEqual([CLOCK - MINUTE]);
+  });
+
+  it('reads no orders when none are stored', async () => {
+    expect(await runnerAt(() => CLOCK).readEpicOrders()).toEqual([]);
+  });
+});

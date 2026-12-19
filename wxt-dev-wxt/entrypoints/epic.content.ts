@@ -389,6 +389,15 @@ export default defineContentScript({
             });
         }
 
+        // Once per page: the background paces Epic's orders by when each was placed. Never throws.
+        function reportOrderPlaced() {
+            if (isOrderReported) return;
+            isOrderReported = true;
+            browser.runtime.sendMessage({ target: 'background', action: 'epicOrderPlaced' }).catch((error: unknown) => {
+                console.error('[claimer] Could not report the order:', error);
+            });
+        }
+
         // For the activity log only. Never throws: the tab must still close after it.
         async function reportNoProductPage() {
             try {
@@ -500,6 +509,7 @@ export default defineContentScript({
         // Set once the free order's button was clicked: the consent after it belongs to that order, and a paid
         // order's button after it ends the claim.
         let isOrderFree = false;
+        let isOrderReported = false;
         // The last checkout frame seen, which the capture build keeps.
         let lastCheckout: Document | null = null;
         // Whether the checkout drew a button: at the deadline, one that never did is unfinished, not refused.
@@ -552,6 +562,7 @@ export default defineContentScript({
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
                 if (done) {
                     traceStep(done);
+                    reportOrderPlaced();
                     return { kind: 'done' };
                 }
 
@@ -587,7 +598,10 @@ export default defineContentScript({
 
                 const step = await orderStep(checkout, labels, clickedSteps);
                 if (step === 'refused') return { kind: 'refused' };
-                if (step === 'clicked') deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                if (step === 'clicked') {
+                    reportOrderPlaced();
+                    deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                }
                 if (step !== 'none') continue;
 
                 const consent = isOrderFree && !clickedSteps.has(CONSENT_STEP)
