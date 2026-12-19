@@ -24,7 +24,7 @@ const PAGE_TITLE = 'Some Game | Epic Games Store';
 const TURN_NOTICE = 'Free Game Claimer: the claim goes on by itself. No need to click anything.';
 
 type TurnAnswer = { waitMs: number } | undefined | Error;
-type GateAnswer = 'shown' | 'queued' | undefined;
+type GateAnswer = { place: 'shown' | 'queued'; isWarningSetAside: boolean } | undefined;
 
 interface SentMessage {
   action: string;
@@ -269,10 +269,26 @@ it('says its tab has been visible from the first report when it is', async () =>
 // A restarted background brings forward only a tab never shown: Chrome slows a hidden tab's timers to about one a
 // minute, so the worker can stop between two reports of a tab the user left hidden.
 it('remembers once an answer said its tab was shown, and says so on every later report', async () => {
-  const { sent } = await runCheckTab({ passedAfterMs: 65_000, visibleFromMs: null, gateAnswers: ['queued', 'shown', undefined] });
+  const { sent } = await runCheckTab({
+    passedAfterMs: 65_000,
+    visibleFromMs: null,
+    gateAnswers: [{ place: 'queued', isWarningSetAside: false }, { place: 'shown', isWarningSetAside: false }, undefined],
+  });
 
   const reports = sent.filter(({ action }) => action === 'epicGateWaiting').map(({ data }) => data?.wasShown);
   expect(reports).toEqual([false, false, true, true]);
+});
+
+// A restarted background has forgotten that the user set the warning aside.
+it('stops sending the time of its first report once an answer says its warning is set aside', async () => {
+  const { sent } = await runCheckTab({
+    passedAfterMs: 65_000,
+    gateAnswers: [{ place: 'shown', isWarningSetAside: false }, { place: 'shown', isWarningSetAside: true }, undefined],
+  });
+
+  const since = sent.filter(({ action }) => action === 'epicGateWaiting').map(({ data }) => data?.since);
+  expect(since[0]).toEqual(expect.any(Number));
+  expect(since).toEqual([since[0], since[0], undefined, undefined]);
 });
 
 // The next game's OK clears the gate's warning; the background records it again from these.

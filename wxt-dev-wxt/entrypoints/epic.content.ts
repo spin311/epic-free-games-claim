@@ -309,9 +309,16 @@ export default defineContentScript({
             let visibleSince = !isGate || isPageVisible() ? since : null;
             const warningNote = withReloadNote(seen);
             let wasShown = false;
+            let isWarningSetAside = false;
             const reportGate = async () => {
-                const answer = await reportGateWaiting({ hasBeenVisible: visibleSince !== null, wasShown, since, note: warningNote });
-                if (answer === 'shown') wasShown = true;
+                const answer = await reportGateWaiting({
+                    hasBeenVisible: visibleSince !== null,
+                    wasShown,
+                    since: isWarningSetAside ? undefined : since,
+                    note: warningNote,
+                });
+                if (answer.place === 'shown') wasShown = true;
+                if (answer.isWarningSetAside === true) isWarningSetAside = true;
             };
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
             // Back to the store, another address or a reload: this page claims nothing more, so the next gate tab may show.
@@ -528,13 +535,16 @@ export default defineContentScript({
 
         // Never throws: the tab waits for the user either way. A restarted background brings forward only a tab
         // never shown and never seen, and records the gate's warning again from `since` and `note` when a later
-        // claim's OK cleared it.
-        async function reportGateWaiting(data: { hasBeenVisible: boolean; wasShown: boolean; since: number; note: string }): Promise<unknown> {
+        // claim's OK cleared it. Without `since` (the user set the warning aside) it never does.
+        async function reportGateWaiting(
+            data: { hasBeenVisible: boolean; wasShown: boolean; since: number | undefined; note: string },
+        ): Promise<{ place?: unknown; isWarningSetAside?: unknown }> {
             try {
-                return await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting', data });
+                const answer: unknown = await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting', data });
+                return typeof answer === 'object' && answer !== null ? answer : {};
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the gate:', error);
-                return undefined;
+                return {};
             }
         }
 

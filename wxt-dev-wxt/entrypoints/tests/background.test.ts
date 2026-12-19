@@ -4458,7 +4458,7 @@ describe('Epic claims, one at a time', () => {
     runner.epicWindowWaitEnds = new Map();
     runner.epicGateTabs = new Set<number>();
     runner.tabsAtGate = new Set<number>();
-    runner.tabsAtCheck = new Set<number>();
+    runner.tabsAtCheck = new Map<number, string | null>();
     runner.tabsToShow = [];
     runner.tabInFront = null;
     runner.gateCheckoutWatches = new Map();
@@ -5159,8 +5159,14 @@ describe('Epic claims, one at a time', () => {
         { target: 'background', action: 'epicGateWaiting', data: { hasBeenVisible: false, wasShown: false, ...data } },
         { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never,
       );
-    const captchaAsks = (runner: typeof background, tabId: number) =>
-      runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: tabId, windowId: 3 } } as never);
+    const captchaAsks = (runner: typeof background, tabId: number, url?: string) =>
+      runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: tabId, windowId: 3 }, url } as never);
+    // What tabs.get answers for a tab: open while the test's clock is before its close, at its own address.
+    const tabAddresses = (addresses: Map<number, string>, closesAt: Map<number, number>) =>
+      vi.mocked(fakeBrowser.tabs.get).mockImplementation((async (tabId: number) => {
+        if ((closesAt.get(tabId) ?? 0) <= 0) throw new Error(`No tab with id: ${tabId}.`);
+        return { id: tabId, url: addresses.get(tabId) };
+      }) as never);
     const gateLeft = (runner: typeof background, tabId: number) =>
       runner.handleMessage({ target: 'background', action: 'epicGateLeft' }, { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never);
     const askTurn = (runner: typeof background, tabId: number) =>
@@ -5319,9 +5325,9 @@ describe('Epic claims, one at a time', () => {
       const { runner, closesAt } = gateRunner();
       [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
 
-      expect(await gateWaiting(runner, 7)).toBe('shown');
-      expect(await gateWaiting(runner, 8)).toBe('queued');
-      expect(await gateWaiting(runner, 7)).toBe('shown');
+      expect(await gateWaiting(runner, 7)).toEqual({ place: 'shown', isWarningSetAside: false });
+      expect(await gateWaiting(runner, 8)).toEqual({ place: 'queued', isWarningSetAside: false });
+      expect(await gateWaiting(runner, 7)).toEqual({ place: 'shown', isWarningSetAside: false });
     });
 
     // Chrome slows a hidden tab's timers to about one a minute, which can outlast the worker between two reports.
@@ -5331,8 +5337,8 @@ describe('Epic claims, one at a time', () => {
       await gateWaiting(runner, 7);
       Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
 
-      expect(await gateWaiting(runner, 7, { wasShown: true })).toBe('shown');
-      expect(await gateWaiting(runner, 8, { wasShown: true })).toBe('queued');
+      expect(await gateWaiting(runner, 7, { wasShown: true })).toMatchObject({ place: 'shown' });
+      expect(await gateWaiting(runner, 8, { wasShown: true })).toMatchObject({ place: 'queued' });
 
       expect(shown).toEqual([7]);
     });
@@ -5356,7 +5362,7 @@ describe('Epic claims, one at a time', () => {
       [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
       await captchaAsks(runner, 8);
 
-      expect(await gateWaiting(runner, 7)).toBe('queued');
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'queued' });
       expect(shown).toEqual([8]);
 
       closesAt.set(8, 0);
@@ -5369,11 +5375,95 @@ describe('Epic claims, one at a time', () => {
       [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
       runner.handleEpicPageLeft = async () => {};
       await captchaAsks(runner, 8);
-      expect(await gateWaiting(runner, 7)).toBe('queued');
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'queued' });
 
       await runner.handleMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note: 'Get 0s > captcha 2s' } }, { tab: { id: 8 }, url: epicLink('b') } as never);
 
       expect(shown).toEqual([8, 7]);
+    });
+
+    // A user who takes a captcha tab to another page leaves it open with no script that would say so.
+    it("doesn't let a captcha tab whose page the user changed block a gate tab", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const addresses = new Map([[8, epicLink('b')]]);
+      tabAddresses(addresses, closesAt);
+      await captchaAsks(runner, 8, epicLink('b'));
+      addresses.set(8, 'https://www.youtube.com/watch?v=x');
+
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'shown' });
+
+      expect(shown).toEqual([8, 7]);
+      expect(runner.tabsAtCheck.has(8)).toBe(false);
+    });
+
+    // Cloudflare's check reloads its own page, with a query of its own.
+    it('keeps the front with a Cloudflare tab whose page reloaded at the same address', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const addresses = new Map([[8, `${epicLink('b')}?lang=en-US`]]);
+      tabAddresses(addresses, closesAt);
+      await captchaAsks(runner, 8, `${epicLink('b')}?lang=en-US`);
+      addresses.set(8, `${epicLink('b')}?__cf_chl_tk=abc#top`);
+
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'queued' });
+      expect(shown).toEqual([8]);
+    });
+
+    it('passes over a queued captcha tab whose page the user changed when the next tab is shown', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const addresses = new Map([[8, epicLink('b')]]);
+      tabAddresses(addresses, closesAt);
+      await gateWaiting(runner, 7);
+      await captchaAsks(runner, 8, epicLink('b'));
+      await gateWaiting(runner, 9);
+      addresses.set(8, 'https://www.youtube.com/');
+
+      await askTurn(runner, 7);
+
+      expect(shown).toEqual([7, 9]);
+      expect(runner.tabInFront).toBe(9);
+      expect(runner.tabsAtCheck.has(8)).toBe(false);
+    });
+
+    // A tab closed while the worker was stopped sends no removal: the next report finds it gone.
+    it('shows a waiting gate tab at its next report once the tab in front is gone, and says so', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await gateWaiting(runner, 8);
+      closesAt.set(7, 0);
+
+      expect(await gateWaiting(runner, 8)).toMatchObject({ place: 'shown' });
+      expect(shown).toEqual([7, 8]);
+      expect(runner.tabsToShow).toEqual([]);
+    });
+
+    // Showing the next tab waits on tabs.get, during which another tab can report.
+    it('keeps one tab in front and the other in line when a tab closes while another reports', async () => {
+      const { runner, closesAt } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await captchaAsks(runner, 8);
+      const get = vi.mocked(fakeBrowser.tabs.get).getMockImplementation()!;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      vi.mocked(fakeBrowser.tabs.get).mockImplementation((async (tabId: number) => {
+        if (tabId === 8) await held;
+        return get(tabId);
+      }) as never);
+      closesAt.set(7, 0);
+      const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+      const removal = runner.handleTabRemoved(7);
+      await settle();
+      const report = gateWaiting(runner, 9);
+      await settle();
+      release();
+      await Promise.all([removal, report]);
+
+      expect([runner.tabInFront, ...runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)]).toEqual([8, 9]);
     });
 
     it('brings the captcha tab in front forward again when it asks again', async () => {
@@ -5684,8 +5774,6 @@ describe('Epic claims, one at a time', () => {
       expect(runner.epicCheckoutHolder).toBeNull();
     });
 
-    // No claim waits for a gate tab's own checkout, so the background watches it: that keeps Chrome's worker up
-    // (a restarted one would forget who holds the checkout) and frees the checkout when the tab closes.
     // The next game's OK clears Epic's claim warning, while a gate tab waits up to 30 minutes.
     describe("keeping a gate's warning while its tab waits", () => {
       const START = Date.UTC(2026, 11, 19, 15, 0);
@@ -5739,26 +5827,42 @@ describe('Epic claims, one at a time', () => {
         expect(runner.showRunResult).not.toHaveBeenCalled();
       });
 
-      it('keeps a gate warning the user dismissed set aside through its reports, also after a later error and OK', async () => {
+      // Dismiss and the switch going off are the user's own; a later error drops the record's mark of them.
+      it.each([
+        ['Dismiss', (runner: typeof background) => runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Epic } }, {} as never)],
+        ["Epic's switch going off", (runner: typeof background) => runner.handleStoreSwitchOff(Platforms.Epic)],
+      ])('keeps a gate warning set aside by %s through a later error and OK, and a restarted worker', async (_, setAside) => {
         const { runner, closesAt } = gateRunner();
         closesAt.set(7, Infinity);
         runner.showRunResult = vi.fn(async () => {});
         await report(runner, 7, gateReport);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
         at(10);
-        await runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Epic } }, {} as never);
-        expect(activeProblem(await claimHealth())).toBeNull();
-        at(20);
-        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        await setAside(runner);
         expect(activeProblem(await claimHealth())).toBeNull();
 
-        at(30);
+        at(15);
         await report(runner, 8, { problem: 'captcha', note: 'Get 0s > captcha 1s' }, 'b');
-        at(40);
+        at(16);
         await report(runner, 9, { note: 'Get 0s' }, 'c');
-        at(60);
+        at(20);
+        expect(await gateWaiting(runner, 7, { since: START, note: 'date of birth' })).toMatchObject({ isWarningSetAside: true });
+        expect(activeProblem(await claimHealth())).toBeNull();
+
+        runner.gateWarningsSetAside = new Set<number>();
+        at(40);
+        await gateWaiting(runner, 7, { note: 'date of birth' });
+        expect(activeProblem(await claimHealth())).toBeNull();
+      });
+
+      it('leaves the gate warnings alone when another store is dismissed', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
         await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
 
-        expect(activeProblem(await claimHealth())).toBeNull();
+        await runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Steam } }, {} as never);
+
+        expect(runner.gateWarningsSetAside.has(7)).toBe(false);
       });
 
       it('records nothing for a report without the time of its first one', async () => {
@@ -5773,6 +5877,8 @@ describe('Epic claims, one at a time', () => {
       });
     });
 
+    // No claim waits for a gate tab's own checkout, so the background watches it: that keeps Chrome's worker up
+    // (a restarted one would forget who holds the checkout) and frees the checkout when the tab closes.
     describe("watching a gate tab's checkout", () => {
       const stillOpenLine = 'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on';
 
@@ -7518,7 +7624,7 @@ describe('showing a stalled checkout', () => {
 
   it('leaves the tab in the background while the selected tab waits for the user to solve a captcha', async () => {
     const runner = Object.create(background);
-    runner.tabsAtCheck = new Set([4]);
+    runner.tabsAtCheck = new Map([[4, null]]);
 
     const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
 

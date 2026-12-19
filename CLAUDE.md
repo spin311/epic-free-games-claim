@@ -427,17 +427,24 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   is skipped for pacing. While a gate tab holds the slot, `watchGateCheckout` watches it with the keep-alive tab
   wait (15 minutes, renewed for each turn). A tab at a gate sends `epicGateWaiting` again every 20 s
   (`GATE_HEARTBEAT_MS`), which keeps the worker awake and lets a restarted one learn its gate tabs again. Each
-  report says whether the tab has been visible, whether an answer said it was shown (`wasShown`; the background
-  answers "shown" or "queued"), when the gate was first reported (`since`) and the warning's note. A restarted
+  report says whether the tab has been visible, whether an answer said it was shown (`wasShown`; the answer's
+  `place` is "shown" or "queued"), when the gate was first reported (`since`) and the warning's note. A restarted
   worker brings a tab forward only if it was never shown and never visible: Chrome slows a hidden tab's timers to
   about one a minute, so the worker can stop between two reports. A report also records the gate's "action"
   warning again when a later game's OK cleared it (`keepGateWarning`, health's `recordWaitingWarningAgain`), never
-  over a newer error, shown or in its grace, and never one set aside after `since` (Dismiss or a rule;
-  `gateWarningsSetAside` remembers that after a later error drops the record's mark). One Epic tab that needs the
-  user is in front at a time, the others queue (`tabInFront`, `tabsToShow`): a gate tab at its gate, or a claim tab
-  that asked `bringTabToFront` for a captcha or Cloudflare's check (`tabsAtCheck`). The next is shown when the one
-  in front stops needing the user: a gate tab asks for its turn or leaves its page (`epicGateLeft`), a captcha
-  tab closes or leaves its page mid-checkout (`epicClaimPageLeft`). A queued gate tab's 10 minutes start when it
+  over a newer error, shown or in its grace, and never one the user set aside after `since` (Dismiss or the store's
+  switch going off; a rule's set-aside is about another game's warning and doesn't count). Over a resolved missing
+  buy button it keeps that error as `coveredError`, so the button's 72 h streak goes on. Dismiss and the switch going
+  off also put every tab at a gate in `gateWarningsSetAside`: the answer then says `isWarningSetAside` and the tab
+  stops sending `since`, so neither a later error nor a restarted worker brings the warning back. One Epic tab that
+  needs the user is in front at a time, the others queue (`tabInFront`, `tabsToShow`, changed one at a time through
+  `changeFront`): a gate tab at its gate, or a claim tab that asked `bringTabToFront` for a captcha or Cloudflare's
+  check (`tabsAtCheck`, with the host and path of the page it asked from). The next is shown when the one in front
+  stops needing the user: a gate tab asks for its turn or leaves its page (`epicGateLeft`), or a check tab closes.
+  A check tab the user took to another page says nothing (no `epicClaimPageLeft` while a captcha waits or before
+  "Get"), so whenever the tab in front holds up another, and before a queued check tab is shown,
+  `isStillWaitingForUser` reads its address: closed, or on another host and path, it is passed over. Host and path,
+  not a page load, since Cloudflare's check reloads its own page. A queued gate tab's 10 minutes start when it
   is first visible, at most 30 minutes from its gate; a queued captcha's 10 minutes may pass unseen and end in the
   "captcha" warning with "Try again". `showStalledCheckout` answers "left" while the selected tab waits for the
   user; anything else is reported with

@@ -335,13 +335,17 @@ export const background = {
   epicGateTabs: new Set<number>(),
   // Those still at their gate: reported one, and have not asked for their turn since.
   tabsAtGate: new Set<number>(),
-  // Epic claim tabs that asked to be shown for a captcha or Cloudflare's check, until they close or leave the page.
-  tabsAtCheck: new Set<number>(),
+  // Epic claim tabs that asked to be shown for a captcha or Cloudflare's check → the page they asked from (host and
+  // path), until they close or the user takes them elsewhere: no script is left there to say so.
+  tabsAtCheck: new Map<number, string | null>(),
   // One Epic tab that needs the user in front at a time (an account's age controls gate every mature game, and a
   // PIN being typed must not lose its tab to a captcha); the rest wait their turn.
   tabInFront: null as number | null,
   tabsToShow: [] as { tabId: number; windowId?: number }[],
-  // Gate tabs whose warning the user or a rule set aside: a later error drops the record's mark, not this one.
+  // Changes to the tab in front and the queue, one at a time: each decides across awaits.
+  frontChanges: Promise.resolve() as Promise<unknown>,
+  // Gate tabs whose warning the user set aside (Dismiss, the switch going off): a later error drops the record's mark,
+  // not this one.
   gateWarningsSetAside: new Set<number>(),
   // Set only while some tab's state above waits for its close (syncTabRemovalListener).
   tabRemovalListener: null as ((tabId: number) => void) | null,
@@ -1442,7 +1446,7 @@ export const background = {
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id == null) return;
-      this.tabsAtCheck = new Set(this.tabsAtCheck).add(tab.id);
+      this.tabsAtCheck = new Map(this.tabsAtCheck).set(tab.id, sender?.url ? pageAddress(sender.url) : null);
       this.syncTabRemovalListener();
       // Asked again (another captcha), the tab in front comes forward again.
       if (this.tabInFront === tab.id) await this.bringTabToFront(tab.id, tab.windowId);
@@ -1460,9 +1464,10 @@ export const background = {
       }
       // A tab shown or seen before isn't brought forward again: after a worker restart, the user may have left it.
       const isNew = request.data?.hasBeenVisible !== true && request.data?.wasShown !== true;
-      const answer = await this.showToUser(tab.id, tab.windowId, isNew);
+      const place = await this.showToUser(tab.id, tab.windowId, isNew);
       await this.keepGateWarning(tab.id, sender?.url, request.data?.since, request.data?.note);
-      return answer;
+      // The tab then stops sending its first report's time, so a restarted worker can't bring the warning back.
+      return { place, isWarningSetAside: this.gateWarningsSetAside.has(tab.id) };
     } else if (request.action === "epicGateLeft") {
       const tabId = sender?.tab?.id;
       if (tabId == null) return;
@@ -1613,25 +1618,44 @@ export const background = {
     return { waitMs: wait.waitMs };
   },
 
-  // A gate tab reports again every 20 s: the one in front isn't brought forward again, and a waiting one keeps its
-  // place. The rest are shown one by one as the tab in front stops needing the user.
-  async showToUser(tabId: number, windowId: number | undefined, shouldBringForward: boolean): Promise<"shown" | "queued"> {
-    const inFront = this.tabInFront;
-    if (inFront === tabId) return "shown";
-    if (inFront !== null && await this.isTabOpen(inFront)) {
-      if (!this.tabsToShow.some((tab) => tab.tabId === tabId)) this.tabsToShow = [...this.tabsToShow, { tabId, windowId }];
-      return "queued";
-    }
-    this.tabInFront = tabId;
-    if (shouldBringForward) await this.bringTabToFront(tabId, windowId);
-    return "shown";
+  changeFront<T>(change: () => Promise<T>): Promise<T> {
+    const changed = this.frontChanges.then(change);
+    this.frontChanges = changed.catch(() => undefined);
+    return changed;
   },
 
-  async showNextTab(): Promise<void> {
+  // A gate tab at its gate or a tab at a captcha or Cloudflare's check. A gate tab reports again every 20 s: the one
+  // in front isn't brought forward again, and a waiting one keeps its place. The rest are shown one by one as the tab
+  // in front stops needing the user.
+  showToUser(tabId: number, windowId: number | undefined, shouldBringForward: boolean): Promise<"shown" | "queued"> {
+    return this.changeFront(async () => {
+      if (this.tabInFront === tabId) return "shown";
+      await this.passOverFrontIfDone();
+      if (this.tabInFront === tabId) return "shown";
+      if (this.tabInFront !== null) {
+        if (!this.tabsToShow.some((tab) => tab.tabId === tabId)) this.tabsToShow = [...this.tabsToShow, { tabId, windowId }];
+        return "queued";
+      }
+      this.tabInFront = tabId;
+      if (shouldBringForward) await this.bringTabToFront(tabId, windowId);
+      return "shown";
+    });
+  },
+
+  // Within changeFront only.
+  async passOverFrontIfDone(): Promise<void> {
+    const inFront = this.tabInFront;
+    if (inFront === null || await this.isStillWaitingForUser(inFront)) return;
+    this.tabInFront = null;
+    await this.showNextTabNow();
+  },
+
+  // Within changeFront only.
+  async showNextTabNow(): Promise<void> {
     while (this.tabsToShow.length > 0) {
       const [next, ...rest] = this.tabsToShow;
       this.tabsToShow = rest;
-      if (await this.isTabOpen(next.tabId)) {
+      if (await this.isStillWaitingForUser(next.tabId)) {
         this.tabInFront = next.tabId;
         await this.bringTabToFront(next.tabId, next.windowId);
         return;
@@ -1639,8 +1663,36 @@ export const background = {
     }
   },
 
+  // Closed, or a check tab the user took to another page. Cloudflare's check reloads its own page, so the page's
+  // host and path decide, not a page load.
+  async isStillWaitingForUser(tabId: number): Promise<boolean> {
+    let url: string | undefined;
+    try {
+      url = (await browser.tabs.get(tabId)).url;
+    } catch {
+      return false;
+    }
+    const page = this.tabsAtCheck.get(tabId);
+    if (page == null || url === undefined || pageAddress(url) === page) return true;
+    this.forgetCheckTab(tabId);
+    return false;
+  },
+
+  forgetCheckTab(tabId: number): void {
+    if (!this.tabsAtCheck.has(tabId)) return;
+    this.tabsAtCheck = new Map([...this.tabsAtCheck].filter(([id]) => id !== tabId));
+    this.syncTabRemovalListener();
+  },
+
   isWaitingForUser(tabId: number): boolean {
     return this.tabsAtGate.has(tabId) || this.tabsAtCheck.has(tabId);
+  },
+
+  // Dismiss and the switch going off are the user's: the gate warnings waiting now stay aside, even after a later
+  // error drops the record's mark.
+  setGateWarningsAside(platform: Platforms): void {
+    if (platform !== Platforms.Epic || this.tabsAtGate.size === 0) return;
+    this.gateWarningsSetAside = new Set([...this.gateWarningsSetAside, ...this.tabsAtGate]);
   },
 
   // What each Epic claim tab waited for goes first in its reports.
@@ -1732,13 +1784,15 @@ export const background = {
 
   async stopNeedingUser(tabId: number): Promise<void> {
     this.tabsAtGate.delete(tabId);
-    if (this.tabsAtCheck.has(tabId)) this.tabsAtCheck = new Set([...this.tabsAtCheck].filter((id) => id !== tabId));
+    this.forgetCheckTab(tabId);
     if (this.gateWarningsSetAside.has(tabId)) this.gateWarningsSetAside = new Set([...this.gateWarningsSetAside].filter((id) => id !== tabId));
-    this.tabsToShow = this.tabsToShow.filter((tab) => tab.tabId !== tabId);
     this.syncTabRemovalListener();
-    if (this.tabInFront !== tabId) return;
-    this.tabInFront = null;
-    await this.showNextTab();
+    await this.changeFront(async () => {
+      this.tabsToShow = this.tabsToShow.filter((tab) => tab.tabId !== tabId);
+      if (this.tabInFront !== tabId) return;
+      this.tabInFront = null;
+      await this.showNextTabNow();
+    });
   },
 
   // No browser window has focus while the user is in another app. Unknown counts as in the browser.
@@ -1883,6 +1937,7 @@ export const background = {
   // Switching a store back on then starts without the warnings it was switched off with.
   // The badge counts enabled stores only, so it is worked out again even when nothing was set aside.
   async handleStoreSwitchOff(platform: Platforms) {
+    this.setGateWarningsAside(platform);
     try {
       const results = await Promise.allSettled([
         setAsideHealth(platform, "check", "storeOff"),
@@ -1902,6 +1957,7 @@ export const background = {
     if (!Object.values(Platforms).includes(platform as Platforms)) return;
     const store = platform as Platforms;
     const onlyIf = typeof shownAt === "string" ? (error: HealthError) => error.at <= shownAt : undefined;
+    this.setGateWarningsAside(store);
     try {
       const results = await Promise.allSettled([
         setAsideHealth(store, "check", "dismissed", new Date(), onlyIf),

@@ -71,6 +71,8 @@ export interface PlatformHealth {
     // An error at or before this time is set aside: hidden, but still the record's last error, so a streak goes on.
     dismissedAt?: string;
     dismissedWhy?: HealthSetAsideReason;
+    // A resolved missing buy button that a waiting tab's warning was recorded over: its streak goes on from it.
+    coveredError?: HealthError;
 }
 
 // The list check's records; healthKey gives either stage's.
@@ -161,7 +163,12 @@ function isStreakTooRecent(error: HealthError, lastOkAt: string | null): boolean
 function streakStart(previous: PlatformHealth, streak: Streak, now: string): string {
     const unresolved = unresolvedProblem(previous);
     if (unresolved && streakOf(unresolved) === streak) return unresolved.since ?? unresolved.at;
-    return streak === "missingButton" ? missingButtonStartAfterOk(previous.lastError, now) : now;
+    return streak === "missingButton" ? missingButtonStartAfterOk(lastMissingButton(previous), now) : now;
+}
+
+function lastMissingButton(record: PlatformHealth): HealthError | null {
+    const last = record.lastError;
+    return last && streakOf(last) === "missingButton" ? last : (record.coveredError ?? null);
 }
 
 function missingButtonStartAfterOk(last: HealthError | null, now: string): string {
@@ -201,7 +208,7 @@ export async function recordHealthError(
     return updateHealth(healthKey(platform, stage), (previous) => {
         const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
         // A new error is never set aside, even when the clock was set back behind an earlier set-aside.
-        const { dismissedAt: _at, dismissedWhy: _why, ...kept } = previous;
+        const { dismissedAt: _at, dismissedWhy: _why, coveredError: _covered, ...kept } = previous;
         return { ...kept, lastError };
     });
 }
@@ -227,8 +234,9 @@ export async function setAsideHealth(
 
 export type WaitingWarningOutcome = "recorded" | "setAside" | "unchanged";
 
-// A tab that still waits for the user keeps its warning after another claim's OK cleared it. One set aside after
-// `since`, the tab's first report, stays aside, and a newer error, shown or in its grace, is never replaced.
+// A tab that still waits for the user keeps its warning after another claim's OK cleared it. One the user set aside
+// after `since`, the tab's first report, stays aside (a rule's set-aside is about another game's warning), and a
+// newer error, shown or in its grace, is never replaced.
 export async function recordWaitingWarningAgain(
     platform: Platforms,
     stage: HealthStage,
@@ -240,16 +248,22 @@ export async function recordWaitingWarningAgain(
     await updateStorageItem<PlatformHealth>(healthKey(platform, stage), (current) => {
         const record = current ?? EMPTY_HEALTH;
         const dismissedAt = record.dismissedAt;
-        if (dismissedAt && !Number.isNaN(Date.parse(dismissedAt)) && dismissedAt >= since.toISOString()) {
+        const isUsersSetAside = record.dismissedWhy === "dismissed" || record.dismissedWhy === "storeOff";
+        if (isUsersSetAside && dismissedAt && !Number.isNaN(Date.parse(dismissedAt)) && dismissedAt >= since.toISOString()) {
             outcome = "setAside";
             return current;
         }
         const unresolved = unresolvedProblem(record);
         if (unresolved && !isSetAside(unresolved, record)) return current;
         outcome = "recorded";
-        const { dismissedAt: _at, dismissedWhy: _why, ...kept } = record;
+        const { dismissedAt: _at, dismissedWhy: _why, coveredError: _covered, ...kept } = record;
         const { problem, detailKey, note, game } = warning;
-        return { ...kept, lastError: { problem, detail: note ?? "", detailKey, at: now.toISOString(), ...(game && { game }) } };
+        const covered = lastMissingButton(record);
+        return {
+            ...kept,
+            lastError: { problem, detail: note ?? "", detailKey, at: now.toISOString(), ...(game && { game }) },
+            ...(covered && { coveredError: covered }),
+        };
     });
     return outcome;
 }

@@ -637,6 +637,49 @@ describe('a warning recorded again while its tab still waits', () => {
     expect(await getStorageItem(key)).toEqual(clearedLater);
   });
 
+  // A rule's set-aside is about another game's warning: the gate still waits for the user.
+  it.each(['gameGone', 'update'] as const)('is recorded again over a %s set-aside after the tab first reported', async (why) => {
+    const other = { problem: 'captcha' as const, detail: 'x', at: iso(2), game: 'p/b' };
+    await setStorageItem(key, { lastOkAt: null, lastError: other, dismissedAt: iso(3), dismissedWhy: why });
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(4))).toBe('recorded');
+    expect(activeProblem(await getStorageItem<PlatformHealth>(key))).toEqual(gateError(4));
+  });
+
+  it('stays set aside after the store was switched off', async () => {
+    await setStorageItem(key, { lastOkAt: iso(3), lastError: gateError(1), dismissedAt: iso(2), dismissedWhy: 'storeOff' });
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(4))).toBe('setAside');
+  });
+
+  // An OK ends a missing button's streak only once that button is 72 hours old (MISSING_BUTTON_STREAK_MS).
+  it("keeps a resolved missing button's streak for the next missing button", async () => {
+    const H = 60 * 60 * 1000;
+    const hour = (n: number) => new Date(Date.UTC(2026, 11, 1, 0) + n * H);
+    await recordHealthError(Platforms.Epic, 'changed', { key: 'healthEpicGetButtonMissing' }, hour(1), 'claim');
+    await recordHealthOk(Platforms.Epic, hour(2), 'claim');
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, hour(2), hour(3))).toBe('recorded');
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, hour(2), hour(4))).toBe('unchanged');
+    await recordHealthOk(Platforms.Epic, hour(5), 'claim');
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, hour(2), hour(6))).toBe('recorded');
+    const health = await recordHealthError(Platforms.Epic, 'changed', { key: 'healthEpicGetButtonMissing' }, hour(7), 'claim');
+
+    expect(health.lastError?.since).toBe(hour(1).toISOString());
+    expect(activeProblem(health)?.detailKey).toBe('healthEpicGetButtonMissing');
+  });
+
+  it('keeps no streak of another error, and the next error recorded drops the one kept', async () => {
+    await setStorageItem(key, { lastOkAt: iso(2), lastError: { problem: 'captcha', detail: 'x', at: iso(1) } });
+    await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3));
+    expect(await getStorageItem(key)).toEqual({ lastOkAt: iso(2), lastError: gateError(3) });
+
+    await setStorageItem(key, { lastOkAt: iso(2), lastError: { problem: 'changed', detail: '', detailKey: 'healthEpicGetButtonMissing', at: iso(1), since: iso(0) } });
+    await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3));
+    const health = await recordHealthError(Platforms.Epic, 'captcha', 'y', at(4), 'claim');
+    expect(Object.keys(health).sort()).toEqual(['lastError', 'lastOkAt']);
+  });
+
   it('is recorded again over a set-aside older than the tab\'s first report, dropping it', async () => {
     await setStorageItem(key, { lastOkAt: null, lastError: { problem: 'changed', detail: 'x', at: iso(0) }, dismissedAt: iso(0), dismissedWhy: 'update' });
 
