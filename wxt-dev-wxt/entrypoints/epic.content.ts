@@ -127,10 +127,11 @@ export default defineContentScript({
 
         // A checkout that navigates the tab away ends this script with nothing reported. Not while a
         // captcha waits: its warning offers "Try again", and the user may just have closed the tab.
+        // Only the background sees where the tab went: Epic's sign-in page means signed out.
         window.addEventListener('pagehide', () => {
             if (!checkoutTrace || isClaimOver || isCaptchaPending) return;
             traceStep('page left');
-            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', withReloadNote(describeCheckoutSteps(checkoutTrace)));
+            void reportPageLeft(withReloadNote(describeCheckoutSteps(checkoutTrace)));
         });
 
         // On a script error the tab still closes: left open, nothing in it would finish the claim.
@@ -359,6 +360,15 @@ export default defineContentScript({
                 });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the claim outcome:', error);
+            }
+        }
+
+        // Never throws: it runs as the page goes.
+        async function reportPageLeft(note: string) {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note } });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the page being left:', error);
             }
         }
 

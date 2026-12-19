@@ -7818,3 +7818,121 @@ describe('claim warning of a game that is gone or settled', () => {
     });
   });
 });
+
+// A checkout that navigates the tab away ends the claim script (#403, #412). Epic sends a session it no longer
+// accepts from "Get" to its sign-in page: that is a sign-out, not an unfinished claim.
+describe('a claim tab whose page was left', () => {
+  const TAB_ID = 7;
+  const GAME = epicLink('page-left-game');
+  const NOTE = 'Get 0s > page left 5s';
+  const SIGN_IN = 'https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fstore.epicgames.com%2F';
+  const logTexts = async () => (await readActivityLog()).map((entry) => entry.text);
+  const claimError = async () =>
+    (await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')))?.lastError ?? null;
+
+  // `addresses` are what the tab shows on each look; null once it is closed. The last one repeats.
+  function leftTab(addresses: (string | null)[]) {
+    const runner = Object.create(background);
+    let clock = 0;
+    let looks = 0;
+    runner.setBadgeText = async () => {};
+    runner.wait = async (ms: number) => { clock += ms; };
+    vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation((async (tabId: number) => {
+      const url = addresses[Math.min(looks++, addresses.length - 1)];
+      if (url === null) throw new Error(`No tab with id: ${tabId}.`);
+      return { id: tabId, url, status: url === GAME ? 'loading' : 'complete', active: true };
+    }) as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const leave = () => runner.handleMessage(
+      { target: 'background', action: 'epicClaimPageLeft', data: { note: NOTE } },
+      { tab: { id: TAB_ID }, url: GAME } as never,
+    );
+    return { runner, leave, remove, now: () => clock };
+  }
+
+  beforeEach(async () => {
+    await setStorageItem('epicLoggedIn', true);
+    await setStorageItem('epicClaimAttempts', { [GAME]: new Date().toISOString() });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('records Epic signed out, frees the game for the next run and closes the tab on the sign-in page', async () => {
+    const { leave, remove } = leftTab([SIGN_IN]);
+
+    await leave();
+
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({});
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(await claimError()).toBeNull();
+    expect(await logTexts()).toContain(
+      `Epic Games claim store.epicgames.com/en-US/p/page-left-game: signed out after "Get" (${NOTE}), so not claimed`);
+  });
+
+  // The stalled-checkout fix brought it forward: closing it selects the tab the user was on, as closeTab does.
+  it('selects the user\'s tab again when it closes a brought-forward tab on the sign-in page', async () => {
+    const { runner, leave } = leftTab([SIGN_IN]);
+    runner.stalledCheckoutReturnTabs = new Map([[TAB_ID, 3]]);
+    const update = vi.spyOn(fakeBrowser.tabs, 'update').mockResolvedValue(undefined as never);
+
+    await leave();
+
+    expect(update).toHaveBeenCalledWith(3, { active: true });
+    expect(runner.stalledCheckoutReturnTabs.has(TAB_ID)).toBe(false);
+  });
+
+  it('waits for the tab to move off the game\'s page before it reads where it went', async () => {
+    const { leave } = leftTab([GAME, GAME, GAME, SIGN_IN]);
+
+    await leave();
+
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  // Firefox can show a tab's next page as an empty address or about:blank, marked complete, before it loads.
+  it.each([[''], ['about:blank']])('waits past a tab that shows %j before its next page', async (blank) => {
+    const { leave } = leftTab([blank, SIGN_IN]);
+
+    await leave();
+
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  it('records the claim unfinished, with the page the tab landed on, anywhere else', async () => {
+    const { leave, remove } = leftTab(['https://store.epicgames.com/en-US/?redirected=1']);
+
+    await leave();
+
+    expect(await claimError()).toMatchObject({
+      problem: 'unfinished',
+      detailKey: 'healthEpicCheckoutUnfinished',
+      detail: `${NOTE}; landed on store.epicgames.com/en-US/`,
+    });
+    expect(await getStorageItem('epicLoggedIn')).toBe(true);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('records the claim unfinished when the tab was closed', async () => {
+    const { leave } = leftTab([null]);
+
+    await leave();
+
+    expect(await claimError()).toMatchObject({ problem: 'unfinished', detail: `${NOTE}; tab closed` });
+  });
+
+  it('stops waiting after 10 s and names the page the tab still shows', async () => {
+    const { leave, now } = leftTab([GAME]);
+
+    await leave();
+
+    expect(now()).toBeLessThanOrEqual(10_000);
+    expect(await claimError()).toMatchObject({
+      problem: 'unfinished',
+      detail: `${NOTE}; landed on store.epicgames.com/en-US/p/page-left-game`,
+    });
+  });
+});
+

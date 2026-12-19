@@ -167,8 +167,10 @@ import {
 import {
   activeProblem,
   classifyFailure,
+  HealthDetailKey,
   HealthError,
   healthKey,
+  HealthProblem,
   parseHealthDetailKey,
   parseHealthNote,
   parseHealthProblem,
@@ -198,6 +200,7 @@ import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 import {INSTALLED_ON_KEY, setUninstallPage} from "@/entrypoints/utils/uninstallPage.ts";
 import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
+import {isEpicSignInPage} from "@/entrypoints/utils/loginUrls.ts";
 import {
   CLAIM_TAB_SPACING_MS,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
@@ -224,6 +227,9 @@ const TAB_LOAD_POLL_MS = 100;
 // Luna can move a loaded page to a country site; polling every second also keeps the MV3 worker alive.
 const LUNA_LANDING_SETTLE_MS = 5000;
 const LUNA_LANDING_POLL_MS = 1000;
+// A claim tab whose page was left: Epic's redirect to its sign-in page takes a second or two.
+const PAGE_LEFT_SETTLE_MS = 10_000;
+const PAGE_LEFT_POLL_MS = 500;
 // A whole store request, retries included, when its caller sets no limit:
 // a request that never answers would hold the run open for good.
 const STORE_REQUEST_TIMEOUT_MS = 60_000;
@@ -1207,12 +1213,7 @@ export const background = {
       }
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
-      const detailKey = parseHealthDetailKey(request.data?.detailKey);
-      const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim", claimGameKey(platform, sender?.url));
-      await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
-      // At once, over the run's "…": a claim that needs the user shouldn't wait
-      // for the run to end. Only what the popup shows.
-      if (activeProblem(health)) await this.showProblemBadge();
+      await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, sender?.url);
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
       if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
@@ -1221,12 +1222,9 @@ export const background = {
       if (tab?.id == null || tab.windowId == null) return "left";
       return this.showStalledCheckout(tab.id, tab.windowId);
     } else if (request.action === "epicClaimSignedOut") {
-      // No claim tab opens until an Epic page shows the session again, and this
-      // game is tried on the first run after it.
-      await recordLoginState(Platforms.Epic, false);
-      await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, sender?.url));
-      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: signed out, so not claimed`);
-      await this.showProblemBadge();
+      await this.recordEpicClaimSignedOut(sender?.url, "");
+    } else if (request.action === "epicClaimPageLeft") {
+      await this.handleEpicPageLeft(sender?.tab?.id, sender?.url, parseHealthNote(request.data?.note));
     } else if (request.action === "epicClaimUnavailable") {
       // The game comes from the tab's own address, not the message.
       const url = sender?.url;
@@ -1359,6 +1357,53 @@ export const background = {
 
   wait(ms: number) {
     return new Promise((r) => setTimeout(r, ms));
+  },
+
+  // A claim tab's report of a problem.
+  async recordClaimProblem(platform: Platforms, problem: HealthProblem, detailKey: HealthDetailKey | undefined,
+                           note: string | undefined, url: string | undefined) {
+    const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim", claimGameKey(platform, url));
+    await logActivity(`${platform} claim ${pageAddress(url)}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
+    // At once, over the run's "…": a claim that needs the user shouldn't wait
+    // for the run to end. Only what the popup shows.
+    if (activeProblem(health)) await this.showProblemBadge();
+  },
+
+  // No claim tab opens until an Epic page shows the session again, and this
+  // game is tried on the first run after it.
+  async recordEpicClaimSignedOut(url: string | undefined, how: string) {
+    await recordLoginState(Platforms.Epic, false);
+    await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, url));
+    await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: signed out${how}, so not claimed`);
+    await this.showProblemBadge();
+  },
+
+  // The page a claim tab left mid-checkout tells why. Epic sends a session it no longer accepts from "Get" to its
+  // sign-in page, which is a sign-out, not an unfinished claim.
+  async handleEpicPageLeft(tabId: number | undefined, url: string | undefined, note: string | undefined) {
+    const landed = tabId == null ? null : await this.readLandedTab(tabId, url);
+    if (tabId != null && landed !== null && isEpicSignInPage(landed.url)) {
+      await this.recordEpicClaimSignedOut(url, ` after "Get"${note ? ` (${note})` : ""}`);
+      await this.returnFromStalledCheckout(tabId, landed.isActive);
+      await browser.tabs.remove(tabId).catch(() => undefined);
+      return;
+    }
+    const where = landed === null ? "tab closed" : `landed on ${pageAddress(landed.url)}`;
+    await this.recordClaimProblem(Platforms.Epic, "unfinished", "healthEpicCheckoutUnfinished", note ? `${note}; ${where}` : where, url);
+  },
+
+  // The tab once it has left `leftUrl` and loaded, or as it is after PAGE_LEFT_SETTLE_MS; null once closed.
+  async readLandedTab(tabId: number, leftUrl: string | undefined): Promise<{ url: string; isActive: boolean } | null> {
+    for (let waited = 0; ; waited += PAGE_LEFT_POLL_MS) {
+      const tab = await browser.tabs.get(tabId).catch(() => null);
+      if (!tab) return null;
+      const landed = { url: tab.url ?? "", isActive: tab.active === true };
+      // Firefox can show the next page as "" or about:blank, marked complete, before it loads.
+      const isBlank = landed.url === "" || landed.url === "about:blank";
+      const hasLanded = isEpicSignInPage(landed.url) || (!isBlank && landed.url !== leftUrl && tab.status === "complete");
+      if (hasLanded || waited >= PAGE_LEFT_SETTLE_MS) return landed;
+      await this.wait(PAGE_LEFT_POLL_MS);
+    }
   },
 
   // A new tab starts on about:blank, which Firefox reports as "complete" before

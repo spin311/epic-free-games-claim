@@ -10,6 +10,18 @@ export const STEAM_LOGIN_URL = "https://store.steampowered.com/login/";
 export const GOG_LOGIN_URL = "https://www.gog.com/en";
 export const INDIEGALA_LOGIN_URL = "https://www.indiegala.com/login";
 
+// "Get" sends a session Epic no longer accepts to store.epicgames.com/login, which redirects here (seen Dec 19 2026).
+export function isEpicSignInPage(url: string): boolean {
+    try {
+        const { protocol, host, pathname } = new URL(url);
+        if (protocol !== "https:") return false;
+        if (host === "www.epicgames.com") return pathname === "/id/login" || pathname.startsWith("/id/login/");
+        return host === "store.epicgames.com" && pathname === "/login";
+    } catch {
+        return false;
+    }
+}
+
 // On the user's own Luna site once a check found it: a .com page can't see a
 // session on e.g. amazon.de, and Amazon's redirect there isn't consistent.
 export function primeGamingLoginUrl(regionalHost: unknown): string {
