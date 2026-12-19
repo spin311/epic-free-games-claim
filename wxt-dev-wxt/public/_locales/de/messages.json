@@ -459,6 +459,9 @@
   "healthRetry": {
     "message": "Erneut versuchen"
   },
+  "healthDismiss": {
+    "message": "Ausblenden"
+  },
   "indieGalaWheel": {
     "message": "Glücksrad"
   },

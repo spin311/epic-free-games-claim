@@ -457,6 +457,9 @@
   "healthRetry": {
     "message": "重试"
   },
+  "healthDismiss": {
+    "message": "忽略"
+  },
   "indieGalaWheel": {
     "message": "幸运转盘"
   },

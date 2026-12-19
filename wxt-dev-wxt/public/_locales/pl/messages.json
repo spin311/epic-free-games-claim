@@ -511,6 +511,9 @@
   "healthRetry": {
     "message": "Spróbuj ponownie"
   },
+  "healthDismiss": {
+    "message": "Ukryj"
+  },
   "indieGalaWheel": {
     "message": "Koło fortuny"
   },

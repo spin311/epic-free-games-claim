@@ -457,6 +457,9 @@
   "healthRetry": {
     "message": "Tentar de novo"
   },
+  "healthDismiss": {
+    "message": "Dispensar"
+  },
   "indieGalaWheel": {
     "message": "Roda da Fortuna"
   },

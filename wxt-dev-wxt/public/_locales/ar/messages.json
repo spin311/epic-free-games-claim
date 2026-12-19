@@ -567,6 +567,9 @@
   "healthRetry": {
     "message": "حاول مرة أخرى"
   },
+  "healthDismiss": {
+    "message": "تجاهل"
+  },
   "indieGalaWheel": {
     "message": "عجلة الحظ"
   },

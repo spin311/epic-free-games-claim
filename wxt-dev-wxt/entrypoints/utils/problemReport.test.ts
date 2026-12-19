@@ -101,6 +101,37 @@ describe('describeHealth', () => {
     expect(describeHealth(health)).toBe('never OK; not shown yet: changed at 2026-12-17T11:21:00.000Z: healthEpicGetButtonMissing (no buy button)');
   });
 
+  it.each([
+    ['dismissed', 'dismissed'],
+    ['gameGone', 'game no longer listed'],
+    ['update', 'update'],
+    ['storeOff', 'store off'],
+  ] as const)('says a problem set aside as %s was set aside, not "not shown yet"', (why, words) => {
+    const health: PlatformHealth = {
+      lastOkAt: '2026-11-14T01:00:00.000Z',
+      lastError: { problem: 'captcha', detail: 'hCaptcha', at: '2026-11-14T05:30:00.000Z' },
+      dismissedAt: '2026-11-14T06:00:00.000Z',
+      dismissedWhy: why,
+    };
+
+    expect(describeHealth(health)).toBe(
+      `OK (last 2026-11-14T01:00:00.000Z); set aside at 2026-11-14T06:00:00.000Z (${words}): captcha at 2026-11-14T05:30:00.000Z: hCaptcha`,
+    );
+  });
+
+  it('says never OK when a set-aside problem has no success before it', () => {
+    const health: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'captcha', detail: '', detailKey: 'healthEpicCaptcha', at: '2026-11-14T05:30:00.000Z' },
+      dismissedAt: '2026-11-14T06:00:00.000Z',
+      dismissedWhy: 'dismissed',
+    };
+
+    expect(describeHealth(health)).toBe(
+      'never OK; set aside at 2026-11-14T06:00:00.000Z (dismissed): captcha at 2026-11-14T05:30:00.000Z: healthEpicCaptcha',
+    );
+  });
+
   it('treats a problem older than the last success as cleared', () => {
     expect(describeHealth({ ...NETWORK_FAILURE, lastOkAt: '2026-11-15T00:00:00.000Z' })).toBe('OK (last 2026-11-15T00:00:00.000Z)');
   });

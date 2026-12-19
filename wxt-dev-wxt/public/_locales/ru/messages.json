@@ -513,6 +513,9 @@
   "healthRetry": {
     "message": "Повторить"
   },
+  "healthDismiss": {
+    "message": "Скрыть"
+  },
   "indieGalaWheel": {
     "message": "Колесо фортуны"
   },

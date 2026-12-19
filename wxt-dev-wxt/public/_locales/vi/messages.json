@@ -457,6 +457,9 @@
   "healthRetry": {
     "message": "Thử lại"
   },
+  "healthDismiss": {
+    "message": "Bỏ qua"
+  },
   "indieGalaWheel": {
     "message": "Vòng quay may mắn"
   },

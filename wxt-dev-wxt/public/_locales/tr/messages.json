@@ -459,6 +459,9 @@
   "healthRetry": {
     "message": "Tekrar dene"
   },
+  "healthDismiss": {
+    "message": "Gizle"
+  },
   "indieGalaWheel": {
     "message": "Şans Çarkı"
   },

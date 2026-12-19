@@ -510,6 +510,10 @@
     "message": "Try again",
     "description": "Button in the dialog of the \"Needs captcha\", \"Needs you\" and \"Claim unfinished\" warnings: claims Epic's free games again right away."
   },
+  "healthDismiss": {
+    "message": "Dismiss",
+    "description": "Button in a store warning's dialog that hides the warning until the problem happens again."
+  },
   "indieGalaWheel": {
     "message": "Wheel of Fortune",
     "description": "Settings, under IndieGala: checkbox to spin IndieGala's daily prize wheel. Use the name IndieGala's site gives it in your language, if it has one."

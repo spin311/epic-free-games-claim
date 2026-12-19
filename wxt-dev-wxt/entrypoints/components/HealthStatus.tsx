@@ -45,6 +45,12 @@ function HealthStatus({ platform }: HealthStatusProps) {
         close();
     };
 
+    const dismiss = () => {
+        browser.runtime.sendMessage({ target: "background", action: "dismissHealthWarning", data: { platform } })
+            .catch((e: unknown) => console.error("Dismissing the warning failed:", e));
+        close();
+    };
+
     const report = () => void openProblemReport({ platform, problem: problem.problem });
 
     return (
@@ -67,6 +73,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
                                 <button type="button" className="btn btn-primary" onClick={retry} disabled={isClaiming}>
                                     {t("healthRetry")}
                                 </button>
+                                <button type="button" className="btn btn-secondary" onClick={dismiss}>{t("healthDismiss")}</button>
                                 <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
                             </>
                         ) : (
@@ -74,6 +81,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
                                 <button type="button" className="btn btn-primary" onClick={report}>
                                     {t("reportProblem")}
                                 </button>
+                                <button type="button" className="btn btn-secondary" onClick={dismiss}>{t("healthDismiss")}</button>
                                 <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
                             </>
                         )}

@@ -4,7 +4,9 @@ import { getStorageItem, getStorageItems } from "@/entrypoints/hooks/useStorage.
 import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
-import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
+import {
+    activeProblem, HealthError, HealthSetAsideReason, healthKey, HealthProblem, PlatformHealth, setAsideProblem, unresolvedProblem,
+} from "@/entrypoints/utils/health.ts";
 import { EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
 import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
@@ -114,10 +116,19 @@ export function describeHealth(health: PlatformHealth | null): string {
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
     const problem = activeProblem(health);
     if (problem) return `${describeProblem(problem)} (${lastOk})`;
-    const notShown = unresolvedProblem(health);
     const ok = health.lastOkAt ? `OK (last ${health.lastOkAt})` : lastOk;
+    const setAside = setAsideProblem(health);
+    if (setAside) return `${ok}; set aside at ${health.dismissedAt} (${SET_ASIDE_WORDS[health.dismissedWhy ?? "dismissed"]}): ${describeProblem(setAside)}`;
+    const notShown = unresolvedProblem(health);
     return notShown ? `${ok}; not shown yet: ${describeProblem(notShown)}` : ok;
 }
+
+const SET_ASIDE_WORDS: Record<HealthSetAsideReason, string> = {
+    dismissed: "dismissed",
+    gameGone: "game no longer listed",
+    update: "update",
+    storeOff: "store off",
+};
 
 function describeProblem(error: HealthError): string {
     const detail = truncate(describeDetail(error), MAX_DETAIL_LENGTH);

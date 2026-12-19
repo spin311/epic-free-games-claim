@@ -1104,6 +1104,8 @@ export const background = {
       });
     } else if (request.action === "retryEpicClaim") {
       await this.unlessRunning(() => this.retryEpicClaim());
+    } else if (request.action === "dismissHealthWarning") {
+      await this.dismissHealthWarning(request.data?.platform);
     } else if (request.action === "claimListedGame") {
       await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
@@ -1370,6 +1372,23 @@ export const background = {
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       await logError("handleStoreSwitchOff", e);
+    }
+  },
+
+  // Both stages, since the popup shows the newer of the two and dismissing means the store's warning goes.
+  async dismissHealthWarning(platform: unknown) {
+    if (!Object.values(Platforms).includes(platform as Platforms)) return;
+    const store = platform as Platforms;
+    try {
+      const results = await Promise.allSettled([
+        setAsideHealth(store, "check", "dismissed"),
+        setAsideHealth(store, "claim", "dismissed"),
+      ]);
+      const didSetAside = await this.countSetAside(results, "dismissHealthWarning");
+      if (didSetAside > 0) await logActivity(`${store} warning dismissed`);
+      if (!this.isRunInProgress) await this.showRunResult();
+    } catch (e) {
+      await logError("dismissHealthWarning", e);
     }
   },
 

@@ -486,6 +486,9 @@
   "healthRetry": {
     "message": "Skúsiť znova"
   },
+  "healthDismiss": {
+    "message": "Skryť"
+  },
   "indieGalaWheel": {
     "message": "Koleso šťastia"
   },

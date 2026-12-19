@@ -7131,6 +7131,55 @@ describe('claim warnings after an update, and a store switched off', () => {
   });
 });
 
+describe('dismissHealthWarning', () => {
+  const warnAt = (platform: Platforms, stage: 'check' | 'claim') =>
+    recordHealthError(platform, 'captcha', 'x', new Date(), stage);
+  const healthOf = async (platform: Platforms, stage: 'check' | 'claim') =>
+    await getStorageItem<PlatformHealth>(healthKey(platform, stage));
+  const dismiss = (data: unknown, runner = Object.create(background)) =>
+    runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data });
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('sets aside both stages of the store, leaves the others, and logs it', async () => {
+    await warnAt(Platforms.Epic, 'check');
+    await warnAt(Platforms.Epic, 'claim');
+    await warnAt(Platforms.Steam, 'claim');
+
+    await dismiss({ platform: Platforms.Epic });
+
+    expect((await healthOf(Platforms.Epic, 'check'))?.dismissedWhy).toBe('dismissed');
+    expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('dismissed');
+    expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedAt).toBeUndefined();
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain(`${Platforms.Epic} warning dismissed`);
+  });
+
+  it.each([{ platform: 'Nope' }, { platform: 5 }, {}, undefined])('ignores %j', async (data) => {
+    await warnAt(Platforms.Epic, 'claim');
+
+    await dismiss(data);
+
+    expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedAt).toBeUndefined();
+    expect(await readActivityLog()).toEqual([]);
+  });
+
+  it('works the badge out again outside a run, not during one', async () => {
+    const runner = Object.create(background);
+    const shown = vi.spyOn(runner, 'showRunResult').mockResolvedValue(undefined);
+    await warnAt(Platforms.Epic, 'claim');
+
+    runner.isRunInProgress = true;
+    await dismiss({ platform: Platforms.Epic }, runner);
+    expect(shown).not.toHaveBeenCalled();
+
+    runner.isRunInProgress = false;
+    await dismiss({ platform: Platforms.Epic }, runner);
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('claim warning of a game that is gone or settled', () => {
   const CLAIM_KEY = healthKey(Platforms.Epic, 'claim');
   const STEAM_CLAIM_KEY = healthKey(Platforms.Steam, 'claim');
