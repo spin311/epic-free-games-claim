@@ -56,14 +56,14 @@ describe('HealthStatus Dismiss', () => {
     expect(buttonLabels(container)).toEqual([t('reportProblem'), t('healthDismiss'), t('dialogClose')]);
   });
 
-  it('asks the background to dismiss the store and closes the dialog', async () => {
+  it('asks the background to dismiss the store up to the warning shown, and closes the dialog', async () => {
     const send = vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockResolvedValue(undefined as never);
     const container = await show(Platforms.Steam, 'changed');
     const dismiss = [...container.querySelectorAll('button')].find((b) => b.textContent === t('healthDismiss'))!;
 
     act(() => dismiss.click());
 
-    expect(send).toHaveBeenCalledWith({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Steam } });
+    expect(send).toHaveBeenCalledWith({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Steam, at: '2026-12-19T05:00:00.000Z' } });
     expect(HTMLDialogElement.prototype.close).toHaveBeenCalled();
   });
 });

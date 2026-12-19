@@ -7263,6 +7263,16 @@ describe('dismissHealthWarning', () => {
     expect((await readActivityLog()).map((entry) => entry.text)).toContain(`${Platforms.Epic} warning dismissed`);
   });
 
+  it('keeps an error newer than the one the dialog showed', async () => {
+    const shown = await recordHealthError(Platforms.Epic, 'captcha', 'x', new Date(Date.now() - 60_000), 'claim');
+    await warnAt(Platforms.Epic, 'check');
+
+    await dismiss({ platform: Platforms.Epic, at: shown.lastError?.at });
+
+    expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('dismissed');
+    expect((await healthOf(Platforms.Epic, 'check'))?.dismissedAt).toBeUndefined();
+  });
+
   it.each([{ platform: 'Nope' }, { platform: 5 }, {}, undefined])('ignores %j', async (data) => {
     await warnAt(Platforms.Epic, 'claim');
 
@@ -7321,7 +7331,7 @@ describe('claim warning of a game that is gone or settled', () => {
       await epicRunner().getEpicGamesList(false);
 
       expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
-      expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games claim warning set aside: its game is no longer listed or is settled');
+      expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games claim warning set aside: its game (p/last-weeks-game) is no longer listed or is settled');
     });
 
     it.each([
@@ -7431,6 +7441,38 @@ describe('claim warning of a game that is gone or settled', () => {
 
       expect(claimSteamGames).toHaveBeenCalledTimes(1);
     });
+  });
+
+  // A claim tab can report another game between the rule's read of the warning and its write.
+  it('keeps an error for another game recorded after the rule decided', async () => {
+    await warn('captcha', 'p/gone');
+    const runner = epicRunner();
+    runner.openEpicProductKeys = async () => {
+      await warn('unfinished', 'p/home-19212a');
+      return new Set();
+    };
+
+    await runner.setAsideStaleClaimWarning(Platforms.Epic, new Set(['p/home-19212a']), new Set());
+
+    const stored = await claimHealth();
+    expect(stored?.dismissedAt).toBeUndefined();
+    expect(activeProblem(stored)?.game).toBe('p/home-19212a');
+  });
+
+  it('works the badge out again outside a run, not during one', async () => {
+    const runner = epicRunner();
+    const shown = vi.spyOn(runner, 'showRunResult').mockResolvedValue(undefined);
+    await warn('captcha', 'p/gone');
+
+    runner.isRunInProgress = true;
+    await runner.setAsideStaleClaimWarning(Platforms.Epic, new Set(['p/home-19212a']), new Set());
+    expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    expect(shown).not.toHaveBeenCalled();
+
+    await recordHealthError(Platforms.Epic, 'captcha', 'x', new Date(Date.now() + 1000), 'claim', 'p/gone');
+    runner.isRunInProgress = false;
+    await runner.setAsideStaleClaimWarning(Platforms.Epic, new Set(['p/home-19212a']), new Set());
+    expect(shown).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the warning of a game whose claim tab is open', async () => {

@@ -166,6 +166,7 @@ import {
 import {
   activeProblem,
   classifyFailure,
+  HealthError,
   healthKey,
   parseHealthDetailKey,
   parseHealthNote,
@@ -1105,7 +1106,7 @@ export const background = {
     } else if (request.action === "retryEpicClaim") {
       await this.unlessRunning(() => this.retryEpicClaim());
     } else if (request.action === "dismissHealthWarning") {
-      await this.dismissHealthWarning(request.data?.platform);
+      await this.dismissHealthWarning(request.data?.platform, request.data?.at);
     } else if (request.action === "claimListedGame") {
       await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
@@ -1367,8 +1368,8 @@ export const background = {
         setAsideHealth(platform, "check", "storeOff"),
         setAsideHealth(platform, "claim", "storeOff"),
       ]);
-      const didSetAside = await this.countSetAside(results, "handleStoreSwitchOff");
-      if (didSetAside > 0) await logActivity(`${platform} warnings set aside: its switch went off`);
+      const setAsideCount = await this.countSetAside(results, "handleStoreSwitchOff");
+      if (setAsideCount > 0) await logActivity(`${platform} warnings set aside: its switch went off`);
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       await logError("handleStoreSwitchOff", e);
@@ -1376,16 +1377,18 @@ export const background = {
   },
 
   // Both stages, since the popup shows the newer of the two and dismissing means the store's warning goes.
-  async dismissHealthWarning(platform: unknown) {
+  // Up to the warning the dialog showed (`shownAt`): an error recorded after it is the user's to see.
+  async dismissHealthWarning(platform: unknown, shownAt?: unknown) {
     if (!Object.values(Platforms).includes(platform as Platforms)) return;
     const store = platform as Platforms;
+    const onlyIf = typeof shownAt === "string" ? (error: HealthError) => error.at <= shownAt : undefined;
     try {
       const results = await Promise.allSettled([
-        setAsideHealth(store, "check", "dismissed"),
-        setAsideHealth(store, "claim", "dismissed"),
+        setAsideHealth(store, "check", "dismissed", new Date(), onlyIf),
+        setAsideHealth(store, "claim", "dismissed", new Date(), onlyIf),
       ]);
-      const didSetAside = await this.countSetAside(results, "dismissHealthWarning");
-      if (didSetAside > 0) await logActivity(`${store} warning dismissed`);
+      const setAsideCount = await this.countSetAside(results, "dismissHealthWarning");
+      if (setAsideCount > 0) await logActivity(`${store} warning dismissed`);
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       await logError("dismissHealthWarning", e);
@@ -1607,8 +1610,8 @@ export const background = {
       const game = (await getStorageItem<PlatformHealth>(healthKey(platform, "claim")))?.lastError?.game;
       if (!isClaimWarningStale(game, listedKeys, settledKeys)) return;
       if (platform === Platforms.Epic && game && (await this.openEpicProductKeys()).has(game)) return;
-      if (!(await setAsideHealth(platform, "claim", "gameGone"))) return;
-      await logActivity(`${platform} claim warning set aside: its game is no longer listed or is settled`);
+      if (!(await setAsideHealth(platform, "claim", "gameGone", new Date(), (error) => error.game === game))) return;
+      await logActivity(`${platform} claim warning set aside: its game (${game}) is no longer listed or is settled`);
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       await logError("setAsideStaleClaimWarning", e);

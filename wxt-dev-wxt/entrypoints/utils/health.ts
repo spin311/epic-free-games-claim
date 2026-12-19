@@ -200,21 +200,25 @@ export async function recordHealthError(
     const streak = streakOf({ problem, ...described });
     return updateHealth(healthKey(platform, stage), (previous) => {
         const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
-        return { ...previous, lastError };
+        // A new error is never set aside, even when the clock was set back behind an earlier set-aside.
+        const { dismissedAt: _at, dismissedWhy: _why, ...kept } = previous;
+        return { ...kept, lastError };
     });
 }
 
-// Never touches lastOkAt or a streak's start: a set-aside warning is not a success.
+// Never touches lastOkAt or a streak's start: a set-aside warning is not a success. `onlyIf` is asked
+// about the error stored at the queue's turn, so one recorded after the caller decided is never hidden.
 export async function setAsideHealth(
     platform: Platforms,
     stage: HealthStage,
     why: HealthSetAsideReason,
-    now: Date = new Date()
+    now: Date = new Date(),
+    onlyIf?: (error: HealthError) => boolean
 ): Promise<boolean> {
     let changed = false;
     await updateStorageItem<PlatformHealth>(healthKey(platform, stage), (current) => {
         const error = unresolvedProblem(current);
-        if (!current || !error || isSetAside(error, current)) return current;
+        if (!current || !error || isSetAside(error, current) || (onlyIf && !onlyIf(error))) return current;
         changed = true;
         return { ...current, dismissedAt: now.toISOString(), dismissedWhy: why };
     });

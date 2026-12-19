@@ -46,7 +46,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
     };
 
     const dismiss = () => {
-        browser.runtime.sendMessage({ target: "background", action: "dismissHealthWarning", data: { platform } })
+        browser.runtime.sendMessage({ target: "background", action: "dismissHealthWarning", data: { platform, at: problem.at } })
             .catch((e: unknown) => console.error("Dismissing the warning failed:", e));
         close();
     };

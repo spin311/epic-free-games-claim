@@ -551,6 +551,26 @@ describe('set-aside warnings', () => {
     expect(activeProblem(stored)?.detail).toBe('newer');
   });
 
+  it('sets nothing aside when onlyIf refuses the stored error', async () => {
+    const stored = { lastOkAt: null, lastError: { ...changed(4), game: 'p/other' } };
+    await setStorageItem(key, stored);
+    expect(await setAsideHealth(Platforms.Epic, 'claim', 'gameGone', at(6), (error) => error.game === 'p/gone')).toBe(false);
+    expect(await getStorageItem(key)).toEqual(stored);
+    expect(await setAsideHealth(Platforms.Epic, 'claim', 'gameGone', at(6), (error) => error.game === 'p/other')).toBe(true);
+    expect(activeProblem(await getStorageItem<PlatformHealth>(key))).toBeNull();
+  });
+
+  it('drops the set-aside when it records a new error, so a clock set back cannot hide it', async () => {
+    await setStorageItem(key, { lastOkAt: null, lastError: changed(4), dismissedAt: iso(10), dismissedWhy: 'dismissed' });
+    const health = await recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim');
+    expect(health).not.toHaveProperty('dismissedAt');
+    expect(health).not.toHaveProperty('dismissedWhy');
+    expect(activeProblem(health)?.detail).toBe('newer');
+
+    await setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(7));
+    expect(setAsideProblem(await getStorageItem<PlatformHealth>(key))?.detail).toBe('newer');
+  });
+
   it('stores the game on the error when given', async () => {
     const health = await recordHealthError(Platforms.Epic, 'changed', 'x', at(1), 'claim', 'p/some-game');
     expect(health.lastError?.game).toBe('p/some-game');
