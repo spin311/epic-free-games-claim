@@ -510,6 +510,17 @@ describe('set-aside warnings', () => {
     expect(health.lastError?.since).toBe(iso(2));
   });
 
+  it('keeps a newer error recorded while a set-aside is in flight', async () => {
+    await setStorageItem(key, { lastOkAt: null, lastError: changed(4) });
+    const aside = setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(5));
+    const newer = recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim');
+    expect(await aside).toBe(true);
+    await newer;
+    const stored = await getStorageItem<PlatformHealth>(key);
+    expect(stored?.lastError?.detail).toBe('newer');
+    expect(activeProblem(stored)?.detail).toBe('newer');
+  });
+
   it('stores the game on the error when given', async () => {
     const health = await recordHealthError(Platforms.Epic, 'changed', 'x', at(1), 'claim', 'p/some-game');
     expect(health.lastError?.game).toBe('p/some-game');

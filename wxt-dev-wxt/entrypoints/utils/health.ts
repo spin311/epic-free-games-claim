@@ -1,5 +1,6 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { getStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
 import { NetworkError, SignedOutError } from "@/entrypoints/utils/network.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
@@ -60,10 +61,10 @@ export interface HealthError {
 
 export type HealthDetail = string | { key: HealthDetailKey; note?: string };
 
-// Both kept, so a later success clears the warning by being newer, without
-// losing what the last failure was.
 export type HealthSetAsideReason = "dismissed" | "gameGone" | "update" | "storeOff";
 
+// Both kept, so a later success clears the warning by being newer, without
+// losing what the last failure was.
 export interface PlatformHealth {
     lastOkAt: string | null;
     lastError: HealthError | null;
@@ -132,7 +133,7 @@ export function activeProblem(health: PlatformHealth | null | undefined): Health
 
 function isSetAside(error: HealthError, health: PlatformHealth | null | undefined): boolean {
     const dismissedAt = health?.dismissedAt;
-    // An unreadable date compares false either way, but say so: nothing is set aside.
+    // An unreadable date must set nothing aside.
     return !!dismissedAt && !Number.isNaN(Date.parse(dismissedAt)) && error.at <= dismissedAt;
 }
 
@@ -169,8 +170,11 @@ function missingButtonStartAfterOk(last: HealthError | null, now: string): strin
     return age >= 0 && age < MISSING_BUTTON_STREAK_MS ? (last.since ?? last.at) : now;
 }
 
-async function readHealth(key: string): Promise<PlatformHealth> {
-    return (await getStorageItem<PlatformHealth>(key)) ?? { lastOkAt: null, lastError: null };
+const EMPTY_HEALTH: PlatformHealth = { lastOkAt: null, lastError: null };
+
+// Read and write in one turn of the key's queue: a set-aside never writes back an older error over a newer one.
+function updateHealth(key: string, update: (record: PlatformHealth) => PlatformHealth): Promise<PlatformHealth | null> {
+    return updateStorageItem<PlatformHealth>(key, (current) => update(current ?? EMPTY_HEALTH));
 }
 
 export async function recordHealthOk(
@@ -178,8 +182,7 @@ export async function recordHealthOk(
     now: Date = new Date(),
     stage: HealthStage = "check"
 ): Promise<void> {
-    const key = healthKey(platform, stage);
-    await setStorageItem(key, { ...(await readHealth(key)), lastOkAt: now.toISOString() });
+    await updateHealth(healthKey(platform, stage), (record) => ({ ...record, lastOkAt: now.toISOString() }));
 }
 
 // Gives back the record it stored, for the toolbar's "!".
@@ -191,15 +194,14 @@ export async function recordHealthError(
     stage: HealthStage = "check",
     game?: string
 ): Promise<PlatformHealth> {
-    const key = healthKey(platform, stage);
     const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
-    const previous = await readHealth(key);
     const at = now.toISOString();
     const streak = streakOf({ problem, ...described });
-    const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
-    const health: PlatformHealth = { ...previous, lastError };
-    await setStorageItem(key, health);
-    return health;
+    const health = await updateHealth(healthKey(platform, stage), (previous) => {
+        const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
+        return { ...previous, lastError };
+    });
+    return health ?? { ...EMPTY_HEALTH };
 }
 
 // Never touches lastOkAt or a streak's start: a set-aside warning is not a success.
@@ -209,10 +211,12 @@ export async function setAsideHealth(
     why: HealthSetAsideReason,
     now: Date = new Date()
 ): Promise<boolean> {
-    const key = healthKey(platform, stage);
-    const record = await readHealth(key);
-    const error = unresolvedProblem(record);
-    if (!error || isSetAside(error, record)) return false;
-    await setStorageItem(key, { ...record, dismissedAt: now.toISOString(), dismissedWhy: why });
-    return true;
+    let changed = false;
+    await updateStorageItem<PlatformHealth>(healthKey(platform, stage), (current) => {
+        const error = unresolvedProblem(current);
+        if (!current || !error || isSetAside(error, current)) return current;
+        changed = true;
+        return { ...current, dismissedAt: now.toISOString(), dismissedWhy: why };
+    });
+    return changed;
 }

@@ -19,6 +19,7 @@ describe('claimGameKey', () => {
   it('gives no key for a missing or bad address or a page without a game', () => {
     expect(claimGameKey(Platforms.Epic, undefined)).toBeUndefined();
     expect(claimGameKey(Platforms.Epic, 'not a url')).toBeUndefined();
+    expect(claimGameKey(Platforms.Steam, 'not a url')).toBeUndefined();
     expect(claimGameKey(Platforms.Steam, 'https://store.steampowered.com/')).toBeUndefined();
   });
 });
