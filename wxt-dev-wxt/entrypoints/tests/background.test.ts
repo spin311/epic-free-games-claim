@@ -6753,3 +6753,186 @@ describe('skip rules', () => {
     expect(result.waitingCount).toBe(1);
   });
 });
+
+describe('claim warning of a game that is gone or settled', () => {
+  const CLAIM_KEY = healthKey(Platforms.Epic, 'claim');
+  const STEAM_CLAIM_KEY = healthKey(Platforms.Steam, 'claim');
+  const STEAM_PAGE = (ids: number[]) => `<div id="search_result_container">${ids.map((id) =>
+    `<a class="search_result_row" href="https://store.steampowered.com/app/${id}/G/"><span class="title">G${id}</span></a>`).join('')}</div>`;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function epicRunner() {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.claimGames = async () => {};
+    runner.openEpicProductKeys = async () => new Set();
+    return runner;
+  }
+
+  const claimHealth = async (key = CLAIM_KEY) => await getStorageItem<PlatformHealth>(key);
+  const warn = (problem: 'captcha' | 'notFree' | 'unfinished', game?: string) =>
+    recordHealthError(Platforms.Epic, problem, 'x', new Date(), 'claim', game);
+
+  describe('Epic, list only', () => {
+    it('sets aside the warning of a game that is no longer listed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha', 'p/last-weeks-game');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+      expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games claim warning set aside: its game is no longer listed or is settled');
+    });
+
+    it.each([
+      ['claimed', async () => setStorageItem('epicClaimed', ['p/home-19212a'])],
+      ['unavailable here', async () => setStorageItem('epicUnavailable', ['p/home-19212a'])],
+    ])('sets aside the warning of a listed game that is %s', async (_name, settle) => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await settle();
+      await warn('unfinished', 'p/home-19212a');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    });
+
+    it('sets aside the warning of a listed game Epic marks not available', async () => {
+      vi.stubGlobal('fetch', epicSources({
+        curated: curatedAnswer('bread-and-fred-1db362'),
+        sales: blockedSalesAnswer({ 'bread-and-fred-1db362': ['BR'] }),
+        country: 'BR',
+      }));
+      await warn('captcha', 'p/bread-and-fred-1db362');
+
+      await epicRunner().getEpicGamesList(false, false, true);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    });
+
+    it.each(['captcha', 'notFree'] as const)('keeps a %s warning of a listed, unsettled game', async (problem) => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn(problem, 'p/home-19212a');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedAt).toBeUndefined();
+    });
+
+    it('keeps a warning that names no game', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedAt).toBeUndefined();
+    });
+
+    it('sets nothing aside when an extra source failed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a'), sales: () => new Response('', { status: 400 }) }));
+      await setStorageItem('epicSalesCheck', true);
+      await warn('captcha', 'p/last-weeks-game');
+
+      await expect(epicRunner().getEpicGamesList(false, false, true)).rejects.toThrow();
+
+      expect((await claimHealth())?.dismissedAt).toBeUndefined();
+    });
+
+    it('forgets unavailable games Epic stopped listing', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await setStorageItem('epicUnavailable', ['p/last-weeks-game', 'p/home-19212a']);
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect(await getStorageItem('epicUnavailable')).toEqual(['p/home-19212a']);
+    });
+
+    it('keeps the unavailable marks when an extra source failed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a'), sales: () => new Response('', { status: 400 }) }));
+      await setStorageItem('epicSalesCheck', true);
+      await setStorageItem('epicUnavailable', ['p/last-weeks-game']);
+
+      await expect(epicRunner().getEpicGamesList(false, false, true)).rejects.toThrow();
+
+      expect(await getStorageItem('epicUnavailable')).toEqual(['p/last-weeks-game']);
+    });
+  });
+
+  describe('Epic, claiming', () => {
+    it('sets aside the warning of a game that is no longer listed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha', 'p/last-weeks-game');
+
+      await epicRunner().getEpicGamesList(true);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    });
+  });
+
+  describe('Steam', () => {
+    function steamRunner(ids: number[], owned: number[] = []) {
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes('/dynamicstore/userdata/')
+              ? new Response(JSON.stringify({ rgOwnedApps: owned }), { status: 200 })
+              : new Response(STEAM_PAGE(ids), { status: 200 })));
+      return Object.create(background);
+    }
+    const steamWarn = (game?: string) => recordHealthError(Platforms.Steam, 'unfinished', 'x', new Date(), 'claim', game);
+
+    it('sets aside the warning of a game no longer listed', async () => {
+      await steamWarn('77');
+
+      await steamRunner([10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+
+    it('sets aside the warning of a listed game the account owns', async () => {
+      await steamWarn('10');
+
+      await steamRunner([10], [10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+
+    it('keeps the warning of a listed game not yet claimed', async () => {
+      await steamWarn('10');
+
+      await steamRunner([10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedAt).toBeUndefined();
+    });
+
+    it('keeps a warning that names no game', async () => {
+      await steamWarn();
+
+      await steamRunner([10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedAt).toBeUndefined();
+    });
+
+    it('treats an empty list as every game gone', async () => {
+      await steamWarn('10');
+
+      await steamRunner([]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+
+    it("applies the same rule to a store page's list", async () => {
+      await steamWarn('77');
+      const runner = Object.create(background);
+
+      await runner.storeSteamPageList([{ title: 'G10', link: 'https://store.steampowered.com/app/10/G/', img: '', platform: Platforms.Steam }], null);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+  });
+});

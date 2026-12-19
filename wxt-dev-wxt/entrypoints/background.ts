@@ -170,7 +170,9 @@ import {
   PlatformHealth,
   recordHealthError,
   recordHealthOk,
+  setAsideHealth,
 } from "@/entrypoints/utils/health.ts";
+import {isClaimWarningStale} from "@/entrypoints/utils/staleWarnings.ts";
 import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
 import {claimGameKey} from "@/entrypoints/utils/claimGameKey.ts";
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
@@ -939,6 +941,7 @@ export const background = {
     const previous: FreeGame[] = await getStorageItem("steamGames") || [];
     const games = await this.withSteamTraitsLogged(listed, previous, country);
     await setStorageItem("steamGames", games);
+    await this.setAsideStaleSteamWarning(games);
     return games;
   },
 
@@ -1406,7 +1409,9 @@ export const background = {
     // Also when they add no game: the search may mark a curated one not available here.
     if (extras.games.length > 0) await setStorageItem("epicGames", listed);
 
-    if (shouldClaim) await this.claimEpicGames(listed, force, extras.failures.length === 0);
+    const isComplete = extras.failures.length === 0;
+    if (shouldClaim) await this.claimEpicGames(listed, force, isComplete);
+    else if (isComplete) await this.tidyEpicListing(listed);
     // Last: a failed extra source costs neither the listing nor the claims
     // of the rest, yet still shows as Epic's health problem.
     if (extras.failures.length > 0) throw extras.failures[0];
@@ -1457,6 +1462,7 @@ export const background = {
     const isSettled = (game: FreeGame) =>
         isClaimed(game) || game.unavailable === true || unavailableKeys.includes(epicProductKey(game.link) ?? "");
     if (isComplete && listed.every(isSettled)) await this.clearSettledEpicClaimWarning();
+    if (isComplete) await this.setAsideStaleClaimWarning(Platforms.Epic, new Set(listed.map((game) => epicProductKey(game.link) ?? "")), new Set(listed.filter(isSettled).map((game) => epicProductKey(game.link) ?? "")));
     const blocked = listed.filter((game) => game.unavailable === true && !isClaimed(game));
     if (blocked.length > 0) {
       const addresses = blocked.map((game) => pageAddress(game.link)).join(", ");
@@ -1487,6 +1493,32 @@ export const background = {
     // back weren't tried. An opened tab counts even if the run dies in it.
     const stampAttempt = (game: FreeGame) => this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
     if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()), { beforeOpen: stampAttempt });
+  },
+
+  // A list-only run prunes and checks warnings like a claiming one, but opens no tab.
+  async tidyEpicListing(listed: FreeGame[]) {
+    const listedKeys = new Set(listed.map((game) => epicProductKey(game.link) ?? ""));
+    const unavailableKeys = readProductKeys(await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => pruneProductKeys(stored, (key) => listedKeys.has(key))));
+    const claimedKeys = readProductKeys(await getStorageItem<unknown>(EPIC_CLAIMED_KEY));
+    const isSettled = (game: FreeGame) => {
+      const key = epicProductKey(game.link) ?? "";
+      return game.unavailable === true || claimedKeys.includes(key) || unavailableKeys.includes(key);
+    };
+    await this.setAsideStaleClaimWarning(Platforms.Epic, listedKeys, new Set(listed.filter(isSettled).map((game) => epicProductKey(game.link) ?? "")));
+  },
+
+  async setAsideStaleSteamWarning(listed: readonly FreeGame[]) {
+    const keys = (games: readonly FreeGame[]) => new Set(games.map((game) => claimGameKey(Platforms.Steam, game.link) ?? ""));
+    await this.setAsideStaleClaimWarning(Platforms.Steam, keys(listed), keys(listed.filter((game) => game.claimed === true)));
+  },
+
+  // Sets aside the store's claim warning once its game is gone or settled. A run's end works the badge out.
+  async setAsideStaleClaimWarning(platform: Platforms, listedKeys: ReadonlySet<string>, settledKeys: ReadonlySet<string>) {
+    const health = await getStorageItem<PlatformHealth>(healthKey(platform, "claim"));
+    if (!isClaimWarningStale(health?.lastError?.game, listedKeys, settledKeys)) return;
+    if (!(await setAsideHealth(platform, "claim", "gameGone"))) return;
+    await logActivity(`${platform} claim warning set aside: its game is no longer listed or is settled`);
+    if (!this.isRunInProgress) await this.showRunResult();
   },
 
   // A claim warning otherwise clears only when a later claim tab reports OK, and
@@ -1624,6 +1656,7 @@ export const background = {
     // giveaway is over and leaves the popup.
     if (!parsed) {
       await setStorageItem("steamGames", []);
+      await this.setAsideStaleSteamWarning([]);
       return;
     }
     const currFreeGames: FreeGame[] = await getStorageItem("steamGames") || [];
@@ -1639,6 +1672,7 @@ export const background = {
     // The whole current list, so the popup's in-library marks stay current
     // on runs that find nothing new.
     await setStorageItem('steamGames', gamesArr);
+    await this.setAsideStaleSteamWarning(gamesArr);
     if (shouldClaim) await this.claimSteamGames(gamesArr, force);
   },
 
