@@ -347,15 +347,16 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   goes off, `handleStoreSwitchOff` sets aside both stages of that store. The dialog's "Dismiss" button
   (`dismissHealthWarning`) sets aside both stages of its store, up to the time of the warning it showed),
   `scheduling.ts` (the check rule: `isCheckDue` is true when `isScheduleDue` says so or an upcoming Epic game's start
-  has passed since `lastOpened` (`hasEpicGameUnlockedSince`). A periodic frequency is due
+  has passed since `lastOpened`, counted from its start + 1 minute (`hasEpicGameUnlockedSince`). A periodic frequency is due
   `PERIODIC_CHECK_SLACK_MINUTES` (5) short of its period, since the alarm fires seconds early and an exact
   comparison skipped about one check in three (#384). The unlock check: `scheduleUnlockCheck` (background, after every
-  listing and at start) sets the one-shot `EPIC_UNLOCK_ALARM` (`epicUnlock`) from `nextUnlockCheckAt`, at the
+  run, at every service-worker start in `initializeAlarms`, and on Auto-claim and frequency changes) sets the one-shot `EPIC_UNLOCK_ALARM` (`epicUnlock`) from `nextUnlockCheckAt`, at the
   soonest upcoming `startDate` + 1 minute + a random 0 to 5 minutes, so browsers don't all ask Epic at once; a game
   still listed as upcoming after its start (a lagging feed) is asked again 15 minutes later, up to 1 hour after
-  `startDate`. It is cleared with Auto-claim off or on browser-start frequency. `handleUnlockAlarm` takes the same
-  lock as a scheduled check and retries in 5 minutes when a run is going; `initializeAlarms` re-creates it at start
-  (#346). Also the first-claim wait: a fresh install claims nothing for
+  `startDate`. It never moves a pending future alarm later, and is cleared with Auto-claim off, on browser-start
+  frequency, with Epic claiming off (Epic is listed even then) or with nothing upcoming. `handleUnlockAlarm` takes
+  the same lock as a scheduled check and retries in 5 minutes when a run (Claim now included) is going; a scheduled
+  check never starts while one is (#346). Also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
   returns while `isFirstClaimWaiting` (no `lastOpened`, `firstClaimAt` in the future; a corrupt value

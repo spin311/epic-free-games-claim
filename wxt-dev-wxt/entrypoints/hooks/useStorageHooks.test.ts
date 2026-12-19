@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { storage } from '#imports';
 import { useStorage, useStorageValue } from './useStorage';
+import { useNextCheck } from './useNextCheck';
 
 // React warns about updates outside act() unless it knows this is a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -175,5 +176,28 @@ describe('useStorageValue', () => {
     await settle();
 
     expect(result.current).toBe('every_12_hours');
+  });
+});
+
+describe('useNextCheck', () => {
+  const now = new Date('2026-12-19T12:00:00Z');
+
+  it('shows the next time from the alarms', async () => {
+    const at = now.getTime() + 20 * 60_000;
+    await storage.setItem('local:lastOpened', new Date(now.getTime() - 60_000).toISOString());
+    await fakeBrowser.alarms.create('epicUnlock', { when: at });
+    const result = renderHook(() => useNextCheck(now));
+    await settle();
+
+    expect(result.current).toEqual({ kind: 'at', at: new Date(at) });
+  });
+
+  it('falls back to the last check alone when the alarms cannot be read', async () => {
+    await storage.setItem('local:lastOpened', new Date(now.getTime() - 60_000).toISOString());
+    vi.spyOn(fakeBrowser.alarms, 'getAll').mockRejectedValue(new Error('no alarms'));
+    const result = renderHook(() => useNextCheck(now));
+    await settle();
+
+    expect(result.current).toBeNull();
   });
 });
