@@ -56,7 +56,7 @@ export function hasEpicGameUnlockedSince(futureGames: readonly FreeGame[], lastO
   const since = new Date(lastOpened).getTime();
   return futureGames.some((game) => {
     const start = startTime(game);
-    return start !== null && start > since && start <= now.getTime();
+    return start !== null && start > since && start + UNLOCK_CHECK_DELAY_MS <= now.getTime();
   });
 }
 
@@ -69,7 +69,7 @@ export function nextUnlockCheckAt(
   const times = futureGames.flatMap((game) => {
     const start = startTime(game);
     if (start === null) return [];
-    if (start > now.getTime()) return [start + UNLOCK_CHECK_DELAY_MS + random() * UNLOCK_CHECK_SPREAD_MS];
+    if (start + UNLOCK_CHECK_DELAY_MS > now.getTime()) return [start + UNLOCK_CHECK_DELAY_MS + random() * UNLOCK_CHECK_SPREAD_MS];
     // Still listed as upcoming after its start: the feed lags, so ask again for a while.
     return now.getTime() - start < UNLOCK_LAG_LIMIT_MS ? [now.getTime() + UNLOCK_LAG_RETRY_MS] : [];
   });

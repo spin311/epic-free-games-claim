@@ -554,6 +554,99 @@ describe('the unlock check', () => {
 
     expect(state.claims).toBe(0);
   });
+
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * minute).toISOString();
+
+  it('a schedule alarm during a Claim now run starts no second run', async () => {
+    await setStorageItem('lastOpened', hoursAgo(3));
+    await setStorageItem('claimFrequency', 'hourly');
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.checkIfActiveAndDue();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('the unlock alarm during a Claim now run starts no second run', async () => {
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('Claim now arriving while a schedule check reads storage leaves one run', async () => {
+    await setStorageItem('lastOpened', hoursAgo(3));
+    await setStorageItem('claimFrequency', 'hourly');
+    const { runner, state } = countingRunner();
+
+    const scheduled = runner.checkIfActiveAndDue();
+    runner.isRunInProgress = true;
+    await scheduled;
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('Claim now arriving while the unlock alarm reads storage leaves one run and retries in 5 minutes', async () => {
+    const { runner, state } = countingRunner();
+
+    const unlock = runner.handleUnlockAlarm();
+    runner.isRunInProgress = true;
+    await unlock;
+
+    expect(state.claims).toBe(0);
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
+  });
+
+  it('keeps a pending alarm that is later than a worker start would make it', async () => {
+    const start = Date.now() - minute;
+    await setStorageItem('futureGames', [futureGame(new Date(start).toISOString())]);
+    const pending = start + 3 * minute;
+    await fakeBrowser.alarms.create('epicUnlock', { when: pending });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('epicUnlock'))?.scheduledTime).toBe(pending);
+  });
+
+  it('replaces a pending alarm with an earlier time', async () => {
+    const start = startInHours(1);
+    await setStorageItem('futureGames', [futureGame(start)]);
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.parse(start) + 3 * 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('epicUnlock'))!.scheduledTime).toBeLessThanOrEqual(Date.parse(start) + 6 * minute);
+  });
+
+  it('sets no alarm while Epic claiming is off', async () => {
+    await setStorageItem('futureGames', [futureGame(startInHours(3))]);
+    await setStorageItem('epicCheck', false);
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('is not made due by an unlock while Epic claiming is off', async () => {
+    await setStorageItem('lastOpened', hoursAgo(3));
+    await setStorageItem('claimFrequency', 'daily');
+    await setStorageItem('futureGames', [futureGame(hoursAgo(1))]);
+    const { runner, state } = countingRunner();
+
+    await runner.checkIfActiveAndDue('daily');
+    expect(state.claims).toBe(1);
+
+    await setStorageItem('epicCheck', false);
+    await runner.checkIfActiveAndDue('daily');
+    expect(state.claims).toBe(1);
+  });
 });
 
 describe('ending the first claim wait', () => {

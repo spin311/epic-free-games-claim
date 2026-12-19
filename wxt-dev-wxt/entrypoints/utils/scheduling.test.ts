@@ -87,9 +87,14 @@ describe('hasEpicGameUnlockedSince', () => {
     expect(hasEpicGameUnlockedSince([], last, now)).toBe(false);
   });
 
-  it('is true for a start after lastOpened and at or before now', () => {
+  it('is true for a start after lastOpened and at least a minute before now', () => {
     expect(hasEpicGameUnlockedSince([upcoming('2026-12-19T10:00:00Z')], last, now)).toBe(true);
-    expect(hasEpicGameUnlockedSince([upcoming(now.toISOString())], last, now)).toBe(true);
+    expect(hasEpicGameUnlockedSince([upcoming('2026-12-19T11:59:00Z')], last, now)).toBe(true);
+  });
+
+  it('waits a minute after the start', () => {
+    expect(hasEpicGameUnlockedSince([upcoming(now.toISOString())], last, now)).toBe(false);
+    expect(hasEpicGameUnlockedSince([upcoming('2026-12-19T11:59:30Z')], last, now)).toBe(false);
   });
 
   it('is false for a start before lastOpened', () => {
@@ -140,6 +145,12 @@ describe('nextUnlockCheckAt', () => {
     const games = [upcoming('2026-12-19T16:00:00Z'), upcoming('2026-12-19T14:00:00Z')];
     expect(nextUnlockCheckAt(games, now, () => 0)).toBe(at('2026-12-19T14:01:00Z'));
     expect(nextUnlockCheckAt(games, now, () => 0.999)).toBe(at('2026-12-19T14:00:00Z') + minute + 0.999 * 5 * minute);
+  });
+
+  it('still counts a game in its first minute as upcoming', () => {
+    const games = [upcoming('2026-12-19T11:59:30Z')];
+    expect(nextUnlockCheckAt(games, now, () => 0)).toBe(at('2026-12-19T12:00:30Z'));
+    expect(nextUnlockCheckAt(games, now, () => 0.5)).toBe(at('2026-12-19T12:00:30Z') + 2.5 * minute);
   });
 
   it('is null with no game ahead', () => {

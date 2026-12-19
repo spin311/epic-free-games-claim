@@ -401,26 +401,26 @@ export const background = {
   },
 
   async checkAndClaimIfDue(frequency: ClaimFrequency, claimHour: number | null = null) {
-    if (isChecking) return;
+    if (isChecking || this.isRunInProgress) return;
     isChecking = true;
     try {
       const today = new Date().toISOString();
-      const lastOpened = await getStorageItem("lastOpened");
-      const firstClaimAt = await getStorageItem(FIRST_CLAIM_AT_KEY);
-      if (isFirstClaimWaiting(lastOpened, firstClaimAt, new Date())) return;
-      if (!lastOpened) {
-        await this.getFreeGamesAndSetOpenedFlag(today);
-        return;
-      }
-      const storedFutureGames = await getStorageItem("futureGames");
-      const futureGames: FreeGame[] = Array.isArray(storedFutureGames) ? storedFutureGames : [];
-      if (isCheckDue({ frequency, claimHour }, lastOpened, new Date(), futureGames)) {
-        await this.getFreeGamesAndSetOpenedFlag(today);
-      }
+      const stored = await getStorageItems(["lastOpened", FIRST_CLAIM_AT_KEY, "futureGames", "epicCheck"]);
+      const lastOpened = stored?.lastOpened;
+      if (isFirstClaimWaiting(lastOpened, stored?.[FIRST_CLAIM_AT_KEY], new Date())) return;
+      const futureGames = this.upcomingEpicGames(stored?.futureGames, stored?.epicCheck);
+      const isDue = !lastOpened || isCheckDue({ frequency, claimHour }, lastOpened, new Date(), futureGames);
+      // Claim now may have started while storage was read.
+      if (isDue && !this.isRunInProgress) await this.getFreeGamesAndSetOpenedFlag(today);
     } finally {
       isChecking = false;
     }
+  },
 
+  // An unlock only matters while Epic is claimed: Epic is listed even when its switch is off.
+  upcomingEpicGames(stored: unknown, epicCheck: boolean | null | undefined): FreeGame[] {
+    if (!resolvePlatformToggles({ epicCheck }).claimEpic) return [];
+    return Array.isArray(stored) ? stored : [];
   },
 
   async getFreeGamesAndSetOpenedFlag(opened: string) {
@@ -453,6 +453,10 @@ export const background = {
     try {
       const result = await getStorageItems(["active", "lastOpened", FIRST_CLAIM_AT_KEY]);
       if (!isActive(result?.active) || isFirstClaimWaiting(result?.lastOpened, result?.[FIRST_CLAIM_AT_KEY], new Date())) return;
+      if (this.isRunInProgress) {
+        await browser.alarms.create(EPIC_UNLOCK_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
+        return;
+      }
       await this.getFreeGamesAndSetOpenedFlag(new Date().toISOString());
     } finally {
       isChecking = false;
@@ -463,13 +467,19 @@ export const background = {
   // costs the early check, and the next run sets it again.
   async scheduleUnlockCheck() {
     try {
-      const result = await getStorageItems(["active", "claimFrequency", "futureGames"]);
-      const futureGames: FreeGame[] = Array.isArray(result?.futureGames) ? result.futureGames : [];
+      const result = await getStorageItems(["active", "claimFrequency", "futureGames", "epicCheck"]);
+      const futureGames = this.upcomingEpicGames(result?.futureGames, result?.epicCheck);
       const when = !isActive(result?.active) || result?.claimFrequency === ClaimFrequency.BROWSER_START
         ? null
         : nextUnlockCheckAt(futureGames, new Date());
-      if (when === null) await browser.alarms.clear(EPIC_UNLOCK_ALARM);
-      else await browser.alarms.create(EPIC_UNLOCK_ALARM, { when });
+      if (when === null) {
+        await browser.alarms.clear(EPIC_UNLOCK_ALARM);
+        return;
+      }
+      // A worker start or a run's end must not push back an alarm that is already set.
+      const pending = await browser.alarms.get(EPIC_UNLOCK_ALARM);
+      if (pending && pending.scheduledTime > Date.now() && pending.scheduledTime <= when) return;
+      await browser.alarms.create(EPIC_UNLOCK_ALARM, { when });
     } catch (e: unknown) {
       await logError("scheduleUnlockCheck", e);
     }
