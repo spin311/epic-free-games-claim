@@ -165,7 +165,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) sits above "Claim"
   (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store, list-only or not); a click
   shows "Started" and never waits. A skipped game's reason line says why in amber
-  ("Skipped: mature content", `popupText.ts`'s `skipLabel`), a region-blocked one "Not available in your region".
+  ("Skipped: mature content", `popupText.ts`'s `skipLabel`). A card has no region line: `useCurrentGames` drops
+  region-blocked Epic games that are not claimed (`withoutRegionBlocked`, Dec 19 2026), so a card's Claim never reaches them.
   In list-only mode the health dialog has no "Try again" (`canRetryClaim`) and its help points to the card.
   `Icon.tsx` holds the SVG icons (warning / heart / close, in the text colour): no emoji or glyph
   icons in components. `GamesList` shows "Coming next" (upcoming games) as its own section under the
@@ -204,8 +205,12 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
   with no record yet nothing is tagged; upcoming games never are). The tag is plain text after the title, and on
   the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now, 2
-  new games", under Check now and atop the Free Games tab) reads `lastCheckAt`, which every run that
-  reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only).
+  new games", atop the Free Games tab) reads `lastCheckAt`, which every run that
+  reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only). Under Check now
+  it has `showNext` and `checkTimesLabel` words the last and the next check ("Checked just now, next check today at
+  18:00"): `useNextCheck` reads the alarms live and `scheduling.ts`'s `nextCheck` works out the first time the
+  schedule is really due, the offline-retry or unlock alarm, or the first-claim time, "at browser start" for that
+  frequency, and nothing while Auto-claim is off.
   Card images: `utils/cardImage.ts` asks Epic's CDN for a 320 px image (about 14 KB instead of the
   feed's ~700 KB key art); a card falls back to the store's own address, then the extension's icon, and
   pulses until its image loads. `hooks/usePreloadImages.ts` starts the downloads as the popup opens.
@@ -341,7 +346,16 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   update, `setAsideClaimWarningsAfterUpdate` sets aside Epic's and Steam's claim warnings. When a store's switch
   goes off, `handleStoreSwitchOff` sets aside both stages of that store. The dialog's "Dismiss" button
   (`dismissHealthWarning`) sets aside both stages of its store, up to the time of the warning it showed),
-  `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
+  `scheduling.ts` (the check rule: `isCheckDue` is true when `isScheduleDue` says so or an upcoming Epic game's start
+  has passed since `lastOpened` (`hasEpicGameUnlockedSince`). A periodic frequency is due
+  `PERIODIC_CHECK_SLACK_MINUTES` (5) short of its period, since the alarm fires seconds early and an exact
+  comparison skipped about one check in three (#384). The unlock check: `scheduleUnlockCheck` (background, after every
+  listing and at start) sets the one-shot `EPIC_UNLOCK_ALARM` (`epicUnlock`) from `nextUnlockCheckAt`, at the
+  soonest upcoming `startDate` + 1 minute + a random 0 to 5 minutes, so browsers don't all ask Epic at once; a game
+  still listed as upcoming after its start (a lagging feed) is asked again 15 minutes later, up to 1 hour after
+  `startDate`. It is cleared with Auto-claim off or on browser-start frequency. `handleUnlockAlarm` takes the same
+  lock as a scheduled check and retries in 5 minutes when a run is going; `initializeAlarms` re-creates it at start
+  (#346). Also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
   returns while `isFirstClaimWaiting` (no `lastOpened`, `firstClaimAt` in the future; a corrupt value
@@ -418,8 +432,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
   Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not:
   Epic's list follows the IP address, and whether the gate follows it or the account's
-  country is unverified. The popup card says "Not available in your region" and a problem report "not
-  available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
+  country is unverified. The popup leaves such a game out of Free Games unless it is claimed (`withoutRegionBlocked`),
+  and a problem report says "not available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
   (`isEpicSitePage`) is `notFound`: `readEpicLoginState` reads nothing there, since one such page said signed out
   between two claims that went through (#159), and the tab only sends `epicClaimNoProductPage` for the activity log,
   so the game keeps its attempt and is tried again tomorrow, not marked unavailable on one sighting. Epic's error page ("This content is currently unavailable.", `epic.pdp.content_gate.error.title`, matched as a whole message in its 16 store languages, since the region message starts with the same words in some) is `pageError`: it went away within minutes (#336, #386), so the tab reloads once (the buy-button reload's mark; not a page Cloudflare's check just reloaded) and, still there, sends `epicClaimPageError` for the activity log and closes, with no warning; the game keeps its attempt, so it is tried again after its retry interval. Until 4.3.3 it was handed to the user as a gate ("Back to Store")), `epicCheckoutTrace.ts` (the steps a claim
@@ -488,7 +502,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   each store's switch/login/last error with a claim tab's note, this week's games (claimed / tried /
   not tried; Epic's "claimed" comes from `epicClaimed` by product key, as `GamesList` reads it, since
   `epicGames` never carries `claimed`), the schedule line also saying `first claim at` and `first claim alarm` while the wait
-  lasts and `list only` in list-only mode (`describeSchedule`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit
+  lasts, `unlock check` while that alarm is set and `list only` in list-only mode (`describeSchedule`, `describeAlarms`), then `activityLog.ts`'s recent entries as far as GitHub's URL limit
   allows; no account names or codes; keep its field ids in sync), `activityLog.ts` (last 30 entries, background-only:
   each run's per-store outcome, claim tabs that got no answer and where they were, each claim tab's
   outcome, Epic claims skipped, installs/updates and browser starts; page addresses without their
