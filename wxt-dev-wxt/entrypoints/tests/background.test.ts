@@ -20,6 +20,7 @@ import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/pr
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
 import { storage } from '#imports';
+import { t } from '../utils/i18n';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
 import { CLAIM_PROGRESS_KEY } from '../utils/claimProgress';
 
@@ -6786,7 +6787,7 @@ describe('claim warnings after an update, and a store switched off', () => {
     it('logs nothing about it when there is nothing to set aside', async () => {
       await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
 
-      expect((await readActivityLog()).map((entry) => entry.text)).toEqual(['updated from 4.3.3 to 4.1.0']);
+      expect((await readActivityLog()).map((entry) => entry.text)).toEqual([`updated from 4.3.3 to ${fakeBrowser.runtime.getManifest().version}`]);
     });
 
     it('shows the update text when nothing needs the user', async () => {
@@ -6794,8 +6795,7 @@ describe('claim warnings after an update, and a store switched off', () => {
 
       await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
 
-      expect(lastBadgeText()).not.toBe('!');
-      expect(lastBadgeText()).toBeTruthy();
+      expect(lastBadgeText()).toBe(t('badgeUpdated'));
     });
 
     it('shows "!" when a check warning still needs the user', async () => {
@@ -6820,8 +6820,19 @@ describe('claim warnings after an update, and a store switched off', () => {
 
       await runner.handleInstall({ reason: 'update', previousVersion: '4.3.3' });
 
-      expect(lastBadgeText()).not.toBe('!');
-      expect(lastBadgeText()).toBeTruthy();
+      expect(lastBadgeText()).toBe(t('badgeUpdated'));
+    });
+
+    it('sets the second record aside when the first fails', async () => {
+      await warnAt(Platforms.Steam, 'claim');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValueOnce(new Error('quota'));
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedWhy).toBe('update');
+      const log = (await readActivityLog()).map((entry) => entry.text);
+      expect(log).toContainEqual(expect.stringMatching(/^error in setAsideClaimWarningsAfterUpdate/));
+      expect(log).toContain('claim warnings from 4.3.3 set aside after the update');
     });
 
     it('goes on with the update when setting aside fails, and logs the error', async () => {
@@ -6834,6 +6845,42 @@ describe('claim warnings after an update, and a store switched off', () => {
 
       expect(uninstall).toHaveBeenCalledTimes(1);
       expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in setAsideClaimWarningsAfterUpdate/));
+    });
+  });
+
+  describe('the storage listener', () => {
+    function listenerRunner() {
+      const runner = Object.create(background);
+      for (const name of ['handleCounterChange', 'handleNotifySwitch', 'handlePrimeSwitchOn', 'handleStoreSwitchOff']) {
+        runner[name] = vi.fn().mockResolvedValue(undefined);
+      }
+      return runner;
+    }
+
+    it('still calls the counter, notify and Prime handlers under their conditions', async () => {
+      const runner = listenerRunner();
+
+      await runner.handleStorageChange({
+        counter: { newValue: 2, oldValue: 1 },
+        notifyNewGames: { newValue: true },
+        primeGamingCheck: { newValue: true, oldValue: false },
+      }, 'local');
+
+      expect(runner.handleCounterChange).toHaveBeenCalledTimes(1);
+      expect(runner.handleNotifySwitch).toHaveBeenCalledWith(true);
+      expect(runner.handlePrimeSwitchOn).toHaveBeenCalledTimes(1);
+      expect(runner.handleStoreSwitchOff).not.toHaveBeenCalled();
+    });
+
+    it('calls none of them for another area, or for Prime that was on already', async () => {
+      const runner = listenerRunner();
+
+      await runner.handleStorageChange({ counter: { newValue: 2 }, steamCheck: { newValue: false } }, 'sync');
+      await runner.handleStorageChange({ primeGamingCheck: { newValue: true, oldValue: true } }, 'local');
+
+      expect(runner.handleCounterChange).not.toHaveBeenCalled();
+      expect(runner.handlePrimeSwitchOn).not.toHaveBeenCalled();
+      expect(runner.handleStoreSwitchOff).not.toHaveBeenCalled();
     });
   });
 
@@ -6878,6 +6925,40 @@ describe('claim warnings after an update, and a store switched off', () => {
 
       expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedAt).toBeUndefined();
       expect(await readActivityLog()).toEqual([]);
+    });
+
+    it('clears a "!" that came from a recorded sign-out of the store switched off', async () => {
+      await setStorageItem('gogLoggedIn', false);
+      await setStorageItem('gogCheck', true);
+      const runner = Object.create(background);
+      await runner.showRunResult();
+      expect(lastBadgeText()).toBe('!');
+      await setStorageItem('gogCheck', false);
+
+      await runner.handleStoreSwitchOff(Platforms.GOG);
+
+      expect(lastBadgeText()).not.toBe('!');
+      expect(await readActivityLog()).toEqual([]);
+    });
+
+    it('sets the second record aside when the first fails', async () => {
+      await warnAt(Platforms.Epic, 'claim');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValueOnce(new Error('quota'));
+
+      await Object.create(background).handleStoreSwitchOff(Platforms.Epic);
+
+      expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('storeOff');
+      expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in handleStoreSwitchOff/));
+    });
+
+    it('logs a failure and does not throw', async () => {
+      const runner = Object.create(background);
+      runner.showRunResult = async () => { throw new Error('boom'); };
+      await warnAt(Platforms.Epic, 'claim');
+
+      await expect(runner.handleStoreSwitchOff(Platforms.Epic)).resolves.toBeUndefined();
+
+      expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in handleStoreSwitchOff/));
     });
 
     it('works the badge out again outside a run, not during one', async () => {

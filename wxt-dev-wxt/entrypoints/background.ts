@@ -1343,11 +1343,15 @@ export const background = {
   },
 
   // Switching a store back on then starts without the warnings it was switched off with.
+  // The badge counts enabled stores only, so it is worked out again even when nothing was set aside.
   async handleStoreSwitchOff(platform: Platforms) {
     try {
-      const results = [await setAsideHealth(platform, "check", "storeOff"), await setAsideHealth(platform, "claim", "storeOff")];
-      if (!results.includes(true)) return;
-      await logActivity(`${platform} warnings set aside: its switch went off`);
+      const results = await Promise.allSettled([
+        setAsideHealth(platform, "check", "storeOff"),
+        setAsideHealth(platform, "claim", "storeOff"),
+      ]);
+      const didSetAside = await this.countSetAside(results, "handleStoreSwitchOff");
+      if (didSetAside > 0) await logActivity(`${platform} warnings set aside: its switch went off`);
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       await logError("handleStoreSwitchOff", e);
@@ -1358,12 +1362,24 @@ export const background = {
   // Cosmetic: a failure is logged and never stops the update.
   async setAsideClaimWarningsAfterUpdate(): Promise<boolean> {
     try {
-      const results = [await setAsideHealth(Platforms.Epic, "claim", "update"), await setAsideHealth(Platforms.Steam, "claim", "update")];
-      return results.includes(true);
+      const results = await Promise.allSettled([
+        setAsideHealth(Platforms.Epic, "claim", "update"),
+        setAsideHealth(Platforms.Steam, "claim", "update"),
+      ]);
+      return (await this.countSetAside(results, "setAsideClaimWarningsAfterUpdate")) > 0;
     } catch (e) {
       await logError("setAsideClaimWarningsAfterUpdate", e);
       return false;
     }
+  },
+
+  async countSetAside(results: PromiseSettledResult<boolean>[], name: string): Promise<number> {
+    let count = 0;
+    for (const result of results) {
+      if (result.status === "rejected") await logError(name, result.reason);
+      else if (result.value) count++;
+    }
+    return count;
   },
 
   // A store that still needs the user outranks the update text, as the run's badge would.
