@@ -5309,6 +5309,23 @@ describe('store health', () => {
     expect(opened).toEqual([INDIEGALA_FREEBIES_URL]);
   });
 
+  it('stores the game a claim tab was about, read from its address', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    const report = (platform: Platforms, url: string, data: object = {}) =>
+      runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform, problem: 'unfinished', ...data } }, { url });
+
+    await report(Platforms.Epic, 'https://store.epicgames.com/en-US/p/some-game?x=1', { game: 'p/other' });
+    await report(Platforms.Steam, 'https://store.steampowered.com/agecheck/app/620/');
+    await report(Platforms.GOG, 'https://www.gog.com/en/game/x');
+
+    const lastError = async (platform: Platforms) =>
+      (await getStorageItem<PlatformHealth>(healthKey(platform, 'claim')))?.lastError;
+    expect((await lastError(Platforms.Epic))?.game).toBe('p/some-game');
+    expect((await lastError(Platforms.Steam))?.game).toBe('620');
+    expect(await lastError(Platforms.GOG)).not.toHaveProperty('game');
+  });
+
   it('records what a claim tab reports and flags a problem on the toolbar', async () => {
     const runner = Object.create(background);
     const badges: string[] = [];

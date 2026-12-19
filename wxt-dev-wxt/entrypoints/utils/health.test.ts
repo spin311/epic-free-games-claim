@@ -19,6 +19,8 @@ import {
   PlatformHealth,
   recordHealthError,
   recordHealthOk,
+  setAsideHealth,
+  setAsideProblem,
   unresolvedProblem,
 } from './health';
 
@@ -446,5 +448,72 @@ describe('parseHealthProblem', () => {
   it('drops anything else', () => {
     expect(parseHealthProblem('bogus')).toBeUndefined();
     expect(parseHealthProblem(undefined)).toBeUndefined();
+  });
+});
+
+describe('set-aside warnings', () => {
+  const at = (hour: number) => new Date(Date.UTC(2026, 11, 1, hour));
+  const iso = (hour: number) => at(hour).toISOString();
+  const changed = (hour: number) => ({ problem: 'changed' as const, detail: 'x', at: iso(hour) });
+  const key = healthKey(Platforms.Epic, 'claim');
+
+  beforeEach(() => fakeBrowser.reset());
+
+  it('hides an error at or before dismissedAt and shows a newer one', () => {
+    const base = { lastOkAt: null, dismissedAt: iso(5), dismissedWhy: 'dismissed' as const };
+    expect(activeProblem({ ...base, lastError: changed(4) })).toBeNull();
+    expect(activeProblem({ ...base, lastError: changed(5) })).toBeNull();
+    expect(activeProblem({ ...base, lastError: changed(6) })?.at).toBe(iso(6));
+  });
+
+  it('sets nothing aside without a readable dismissedAt', () => {
+    expect(activeProblem({ lastOkAt: null, lastError: changed(4) })).not.toBeNull();
+    expect(activeProblem({ lastOkAt: null, lastError: changed(4), dismissedAt: 'garbage' })).not.toBeNull();
+  });
+
+  it('keeps unresolvedProblem and reports the set-aside error', () => {
+    const health = { lastOkAt: null, lastError: changed(4), dismissedAt: iso(5), dismissedWhy: 'update' as const };
+    expect(unresolvedProblem(health)?.at).toBe(iso(4));
+    expect(setAsideProblem(health)?.at).toBe(iso(4));
+    expect(setAsideProblem({ ...health, lastError: changed(6) })).toBeNull();
+    expect(setAsideProblem({ lastOkAt: null, lastError: changed(4) })).toBeNull();
+  });
+
+  it('sets an unresolved error aside without touching lastOkAt', async () => {
+    await setStorageItem(key, { lastOkAt: iso(1), lastError: changed(4) });
+    expect(await setAsideHealth(Platforms.Epic, 'claim', 'gameGone', at(6))).toBe(true);
+    const stored = await getStorageItem<PlatformHealth>(key);
+    expect(stored).toMatchObject({ lastOkAt: iso(1), dismissedAt: iso(6), dismissedWhy: 'gameGone' });
+    expect(activeProblem(stored)).toBeNull();
+  });
+
+  it('writes nothing with no error, a resolved error or one already set aside', async () => {
+    expect(await setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(6))).toBe(false);
+    expect(await getStorageItem(key)).toBeNull();
+
+    const resolved = { lastOkAt: iso(5), lastError: changed(4) };
+    await setStorageItem(key, resolved);
+    expect(await setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(6))).toBe(false);
+    expect(await getStorageItem(key)).toEqual(resolved);
+
+    const aside = { lastOkAt: null, lastError: changed(4), dismissedAt: iso(5), dismissedWhy: 'update' as const };
+    await setStorageItem(key, aside);
+    expect(await setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(7))).toBe(false);
+    expect(await getStorageItem(key)).toEqual(aside);
+  });
+
+  it('continues a network streak across a set-aside', async () => {
+    await recordHealthOk(Platforms.Steam, at(0));
+    await recordHealthError(Platforms.Steam, 'network', 'down', at(2));
+    await setAsideHealth(Platforms.Steam, 'check', 'dismissed', at(3));
+    const health = await recordHealthError(Platforms.Steam, 'network', 'down', at(4));
+    expect(health.lastError?.since).toBe(iso(2));
+  });
+
+  it('stores the game on the error when given', async () => {
+    const health = await recordHealthError(Platforms.Epic, 'changed', 'x', at(1), 'claim', 'p/some-game');
+    expect(health.lastError?.game).toBe('p/some-game');
+    const without = await recordHealthError(Platforms.Epic, 'changed', 'x', at(2), 'claim');
+    expect(without.lastError).not.toHaveProperty('game');
   });
 });

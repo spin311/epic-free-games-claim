@@ -54,15 +54,22 @@ export interface HealthError {
     // "network" and a missing buy button only: when this streak of them began. Older records lack it:
     // the streak then starts at `at`.
     since?: string;
+    // The game a claim tab was about: Epic's product key ("p/slug") or a Steam app id.
+    game?: string;
 }
 
 export type HealthDetail = string | { key: HealthDetailKey; note?: string };
 
 // Both kept, so a later success clears the warning by being newer, without
 // losing what the last failure was.
+export type HealthSetAsideReason = "dismissed" | "gameGone" | "update" | "storeOff";
+
 export interface PlatformHealth {
     lastOkAt: string | null;
     lastError: HealthError | null;
+    // An error at or before this time is set aside: hidden, but still the record's last error, so a streak goes on.
+    dismissedAt?: string;
+    dismissedWhy?: HealthSetAsideReason;
 }
 
 // The list check's records; healthKey gives either stage's.
@@ -119,8 +126,20 @@ export function unresolvedProblem(health: PlatformHealth | null | undefined): He
 // a problem report's active problem.
 export function activeProblem(health: PlatformHealth | null | undefined): HealthError | null {
     const error = unresolvedProblem(health);
-    if (!error) return null;
+    if (!error || isSetAside(error, health)) return null;
     return isStreakTooRecent(error, health?.lastOkAt ?? null) ? null : error;
+}
+
+function isSetAside(error: HealthError, health: PlatformHealth | null | undefined): boolean {
+    const dismissedAt = health?.dismissedAt;
+    // An unreadable date compares false either way, but say so: nothing is set aside.
+    return !!dismissedAt && !Number.isNaN(Date.parse(dismissedAt)) && error.at <= dismissedAt;
+}
+
+// The unresolved error that was set aside, for a problem report.
+export function setAsideProblem(health: PlatformHealth | null | undefined): HealthError | null {
+    const error = unresolvedProblem(health);
+    return error && isSetAside(error, health) ? error : null;
 }
 
 function streakOf(error: Pick<HealthError, "problem" | "detailKey">): Streak | null {
@@ -169,15 +188,31 @@ export async function recordHealthError(
     problem: HealthProblem,
     detail: HealthDetail,
     now: Date = new Date(),
-    stage: HealthStage = "check"
+    stage: HealthStage = "check",
+    game?: string
 ): Promise<PlatformHealth> {
     const key = healthKey(platform, stage);
     const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
     const previous = await readHealth(key);
     const at = now.toISOString();
     const streak = streakOf({ problem, ...described });
-    const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }) };
+    const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
     const health: PlatformHealth = { ...previous, lastError };
     await setStorageItem(key, health);
     return health;
+}
+
+// Never touches lastOkAt or a streak's start: a set-aside warning is not a success.
+export async function setAsideHealth(
+    platform: Platforms,
+    stage: HealthStage,
+    why: HealthSetAsideReason,
+    now: Date = new Date()
+): Promise<boolean> {
+    const key = healthKey(platform, stage);
+    const record = await readHealth(key);
+    const error = unresolvedProblem(record);
+    if (!error || isSetAside(error, record)) return false;
+    await setStorageItem(key, { ...record, dismissedAt: now.toISOString(), dismissedWhy: why });
+    return true;
 }

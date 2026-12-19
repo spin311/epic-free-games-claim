@@ -172,6 +172,7 @@ import {
   recordHealthOk,
 } from "@/entrypoints/utils/health.ts";
 import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {claimGameKey} from "@/entrypoints/utils/claimGameKey.ts";
 import {scrubText} from "@/entrypoints/utils/diagnosticText.ts";
 import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 import {
@@ -1156,7 +1157,7 @@ export const background = {
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
       const detailKey = parseHealthDetailKey(request.data?.detailKey);
-      const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim");
+      const health = await recordHealthError(platform, problem, detailKey ? { key: detailKey, note } : (note ?? ""), new Date(), "claim", claimGameKey(platform, sender?.url));
       await logActivity(`${platform} claim ${page}: ${problem}${detailKey ? ` ${detailKey}` : ""}${note ? ` (${note})` : ""}`);
       // At once, over the run's "…": a claim that needs the user shouldn't wait
       // for the run to end. Only what the popup shows.
