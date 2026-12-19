@@ -17,9 +17,15 @@ export const KEEP_ALIVE_INTERVAL_MS = 3_000;
 // Other stores' claim tabs open this far apart and aren't waited for.
 export const CLAIM_TAB_SPACING_MS = 3_000;
 
+// A gate tab the user got past asks the background for its turn before "Get": again after at most the poll,
+// and for at most the wait, after which it clicks anyway.
+export const CHECKOUT_TURN_POLL_MAX_MS = 15_000;
+export const CHECKOUT_TURN_MAX_WAIT_MS = 15 * 60_000;
+
 export type Sleep = (ms: number) => Promise<unknown>;
 
-export type TabWaitOutcome = "closed" | "timed out";
+// "released": the tab waits for the user at a gate, and asks for its turn itself.
+export type TabWaitOutcome = "closed" | "timed out" | "released";
 
 export type EpicWaitReason = "window" | "spacing";
 

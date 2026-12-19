@@ -48,6 +48,7 @@ import {
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import {BUILT_IN_EPIC_LABELS, EpicLabels, hasLabel} from "@/entrypoints/utils/epicLabels.ts";
+import {CHECKOUT_TURN_MAX_WAIT_MS, CHECKOUT_TURN_POLL_MAX_MS} from "@/entrypoints/utils/claimPacing.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -287,7 +288,15 @@ export default defineContentScript({
 
         // Only the user can pass an Epic gate or Cloudflare's check; the claim goes on once "Get" or
         // "In Library" shows. Cloudflare's check reloads the page once passed, hence the resume mark.
+        // A gate doesn't hold Epic's other claims, so a tab past one asks for its turn before "Get".
         async function waitForUser(check: EpicUserCheck): Promise<EpicPageState> {
+            const state = await waitForUserToPass(check);
+            if (check.kind !== 'gate' || state.kind !== 'get') return state;
+            await waitForCheckoutTurn();
+            return readEpicPage(document, labels);
+        }
+
+        async function waitForUserToPass(check: EpicUserCheck): Promise<EpicPageState> {
             const seen = describeEpicPage(check, document);
             console.warn(`[claimer] Epic wants the user first: ${seen}`);
             // A check reloading itself keeps its first announcement and wait, so it can't hold the tab for good.
@@ -297,7 +306,9 @@ export default defineContentScript({
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
             if (!isRepeat) {
                 await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
-                await requestTabToFront();
+                // The background shows one gate tab at a time.
+                if (check.kind === 'gate') await reportGateWaiting();
+                else await requestTabToFront();
             }
             try {
                 const deadline = since + CAPTCHA_WAIT_MS;
@@ -458,6 +469,38 @@ export default defineContentScript({
                 console.error('[claimer] Could not bring the stalled checkout forward:', error);
             }
             traceStep(answer === 'shown' ? 'brought forward' : 'not brought forward');
+        }
+
+        // Pacing must never cost a free game: no answer, or CHECKOUT_TURN_MAX_WAIT_MS of waiting, and "Get" is clicked.
+        async function waitForCheckoutTurn() {
+            const giveUpAt = Date.now() + CHECKOUT_TURN_MAX_WAIT_MS;
+            let waitMs = await askCheckoutTurn();
+            while (waitMs > 0 && Date.now() < giveUpAt) {
+                await wait(Math.min(waitMs, CHECKOUT_TURN_POLL_MAX_MS, giveUpAt - Date.now()));
+                waitMs = await askCheckoutTurn();
+            }
+            if (waitMs > 0) console.warn('[claimer] No turn for the checkout in time; clicking "Get" anyway');
+        }
+
+        // 0 means go on. Never throws.
+        async function askCheckoutTurn(): Promise<number> {
+            try {
+                const answer: unknown = await browser.runtime.sendMessage({ target: 'background', action: 'epicCheckoutTurn' });
+                const waitMs = (answer as { waitMs?: unknown } | undefined)?.waitMs;
+                return typeof waitMs === 'number' && Number.isFinite(waitMs) ? waitMs : 0;
+            } catch (error: unknown) {
+                console.error('[claimer] Could not ask for the checkout turn:', error);
+                return 0;
+            }
+        }
+
+        // Never throws: the tab waits for the user either way.
+        async function reportGateWaiting() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the gate:', error);
+            }
         }
 
         // Never throws: the claim carries on either way.
