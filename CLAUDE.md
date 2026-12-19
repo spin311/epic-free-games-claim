@@ -355,8 +355,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   still listed as upcoming after its start (a lagging feed) is asked again 15 minutes later, up to 1 hour after
   `startDate`. It never moves a pending future alarm later, and is cleared with Auto-claim off, on browser-start
   frequency, with Epic claiming off (Epic is listed even then) or with nothing upcoming. `handleUnlockAlarm` takes
-  the same lock as a scheduled check and retries in 5 minutes when a run (Claim now included) is going; a scheduled
-  check never starts while one is (#346). Also the first-claim wait: a fresh install claims nothing for
+  the same lock as a scheduled check and retries in 5 minutes when a run (Claim now included) is going. It runs a
+  check only while an upcoming Epic game is in its unlock window (`isEpicUnlockWindowOpen`: from 1 minute to 1 hour
+  after `startDate`); otherwise a run already listed the game or Epic is off, and it only sets the next alarm or
+  clears it. A scheduled check never starts
+  while one is (#346). Also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
   returns while `isFirstClaimWaiting` (no `lastOpened`, `firstClaimAt` in the future; a corrupt value
