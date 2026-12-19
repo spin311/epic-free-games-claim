@@ -58,7 +58,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic asks for a captcha after more than 3 claims in 5 minutes, so the next one waits.",
+    "message": "Epic often asks for a captcha after more than 3 claims in 5 minutes, so the next one waits.",
     "description": "Tooltip on the \"i\" next to the wait in the popup header: why Epic's next claim waits. Keep Epic in English."
   },
   "lastCheckJustNow": {

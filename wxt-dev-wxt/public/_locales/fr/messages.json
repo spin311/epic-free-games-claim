@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic demande un captcha après plus de 3 récupérations en 5 minutes, donc la suivante attend."
+    "message": "Epic demande souvent un captcha après plus de 3 récupérations en 5 minutes, donc la suivante attend."
   },
   "lastCheckJustNow": {
     "message": "Vérifié à l'instant"

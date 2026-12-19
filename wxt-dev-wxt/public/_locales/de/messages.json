@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic verlangt ein Captcha nach mehr als 3 Abholungen in 5 Minuten, darum wartet die nächste."
+    "message": "Epic verlangt oft ein Captcha nach mehr als 3 Abholungen in 5 Minuten, darum wartet die nächste."
   },
   "lastCheckJustNow": {
     "message": "Gerade geprüft"

@@ -32,6 +32,27 @@ export type TabWaitOutcome = "closed" | "timed out" | "released";
 
 export type EpicWaitReason = "window" | "spacing";
 
+// A gate tab's wait for its turn so far.
+export interface GateTurnWait {
+  slotMs: number;
+  windowMs: number;
+  // The last answer's time and what it waited for: the time from it to the next ask counts for that.
+  answeredAt: number;
+  reason: "slot" | EpicWaitReason | null;
+}
+
+// The spacing's part is told by the gap since the last checkout, not as a wait.
+export function gateTurnWaitAt(previous: GateTurnWait | undefined, now: number): GateTurnWait {
+  if (!previous) return { slotMs: 0, windowMs: 0, answeredAt: now, reason: null };
+  const sinceAnswer = Math.max(0, now - previous.answeredAt);
+  return {
+    slotMs: previous.slotMs + (previous.reason === "slot" ? sinceAnswer : 0),
+    windowMs: previous.windowMs + (previous.reason === "window" ? sinceAnswer : 0),
+    answeredAt: now,
+    reason: previous.reason,
+  };
+}
+
 // Times after `now` are dropped, so a clock set back can't make a wait longer than the window.
 export function readRecentOrders(value: unknown, now: number): number[] {
   if (!Array.isArray(value)) return [];
@@ -58,7 +79,13 @@ export function epicClaimWait(input: {
   return windowMs >= spacingMs ? { waitMs: windowMs, reason: "window" } : { waitMs: spacingMs, reason: "spacing" };
 }
 
-// `sinceCheckoutMs` is set after a spacing wait: the gap since the checkout is what the reports tune.
+// The reports tune the spacing from this gap, so it is given whenever the last checkout ended within the window,
+// with or without a wait.
+export function epicGapSinceCheckout(lastCheckoutEndedAt: number | null, now: number): number | null {
+  if (lastCheckoutEndedAt === null || now - lastCheckoutEndedAt > EPIC_ORDER_WINDOW_MS) return null;
+  return Math.max(0, now - lastCheckoutEndedAt);
+}
+
 export function describeEpicClaimWait(input: {
   slotWaitedMs: number;
   windowWaitedMs: number;
@@ -72,7 +99,7 @@ export function describeEpicClaimWait(input: {
     slotWaitedMs > 0 ? `waited ${seconds(slotWaitedMs)} s for another Epic claim` : null,
     windowWaitedMs > 0 ? `waited ${clock(windowWaitedMs)} for the order window` : null,
     sinceCheckoutMs !== null ? `${seconds(sinceCheckoutMs)} s after the last checkout` : null,
-    `${ordersInWindow} ${ordersInWindow === 1 ? "order" : "orders"} in 5 min`,
+    `${ordersInWindow} ${ordersInWindow === 1 ? "order" : "orders"} in ${EPIC_ORDER_WINDOW_MS / 60_000} min`,
   ].filter((part) => part !== null).join("; ");
 }
 

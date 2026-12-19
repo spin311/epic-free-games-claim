@@ -207,7 +207,10 @@ import {isEpicSignInPage} from "@/entrypoints/utils/loginUrls.ts";
 import {
   CLAIM_TAB_SPACING_MS,
   describeEpicClaimWait,
+  epicGapSinceCheckout,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
+  GateTurnWait,
+  gateTurnWaitAt,
   EPIC_RECENT_ORDERS_KEY,
   epicClaimWait,
   KEEP_ALIVE_INTERVAL_MS,
@@ -336,6 +339,8 @@ export const background = {
   gateTabsToShow: [] as { tabId: number; windowId?: number }[],
   // The watch over each gate tab's checkout, one per turn: a second gate ends it, and the next turn starts its own.
   gateCheckoutWatches: new Map<number, object>(),
+  // Each gate tab's wait for its turn so far, by reason, for its note once the turn comes.
+  gateTurnWaits: new Map<number, GateTurnWait>(),
   // A claim tab selected for its stalled checkout → the tab the user was on, selected again when it closes.
   stalledCheckoutReturnTabs: new Map<number, number>(),
   // "Claim now" or "Try again", not the schedule.
@@ -1033,8 +1038,7 @@ export const background = {
             : { waitMs: KEEP_ALIVE_INTERVAL_MS, reason: "slot" as const };
         if (wait.waitMs <= 0 || wait.reason === null) {
           this.epicCheckoutHolder = "opening";
-          const lastEnded = this.lastEpicCheckoutEndedAt;
-          const sinceCheckoutMs = waited.spacing > 0 && lastEnded !== null ? now - lastEnded : null;
+          const sinceCheckoutMs = epicGapSinceCheckout(this.lastEpicCheckoutEndedAt, now);
           return {
             stop: null,
             note: describeEpicClaimWait({ slotWaitedMs: waited.slot, windowWaitedMs: waited.window, sinceCheckoutMs, ordersInWindow: orders.length }),
@@ -1078,10 +1082,11 @@ export const background = {
     await this.storeEpicNextClaimAt();
   },
 
-  // The earliest end of the window waits going on, or none. Never rejects: a failed write must not end the
-  // claims, and the popup ignores a time already past.
+  // The earliest end still to come of the window waits going on, or none: an end already past would hide a later
+  // one. Never rejects: a failed write must not end the claims.
   async storeEpicNextClaimAt(): Promise<void> {
-    const ends = [...this.epicWindowWaitEnds.values()];
+    const now = this.now();
+    const ends = [...this.epicWindowWaitEnds.values()].filter((end) => end > now);
     await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, ends.length === 0 ? null : Math.min(...ends))
         .catch((e: unknown) => logError("storeEpicNextClaimAt", e));
   },
@@ -1562,12 +1567,22 @@ export const background = {
     const wait = holder !== null && holder !== tabId
         ? { waitMs: KEEP_ALIVE_INTERVAL_MS, reason: "slot" as const }
         : this.epicPacingWait(orders, now);
+    const waited = gateTurnWaitAt(this.gateTurnWaits.get(tabId), now);
     if (wait.waitMs <= 0 || wait.reason === null) {
       this.epicCheckoutHolder = tabId;
+      this.gateTurnWaits.delete(tabId);
+      // Its run's note told the wait before its tab opened, which may be many orders ago.
+      this.epicClaimWaitNotes.set(tabId, describeEpicClaimWait({
+        slotWaitedMs: waited.slotMs,
+        windowWaitedMs: waited.windowMs,
+        sinceCheckoutMs: epicGapSinceCheckout(this.lastEpicCheckoutEndedAt, now),
+        ordersInWindow: orders.length,
+      }));
       void this.watchGateCheckout(tabId, url);
       await this.endEpicWindowWait(tabId);
       return { waitMs: 0 };
     }
+    this.gateTurnWaits.set(tabId, { ...waited, reason: wait.reason });
     if (wait.reason === "window") await this.showEpicWindowWait(tabId, now + wait.waitMs);
     else await this.endEpicWindowWait(tabId);
     return { waitMs: wait.waitMs };
@@ -1623,6 +1638,7 @@ export const background = {
   // and countdown go.
   async handleTabRemoved(tabId: number): Promise<void> {
     this.epicClaimWaitNotes.delete(tabId);
+    this.gateTurnWaits.delete(tabId);
     await this.endEpicWindowWait(tabId);
     if (this.epicGateTabs.has(tabId)) await this.endGateTab(tabId);
   },

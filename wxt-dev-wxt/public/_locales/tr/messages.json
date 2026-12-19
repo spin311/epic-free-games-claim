@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic, 5 dakikada 3'ten fazla alımdan sonra captcha ister, bu yüzden sıradaki bekler."
+    "message": "Epic, 5 dakikada 3'ten fazla alımdan sonra çoğu zaman captcha ister, bu yüzden sıradaki bekler."
   },
   "lastCheckJustNow": {
     "message": "Son kontrol: az önce"

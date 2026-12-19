@@ -7,6 +7,8 @@ import {
   EPIC_ORDER_WINDOW_MS,
   EPIC_ORDERS_PER_WINDOW,
   epicClaimWait,
+  epicGapSinceCheckout,
+  gateTurnWaitAt,
   KEEP_ALIVE_INTERVAL_MS,
   pauseWithKeepAlive,
   readRecentOrders,
@@ -89,6 +91,12 @@ describe('epicClaimWait', () => {
         .toEqual({ waitMs: 220 * S, reason: 'window' });
   });
 
+  // The oldest of three orders leaves the window at exactly 5 minutes.
+  it('is no wait when the third newest order is exactly 5 minutes old', () => {
+    expect(epicClaimWait({ orders: [100 * S, 350 * S, 390 * S], lastCheckoutEndedAt: null, now: 400 * S }))
+        .toEqual({ waitMs: 0, reason: null });
+  });
+
   it('is no wait for 3 orders spread over more than 5 minutes', () => {
     expect(epicClaimWait({ orders: [0, 100 * S, 301 * S], lastCheckoutEndedAt: null, now: 302 * S })).toEqual({ waitMs: 0, reason: null });
   });
@@ -146,6 +154,41 @@ describe('describeEpicClaimWait', () => {
   });
 });
 
+describe('epicGapSinceCheckout', () => {
+  const S = 1000;
+
+  it('is the gap since a checkout that ended within the order window', () => {
+    expect(epicGapSinceCheckout(60 * S, 100 * S)).toBe(40 * S);
+    expect(epicGapSinceCheckout(0, 300 * S)).toBe(300 * S);
+  });
+
+  it('is nothing without a checkout, or for one that ended longer ago than the window', () => {
+    expect(epicGapSinceCheckout(null, 100 * S)).toBeNull();
+    expect(epicGapSinceCheckout(0, 301 * S)).toBeNull();
+  });
+
+  // A clock set back.
+  it('is 0 for a checkout that ended later than now', () => {
+    expect(epicGapSinceCheckout(200 * S, 100 * S)).toBe(0);
+  });
+});
+
+describe('gateTurnWaitAt', () => {
+  it('starts with nothing waited at the first ask', () => {
+    expect(gateTurnWaitAt(undefined, 50_000)).toEqual({ slotMs: 0, windowMs: 0, answeredAt: 50_000, reason: null });
+  });
+
+  it('counts the time since the last answer for what that answer waited for', () => {
+    const afterSlot = gateTurnWaitAt({ slotMs: 3_000, windowMs: 0, answeredAt: 10_000, reason: 'slot' }, 13_000);
+    expect(afterSlot).toEqual({ slotMs: 6_000, windowMs: 0, answeredAt: 13_000, reason: 'slot' });
+
+    const afterWindow = gateTurnWaitAt({ ...afterSlot, reason: 'window' }, 73_000);
+    expect(afterWindow).toMatchObject({ slotMs: 6_000, windowMs: 60_000 });
+
+    expect(gateTurnWaitAt({ ...afterWindow, reason: 'spacing' }, 88_000)).toMatchObject({ slotMs: 6_000, windowMs: 60_000 });
+  });
+});
+
 describe('withWaitNote', () => {
   it('puts the wait note first, then the note', () => {
     expect(withWaitNote('wait', 'note', 400)).toBe('wait; note');
@@ -163,6 +206,14 @@ describe('withWaitNote', () => {
     expect(result).toHaveLength(400);
     expect(result.startsWith('waited 3:40 for the order window; 2 orders in 5 min; …')).toBe(true);
     expect(result.endsWith(note.slice(-20))).toBe(true);
+  });
+
+  it('keeps a note that just fits whole, and cuts one a character longer', () => {
+    const fits = 'a'.repeat(14);
+
+    expect(withWaitNote('wait', fits, 20)).toBe(`wait; ${fits}`);
+    expect(withWaitNote('wait', `${fits}b`, 20)).toBe(`wait; …${'a'.repeat(12)}b`);
+    expect(withWaitNote('wait', `${fits}b`, 20)).toHaveLength(20);
   });
 });
 

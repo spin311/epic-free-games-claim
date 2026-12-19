@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic 在 5 分鐘內領取超過 3 次後會要求驗證碼，所以下一次需要等待。"
+    "message": "Epic 在 5 分鐘內領取超過 3 次後常會要求驗證碼，所以下一次需要等待。"
   },
   "lastCheckJustNow": {
     "message": "剛剛檢查過"

@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic yêu cầu captcha sau hơn 3 lần nhận trong 5 phút, nên lần tiếp theo phải chờ."
+    "message": "Epic thường yêu cầu captcha sau hơn 3 lần nhận trong 5 phút, nên lần tiếp theo phải chờ."
   },
   "lastCheckJustNow": {
     "message": "Vừa kiểm tra"

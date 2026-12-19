@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic chiede un captcha dopo più di 3 riscatti in 5 minuti, quindi il prossimo aspetta."
+    "message": "Epic chiede spesso un captcha dopo più di 3 riscatti in 5 minuti, quindi il prossimo aspetta."
   },
   "lastCheckJustNow": {
     "message": "Controllato ora"

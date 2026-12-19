@@ -4714,6 +4714,31 @@ describe('Epic claims, one at a time', () => {
     expect(turn.note).toBe('waited 30 s for another Epic claim; 15 s after the last checkout; 0 orders in 5 min');
   });
 
+  // The reports tune the spacing from these gaps, so they carry one even when nothing waited.
+  it('says how long after the last checkout a claim came, also without a wait, while that checkout is within 5 minutes', async () => {
+    const { runner } = pacedRunner();
+    runner.lastEpicCheckoutEndedAt = -40_000;
+
+    expect((await runner.waitForEpicTurn(async () => null)).note).toBe('40 s after the last checkout; 0 orders in 5 min');
+
+    runner.epicCheckoutHolder = null;
+    runner.lastEpicCheckoutEndedAt = -301_000;
+    expect((await runner.waitForEpicTurn(async () => null)).note).toBe('0 orders in 5 min');
+  });
+
+  // A wait already past, kept by a claim that never got to end it, would hide the live one's countdown.
+  it("shows the countdown of the order-window wait still to come, not one already past", async () => {
+    const { runner } = pacedRunner();
+    runner.epicWindowWaitEnds = new Map<object, number>([[{}, -1_000]]);
+
+    await runner.showEpicWindowWait({}, 200_000);
+    expect(await nextClaimAt()).toBe(200_000);
+
+    runner.epicWindowWaitEnds = new Map<object, number>([[{}, -1_000]]);
+    await runner.storeEpicNextClaimAt();
+    expect(await nextClaimAt()).toBeNull();
+  });
+
   it('says in the wait note how long it waited for the order window', async () => {
     await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
     const { runner } = pacedRunner();
@@ -5377,6 +5402,41 @@ describe('Epic claims, one at a time', () => {
 
       expect(await askTurn(runner, 7)).toEqual({ waitMs: 0 });
       expect(runner.epicCheckoutHolder).toBe(7);
+    });
+
+    // Its run's note told the wait before its tab opened, minutes and orders ago.
+    it("gives a gate tab's reports the wait for its own turn, from its first ask, with the orders at its turn", async () => {
+      await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+      const { runner } = gateRunner();
+      runner.epicClaimWaitNotes.set(7, '0 orders in 5 min');
+      await gateWaiting(runner, 7);
+      await askTurn(runner, 7);
+      await runner.wait(150_000);
+      await askTurn(runner, 7);
+      await runner.wait(148_000);
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 0 });
+      await runner.handleMessage(
+        { target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, note: 'Get 0s' } },
+        { tab: { id: 7 }, url: epicLink('a') } as never,
+      );
+
+      expect(await logTexts()).toContain('Epic Games claim store.epicgames.com/en-US/p/a: OK (waited 4:58 for the order window; 3 orders in 5 min; Get 0s)');
+    });
+
+    it("says in a gate tab's note how long it waited for another tab's checkout, and how long after it it came", async () => {
+      const { runner, closesAt } = gateRunner();
+      closesAt.set(100, 30_000);
+      runner.epicCheckoutHolder = 100;
+      await checkoutStarted(runner, 100);
+      await askTurn(runner, 7);
+      await runner.wait(30_000);
+      runner.endEpicCheckout(100, 'closed');
+      await askTurn(runner, 7);
+      await runner.wait(15_000);
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 0 });
+      expect(runner.epicClaimWaitNotes.get(7)).toBe('waited 30 s for another Epic claim; 15 s after the last checkout; 0 orders in 5 min');
     });
 
     // A clock set back after a checkout stamped its end in the future.

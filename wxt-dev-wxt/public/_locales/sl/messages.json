@@ -73,7 +73,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic zahteva captcho po več kot 3 prevzemih v 5 minutah, zato naslednji prevzem počaka."
+    "message": "Epic pogosto zahteva captcho po več kot 3 prevzemih v 5 minutah, zato naslednji prevzem počaka."
   },
   "lastCheckJustNow": {
     "message": "Pravkar preverjeno"

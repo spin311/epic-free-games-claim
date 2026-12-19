@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGame": {
-    "message": "Ďalšia hra Epic o $TIME$",
+    "message": "Ďalšia hra Epic za $TIME$",
     "placeholders": {
       "time": {
         "content": "$1",
@@ -64,7 +64,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "Epic vyžaduje captchu po viac ako 3 prevzatiach za 5 minút, preto ďalšie počká."
+    "message": "Epic často vyžaduje captchu po viac ako 3 prevzatiach za 5 minút, preto ďalšie počká."
   },
   "lastCheckJustNow": {
     "message": "Skontrolované práve teraz"
