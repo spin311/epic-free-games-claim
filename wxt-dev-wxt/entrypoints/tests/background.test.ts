@@ -1022,6 +1022,7 @@ describe('findLunaLandingHost', () => {
 
   it('reads luna.amazon.com when Amazon does not redirect', async () => {
     const { runner } = tabRunner('https://luna.amazon.com/claims/home');
+    runner.lunaLandingSettleMs = 0;
 
     expect(await runner.findLunaLandingHost()).toBe('luna.amazon.com');
   });
@@ -1039,6 +1040,40 @@ describe('findLunaLandingHost', () => {
 
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe(expected);
     }
+  });
+
+  it('returns null for an empty or missing tab URL', async () => {
+    for (const url of ['', undefined]) {
+      const { runner } = tabRunner('x');
+      vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 7, url } as never);
+      runner.lunaLandingSettleMs = 0;
+
+      expect(await runner.findLunaLandingHost()).toBeNull();
+    }
+  });
+
+  it('keeps reading after the load, and a regional host seen at any read wins', async () => {
+    const { runner, removed } = tabRunner('https://luna.amazon.com/claims/home');
+    const urls = ['https://luna.amazon.com/claims/home', 'https://luna.amazon.com/claims/home', 'https://luna.amazon.de/claims/home'];
+    let reads = 0;
+    vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation(async () => ({ id: 7, url: urls[Math.min(reads++, urls.length - 1)] }) as never);
+    runner.wait = async () => undefined;
+    runner.lunaLandingSettleMs = 5000;
+
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.de');
+    expect(reads).toBe(3);
+    expect(removed).toEqual([7]);
+  });
+
+  it('reads luna.amazon.com for the whole settle when it stays there', async () => {
+    const { runner } = tabRunner('https://luna.amazon.com/claims/home');
+    const get = vi.spyOn(fakeBrowser.tabs, 'get');
+    get.mockClear();
+    runner.wait = async () => undefined;
+    runner.lunaLandingSettleMs = 5000;
+
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.com');
+    expect(get).toHaveBeenCalledTimes(6);
   });
 
   it('closes the tab when it never loads', async () => {
@@ -1107,6 +1142,21 @@ describe('missingLunaRegionalHost with a stored site', () => {
       expect(await runner.missingLunaRegionalHost(offline)).toBe('luna.amazon.de');
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
     }
+  });
+
+  it('opens no tab for a granted site', async () => {
+    const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25 });
+    withAccess(runner, ['primeGaming', 'luna.amazon.de']);
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBeNull();
+    expect(tabs).toHaveLength(0);
+  });
+
+  it('keeps the stored site when the tab lands on a granted regional host', async () => {
+    const { runner } = await storedSiteRunner(async () => 'luna.amazon.fr', { checkedHoursAgo: 25 });
+    withAccess(runner, ['primeGaming', 'luna.amazon.fr']);
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBe('luna.amazon.de');
   });
 
   it('opens no tab inside the daily interval', async () => {
@@ -1187,7 +1237,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
 
     // The redirect is inconsistent, so a lookup that gets luna.amazon.com proves
     // nothing: a known site waiting for its grant is offered without another check.
-    it('offers the known site without checking again, even when the redirect check says no', async () => {
+    it('inside the day, offers the known site without checking again, even when the redirect check says no', async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
       await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, hoursAgo(2));
       const { runner, detections } = regionalRunner({ isRedirecting: false });

@@ -218,6 +218,9 @@ const OFFLINE_RETRY_MINUTES = 15;
 // So one claim tab whose page never loads can't stall the rest of the run.
 const TAB_LOAD_TIMEOUT_MS = 60_000;
 const TAB_LOAD_POLL_MS = 100;
+// Luna can move a loaded page to a country site; polling every second also keeps the MV3 worker alive.
+const LUNA_LANDING_SETTLE_MS = 5000;
+const LUNA_LANDING_POLL_MS = 1000;
 // A whole store request, retries included, when its caller sets no limit:
 // a request that never answers would hold the run open for good.
 const STORE_REQUEST_TIMEOUT_MS = 60_000;
@@ -250,6 +253,14 @@ const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
   "signed out": "stopped after a claim tab found the account signed out",
   "list only": "stopped because list-only mode was switched on",
 };
+
+function hostOf(url: string | undefined): string | null {
+  try {
+    return new URL(url ?? "").host || null;
+  } catch {
+    return null;
+  }
+}
 
 export const background = {
   // A second run would open a second claim tab for every game the first is
@@ -2072,12 +2083,20 @@ export const background = {
 
   // Only a page shows where luna.amazon.com sends this user: a fetch hides a
   // redirect's target. Our Prime Gaming script acts only on a message, and none is sent.
+  lunaLandingSettleMs: LUNA_LANDING_SETTLE_MS,
+
   async findLunaLandingHost(): Promise<string | null> {
     const tab = await browser.tabs.create({ url: LUNA_CLAIMS_URL, active: false });
     if (!tab?.id) return null;
     try {
       await this.waitForTabToLoad(tab.id);
-      return new URL((await browser.tabs.get(tab.id)).url ?? "").host || null;
+      const readHost = async () => hostOf((await browser.tabs.get(tab.id!)).url);
+      let host = await readHost();
+      for (let left = this.lunaLandingSettleMs; left > 0 && !isLunaRegionalHost(host); left -= LUNA_LANDING_POLL_MS) {
+        await this.wait(Math.min(LUNA_LANDING_POLL_MS, left));
+        host = await readHost();
+      }
+      return host;
     } finally {
       await browser.tabs.remove(tab.id).catch(() => undefined);
     }
