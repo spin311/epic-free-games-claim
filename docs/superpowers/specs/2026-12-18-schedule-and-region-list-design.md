@@ -121,6 +121,8 @@ what is recorded, and the next failure shows it again.
 **Current users.** `dismissedAt` and the game on a claim error are new stored fields: older records lack them and
 read as today (no game: only the update rule and Dismiss apply). Add them to `release/userState.ts` once shipped.
 
+Built on feat/warnings-clear (19 Dec 2026).
+
 ## Testing
 
 - Unit: the slack (59, 55 and 54 minutes after an hourly run); the unlock rule (no upcoming game, one unlocked

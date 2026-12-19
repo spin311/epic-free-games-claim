@@ -141,7 +141,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `primegaming.content.ts` — content scripts injected on store pages
 - `microsoft.content.ts` / `legacygames.content.ts` — redeem a Prime Gaming code on that
   store's own page (GOG's lives in `gog.content.ts`); anything that doesn't confirm lands in
-  the popup's pending-redemptions list (live; its dismiss removes one entry through the background)
+  the popup's pending-redemptions list (`PendingRedemptions`, live; its dismiss removes one entry through the background; it sits above the tabs, next to `SignInNotice`)
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
   Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,
@@ -211,7 +211,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   pulses until its image loads. `hooks/usePreloadImages.ts` starts the downloads as the popup opens.
   `SignInNotice`, above the tabs so it shows on either tab: one line per enabled store
   (`platformToggles.ts`' `enabledStores`, the switch and its site access) recorded signed out
-  (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`
+  (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`. `PendingRedemptions` sits right after it, also above the tabs
 - `hooks/useStorage.ts` — typed wrapper over `browser.storage`. `useStorage` (settings the popup edits) and
   `useStorageValue` (read-only, which `useCurrentGames` uses for every game list so it updates while the install
   listing finishes) are both live; only `useStorage`'s setter writes (never what it read, so opening the popup
@@ -226,10 +226,10 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   confirmed after it raises `counter` (`handleCounterChange`, from `storage.onChanged`; only Epic's tabs
   are waited for), `runResultBadge` works it out from storage, as the popup reads it: "!" when an
   enabled store needs the user (`storeNeedsYou`: a warning `activeProblem` shows, or a recorded
-  sign-out; also Prime Gaming's regional site without access), else the games claimed since the popup
+  sign-out; also Prime Gaming's regional site without access; also a waiting code, `hasPendingRedemptions`, which keeps the "!" until the user clears it), else the games claimed since the popup
   was last opened (`counter` minus `badgeSeenCounter`, green), else in list-only mode the games left to
   claim (`waitingGames`, blue), else a green "✓". The popup's `markBadgeSeen` clears it and stores
-  `badgeSeenCounter`; an update stores it when unset, so claims from before don't count. A claim tab
+  `badgeSeenCounter`; an update stores it when unset, so claims from before don't count. After an update the "!" replaces the update text when a store needs the user (`showUpdateBadge`). A claim tab
   reporting a problem, or Epic or IndieGala signed out, shows "!" at once; one reporting OK outside a run works the
   badge out again (it confirms its claim before the OK, so a card's pick after a warning kept "!" until 4.3.3). Until 4.2.0 the badge kept
   the last store's count of claim tabs, which read as claimed),
@@ -315,18 +315,28 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   and no OK comes). After an OK it keeps it only while that missing buy button is less than `MISSING_BUTTON_STREAK_MS`
   (72 h) old: other games' claims record OKs, and a game is tried again a day later. A `since` after its `at` (the
   clock set back) is shown at once. A problem report still lists one not
-  shown yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK). Epic's
+  shown yet ("not shown yet: network at …, failing since …"; "never OK; not shown yet: …" without an OK), and one set aside ("set aside at … (dismissed)"; the other reasons read "game no longer listed", "update", "store off"). Every health write goes through `updateStorageItem`. A claim error from a claim tab stores its `game` (`claimGameKey`: Epic's product key or Steam's app id, from the tab's address). Epic's
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
   the buttons; other warnings lead with "Report a problem". A claim-stage warning clears when a later
-  claim tab reports OK, or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
+  claim tab reports OK, is set aside (below), or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never
   "notFree", which stays until a claim tab reports OK or another problem replaces it (from 4.3.2 that can be a
   missing buy button, which its grace keeps hidden, so no warning shows meanwhile). A listed game Epic sells (`priced`, or `notFree` at the
   checkout) is never settled, so while it is listed an older "unfinished" or "changed" warning also stays until a
-  claim tab reports OK),
+  claim tab reports OK. A warning can also be set aside: the record gets `dismissedAt` and `dismissedWhy`
+  (`dismissed`, `gameGone`, `update` or `storeOff`), and `activeProblem` hides an error recorded at or before
+  `dismissedAt`, so one recorded later shows at once. Set aside is never an OK: it leaves `lastOkAt` and the
+  network and missing-button streaks alone. Records without these fields read as before. Four rules do it, each
+  logging a line when it set something aside; all but the update rule then work the badge out again outside a run. After each Epic or Steam listing, list-only runs included,
+  `setAsideStaleClaimWarning` sets aside a claim warning whose `game` is no longer listed or is settled (Epic:
+  claimed or in `epicUnavailable`; Steam: claimed); it skips a game whose Epic tab is open, a warning without a
+  `game`, and a listing where an Epic source failed, and a failure of its own is logged, never thrown. After an
+  update, `setAsideClaimWarningsAfterUpdate` sets aside Epic's and Steam's claim warnings. When a store's switch
+  goes off, `handleStoreSwitchOff` sets aside both stages of that store. The dialog's "Dismiss" button
+  (`dismissHealthWarning`) sets aside both stages of its store),
   `scheduling.ts` (also the first-claim wait: a fresh install claims nothing for
   `FIRST_CLAIM_DELAY_MINUTES` (30), so the user can sign in to the stores first. `handleInstall` stores
   `firstClaimAt`, sets `welcomePending` and creates the one-shot `FIRST_CLAIM_ALARM`; `checkAndClaimIfDue`
@@ -357,7 +367,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   per 2 minutes (`loginRecheckAt`) and skipped during a run). Prime Gaming is rechecked while recorded signed in
   without Prime too, since the user may have switched to an account with it (#185). Its Prime part (`recheckPrimeLogin`) stores the
   country's Luna site when Amazon sends the lookup on to one without access (`missingLunaRegionalHost`, whose
-  hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158); switching Prime
+  hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158). The same daily tab
+  drops a stored site still without access once it lands on `luna.amazon.com` after a 5 s settle
+  (`findLunaLandingHost`, `LUNA_LANDING_SETTLE_MS`); a fetch that sees no redirect proves nothing; switching Prime
   Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle). Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed
   out: "Allow access" for luna.amazon.de showed about 20 s after the switch; 4.2.0 showed nothing. A store's "Log in" link only opens its
   sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no
@@ -394,7 +406,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   languages, read Dec 18 2026: a signed-in account's page can come in its language, and a Portuguese one was
   handed to the user as a gate until 4.3.3, #302) is `unavailable`, not a gate: no one can pass it, so the tab sends
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
-  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed; nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
+  adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed after every complete Epic listing, list-only runs too (`tidyEpicListing`); nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
   Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not:
   Epic's list follows the IP address, and whether the gate follows it or the account's
