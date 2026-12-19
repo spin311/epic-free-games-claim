@@ -367,9 +367,13 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   per 2 minutes (`loginRecheckAt`) and skipped during a run). Prime Gaming is rechecked while recorded signed in
   without Prime too, since the user may have switched to an account with it (#185). Its Prime part (`recheckPrimeLogin`) stores the
   country's Luna site when Amazon sends the lookup on to one without access (`missingLunaRegionalHost`, whose
-  hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158). The same daily tab
-  drops a stored site still without access once it lands on `luna.amazon.com` after a 5 s settle
-  (`findLunaLandingHost`, `LUNA_LANDING_SETTLE_MS`); a fetch that sees no redirect proves nothing; switching Prime
+  hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158). A lookup that fails
+  while a site without access is stored offers that site again with no tab: the failure is most likely the redirect
+  to it, and a fetch that sees no redirect proves nothing. A `luna.amazon.com` answer that says signed out while such
+  a site is stored, in a run's check or this recheck, records no sign-out and runs the same daily tab
+  (`dropLunaSiteIfNotRedirected`, the shared `primeGamingRegionCheckedAt` stamp): when it stays on `luna.amazon.com`
+  after a 5 s settle (`findLunaLandingHost`, `LUNA_LANDING_SETTLE_MS`), Amazon no longer sends this browser there, so
+  the site goes, with its "Allow access" prompt and "!", and the activity log says so; switching Prime
   Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle). Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed
   out: "Allow access" for luna.amazon.de showed about 20 s after the switch; 4.2.0 showed nothing. A store's "Log in" link only opens its
   sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no

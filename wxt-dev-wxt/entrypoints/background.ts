@@ -2001,10 +2001,13 @@ export const background = {
       console.warn("Prime Gaming background lookup failed; falling back to the claims page");
       await this.recordStoreFailure(Platforms.PrimeGaming, e);
     }
-    // A .com answer while the user's own site isn't granted: signed out proves nothing
-    // (.com may not see an amazon.de session); signed in means that site isn't needed.
+    // A .com answer while the user's own site isn't granted: signed out isn't recorded (.com may not see an
+    // amazon.de session), and only the daily tab may drop the site; signed in means that site isn't needed.
     const ungrantedSite = lookup && lunaOrigin === LUNA_ORIGIN ? await this.ungrantedLunaSite() : null;
-    if (ungrantedSite && lookup?.status === "signed-out") return;
+    if (ungrantedSite && lookup?.status === "signed-out") {
+      await this.dropLunaSiteIfNotRedirected(ungrantedSite);
+      return;
+    }
     if (ungrantedSite) await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
     if (lookup?.status === "signed-out") {
       await recordLoginState(Platforms.PrimeGaming, false);
@@ -2069,27 +2072,37 @@ export const background = {
       // Throws when Amazon can't be reached at all: a real network failure,
       // which no known site explains.
       const isRedirecting = await this.isRedirectedToRegionalLuna();
-      const checkedAt = await getStorageItem<string>(LUNA_REGION_CHECKED_AT_KEY);
-      const isCheckDue = checkedAt === null || Date.now() - new Date(checkedAt).getTime() >= LUNA_REGION_CHECK_INTERVAL_MS;
-      // A site waiting for the user's grant stays until the daily tab shows Amazon no longer sends
-      // this browser there. Amazon's redirect is inconsistent, so a fetch that sees none proves nothing.
-      if (isMissing(known)) {
-        if (!isCheckDue) return known;
-        const landedOn = await this.landingHostAfterStamp();
-        if (landedOn === LUNA_HOST) {
-          await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
-          await logActivity(`${Platforms.PrimeGaming}: ${LUNA_HOST} no longer sends this browser to ${known}, so its site is no longer asked for`);
-          return null;
-        }
-        return isMissing(landedOn) ? landedOn : known;
-      }
-      if (!isRedirecting || !isCheckDue) return null;
+      // Already found and waiting for the user's grant. Amazon's redirect is
+      // inconsistent, so a check that happens to see none proves nothing.
+      if (isMissing(known)) return known;
+      if (!isRedirecting || !(await this.isLunaRegionCheckDue())) return null;
       const found = await this.landingHostAfterStamp();
       return isMissing(found) ? found : null;
     } catch (e) {
       console.warn("Prime Gaming: finding the regional Luna site failed:", e);
       return null;
     }
+  },
+
+  // A signed-out luna.amazon.com answer can't tell whether Amazon still sends this user to their site: only
+  // the tab shows it. Never throws: a failure only keeps the site.
+  async dropLunaSiteIfNotRedirected(site: LunaRegionalHost): Promise<void> {
+    try {
+      if (!(await this.isLunaRegionCheckDue())) return;
+      if ((await this.landingHostAfterStamp()) !== LUNA_HOST) return;
+      // The user may have granted it, or another site been found, while the tab was open.
+      if ((await this.ungrantedLunaSite()) !== site) return;
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
+      await logActivity(`${Platforms.PrimeGaming}: ${LUNA_HOST} no longer sends this browser to ${site}, so its site is no longer asked for`);
+    } catch (e) {
+      console.warn("Prime Gaming: checking the stored Luna site failed:", e);
+    }
+  },
+
+  // At most once a day; an unreadable stamp never blocks the check.
+  async isLunaRegionCheckDue(): Promise<boolean> {
+    const checkedAt = await getStorageItem<string>(LUNA_REGION_CHECKED_AT_KEY);
+    return checkedAt === null || !(Date.now() - new Date(checkedAt).getTime() < LUNA_REGION_CHECK_INTERVAL_MS);
   },
 
   // Stamped first, so a lookup that fails doesn't retry every run either. A failed tab gives null.
@@ -2103,24 +2116,26 @@ export const background = {
     }
   },
 
-  // Only a page shows where luna.amazon.com sends this user: a fetch hides a
-  // redirect's target. Our Prime Gaming script acts only on a message, and none is sent.
   lunaLandingSettleMs: LUNA_LANDING_SETTLE_MS,
 
+  // Only a page shows where luna.amazon.com sends this user: a fetch hides a
+  // redirect's target. Our Prime Gaming script acts only on a message, and none is sent.
   async findLunaLandingHost(): Promise<string | null> {
     const tab = await browser.tabs.create({ url: LUNA_CLAIMS_URL, active: false });
     if (!tab?.id) return null;
+    const tabId = tab.id;
     try {
-      await this.waitForTabToLoad(tab.id);
-      const readHost = async () => hostOf((await browser.tabs.get(tab.id!)).url);
+      await this.waitForTabToLoad(tabId);
+      const readHost = async () => hostOf((await browser.tabs.get(tabId)).url);
       let host = await readHost();
-      for (let left = this.lunaLandingSettleMs; left > 0 && !isLunaRegionalHost(host); left -= LUNA_LANDING_POLL_MS) {
+      for (let left = this.lunaLandingSettleMs; left > 0 && !isLunaRegionalHost(host);
+           left -= LUNA_LANDING_POLL_MS) {
         await this.wait(Math.min(LUNA_LANDING_POLL_MS, left));
         host = await readHost();
       }
       return host;
     } finally {
-      await browser.tabs.remove(tab.id).catch(() => undefined);
+      await browser.tabs.remove(tabId).catch(() => undefined);
     }
   },
 
@@ -2135,9 +2150,10 @@ export const background = {
   // Not checkPrimeGaming, which records health and can open a claims page. Storing the country's Luna
   // site here lets the popup ask for it before any run (#164); finding it may open a hidden tab, once a day.
   async runPrimeRecheck() {
+    const lunaOrigin = await this.lunaSiteOrigin();
     let lookup: PrimeLookup;
     try {
-      lookup = await this.loadPrimeLookup(await this.lunaSiteOrigin());
+      lookup = await this.loadPrimeLookup(lunaOrigin);
     } catch (e) {
       const regionalHost = await this.missingLunaRegionalHost(e);
       if (!regionalHost) throw e;
@@ -2150,6 +2166,9 @@ export const background = {
     } else if (lookup.status === "no-prime") {
       await recordLoginState(Platforms.PrimeGaming, true);
       await recordPrimeMembership(false);
+    } else if (lunaOrigin === LUNA_ORIGIN) {
+      const site = await this.ungrantedLunaSite();
+      if (site) await this.dropLunaSiteIfNotRedirected(site);
     }
   },
 
