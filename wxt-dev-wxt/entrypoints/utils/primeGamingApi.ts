@@ -14,12 +14,13 @@ import type { Browser } from "wxt/browser";
 
 export const LUNA_CLAIMS_URL = "https://luna.amazon.com/claims/home";
 export const LUNA_GRAPHQL_URL = "https://luna.amazon.com/graphql";
-export const LUNA_ORIGIN = "https://luna.amazon.com";
+export const LUNA_HOST = "luna.amazon.com";
+export const LUNA_ORIGIN = `https://${LUNA_HOST}`;
 const LUNA_CLAIM_BASE = "https://luna.amazon.com/claims";
 const REQUEST_TIMEOUT_MS = 15_000;
 // A regional Luna site serves the same claims page and GraphQL query as luna.amazon.com. Claim links
 // stay on luna.amazon.com: Amazon redirects those too, keeping their path.
-const LUNA_HOSTS: readonly string[] = ["luna.amazon.com", ...LUNA_REGIONAL_HOSTS];
+const LUNA_HOSTS: readonly string[] = [LUNA_HOST, ...LUNA_REGIONAL_HOSTS];
 
 // The regional Luna site Amazon redirects this user to while the extension
 // has no access to it (null otherwise); the popup asks for exactly that site.

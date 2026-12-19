@@ -996,7 +996,7 @@ describe('claimPrimeOffers', () => {
   });
 });
 
-describe('findLunaRedirectHost', () => {
+describe('findLunaLandingHost', () => {
   beforeEach(() => {
     fakeBrowser.reset();
   });
@@ -1012,12 +1012,18 @@ describe('findLunaRedirectHost', () => {
     return { runner, created, removed };
   }
 
-  it('reads the regional site an inactive tab lands on, then closes it', async () => {
+  it('reads the host an inactive tab lands on, then closes it', async () => {
     const { runner, created, removed } = tabRunner('https://luna.amazon.fr/claims/home?g=s');
 
-    expect(await runner.findLunaRedirectHost()).toBe('luna.amazon.fr');
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.fr');
     expect(created).toEqual([{ url: 'https://luna.amazon.com/claims/home', active: false }]);
     expect(removed).toEqual([7]);
+  });
+
+  it('reads luna.amazon.com when Amazon does not redirect', async () => {
+    const { runner } = tabRunner('https://luna.amazon.com/claims/home');
+
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.com');
   });
 
   // Claims tabs Amazon redirected show the user's site for free.
@@ -1038,8 +1044,84 @@ describe('findLunaRedirectHost', () => {
   it('closes the tab when it never loads', async () => {
     const { runner, removed } = tabRunner('about:blank', false);
 
-    await expect(runner.findLunaRedirectHost()).rejects.toThrow(/didn't load/);
+    await expect(runner.findLunaLandingHost()).rejects.toThrow(/didn't load/);
     expect(removed).toEqual([7]);
+  });
+});
+
+describe('missingLunaRegionalHost with a stored site', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
+  async function storedSiteRunner(landing: () => Promise<string | null>, opts: { checkedHoursAgo?: number; isRedirecting?: boolean } = {}) {
+    await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+    if (opts.checkedHoursAgo !== undefined) await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, hoursAgo(opts.checkedHoursAgo));
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming']);
+    runner.isRedirectedToRegionalLuna = async () => opts.isRedirecting ?? false;
+    const tabs: number[] = [];
+    runner.findLunaLandingHost = async () => { tabs.push(1); return landing(); };
+    return { runner, tabs };
+  }
+
+  const offline = new NetworkError('Failed to fetch');
+
+  it('clears the site and logs it when the daily tab lands on luna.amazon.com itself', async () => {
+    const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25 });
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBeNull();
+
+    expect(tabs).toHaveLength(1);
+    expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+    expect((await readActivityLog()).some((entry) => entry.text.includes('luna.amazon.com no longer sends'))).toBe(true);
+  });
+
+  it('opens that tab when the stored site has never been checked', async () => {
+    const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com');
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBeNull();
+    expect(tabs).toHaveLength(1);
+  });
+
+  it('keeps the site when the tab lands on it again', async () => {
+    const { runner } = await storedSiteRunner(async () => 'luna.amazon.de', { checkedHoursAgo: 25 });
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBe('luna.amazon.de');
+    expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+  });
+
+  it('offers the new site when the tab lands on another one without access', async () => {
+    const { runner } = await storedSiteRunner(async () => 'luna.amazon.fr', { checkedHoursAgo: 25 });
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBe('luna.amazon.fr');
+  });
+
+  it('keeps the site when the tab fails or lands somewhere else', async () => {
+    for (const landing of [async () => { throw new Error("tab didn't load"); }, async () => null, async () => 'www.amazon.com']) {
+      fakeBrowser.reset();
+      const { runner } = await storedSiteRunner(landing, { checkedHoursAgo: 25 });
+
+      expect(await runner.missingLunaRegionalHost(offline)).toBe('luna.amazon.de');
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    }
+  });
+
+  it('opens no tab inside the daily interval', async () => {
+    const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 2 });
+
+    expect(await runner.missingLunaRegionalHost(offline)).toBe('luna.amazon.de');
+    expect(tabs).toHaveLength(0);
+  });
+
+  it('stamps the day before the tab opens', async () => {
+    const { runner } = await storedSiteRunner(async () => { throw new Error("tab didn't load"); }, { checkedHoursAgo: 25 });
+
+    await runner.missingLunaRegionalHost(offline);
+
+    expect(Date.now() - new Date((await getStorageItem<string>(LUNA_REGION_CHECKED_AT_KEY))!).getTime()).toBeLessThan(60_000);
   });
 });
 
@@ -1058,7 +1140,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       withAccess(runner, opts.granted ?? ['primeGaming']);
       runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
       runner.isRedirectedToRegionalLuna = async () => opts.isRedirecting ?? true;
-      runner.findLunaRedirectHost = async () => { detections.push(1); return opts.target === undefined ? 'luna.amazon.fr' : opts.target; };
+      runner.findLunaLandingHost = async () => { detections.push(1); return opts.target === undefined ? 'luna.amazon.fr' : opts.target; };
       runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
       return { runner, opened, detections };
     }
@@ -1107,6 +1189,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
     // nothing: a known site waiting for its grant is offered without another check.
     it('offers the known site without checking again, even when the redirect check says no', async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
+      await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, hoursAgo(2));
       const { runner, detections } = regionalRunner({ isRedirecting: false });
 
       await runner.checkPrimeGaming(true);
@@ -1131,7 +1214,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
 
     it('treats a failed detection as no site found', async () => {
       const { runner } = regionalRunner();
-      runner.findLunaRedirectHost = async () => { throw new Error("tab didn't load"); };
+      runner.findLunaLandingHost = async () => { throw new Error("tab didn't load"); };
 
       await runner.checkPrimeGaming(true);
 
@@ -2118,7 +2201,7 @@ describe('recheckLogins', () => {
       const { runner } = recheckRunner();
       runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
       runner.isRedirectedToRegionalLuna = async () => true;
-      runner.findLunaRedirectHost = async () => 'luna.amazon.de';
+      runner.findLunaLandingHost = async () => 'luna.amazon.de';
       return runner;
     }
 
@@ -2147,7 +2230,7 @@ describe('recheckLogins', () => {
       await enableAll();
       const runner = redirectedRunner();
       let tabs = 0;
-      runner.findLunaRedirectHost = async () => { tabs += 1; return 'luna.amazon.de'; };
+      runner.findLunaLandingHost = async () => { tabs += 1; return 'luna.amazon.de'; };
 
       await Promise.all([runner.recheckPrimeLogin(), runner.recheckPrimeLogin()]);
 

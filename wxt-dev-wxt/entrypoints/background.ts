@@ -60,6 +60,7 @@ import {
   fetchPrimeLookup,
   isLunaRedirecting,
   LUNA_CLAIMS_URL,
+  LUNA_HOST,
   LUNA_ORIGIN,
   onLunaSiteOffers,
   LUNA_REGION_CHECK_INTERVAL_MS,
@@ -2035,15 +2036,22 @@ export const background = {
       // Throws when Amazon can't be reached at all: a real network failure,
       // which no known site explains.
       const isRedirecting = await this.isRedirectedToRegionalLuna();
-      // Already found and waiting for the user's grant. Amazon's redirect is
-      // inconsistent, so a check that happens to see none proves nothing.
-      if (isMissing(known)) return known;
-      if (!isRedirecting) return null;
       const checkedAt = await getStorageItem<string>(LUNA_REGION_CHECKED_AT_KEY);
-      if (checkedAt !== null && Date.now() - new Date(checkedAt).getTime() < LUNA_REGION_CHECK_INTERVAL_MS) return null;
-      // Stamped first, so a lookup that fails doesn't retry every run either.
-      await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, new Date().toISOString());
-      const found = await this.findLunaRedirectHost();
+      const isCheckDue = checkedAt === null || Date.now() - new Date(checkedAt).getTime() >= LUNA_REGION_CHECK_INTERVAL_MS;
+      // A site waiting for the user's grant stays until the daily tab shows Amazon no longer sends
+      // this browser there. Amazon's redirect is inconsistent, so a fetch that sees none proves nothing.
+      if (isMissing(known)) {
+        if (!isCheckDue) return known;
+        const landedOn = await this.landingHostAfterStamp();
+        if (landedOn === LUNA_HOST) {
+          await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
+          await logActivity(`${Platforms.PrimeGaming}: ${LUNA_HOST} no longer sends this browser to ${known}, so its site is no longer asked for`);
+          return null;
+        }
+        return isMissing(landedOn) ? landedOn : known;
+      }
+      if (!isRedirecting || !isCheckDue) return null;
+      const found = await this.landingHostAfterStamp();
       return isMissing(found) ? found : null;
     } catch (e) {
       console.warn("Prime Gaming: finding the regional Luna site failed:", e);
@@ -2051,14 +2059,25 @@ export const background = {
     }
   },
 
+  // Stamped first, so a lookup that fails doesn't retry every run either. A failed tab gives null.
+  async landingHostAfterStamp(): Promise<string | null> {
+    await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, new Date().toISOString());
+    try {
+      return await this.findLunaLandingHost();
+    } catch (e) {
+      console.warn("Prime Gaming: the Luna claims tab failed:", e);
+      return null;
+    }
+  },
+
   // Only a page shows where luna.amazon.com sends this user: a fetch hides a
   // redirect's target. Our Prime Gaming script acts only on a message, and none is sent.
-  async findLunaRedirectHost(): Promise<LunaRegionalHost | null> {
+  async findLunaLandingHost(): Promise<string | null> {
     const tab = await browser.tabs.create({ url: LUNA_CLAIMS_URL, active: false });
     if (!tab?.id) return null;
     try {
       await this.waitForTabToLoad(tab.id);
-      return lunaRegionalHostOf((await browser.tabs.get(tab.id)).url);
+      return new URL((await browser.tabs.get(tab.id)).url ?? "").host || null;
     } finally {
       await browser.tabs.remove(tab.id).catch(() => undefined);
     }
