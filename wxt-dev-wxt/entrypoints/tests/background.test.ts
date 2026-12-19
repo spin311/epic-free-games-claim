@@ -5752,6 +5752,25 @@ describe('Epic claims, one at a time', () => {
       expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
     });
 
+    it("writes no count for Epic's one game that comes first, and shows Steam's while its tab is open", async () => {
+      const { runner, at, listing, runToEnd, progressAtTabs } = tracksRunner(() => MINUTE, undefined, { isScheduled: true });
+      runner.getEpicGamesList = listing('Epic', [epicGame('a')]);
+      runner.getSteamGamesList = listing('Steam', ['1', '2', '3'].map(steamGame), 1_000);
+      let whileEpicOpen: unknown = 'unread';
+      at(5_000, async () => { whileEpicOpen = await getStorageItem(CLAIM_PROGRESS_KEY); });
+
+      await runToEnd();
+
+      expect(progressAtTabs).toEqual([
+        { at: 0, store: 'Epic', progress: null },
+        { at: 1_000, store: 'Steam', progress: { current: 1, total: 3 } },
+        { at: 4_000, store: 'Steam', progress: { current: 2, total: 3 } },
+        { at: 7_000, store: 'Steam', progress: { current: 3, total: 3 } },
+      ]);
+      expect(whileEpicOpen).toEqual({ current: 2, total: 3 });
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
     // A store's own failure is recorded by runStoreCheck; this is a throw past it.
     it.each([
       ["the other stores' track", Platforms.Steam, 'other stores track', Platforms.Epic, epicGame('a')],

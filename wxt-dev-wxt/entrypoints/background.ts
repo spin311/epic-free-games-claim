@@ -942,9 +942,9 @@ export const background = {
     // Prime Gaming's offers share one claims page, whose script claims them all in
     // one visit. Epic's slug-less fallback link can't claim anyway: one visit is enough.
     const uniqueByLink = Array.from(new Map(games.map((g) => [g.link, g])).values());
-    // Epic's claims of two or more games take the popup's count from any store: they take minutes, while the
-    // others' tabs open 3 s apart. One game has no count to show.
-    const takesOverProgress = isEpicBatch && uniqueByLink.length >= 2;
+    // The popup's "Claiming 2 of 5": one game has no count to show, so it never takes the line. Epic's claims take it
+    // from any store: they take minutes, while the others' tabs open 3 s apart.
+    const showsProgress = !pickedByUser && uniqueByLink.length >= 2;
 
     // A game the user picked is claimed in list-only mode; a run's claims stop
     // once it is on.
@@ -967,7 +967,7 @@ export const background = {
         try {
           if (!pickedByUser) {
             this.claimTabsThisRun++;
-            if (this.takeClaimProgress(progressOwner, takesOverProgress)) {
+            if (showsProgress && this.takeClaimProgress(progressOwner, isEpicBatch)) {
               await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
             }
           }
@@ -983,7 +983,7 @@ export const background = {
         }
       }
     } finally {
-      if (!pickedByUser && this.claimProgressHolder === progressOwner) {
+      if (showsProgress && this.claimProgressHolder === progressOwner) {
         this.claimProgressHolder = null;
         await setStorageItem(CLAIM_PROGRESS_KEY, null);
       }
