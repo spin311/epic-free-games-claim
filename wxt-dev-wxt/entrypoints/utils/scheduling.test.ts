@@ -9,9 +9,14 @@ import {
   isFirstClaimWaiting,
   hasEpicGameUnlockedSince,
   isScheduleDue,
+  nextCheck,
   nextHourStart,
   nextUnlockCheckAt,
   shouldCheckPrimeGamingToday,
+  ALARM_NAME,
+  EPIC_UNLOCK_ALARM,
+  OFFLINE_RETRY_ALARM,
+  type NextCheckInput,
 } from './scheduling';
 import { ClaimFrequency } from '../enums/claimFrequency';
 import { Platforms } from '../enums/platforms';
@@ -260,5 +265,82 @@ describe('first claim wait', () => {
   it('ignores a firstClaimAt that is not a date', () => {
     expect(isFirstClaimWaiting(null, 'garbage', now)).toBe(false);
     expect(isFirstClaimWaiting(null, 42, now)).toBe(false);
+  });
+});
+
+describe('nextCheck', () => {
+  const MINUTE = 60_000;
+  const now = new Date(2026, 11, 19, 14, 5);
+  const local = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * MINUTE).toISOString();
+  const alarm = (name: string, at: Date, periodInMinutes?: number) => ({ name, scheduledTime: at.getTime(), periodInMinutes });
+  const input = (overrides: Partial<NextCheckInput> = {}): NextCheckInput => ({
+    active: undefined,
+    frequency: ClaimFrequency.HOURLY,
+    claimHour: null,
+    lastOpened: ago(10),
+    firstClaimAt: null,
+    alarms: [alarm(ALARM_NAME, new Date(now.getTime() + 50 * MINUTE), 60)],
+    now,
+    ...overrides,
+  });
+
+  it('is null while Auto-claim is off', () => {
+    expect(nextCheck(input({ active: false }))).toBeNull();
+  });
+
+  it('is the first claim during the first-claim wait', () => {
+    const firstClaimAt = new Date(now.getTime() + 20 * MINUTE).toISOString();
+    expect(nextCheck(input({ lastOpened: null, firstClaimAt }))).toEqual({ kind: 'at', at: new Date(firstClaimAt) });
+  });
+
+  it('is the alarm time for an hourly schedule between alarms', () => {
+    expect(nextCheck(input())).toEqual({ kind: 'at', at: new Date(now.getTime() + 50 * MINUTE) });
+  });
+
+  it('skips a firing that comes too soon after the last run, as the background does', () => {
+    const soon = new Date(now.getTime() + 2 * MINUTE);
+    expect(nextCheck(input({ lastOpened: ago(8), alarms: [alarm(ALARM_NAME, soon, 60)] })))
+      .toEqual({ kind: 'at', at: new Date(soon.getTime() + 60 * MINUTE) });
+  });
+
+  it('is the first firing from the chosen hour tomorrow for a daily schedule already run today', () => {
+    const alarms = [alarm(ALARM_NAME, local(19, 15), 60)];
+    expect(nextCheck(input({ frequency: ClaimFrequency.DAILY, claimHour: 8, lastOpened: ago(60), alarms })))
+      .toEqual({ kind: 'at', at: local(20, 8) });
+  });
+
+  it('is the first firing on another day for a daily schedule without an hour', () => {
+    const alarms = [alarm(ALARM_NAME, local(19, 20), 1440)];
+    expect(nextCheck(input({ frequency: ClaimFrequency.DAILY, lastOpened: ago(60), alarms })))
+      .toEqual({ kind: 'at', at: local(20, 20) });
+  });
+
+  it('is the alarm time when nothing has run yet', () => {
+    expect(nextCheck(input({ lastOpened: null }))).toEqual({ kind: 'at', at: new Date(now.getTime() + 50 * MINUTE) });
+  });
+
+  it('is the browser start for that schedule', () => {
+    expect(nextCheck(input({ frequency: ClaimFrequency.BROWSER_START, alarms: [] }))).toEqual({ kind: 'browserStart' });
+  });
+
+  it('is the offline retry for the browser start schedule when one is set', () => {
+    const retry = new Date(now.getTime() + 5 * MINUTE);
+    expect(nextCheck(input({ frequency: ClaimFrequency.BROWSER_START, alarms: [alarm(OFFLINE_RETRY_ALARM, retry)] })))
+      .toEqual({ kind: 'at', at: retry });
+  });
+
+  it('is an unlock check that comes before the schedule', () => {
+    const unlock = new Date(now.getTime() + 20 * MINUTE);
+    expect(nextCheck(input({ alarms: [alarm(ALARM_NAME, new Date(now.getTime() + 50 * MINUTE), 60), alarm(EPIC_UNLOCK_ALARM, unlock)] })))
+      .toEqual({ kind: 'at', at: unlock });
+  });
+
+  it('is null with no check alarm and nothing else', () => {
+    expect(nextCheck(input({ alarms: [] }))).toBeNull();
+  });
+
+  it('treats an alarm time in the past as missing', () => {
+    expect(nextCheck(input({ alarms: [alarm(ALARM_NAME, new Date(now.getTime() - MINUTE))] }))).toBeNull();
   });
 });

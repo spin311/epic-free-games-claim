@@ -118,6 +118,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "ďalšia o $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "ďalšia $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "ďalšia pri spustení prehliadača"
+  },
+  "nextCheckSoon": {
+    "message": "ďalšia kontrola čoskoro"
+  },
   "gameNewTag": {
     "message": "Nová"
   },

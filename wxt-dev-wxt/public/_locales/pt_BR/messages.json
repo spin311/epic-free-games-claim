@@ -100,6 +100,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "próxima às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "próxima em $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "próxima ao abrir o navegador"
+  },
+  "nextCheckSoon": {
+    "message": "próxima verificação em breve"
+  },
   "gameNewTag": {
     "message": "Novo"
   },

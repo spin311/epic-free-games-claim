@@ -44,7 +44,7 @@ function Settings({ newGamesCount }: SettingsProps) {
         <div className="tab-content">
             <section className="group">
                 <AutoClaimSwitch/>
-                <LastCheckLine newCount={newGamesCount} className="switch-hint"/>
+                <LastCheckLine newCount={newGamesCount} className="switch-hint" showNext/>
                 <ListOnlySwitch/>
                 <NotifySwitch/>
                 <FrequencySelect value={claimFrequency} onChange={handleFrequencyChange}

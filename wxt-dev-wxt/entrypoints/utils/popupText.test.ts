@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, cardDescription, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
+import { canRetryClaim, cardDescription, checkTimesLabel, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -317,5 +317,34 @@ describe('lastCheckLabel', () => {
     expect(lastCheckLabel(null, 0, now)).toBeNull();
     expect(lastCheckLabel('not a date', 0, now)).toBeNull();
     expect(lastCheckLabel(5, 0, now)).toBeNull();
+  });
+});
+
+describe('checkTimesLabel', () => {
+  const now = new Date(2026, 11, 19, 14, 30);
+  const checkedAt = new Date(2026, 11, 19, 14, 5).toISOString();
+
+  it('is null before any check', () => {
+    expect(checkTimesLabel(null, { kind: 'at', at: new Date(2026, 11, 19, 20, 5) }, now, 'en-GB')).toBeNull();
+  });
+
+  it('says only when the check ran when there is no next check', () => {
+    expect(checkTimesLabel(checkedAt, null, now, 'en-GB')).toBe('Checked at 14:05');
+  });
+
+  it('names the time for a next check later today', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'at', at: new Date(2026, 11, 19, 20, 5) }, now, 'en-GB')).toBe('Checked at 14:05, next at 20:05');
+  });
+
+  it('names the day for a next check on another day', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'at', at: new Date(2026, 11, 20, 8, 0) }, now, 'en-GB')).toBe('Checked at 14:05, next on 20 Dec, 08:00');
+  });
+
+  it('says the browser start', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'browserStart' }, now, 'en-GB')).toBe('Checked at 14:05, next when the browser starts');
+  });
+
+  it('says soon for a check due within a minute', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'at', at: new Date(2026, 11, 19, 14, 30, 40) }, now, 'en-GB')).toBe('Checked at 14:05, next check soon');
   });
 });

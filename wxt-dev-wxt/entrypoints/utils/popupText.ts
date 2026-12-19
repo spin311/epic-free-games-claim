@@ -8,6 +8,7 @@ import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
 import { SKIP_TAGS, SkipReason } from "@/entrypoints/utils/skipRules.ts";
 import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
+import type { NextCheck } from "@/entrypoints/utils/scheduling.ts";
 import { ClaimRecord } from "@/entrypoints/utils/claimHistory.ts";
 
 // Short copy the popup builds from stored data, kept here so it can be tested.
@@ -162,15 +163,39 @@ export function firstClaimLabel(firstClaimAt: unknown, now: Date, locale: string
 // Under a minute ago, or stamped a moment after the popup last read the clock.
 const JUST_NOW_MS = 60_000;
 
-export function lastCheckLabel(lastCheckAt: unknown, newCount: number, now: Date, locale: string = formatLocale()): string | null {
-    if (typeof lastCheckAt !== "string") return null;
-    const at = new Date(lastCheckAt);
-    if (Number.isNaN(at.getTime())) return null;
-    const checked = now.getTime() - at.getTime() < JUST_NOW_MS
+function checkedLabel(at: Date, now: Date, locale: string): string {
+    return now.getTime() - at.getTime() < JUST_NOW_MS
         ? t("lastCheckJustNow")
         : at.toDateString() === now.toDateString()
             ? t("lastCheckToday", at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))
             : t("lastCheckEarlier", at.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
+}
+
+function parseCheckTime(lastCheckAt: unknown): Date | null {
+    if (typeof lastCheckAt !== "string") return null;
+    const at = new Date(lastCheckAt);
+    return Number.isNaN(at.getTime()) ? null : at;
+}
+
+export function lastCheckLabel(lastCheckAt: unknown, newCount: number, now: Date, locale: string = formatLocale()): string | null {
+    const at = parseCheckTime(lastCheckAt);
+    if (!at) return null;
     const found = newCount > 0 ? tPlural("newGamesCount", newCount) : t("newGamesNone");
-    return t("lastCheckSummary", [checked, found]);
+    return t("lastCheckSummary", [checkedLabel(at, now, locale), found]);
+}
+
+function nextCheckLabel(next: NextCheck, now: Date, locale: string): string {
+    if (next.kind === "browserStart") return t("nextCheckBrowserStart");
+    if (next.at.getTime() - now.getTime() < JUST_NOW_MS) return t("nextCheckSoon");
+    return next.at.toDateString() === now.toDateString()
+        ? t("nextCheckToday", next.at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))
+        : t("nextCheckLater", next.at.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
+}
+
+// The Settings tab's line: when the stores were last checked and when the next check comes.
+export function checkTimesLabel(lastCheckAt: unknown, next: NextCheck | null, now: Date, locale: string = formatLocale()): string | null {
+    const at = parseCheckTime(lastCheckAt);
+    if (!at) return null;
+    const checked = checkedLabel(at, now, locale);
+    return next ? t("checkTimesSummary", [checked, nextCheckLabel(next, now, locale)]) : checked;
 }

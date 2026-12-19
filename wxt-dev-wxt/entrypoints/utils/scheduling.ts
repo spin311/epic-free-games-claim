@@ -134,3 +134,45 @@ export function isFirstClaimWaiting(lastOpened: unknown, firstClaimAt: unknown, 
   const at = new Date(firstClaimAt).getTime();
   return !Number.isNaN(at) && now.getTime() < at;
 }
+
+export type NextCheck = { kind: "at"; at: Date } | { kind: "browserStart" };
+
+export interface NextCheckInput {
+  active: unknown;
+  frequency: ClaimFrequency;
+  claimHour: number | null;
+  lastOpened: string | null;
+  firstClaimAt: unknown;
+  alarms: readonly { name: string; scheduledTime: number; periodInMinutes?: number }[];
+  now: Date;
+}
+
+const NEXT_CHECK_LOOKAHEAD_MS = 8 * 24 * 60 * 60 * 1000;
+
+// Works out the next check the way the background decides it: a firing of the schedule's alarm only
+// checks when the schedule is due then, and an unlock or offline-retry alarm checks at once.
+export function nextCheck(input: NextCheckInput): NextCheck | null {
+  const { frequency, claimHour, lastOpened, alarms, now } = input;
+  if (!isActive(input.active)) return null;
+  if (isFirstClaimWaiting(lastOpened, input.firstClaimAt, now)) return { kind: "at", at: new Date(input.firstClaimAt as string) };
+
+  const nowMs = now.getTime();
+  const alarmAt = (name: string) => alarms.find((alarm) => alarm.name === name && alarm.scheduledTime > nowMs)?.scheduledTime;
+  const extra = [OFFLINE_RETRY_ALARM, EPIC_UNLOCK_ALARM].flatMap((name) => alarmAt(name) ?? []);
+  const times = [...extra];
+
+  if (frequency === ClaimFrequency.BROWSER_START) {
+    if (times.length === 0) return { kind: "browserStart" };
+  } else {
+    const check = alarms.find((alarm) => alarm.name === ALARM_NAME);
+    const periodMs = (check?.periodInMinutes ?? 0) * 60_000;
+    const schedule = { frequency, claimHour };
+    for (let at = check?.scheduledTime; at !== undefined && at <= nowMs + NEXT_CHECK_LOOKAHEAD_MS; at = periodMs > 0 ? at + periodMs : undefined) {
+      if (at > nowMs && (!lastOpened || isScheduleDue(schedule, lastOpened, new Date(at)))) {
+        times.push(at);
+        break;
+      }
+    }
+  }
+  return times.length > 0 ? { kind: "at", at: new Date(Math.min(...times)) } : null;
+}

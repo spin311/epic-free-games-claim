@@ -109,6 +109,48 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "description": "Popup, Settings tab, under the Auto-claim switch: $CHECKED$ is when the stores were last checked (\"Checked at 14:05\"), $NEXT$ when the next check comes (\"next at 20:05\"). Use your language's comma.",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "next at $TIME$",
+    "description": "Popup, Settings tab, after when the stores were last checked: $TIME$ is the time of the next check later today (20:05). Starts lowercase, as it follows \"Checked at 14:05\" and a comma.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "next on $DATE$",
+    "description": "Popup, Settings tab, after when the stores were last checked: $DATE$ is the day and time of the next check on another day (Dec 20, 08:00). Starts lowercase, as it follows a comma.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "next when the browser starts",
+    "description": "Popup, Settings tab, after when the stores were last checked: the schedule is \"When the browser starts\". Starts lowercase, as it follows a comma."
+  },
+  "nextCheckSoon": {
+    "message": "next check soon",
+    "description": "Popup, Settings tab, after when the stores were last checked: the next check is due within a minute. Starts lowercase, as it follows a comma."
+  },
   "gameNewTag": {
     "message": "New",
     "description": "Popup, Free Games tab: a small tag after a game's title when the popup hasn't shown that game before."
