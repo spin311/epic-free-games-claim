@@ -61,6 +61,26 @@ describe('recordConfirmedClaim', () => {
       { title: 'Horn', platform: Platforms.PrimeGaming, store: 'GOG', claimedAt: NOW.toISOString() },
     ]);
   });
+
+  it('marks a confirmed Steam game claimed in Free Games at once', async () => {
+    const tomb = { title: 'Tomb', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/123/Tomb/', img: 'https://cdn.example/tomb.jpg' };
+    const other = { title: 'Other', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/456/Other/', img: '' };
+    await setStorageItem('steamGames', [tomb, other]);
+
+    await recordConfirmedClaim({ platform: Platforms.Steam }, 'https://store.steampowered.com/app/123/Tomb/?snr=1', NOW);
+
+    expect(await getStorageItem('steamGames')).toEqual([{ ...tomb, claimed: true }, other]);
+    expect(await getStorageItem(CLAIM_HISTORY_KEY)).toEqual([{ ...tomb, claimedAt: NOW.toISOString() }]);
+  });
+
+  it('marks a confirmed GOG giveaway claimed in Free Games at once', async () => {
+    const horn = { title: 'Horn', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/horn', img: '' };
+    await setStorageItem('gogGames', [horn]);
+
+    await recordConfirmedClaim({ platform: Platforms.GOG }, 'https://www.gog.com/en/game/horn', NOW);
+
+    expect(await getStorageItem('gogGames')).toEqual([{ ...horn, claimed: true }]);
+  });
 });
 
 describe('startClaimHistory', () => {

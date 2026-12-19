@@ -1632,6 +1632,59 @@ describe('login state from the background checks', () => {
   });
 });
 
+// A claim tab's confirmation went to Claimed while the list waited for the next run's status.
+describe('a confirmed GOG claim', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function claimingRunner() {
+    const runner = Object.create(background);
+    runner.claimGames = async (games: { link: string }[]) => {
+      for (const game of games) {
+        await runner.handleMessage({ target: 'background', action: 'claimConfirmed', data: { platform: Platforms.GOG } }, { url: game.link });
+      }
+    };
+    return runner;
+  }
+
+  const marks = async () => (await getStorageItem<{ claimed?: boolean }[]>('gogGames'))?.map((g) => g.claimed ?? false);
+
+  it('marks the giveaway claimed in Free Games at once', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    await claimingRunner().getGogGamesList(true);
+
+    expect(await marks()).toEqual([true]);
+    expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((r) => r.title)).toEqual(['Dead Age 2']);
+  });
+
+  it("stays marked when the worker's next status answers 401", async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const runner = claimingRunner();
+    await runner.getGogGamesList(true);
+
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
+    await expect(runner.getGogGamesList(false)).rejects.toThrow();
+
+    expect(await marks()).toEqual([true]);
+  });
+
+  it("follows the status's own answer", async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const runner = claimingRunner();
+    await runner.getGogGamesList(true);
+
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    await runner.getGogGamesList(false);
+
+    expect(await marks()).toEqual([false]);
+  });
+});
+
 describe('IndieGala claim records', () => {
   const LEAPER = 'https://freebies.indiegala.com/leaper';
 
@@ -2609,6 +2662,64 @@ describe('Steam ownership', () => {
 
     const stored = await getStorageItem<{ claimed?: boolean }[]>('steamGames');
     expect(stored?.map((g) => g.claimed)).toEqual([true, true]);
+  });
+
+  // Steam lets the browser keep the answer for an hour: a cached one predates the last claim.
+  it('asks for the ownership answer past the HTTP cache', async () => {
+    const fetchMock = stubSteam({ rgOwnedApps: [10] });
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getSteamGamesList(true);
+
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/dynamicstore/userdata/'), expect.objectContaining({ cache: 'no-store' }));
+  });
+
+  // A claim tab's confirmation went to Claimed while the list waited for the next run's lookup.
+  describe('a confirmed claim', () => {
+    function claimingRunner() {
+      const runner = Object.create(background);
+      runner.claimGames = async (games: { link: string }[]) => {
+        for (const game of games) {
+          await runner.handleMessage({ target: 'background', action: 'claimConfirmed', data: { platform: Platforms.Steam } }, { url: game.link });
+        }
+      };
+      return runner;
+    }
+
+    const marks = async () =>
+      (await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames'))?.map((g) => [g.title, g.claimed ?? false]);
+
+    it('marks the game claimed in Free Games at once', async () => {
+      stubSteam({ rgOwnedApps: [10] });
+      await claimingRunner().getSteamGamesList(true);
+
+      expect(await marks()).toEqual([['Owned Game', true], ['New Game', true]]);
+      expect((await getStorageItem<{ title: string }[]>('claimHistory'))?.map((r) => r.title)).toEqual(['New Game']);
+    });
+
+    it('stays marked when the next lookup answers without the session', async () => {
+      stubSteam({ rgOwnedApps: [10] });
+      const runner = claimingRunner();
+      await runner.getSteamGamesList(true);
+
+      stubSteam({ rgOwnedApps: [] });
+      await runner.getSteamGamesList(false);
+
+      expect(await marks()).toEqual([['Owned Game', true], ['New Game', true]]);
+    });
+
+    // A changed account or a refund: an answer that lists apps decides.
+    it('follows the next lookup that lists apps', async () => {
+      stubSteam({ rgOwnedApps: [10] });
+      const runner = claimingRunner();
+      await runner.getSteamGamesList(true);
+
+      stubSteam({ rgOwnedApps: [10, 40] });
+      await runner.getSteamGamesList(false);
+
+      expect(await marks()).toEqual([['Owned Game', true], ['New Game', false]]);
+    });
   });
 });
 

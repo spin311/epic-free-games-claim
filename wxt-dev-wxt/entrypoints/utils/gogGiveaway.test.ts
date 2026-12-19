@@ -15,6 +15,7 @@ import {
   readGogSession,
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
+  withPreviousGogMark,
 } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
@@ -427,5 +428,21 @@ describe('waitForRedeemConfirmation', () => {
 
     await expect(waitForRedeemConfirmation(null, fetchOwned, noSuccessScreen, vi.fn(async () => {}), 3000, 1000)).resolves.toBe(false);
     expect(fetchOwned).not.toHaveBeenCalled();
+  });
+});
+
+describe('withPreviousGogMark', () => {
+  const horn = { title: 'Horn', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/horn', img: '' };
+
+  it("keeps the list's mark when the status can't tell (a 401 without the cookie, or a 404)", () => {
+    expect(withPreviousGogMark(horn, [{ ...horn, claimed: true }])).toEqual({ ...horn, claimed: true });
+  });
+
+  it("follows the status's own answer", () => {
+    expect(withPreviousGogMark({ ...horn, claimed: false }, [{ ...horn, claimed: true }])).toEqual({ ...horn, claimed: false });
+  });
+
+  it('marks nothing for another giveaway', () => {
+    expect(withPreviousGogMark(horn, [{ ...horn, link: 'https://www.gog.com/en/game/other', claimed: true }])).toEqual(horn);
   });
 });

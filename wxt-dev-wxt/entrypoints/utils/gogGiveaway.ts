@@ -248,3 +248,10 @@ export async function waitForRedeemConfirmation(
     }
     return false;
 }
+
+// Only the status's 200 tells whether this account has the giveaway. A 401 (the background's
+// request can lack the cookie) or a 404 leaves the mark the list had, a claim tab's included.
+export function withPreviousGogMark(game: FreeGame | null, previous: readonly FreeGame[] | null): FreeGame | null {
+    if (!game || game.claimed !== undefined) return game;
+    return previous?.some((listed) => listed?.link === game.link && listed.claimed === true) ? { ...game, claimed: true } : game;
+}

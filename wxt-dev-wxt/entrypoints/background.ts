@@ -21,10 +21,10 @@ import {
   SteamFreeLicenseOutcome,
 } from "@/entrypoints/utils/steamFreeLicense.ts";
 import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
-import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
+import {GOG_HOME_URL, fetchGiveaway, withPreviousGogMark} from "@/entrypoints/utils/gogGiveaway.ts";
 
 type GogClaimAttempt = { title: string; at: string };
-import {markSteamOwned, parseSteamOwnedApps, STEAM_USERDATA_URL} from "@/entrypoints/utils/steamOwnership.ts";
+import {markSteamOwned, parseSteamOwnedApps, STEAM_USERDATA_URL, withKnownSteamMarks} from "@/entrypoints/utils/steamOwnership.ts";
 import {
   ClaimReport,
   fetchFreebiesPage,
@@ -933,10 +933,11 @@ export const background = {
     return result;
   },
 
-  // A Steam search tab's listing, when the background couldn't read the page itself.
+  // A Steam search tab's listing, when the background couldn't read the page itself. It comes
+  // with no ownership answer, so the last known marks stand.
   async storeSteamPageList(listed: FreeGame[], country: string | null): Promise<FreeGame[]> {
     const previous: FreeGame[] = await getStorageItem("steamGames") || [];
-    const games = await this.withSteamTraitsLogged(listed, previous, country);
+    const games = await this.withSteamTraitsLogged(withKnownSteamMarks(listed, previous), previous, country);
     await setStorageItem("steamGames", games);
     return games;
   },
@@ -1627,11 +1628,9 @@ export const background = {
     }
     const currFreeGames: FreeGame[] = await getStorageItem("steamGames") || [];
     const owned = await this.loadSteamOwnedApps();
-    // Without an answer the last known marks stand, rather than every game
-    // reading as not owned until the next run.
-    const marked = owned
-        ? markSteamOwned(parsed, owned)
-        : parsed.map((game) => currFreeGames.some((g) => g?.link === game.link && g.claimed) ? { ...game, claimed: true } : game);
+    // Without an answer (an empty one included) the last known marks stand, rather than
+    // every game reading as not owned until the next run.
+    const marked = owned ? markSteamOwned(parsed, owned) : withKnownSteamMarks(parsed, currFreeGames);
     // Looked up in list-only mode too: the popup tags the games the rules skip.
     const gamesArr = await this.withSteamTraitsLogged(marked, currFreeGames, parseSteamCountry(html));
 
@@ -1675,7 +1674,7 @@ export const background = {
   async loadSteamOwnedApps(): Promise<Set<number> | null> {
     try {
       const response = assertStoreOk(
-          await this.fetchStore(STEAM_USERDATA_URL, { credentials: "include" }),
+          await this.fetchStore(STEAM_USERDATA_URL, { credentials: "include", cache: "no-store" }),
           "Steam's ownership lookup"
       );
       const owned = parseSteamOwnedApps(await response.json());
@@ -1691,15 +1690,15 @@ export const background = {
   // thrown, not recorded as signed out, and checkGog retries from a real gog.com tab.
   async getGogGamesList(shouldClaim: boolean = true, force: boolean = false) {
     const lookup = await fetchGiveaway((input, init) => this.fetchStore(input, init));
-    await setStorageItem("gogGames", lookup.game ? [lookup.game] : []);
+    const game = withPreviousGogMark(lookup.game, await getStorageItem<FreeGame[]>("gogGames"));
+    await setStorageItem("gogGames", game ? [game] : []);
     if (lookup.unauthorized) {
       throw new SignedOutError("GOG giveaway status requires a signed-in session");
     }
     // A signed-out request gets a 401 whether or not a giveaway is running, so
     // any other answer means the session went along.
     await recordLoginState(Platforms.GOG, true);
-    const game = lookup.game;
-    if (!game || lookup.isClaimed || !shouldClaim) return;
+    if (!game || lookup.isClaimed || game.claimed === true || !shouldClaim) return;
 
     // At most one claim tab per giveaway a day: the status only flips once
     // GOG has the claim, so a failing claim would otherwise reopen it every run.

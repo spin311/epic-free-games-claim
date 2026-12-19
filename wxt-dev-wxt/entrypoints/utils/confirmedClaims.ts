@@ -33,8 +33,25 @@ export async function readListedGames(platforms: readonly Platforms[] = Object.v
     });
 }
 
+function withGameClaimed(stored: unknown, link: string): unknown {
+    if (!Array.isArray(stored)) return stored;
+    const games = stored as FreeGame[];
+    return games.some((game) => game?.link === link && game.claimed !== true)
+        ? games.map((game) => game?.link === link ? {...game, claimed: true} : game)
+        : stored;
+}
+
+// Epic's and IndieGala's lists are marked from their claim tabs' records; Steam's and GOG's only
+// from the store's lookup at the next run, so a confirmed claim marks them here.
+async function markListedGameClaimed(platform: Platforms, game: FreeGame): Promise<void> {
+    if ((platform !== Platforms.Steam && platform !== Platforms.GOG) || game.claimed === true) return;
+    await updateStorageItem<unknown>(GAME_LIST_KEYS[platform], (stored) => withGameClaimed(stored, game.link));
+}
+
 async function addToClaimHistory(claim: ClaimConfirmed, url: string | undefined, now: Date): Promise<void> {
-    const record = claimRecord(claim, findClaimedGame(await readListedGames([claim.platform]), claim, url), now);
+    const game = findClaimedGame(await readListedGames([claim.platform]), claim, url);
+    if (game) await markListedGameClaimed(claim.platform, game).catch((error: unknown) => logError("markListedGameClaimed", error, now));
+    const record = claimRecord(claim, game, now);
     if (!record) {
         await logActivity(`${claim.platform} claim ${pageAddress(url)}: confirmed, but no listed game matches it, so it's not in Claimed`);
         return;

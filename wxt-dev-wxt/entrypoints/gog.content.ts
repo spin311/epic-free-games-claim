@@ -2,11 +2,12 @@ import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {browser} from "wxt/browser";
 import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
+import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
+import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, waitForRedeemConfirmation, withPreviousGogMark} from "@/entrypoints/utils/gogGiveaway.ts";
 import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
@@ -121,13 +122,14 @@ export default defineContentScript({
             await recordLoginState(Platforms.GOG, !lookup.unauthorized);
             // The game comes from the public homepage, so it's listed either
             // way; no giveaway running clears the last one.
-            await setStorageItem("gogGames", lookup.game ? [lookup.game] : []);
-            if (lookup.unauthorized || !lookup.game || lookup.isClaimed) {
+            const game = withPreviousGogMark(lookup.game, await getStorageItem<FreeGame[]>("gogGames"));
+            await setStorageItem("gogGames", game ? [game] : []);
+            if (lookup.unauthorized || !game || lookup.isClaimed || game.claimed === true) {
                 await closeCurrentTab();
                 return;
             }
 
-            const gamesArr = [lookup.game];
+            const gamesArr = [game];
 
             const freeGamesResponse: FreeGamesResponse = {
                 freeGames: gamesArr,

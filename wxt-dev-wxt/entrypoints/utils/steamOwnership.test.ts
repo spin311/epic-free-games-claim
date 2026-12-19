@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markSteamOwned, parseSteamOwnedApps, steamAppId } from './steamOwnership';
+import { markSteamOwned, parseSteamOwnedApps, steamAppId, withKnownSteamMarks } from './steamOwnership';
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { FreeGame } from '@/entrypoints/types/freeGame';
 
@@ -28,6 +28,11 @@ describe('parseSteamOwnedApps', () => {
     expect(parseSteamOwnedApps(null)).toBeNull();
     expect(parseSteamOwnedApps({ rgOwnedApps: ['10'] })).toBeNull();
   });
+
+  // What Steam answers a request without the session: not "owns nothing".
+  it('is null for an empty owned list', () => {
+    expect(parseSteamOwnedApps({ rgOwnedApps: [], rgOwnedPackages: [] })).toBeNull();
+  });
 });
 
 describe('markSteamOwned', () => {
@@ -43,5 +48,13 @@ describe('markSteamOwned', () => {
   it('marks nothing when ownership is unknown', () => {
     const games = [game('https://store.steampowered.com/app/10/A/')];
     expect(markSteamOwned(games, null)).toEqual(games);
+  });
+});
+describe('withKnownSteamMarks', () => {
+  it('keeps the marks the stored list had, by app id', () => {
+    const listed = [game('https://store.steampowered.com/app/10/A/'), game('https://store.steampowered.com/app/20/B/')];
+    const previous = [{ ...game('https://store.steampowered.com/app/10/A/?snr=1'), claimed: true }];
+
+    expect(withKnownSteamMarks(listed, previous).map((g) => g.claimed === true)).toEqual([true, false]);
   });
 });
