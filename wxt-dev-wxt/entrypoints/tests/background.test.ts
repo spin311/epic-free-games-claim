@@ -13,6 +13,7 @@ import { GOG_HOME_URL, fetchGiveaway } from '../utils/gogGiveaway';
 import { fetchFreebiesPage, INDIEGALA_FREEBIES_URL } from '../utils/indieGalaGiveaway';
 import { AccessGroup } from '../utils/optionalAccess';
 import { fetchWithRetry } from '../utils/network';
+import * as health from '../utils/health';
 import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk } from '../utils/health';
 import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
@@ -6863,6 +6864,62 @@ describe('claim warning of a game that is gone or settled', () => {
 
       expect(await getStorageItem('epicUnavailable')).toEqual(['p/last-weeks-game']);
     });
+  });
+
+  describe('when the rule cannot run', () => {
+    afterEach(() => {
+      vi.mocked(health.setAsideHealth).mockRestore();
+    });
+
+    it('still lists Epic and claims', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha', 'p/last-weeks-game');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValue(new Error('storage broke'));
+      const runner = epicRunner();
+      const claimGames = vi.fn(async () => {});
+      runner.claimGames = claimGames;
+
+      await runner.getEpicGamesList(true);
+
+      expect(claimGames).toHaveBeenCalledTimes(1);
+    });
+
+    it('still claims on Steam', async () => {
+      await recordHealthError(Platforms.Steam, 'unfinished', 'x', new Date(), 'claim', '77');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValue(new Error('storage broke'));
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes('/dynamicstore/userdata/')
+              ? new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 })
+              : new Response(STEAM_PAGE([10]), { status: 200 })));
+      const runner = Object.create(background);
+      const claimSteamGames = vi.fn(async () => {});
+      runner.claimSteamGames = claimSteamGames;
+
+      await runner.getSteamGamesList(true);
+
+      expect(claimSteamGames).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('keeps the warning of a game whose claim tab is open', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+    await warn('captcha', 'p/last-weeks-game');
+    const runner = epicRunner();
+    runner.openEpicProductKeys = async () => new Set(['p/last-weeks-game']);
+
+    await runner.getEpicGamesList(false);
+
+    expect((await claimHealth())?.dismissedAt).toBeUndefined();
+  });
+
+  it('writes epicUnavailable only when pruning removes something', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+    await setStorageItem('epicUnavailable', ['p/home-19212a']);
+    const write = vi.spyOn(storage, 'setItem');
+
+    await epicRunner().getEpicGamesList(false);
+
+    expect(write.mock.calls.filter(([key]) => String(key).endsWith('epicUnavailable'))).toEqual([]);
   });
 
   describe('Epic, claiming', () => {
