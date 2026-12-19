@@ -5,7 +5,7 @@ import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistor
 import {parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
 import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
-import {readCounter} from "@/entrypoints/utils/helpers.ts";
+import {readCounter, withTimeout} from "@/entrypoints/utils/helpers.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {ClaimFrequency, ClaimFrequencyMinutes} from "@/entrypoints/enums/claimFrequency.ts";
 import {
@@ -246,6 +246,8 @@ const PAGE_LEFT_POLL_MS = 500;
 // A whole store request, retries included, when its caller sets no limit:
 // a request that never answers would hold the run open for good.
 const STORE_REQUEST_TIMEOUT_MS = 60_000;
+// A tab call that never answers would hold up every later change to the Epic tab in front.
+const TAB_CALL_TIMEOUT_MS = 5000;
 const HOURLY_CHECK_MINUTES = 60;
 const SKIP_LOG_REPEAT_MS = 24 * 60 * 60_000;
 let isChecking = false;
@@ -347,6 +349,8 @@ export const background = {
   // Gate tabs whose warning the user set aside (Dismiss, the switch going off): a later error drops the record's mark,
   // not this one.
   gateWarningsSetAside: new Set<number>(),
+  // Gate tabs → their first report's time (`since`), for Dismiss to tell which of them the warning it showed covered.
+  gateWarningSince: new Map<number, number>(),
   // Set only while some tab's state above waits for its close (syncTabRemovalListener).
   tabRemovalListener: null as ((tabId: number) => void) | null,
   // The watch over each gate tab's checkout, one per turn: a second gate ends it, and the next turn starts its own.
@@ -1464,8 +1468,10 @@ export const background = {
       }
       // A tab shown or seen before isn't brought forward again: after a worker restart, the user may have left it.
       const isNew = request.data?.hasBeenVisible !== true && request.data?.wasShown !== true;
+      const since = request.data?.since;
+      if (typeof since === "number" && Number.isFinite(since)) this.gateWarningSince = new Map(this.gateWarningSince).set(tab.id, since);
       const place = await this.showToUser(tab.id, tab.windowId, isNew);
-      await this.keepGateWarning(tab.id, sender?.url, request.data?.since, request.data?.note);
+      await this.keepGateWarning(tab.id, sender?.url, since, request.data?.note);
       // The tab then stops sending its first report's time, so a restarted worker can't bring the warning back.
       return { place, isWarningSetAside: this.gateWarningsSetAside.has(tab.id) };
     } else if (request.action === "epicGateLeft") {
@@ -1664,14 +1670,15 @@ export const background = {
   },
 
   // Closed, or a check tab the user took to another page. Cloudflare's check reloads its own page, so the page's
-  // host and path decide, not a page load.
+  // host and path decide, not a page load. A tab may stop waiting while its address is read.
   async isStillWaitingForUser(tabId: number): Promise<boolean> {
     let url: string | undefined;
     try {
-      url = (await browser.tabs.get(tabId)).url;
+      url = (await withTimeout(browser.tabs.get(tabId), TAB_CALL_TIMEOUT_MS)).url;
     } catch {
       return false;
     }
+    if (!this.isWaitingForUser(tabId)) return false;
     const page = this.tabsAtCheck.get(tabId);
     if (page == null || url === undefined || pageAddress(url) === page) return true;
     this.forgetCheckTab(tabId);
@@ -1688,11 +1695,14 @@ export const background = {
     return this.tabsAtGate.has(tabId) || this.tabsAtCheck.has(tabId);
   },
 
-  // Dismiss and the switch going off are the user's: the gate warnings waiting now stay aside, even after a later
-  // error drops the record's mark.
-  setGateWarningsAside(platform: Platforms): void {
-    if (platform !== Platforms.Epic || this.tabsAtGate.size === 0) return;
-    this.gateWarningsSetAside = new Set([...this.gateWarningsSetAside, ...this.tabsAtGate]);
+  // Dismiss and the switch going off are the user's: the gate warnings they covered stay aside, even after a later
+  // error drops the record's mark. Dismiss covers only gates that began by the warning its dialog showed (`shownAt`).
+  setGateWarningsAside(platform: Platforms, shownAt?: string): void {
+    if (platform !== Platforms.Epic) return;
+    const shown = shownAt === undefined ? Infinity : Date.parse(shownAt);
+    const covered = [...this.tabsAtGate].filter((tabId) => (this.gateWarningSince.get(tabId) ?? Infinity) <= shown);
+    if (covered.length === 0) return;
+    this.gateWarningsSetAside = new Set([...this.gateWarningsSetAside, ...covered]);
   },
 
   // What each Epic claim tab waited for goes first in its reports.
@@ -1786,6 +1796,7 @@ export const background = {
     this.tabsAtGate.delete(tabId);
     this.forgetCheckTab(tabId);
     if (this.gateWarningsSetAside.has(tabId)) this.gateWarningsSetAside = new Set([...this.gateWarningsSetAside].filter((id) => id !== tabId));
+    if (this.gateWarningSince.has(tabId)) this.gateWarningSince = new Map([...this.gateWarningSince].filter(([id]) => id !== tabId));
     this.syncTabRemovalListener();
     await this.changeFront(async () => {
       this.tabsToShow = this.tabsToShow.filter((tab) => tab.tabId !== tabId);
@@ -1816,8 +1827,8 @@ export const background = {
   // user is doing. Needs no permission, unlike a desktop notification.
   async bringTabToFront(tabId: number, windowId?: number) {
     try {
-      await browser.tabs.update(tabId, { active: true });
-      if (windowId != null) await browser.windows.update(windowId, { drawAttention: true });
+      await withTimeout(browser.tabs.update(tabId, { active: true }), TAB_CALL_TIMEOUT_MS);
+      if (windowId != null) await withTimeout(browser.windows.update(windowId, { drawAttention: true }), TAB_CALL_TIMEOUT_MS);
     } catch (e) {
       // The tab may already be closed (e.g. the user closed it).
       console.warn("bringTabToFront failed:", e);
@@ -1957,7 +1968,7 @@ export const background = {
     if (!Object.values(Platforms).includes(platform as Platforms)) return;
     const store = platform as Platforms;
     const onlyIf = typeof shownAt === "string" ? (error: HealthError) => error.at <= shownAt : undefined;
-    this.setGateWarningsAside(store);
+    this.setGateWarningsAside(store, typeof shownAt === "string" ? shownAt : undefined);
     try {
       const results = await Promise.allSettled([
         setAsideHealth(store, "check", "dismissed", new Date(), onlyIf),

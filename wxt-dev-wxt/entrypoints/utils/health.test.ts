@@ -621,7 +621,7 @@ describe('a warning recorded again while its tab still waits', () => {
     expect(await getStorageItem(key)).toEqual(inGrace);
   });
 
-  it('stays set aside when the user or a rule set it aside after the tab first reported', async () => {
+  it("stays set aside when the user dismissed a warning recorded at or after the tab's first report", async () => {
     const dismissed = { lastOkAt: null, lastError: gateError(1), dismissedAt: iso(2), dismissedWhy: 'dismissed' as const };
     await setStorageItem(key, dismissed);
     expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('setAside');
@@ -646,8 +646,24 @@ describe('a warning recorded again while its tab still waits', () => {
     expect(activeProblem(await getStorageItem<PlatformHealth>(key))).toEqual(gateError(4));
   });
 
+  // The popup's Dismiss sets aside the warning its dialog showed: a gate that began after it is the user's to see.
+  it('is recorded again over a Dismiss of a warning older than the tab\'s first report', async () => {
+    await setStorageItem(key, { lastOkAt: null, lastError: gateError(1), dismissedAt: iso(3), dismissedWhy: 'dismissed' });
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(2), at(4))).toBe('recorded');
+    expect(activeProblem(await getStorageItem<PlatformHealth>(key))).toEqual(gateError(4));
+  });
+
+  it('is not held back by a set-aside whose time is unreadable', async () => {
+    const unreadable = { lastOkAt: null, lastError: gateError(1), dismissedAt: 'soon', dismissedWhy: 'dismissed' as const };
+    await setStorageItem(key, unreadable);
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('unchanged');
+    expect(await getStorageItem(key)).toEqual(unreadable);
+  });
+
   it('stays set aside after the store was switched off', async () => {
-    await setStorageItem(key, { lastOkAt: iso(3), lastError: gateError(1), dismissedAt: iso(2), dismissedWhy: 'storeOff' });
+    await setStorageItem(key, { lastOkAt: iso(3), lastError: gateError(0), dismissedAt: iso(2), dismissedWhy: 'storeOff' });
 
     expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(4))).toBe('setAside');
   });

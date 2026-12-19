@@ -234,9 +234,18 @@ export async function setAsideHealth(
 
 export type WaitingWarningOutcome = "recorded" | "setAside" | "unchanged";
 
+// Dismiss covers the warning its dialog showed, the last one recorded; the store's switch going off covers all until
+// then. A rule's set-aside covers no waiting tab.
+function usersSetAsideUntil(record: PlatformHealth): string | null {
+    const dismissedAt = record.dismissedAt;
+    if (!dismissedAt || Number.isNaN(Date.parse(dismissedAt))) return null;
+    if (record.dismissedWhy === "storeOff") return dismissedAt;
+    return record.dismissedWhy === "dismissed" ? (record.lastError?.at ?? null) : null;
+}
+
 // A tab that still waits for the user keeps its warning after another claim's OK cleared it. One the user set aside
-// after `since`, the tab's first report, stays aside (a rule's set-aside is about another game's warning), and a
-// newer error, shown or in its grace, is never replaced.
+// stays aside if that covered `since`, the tab's first report (a rule's set-aside is about another game's warning),
+// and a newer error, shown or in its grace, is never replaced.
 export async function recordWaitingWarningAgain(
     platform: Platforms,
     stage: HealthStage,
@@ -247,9 +256,8 @@ export async function recordWaitingWarningAgain(
     let outcome: WaitingWarningOutcome = "unchanged";
     await updateStorageItem<PlatformHealth>(healthKey(platform, stage), (current) => {
         const record = current ?? EMPTY_HEALTH;
-        const dismissedAt = record.dismissedAt;
-        const isUsersSetAside = record.dismissedWhy === "dismissed" || record.dismissedWhy === "storeOff";
-        if (isUsersSetAside && dismissedAt && !Number.isNaN(Date.parse(dismissedAt)) && dismissedAt >= since.toISOString()) {
+        const coveredUntil = usersSetAsideUntil(record);
+        if (coveredUntil !== null && coveredUntil >= since.toISOString()) {
             outcome = "setAside";
             return current;
         }

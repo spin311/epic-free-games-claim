@@ -4464,6 +4464,7 @@ describe('Epic claims, one at a time', () => {
     runner.gateCheckoutWatches = new Map();
     runner.gateTurnWaits = new Map();
     runner.gateWarningsSetAside = new Set<number>();
+    runner.gateWarningSince = new Map<number, number>();
     runner.setBadgeText = async () => {};
     runner.openEpicProductKeys = async () => new Set();
     // A wait loop that never ends fails instead of hanging the suite.
@@ -5466,6 +5467,71 @@ describe('Epic claims, one at a time', () => {
       expect([runner.tabInFront, ...runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)]).toEqual([8, 9]);
     });
 
+    // tabs.get for the next tab in line is under way when that tab asks for its turn.
+    it("doesn't bring forward a tab in line that stopped waiting while the front was being handed on", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await gateWaiting(runner, 8);
+      const get = vi.mocked(fakeBrowser.tabs.get).getMockImplementation()!;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      vi.mocked(fakeBrowser.tabs.get).mockImplementation((async (tabId: number) => {
+        if (tabId === 8) await held;
+        return get(tabId);
+      }) as never);
+      closesAt.set(7, 0);
+      const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+      const removal = runner.handleTabRemoved(7);
+      await settle();
+      const turn = askTurn(runner, 8);
+      await settle();
+      release();
+      await Promise.all([removal, turn]);
+
+      expect(shown).toEqual([7]);
+      expect(runner.tabInFront).toBeNull();
+    });
+
+    // A browser call that never answers would hold up every later change to the tab in front.
+    describe('a tab call that never answers', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it.each(['tabs', 'windows'] as const)("doesn't hold up the next report when bringing a tab forward hangs in %s.update", async (api) => {
+        const { runner, closesAt } = gateRunner();
+        [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+        vi.mocked(fakeBrowser[api].update).mockImplementation((() => new Promise(() => {})) as never);
+
+        const first = gateWaiting(runner, 7);
+        const second = gateWaiting(runner, 8);
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(await first).toMatchObject({ place: 'shown' });
+        expect(await second).toMatchObject({ place: 'queued' });
+      });
+
+      it('takes a tab in front whose address never comes as no longer waiting', async () => {
+        const { runner, closesAt, shown } = gateRunner();
+        [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+        await gateWaiting(runner, 7);
+        const get = vi.mocked(fakeBrowser.tabs.get).getMockImplementation()!;
+        vi.mocked(fakeBrowser.tabs.get).mockImplementation(((tabId: number) => (tabId === 7 ? new Promise(() => {}) : get(tabId))) as never);
+
+        const report = gateWaiting(runner, 8);
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(await report).toMatchObject({ place: 'shown' });
+        expect(shown).toEqual([7, 8]);
+      });
+    });
+
     it('brings the captcha tab in front forward again when it asks again', async () => {
       const { runner, closesAt, shown } = gateRunner();
       closesAt.set(8, Infinity);
@@ -5853,6 +5919,41 @@ describe('Epic claims, one at a time', () => {
         at(40);
         await gateWaiting(runner, 7, { note: 'date of birth' });
         expect(activeProblem(await claimHealth())).toBeNull();
+      });
+
+      // The popup's Dismiss sets aside only up to the warning its dialog showed.
+      it("keeps the warning of a gate tab that first reported after the warning Dismiss was pressed on", async () => {
+        const { runner, closesAt } = gateRunner();
+        [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+        runner.showRunResult = vi.fn(async () => {});
+        await report(runner, 7, gateReport);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        const shownAt = (await claimHealth())?.lastError?.at;
+        at(20);
+        await gateWaiting(runner, 8, { since: START + 20_000, note: 'age verification' });
+        at(30);
+        await runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Epic, at: shownAt } }, {} as never);
+        expect(activeProblem(await claimHealth())).toBeNull();
+
+        at(35);
+        await report(runner, 9, { problem: 'captcha', note: 'Get 0s > captcha 1s' }, 'b');
+        at(40);
+        await report(runner, 10, { note: 'Get 0s' }, 'c');
+        at(60);
+        expect(await gateWaiting(runner, 7, { since: START, note: 'date of birth' })).toMatchObject({ isWarningSetAside: true });
+        expect(await gateWaiting(runner, 8, { since: START + 20_000, note: 'age verification' })).toMatchObject({ isWarningSetAside: false });
+
+        expect(activeProblem(await claimHealth())).toMatchObject({ problem: 'action', detail: 'age verification' });
+      });
+
+      it("forgets a gate tab's first report time once the tab closes", async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        await gateWaiting(runner, 7, { since: START });
+
+        await runner.handleTabRemoved(7);
+
+        expect(runner.gateWarningSince.has(7)).toBe(false);
       });
 
       it('leaves the gate warnings alone when another store is dismissed', async () => {

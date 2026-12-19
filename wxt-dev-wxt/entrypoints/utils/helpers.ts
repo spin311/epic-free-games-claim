@@ -45,6 +45,15 @@ export function wait(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// The call itself goes on; only the wait for it ends.
+export function withTimeout<T>(call: Promise<T>, ms: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`No answer in ${ms} ms`)), ms);
+    });
+    return Promise.race([call, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function clickWhenVisible(selector: string, doc: Document | HTMLElement = document) {
     const el = await waitForElement(doc, selector);
     await wait(getRndInteger(100, 500));
