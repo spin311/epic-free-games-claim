@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage';
@@ -510,12 +510,26 @@ describe('set-aside warnings', () => {
     expect(health.lastError?.since).toBe(iso(2));
   });
 
-  it('keeps a newer error recorded while a set-aside is in flight', async () => {
+  // The set-aside reads first, but its read answers only after the error has been written: unqueued, its
+  // write would then put the older error back.
+  it('keeps a newer error recorded between a set-aside\'s read and its write', async () => {
     await setStorageItem(key, { lastOkAt: null, lastError: changed(4) });
+    const realGet = fakeBrowser.storage.local.get.bind(fakeBrowser.storage.local);
+    let held = false;
+    vi.spyOn(fakeBrowser.storage.local, 'get').mockImplementation(async (...args: unknown[]) => {
+      const result = await (realGet as (...a: unknown[]) => Promise<unknown>)(...args);
+      if (!held) {
+        held = true;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return result;
+    });
+
     const aside = setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(5));
     const newer = recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim');
-    expect(await aside).toBe(true);
-    await newer;
+    await Promise.all([aside, newer]);
+    vi.restoreAllMocks();
+
     const stored = await getStorageItem<PlatformHealth>(key);
     expect(stored?.lastError?.detail).toBe('newer');
     expect(activeProblem(stored)?.detail).toBe('newer');

@@ -173,8 +173,9 @@ function missingButtonStartAfterOk(last: HealthError | null, now: string): strin
 const EMPTY_HEALTH: PlatformHealth = { lastOkAt: null, lastError: null };
 
 // Read and write in one turn of the key's queue: a set-aside never writes back an older error over a newer one.
-function updateHealth(key: string, update: (record: PlatformHealth) => PlatformHealth): Promise<PlatformHealth | null> {
-    return updateStorageItem<PlatformHealth>(key, (current) => update(current ?? EMPTY_HEALTH));
+async function updateHealth(key: string, update: (record: PlatformHealth) => PlatformHealth): Promise<PlatformHealth> {
+    const stored = await updateStorageItem<PlatformHealth>(key, (current) => update(current ?? EMPTY_HEALTH));
+    return stored as PlatformHealth;
 }
 
 export async function recordHealthOk(
@@ -197,11 +198,10 @@ export async function recordHealthError(
     const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
     const at = now.toISOString();
     const streak = streakOf({ problem, ...described });
-    const health = await updateHealth(healthKey(platform, stage), (previous) => {
+    return updateHealth(healthKey(platform, stage), (previous) => {
         const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
         return { ...previous, lastError };
     });
-    return health ?? { ...EMPTY_HEALTH };
 }
 
 // Never touches lastOkAt or a streak's start: a set-aside warning is not a success.
