@@ -119,6 +119,7 @@ import {
   FIRST_CLAIM_AT_KEY,
   isActive,
   isFirstClaimWaiting,
+  isEpicUnlockWindowOpen,
   nextUnlockCheckAt,
   nextHourStart,
   OFFLINE_RETRY_ALARM,
@@ -459,10 +460,16 @@ export const background = {
     }
     isChecking = true;
     try {
-      const result = await getStorageItems(["active", "lastOpened", FIRST_CLAIM_AT_KEY]);
+      const result = await getStorageItems(["active", "lastOpened", FIRST_CLAIM_AT_KEY, "futureGames", "epicCheck"]);
       if (!isActive(result?.active) || isFirstClaimWaiting(result?.lastOpened, result?.[FIRST_CLAIM_AT_KEY], new Date())) return;
       if (this.isRunInProgress) {
         await browser.alarms.create(EPIC_UNLOCK_ALARM, { delayInMinutes: FIRST_CLAIM_BUSY_RETRY_MINUTES });
+        return;
+      }
+      // A run since the alarm was set may have listed the game already, or Epic may be off now.
+      const futureGames = this.upcomingEpicGames(result?.futureGames, result?.epicCheck);
+      if (!isEpicUnlockWindowOpen(futureGames, new Date())) {
+        await this.scheduleUnlockCheck();
         return;
       }
       await this.getFreeGamesAndSetOpenedFlag(new Date().toISOString());

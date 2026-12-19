@@ -5,6 +5,7 @@ import {
   firstClaimTime,
   isActive,
   isCheckDue,
+  isEpicUnlockWindowOpen,
   isDailyClaimDue,
   isFirstClaimWaiting,
   hasEpicGameUnlockedSince,
@@ -170,6 +171,27 @@ describe('nextUnlockCheckAt', () => {
     const lagging = upcoming('2026-12-19T11:30:00Z');
     expect(nextUnlockCheckAt([lagging, upcoming('2026-12-19T12:05:00Z')], now, () => 0)).toBe(at('2026-12-19T12:06:00Z'));
     expect(nextUnlockCheckAt([lagging, upcoming('2026-12-19T15:00:00Z')], now, () => 0)).toBe(now.getTime() + 15 * minute);
+  });
+});
+
+describe('isEpicUnlockWindowOpen', () => {
+  const now = new Date('2026-12-19T12:00:00Z');
+
+  it('is false for a game still ahead or in its first minute', () => {
+    expect(isEpicUnlockWindowOpen([upcoming('2026-12-19T14:00:00Z')], now)).toBe(false);
+    expect(isEpicUnlockWindowOpen([upcoming('2026-12-19T11:59:30Z')], now)).toBe(false);
+  });
+
+  it('is true from a minute after the start until an hour after it', () => {
+    expect(isEpicUnlockWindowOpen([upcoming('2026-12-19T11:59:00Z')], now)).toBe(true);
+    expect(isEpicUnlockWindowOpen([upcoming('2026-12-19T11:00:01Z')], now)).toBe(true);
+    expect(isEpicUnlockWindowOpen([upcoming('2026-12-19T11:00:00Z')], now)).toBe(false);
+  });
+
+  it('is false with no games or no usable start, true when any game is in the window', () => {
+    expect(isEpicUnlockWindowOpen([], now)).toBe(false);
+    expect(isEpicUnlockWindowOpen([upcoming(undefined), upcoming(new Date(0).toISOString())], now)).toBe(false);
+    expect(isEpicUnlockWindowOpen([upcoming('2026-12-19T16:00:00Z'), upcoming('2026-12-19T11:30:00Z')], now)).toBe(true);
   });
 });
 

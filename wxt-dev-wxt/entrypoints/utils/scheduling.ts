@@ -76,6 +76,13 @@ export function nextUnlockCheckAt(
   return times.length > 0 ? Math.min(...times) : null;
 }
 
+export function isEpicUnlockWindowOpen(futureGames: readonly FreeGame[], now: Date): boolean {
+  return futureGames.some((game) => {
+    const start = startTime(game);
+    return start !== null && start + UNLOCK_CHECK_DELAY_MS <= now.getTime() && now.getTime() < start + UNLOCK_LAG_LIMIT_MS;
+  });
+}
+
 export function isCheckDue(
   schedule: CheckSchedule,
   lastOpened: string,
