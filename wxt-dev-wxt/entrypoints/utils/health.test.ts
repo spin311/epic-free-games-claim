@@ -510,25 +510,41 @@ describe('set-aside warnings', () => {
     expect(health.lastError?.since).toBe(iso(2));
   });
 
-  // The set-aside reads first, but its read answers only after the error has been written: unqueued, its
-  // write would then put the older error back.
+  // The set-aside's read answers only once the error has been written, so an unqueued set-aside would write
+  // the older error back. With the queue the error's write comes after the set-aside's and never happens
+  // first, so the timer only releases the gate there.
   it('keeps a newer error recorded between a set-aside\'s read and its write', async () => {
     await setStorageItem(key, { lastOkAt: null, lastError: changed(4) });
-    const realGet = fakeBrowser.storage.local.get.bind(fakeBrowser.storage.local);
+    const local = fakeBrowser.storage.local;
+    const realGet = local.get.bind(local);
+    const realSet = local.set.bind(local);
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => { openGate = resolve; });
+    const guard = setTimeout(openGate, 200);
     let held = false;
-    vi.spyOn(fakeBrowser.storage.local, 'get').mockImplementation(async (...args: unknown[]) => {
-      const result = await (realGet as (...a: unknown[]) => Promise<unknown>)(...args);
+    vi.spyOn(local, 'set').mockImplementation(async (...args: Parameters<typeof realSet>) => {
+      const result = await realSet(...args);
+      openGate();
+      return result;
+    });
+    vi.spyOn(local, 'get').mockImplementation(async (...args: Parameters<typeof realGet>) => {
+      const result = await realGet(...args);
       if (!held) {
         held = true;
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await gate;
       }
       return result;
     });
 
-    const aside = setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(5));
-    const newer = recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim');
-    await Promise.all([aside, newer]);
-    vi.restoreAllMocks();
+    try {
+      const aside = setAsideHealth(Platforms.Epic, 'claim', 'dismissed', at(5));
+      const newer = recordHealthError(Platforms.Epic, 'changed', 'newer', at(6), 'claim');
+      expect(await aside).toBe(true);
+      await newer;
+    } finally {
+      clearTimeout(guard);
+      vi.restoreAllMocks();
+    }
 
     const stored = await getStorageItem<PlatformHealth>(key);
     expect(stored?.lastError?.detail).toBe('newer');
