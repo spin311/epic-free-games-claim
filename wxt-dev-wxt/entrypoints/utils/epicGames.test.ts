@@ -8,6 +8,7 @@ import {
   epicProductKey,
   forgetEpicClaimAttempt,
   withEpicClaimStatus,
+  withoutRegionBlocked,
   formatEpicFreeGame,
   isEpicIosGiveaway,
   mergeEpicGames,
@@ -249,6 +250,29 @@ describe('withEpicClaimStatus', () => {
   it('leaves the list alone when nothing was confirmed', () => {
     const games = [game('https://store.epicgames.com/en-US/p/flotsam-266287')];
     expect(withEpicClaimStatus(games, [])).toEqual(games);
+  });
+});
+
+describe('withoutRegionBlocked', () => {
+  const game = (title: string, extra: object = {}, platform = Platforms.Epic) => ({ title, link: title, img: '', platform, ...extra });
+
+  it('drops an Epic game marked unavailable that is not claimed', () => {
+    expect(withoutRegionBlocked([game('blocked', { unavailable: true })])).toEqual([]);
+  });
+
+  it('keeps a marked game that is claimed', () => {
+    const claimed = game('owned', { unavailable: true, claimed: true });
+    expect(withoutRegionBlocked([claimed])).toEqual([claimed]);
+  });
+
+  it('keeps unmarked games', () => {
+    const open = game('open');
+    expect(withoutRegionBlocked([open])).toEqual([open]);
+  });
+
+  it('keeps another store\'s game even when marked', () => {
+    const steam = game('steam', { unavailable: true }, Platforms.Steam);
+    expect(withoutRegionBlocked([steam])).toEqual([steam]);
   });
 });
 

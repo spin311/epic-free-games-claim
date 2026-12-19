@@ -32,7 +32,7 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
     const titleId = useId();
     const description = cardDescription(game);
     const dateLabel = gameDateLabel(game);
-    const reason = skipped ? skipLabel(skipped) : game.unavailable && !game.claimed ? t("gameUnavailableRegion") : null;
+    const reason = skipped ? skipLabel(skipped) : null;
     // The background claims in its own tab and never answers when done, so the
     // click only shows as started; a message that never arrived frees the button.
     const [isStarted, setIsStarted] = useState(false);

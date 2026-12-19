@@ -566,9 +566,6 @@
   "gameInLibrary": {
     "message": "已在收藏庫"
   },
-  "gameUnavailableRegion": {
-    "message": "在你所在的地區無法使用"
-  },
   "gameOpenButton": {
     "message": "開啟"
   },

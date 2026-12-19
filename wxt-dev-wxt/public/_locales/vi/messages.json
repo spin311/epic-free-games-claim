@@ -566,9 +566,6 @@
   "gameInLibrary": {
     "message": "Đã có trong thư viện"
   },
-  "gameUnavailableRegion": {
-    "message": "Không khả dụng ở khu vực của bạn"
-  },
   "gameOpenButton": {
     "message": "Mở"
   },

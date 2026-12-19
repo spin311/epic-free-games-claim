@@ -66,6 +66,11 @@ export function withEpicClaimStatus(
   });
 }
 
+// Epic doesn't sell these here, so nobody in this region can claim them.
+export function withoutRegionBlocked(games: readonly FreeGame[]): FreeGame[] {
+  return games.filter((game) => !(game.platform === Platforms.Epic && game.unavailable === true && game.claimed !== true));
+}
+
 export function readProductKeys(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : [];
 }

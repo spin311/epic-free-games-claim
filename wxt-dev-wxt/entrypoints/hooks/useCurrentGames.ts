@@ -1,6 +1,6 @@
 import {useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
-import {EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
+import {EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, withEpicClaimStatus, withoutRegionBlocked} from "@/entrypoints/utils/epicGames.ts";
 import {withoutEnded} from "@/entrypoints/utils/gameDates.ts";
 
 // Read-only and live: the background writes these lists, and the install listing may still
@@ -10,7 +10,7 @@ export function useCurrentGames(): FreeGame[] {
     const listedEpicGames = useStorageValue<FreeGame[]>("epicGames") ?? [];
     const epicClaimed = useStorageValue<string[]>(EPIC_CLAIMED_KEY);
     const epicUnavailable = useStorageValue<string[]>(EPIC_UNAVAILABLE_KEY);
-    const epicGames = withEpicClaimStatus(listedEpicGames, epicClaimed ?? [], epicUnavailable ?? []);
+    const epicGames = withoutRegionBlocked(withEpicClaimStatus(listedEpicGames, epicClaimed ?? [], epicUnavailable ?? []));
     const gogGames = useStorageValue<FreeGame[]>("gogGames") ?? [];
     // The background marks IndieGala's claimed freebies in the list itself.
     const indieGalaGames = useStorageValue<FreeGame[]>("indieGalaGames") ?? [];

@@ -622,9 +622,6 @@
   "gameInLibrary": {
     "message": "В библиотеке"
   },
-  "gameUnavailableRegion": {
-    "message": "Недоступно в вашем регионе"
-  },
   "gameOpenButton": {
     "message": "Открыть"
   },

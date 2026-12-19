@@ -566,9 +566,6 @@
   "gameInLibrary": {
     "message": "Dans la bibliothèque"
   },
-  "gameUnavailableRegion": {
-    "message": "Non disponible dans votre région"
-  },
   "gameOpenButton": {
     "message": "Ouvrir"
   },
