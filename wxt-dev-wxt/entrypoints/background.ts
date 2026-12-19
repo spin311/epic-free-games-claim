@@ -272,6 +272,26 @@ const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
   "list only": "stopped because list-only mode was switched on",
 };
 
+interface RunOutcome {
+  platform: Platforms;
+  outcome: string;
+}
+
+// The run's log line lists stores in this order, whichever track finished first.
+const RUN_STORE_ORDER: readonly Platforms[] = [
+  Platforms.Epic, Platforms.Steam, Platforms.GOG, Platforms.IndieGala, Platforms.PrimeGaming,
+];
+
+// What a run does at each store on the track beside Epic's.
+interface OtherStoreChecks {
+  claimSteam: boolean;
+  claimGog: boolean;
+  spinWheel: boolean;
+  canReachIndieGala: boolean;
+  claimIndieGala: boolean;
+  claimPrimeGaming: boolean;
+}
+
 function hostOf(url: string | undefined): string | null {
   try {
     return new URL(url ?? "").host || null;
@@ -285,11 +305,13 @@ export const background = {
   // still claiming. Not the stored isClaiming: a worker stopped mid-run leaves it set.
   isRunInProgress: false,
   storeChecksThisRun: 0,
-  runOutcomes: [] as string[],
+  runOutcomes: [] as RunOutcome[],
   claimTabsThisRun: 0,
   unreachableStoresThisRun: 0,
   listOnlyThisRun: false,
   pickQueue: Promise.resolve() as Promise<void>,
+  // The store whose claims the popup's "Claiming 2 of 5" counts, while both tracks claim.
+  claimProgressHolder: null as Platforms | null,
   // Epic tabs that clicked "Get": the 15 s before the next Epic claim run from their close.
   epicCheckoutTabs: new Set<number>(),
   // The one Epic claim tab that may check out ("opening" while it opens), so two checkouts never run at once.
@@ -607,14 +629,18 @@ export const background = {
         await this.endFirstClaimWait();
       }
     } finally {
-      this.isRunInProgress = false;
       this.isUserStartedRun = false;
-      await setStorageItem("isClaiming", false);
-      await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
-      await this.scheduleUnlockCheck();
-      await this.showRunResult();
-      await this.notifyNewGames();
-      await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
+      // The run still holds its lock here: a run started meanwhile would reset the outcomes this log line describes.
+      try {
+        await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
+        await this.scheduleUnlockCheck();
+        await this.showRunResult();
+        await this.notifyNewGames();
+        await logActivity(`run (${trigger}${this.listOnlyThisRun ? ", list only" : ""}): ${this.describeRun()}`);
+      } finally {
+        this.isRunInProgress = false;
+        await setStorageItem("isClaiming", false);
+      }
     }
   },
 
@@ -638,7 +664,10 @@ export const background = {
 
   // "Epic Games OK, Steam network; 2 claim tabs"
   describeRun(): string {
-    const stores = this.runOutcomes.length > 0 ? this.runOutcomes.join(", ") : "no store checked";
+    const outcomes = [...this.runOutcomes]
+        .sort((a, b) => RUN_STORE_ORDER.indexOf(a.platform) - RUN_STORE_ORDER.indexOf(b.platform))
+        .map(({ platform, outcome }) => `${platform} ${outcome}`);
+    const stores = outcomes.length > 0 ? outcomes.join(", ") : "no store checked";
     const tabs = this.claimTabsThisRun;
     return tabs > 0 ? `${stores}; ${tabs} claim ${tabs === 1 ? "tab" : "tabs"}` : stores;
   },
@@ -652,8 +681,8 @@ export const background = {
         ]);
     const toggles = resolvePlatformToggles({ steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck });
     this.listOnlyThisRun = isListOnly(listOnly);
-    // Asked before each store: switched on during the run (Epic's claims can
-    // take minutes), list-only mode stops the claims still to come.
+    // Asked by both tracks before each store: switched on during the run (Epic's
+    // claims can take minutes), list-only mode stops the claims still to come.
     const shouldClaim = async () => !this.listOnlyThisRun && !(await this.readListOnly());
     // A flag left on while its hosts aren't granted (revoked, or set before an
     // update) counts as off.
@@ -667,9 +696,24 @@ export const background = {
     // A claim tab opened before its content script is registered would just
     // sit there unclaimed.
     await contentScriptSync;
+    // Each store's own failure is recorded where it happens; this is a throw past that, which must not stop the other track.
+    const logTrackError = (track: string) => async (e: unknown) => {
+      console.error(`${track} failed:`, e);
+      await logError(track, e);
+    };
+    // Epic's claims can take many minutes (one checkout at a time, a captcha), so the other stores don't wait for them.
     // No fallback tab for Epic: its store page lacks the selectors a scrape needs,
     // and the API rarely fails for long. Extras are listed whenever Epic is on.
-    await this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic));
+    await Promise.all([
+      this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic))
+          .catch(logTrackError("Epic track")),
+      this.runOtherStores({ claimSteam, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming }, force, shouldClaim)
+          .catch(logTrackError("other stores track")),
+    ]);
+  },
+
+  async runOtherStores(checks: OtherStoreChecks, force: boolean, shouldClaim: () => Promise<boolean>) {
+    const { claimSteam, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
     await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
     // Skipped entirely when off: unlike the other stores' public APIs, GOG's
     // needs the user's session and can fail (signed out, transport errors).
@@ -740,7 +784,7 @@ export const background = {
 
   async recordStoreOk(platform: Platforms, outcome: string = "OK") {
     this.storeChecksThisRun++;
-    this.runOutcomes = [...this.runOutcomes, `${platform} ${outcome}`];
+    this.runOutcomes = [...this.runOutcomes, { platform, outcome }];
     await recordHealthOk(platform);
   },
 
@@ -750,7 +794,7 @@ export const background = {
     // Signed out: the store answered, which is all health tracks.
     if (!problem) return this.recordStoreOk(platform, "signed out");
     this.storeChecksThisRun++;
-    this.runOutcomes = [...this.runOutcomes, `${platform} ${problem}`];
+    this.runOutcomes = [...this.runOutcomes, { platform, outcome: problem }];
     if (problem === "network") this.unreachableStoresThisRun++;
     await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
   },
@@ -884,8 +928,11 @@ export const background = {
       { pickedByUser = false, beforeOpen }: { pickedByUser?: boolean; beforeOpen?: (game: FreeGame) => Promise<void> } = {}
   ) {
     if (games.length === 0) return;
-    // A card's pick taken before the run may still have its tab open: two checkouts never run at once.
-    if (!pickedByUser) await this.pickQueue;
+    const isEpicBatch = games.some((game) => game.platform === Platforms.Epic);
+    // A card's pick taken before the run may still have its Epic tab open: two checkouts never run at once.
+    // The other stores' tabs don't check out with Epic, so they don't wait for it.
+    if (!pickedByUser && isEpicBatch) await this.pickQueue;
+    const progressOwner = isEpicBatch ? Platforms.Epic : games[0].platform;
 
     // Prime Gaming's offers share one claims page, whose script claims them all in
     // one visit. Epic's slug-less fallback link can't claim anyway: one visit is enough.
@@ -912,7 +959,9 @@ export const background = {
         try {
           if (!pickedByUser) {
             this.claimTabsThisRun++;
-            await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
+            if (this.takeClaimProgress(progressOwner)) {
+              await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
+            }
           }
           await beforeOpen?.(game);
           tabId = await this.openClaimTab(game);
@@ -926,8 +975,17 @@ export const background = {
         }
       }
     } finally {
-      if (!pickedByUser) await setStorageItem(CLAIM_PROGRESS_KEY, null);
+      if (!pickedByUser && this.claimProgressHolder === progressOwner) {
+        this.claimProgressHolder = null;
+        await setStorageItem(CLAIM_PROGRESS_KEY, null);
+      }
     }
+  },
+
+  // Epic's claims always take the popup's count: they take minutes, while the others' tabs open 3 s apart.
+  takeClaimProgress(owner: Platforms): boolean {
+    if (owner === Platforms.Epic || this.claimProgressHolder === null) this.claimProgressHolder = owner;
+    return this.claimProgressHolder === owner;
   },
 
   // One unreachable tab (404 product page, content script never injected,
