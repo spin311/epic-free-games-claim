@@ -63,6 +63,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Naslednja igra Epic čez $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic zahteva captcho po več kot 3 prevzemih v 5 minutah, zato naslednji prevzem počaka."
+  },
   "lastCheckJustNow": {
     "message": "Pravkar preverjeno"
   },

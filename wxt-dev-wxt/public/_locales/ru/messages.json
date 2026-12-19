@@ -63,6 +63,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Следующая игра Epic через $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic требует капчу после более чем 3 получений за 5 минут, поэтому следующее ждёт."
+  },
   "lastCheckJustNow": {
     "message": "Проверено только что"
   },

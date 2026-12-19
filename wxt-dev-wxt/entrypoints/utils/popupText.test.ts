@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, cardDescription, checkTimesLabel, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
+import { canRetryClaim, cardDescription, checkTimesLabel, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, epicWaitLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -251,6 +251,23 @@ describe('runStatusLabel', () => {
   // Switched on mid-run, list-only mode lets the claim tab already open finish.
   it('counts them in list-only mode too', () => {
     expect(runStatusLabel(true, { current: 2, total: 5 })).toBe('Claiming 2 of 5');
+  });
+});
+
+describe('epicWaitLabel', () => {
+  const now = new Date(NOW);
+
+  it('is nothing without a stored wait, with a bad one or a past one', () => {
+    expect(epicWaitLabel(undefined, now)).toBeNull();
+    expect(epicWaitLabel('soon', now)).toBeNull();
+    expect(epicWaitLabel(Number.NaN, now)).toBeNull();
+    expect(epicWaitLabel(now.getTime() - 1000, now)).toBeNull();
+    expect(epicWaitLabel(now.getTime(), now)).toBeNull();
+  });
+
+  it('counts down as m:ss', () => {
+    expect(epicWaitLabel(now.getTime() + 220_000, now)).toBe('Next Epic game in 3:40');
+    expect(epicWaitLabel(now.getTime() + 59_000, now)).toBe('Next Epic game in 0:59');
   });
 });
 

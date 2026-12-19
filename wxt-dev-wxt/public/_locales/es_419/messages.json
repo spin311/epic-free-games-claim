@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Próximo juego de Epic en $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic pide un captcha tras más de 3 canjes en 5 minutos, así que el siguiente espera."
+  },
   "lastCheckJustNow": {
     "message": "Revisado ahora mismo"
   },

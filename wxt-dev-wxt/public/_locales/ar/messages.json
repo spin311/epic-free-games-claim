@@ -81,6 +81,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "لعبة Epic التالية بعد $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "تطلب Epic كابتشا بعد أكثر من 3 عمليات استلام في 5 دقائق، لذلك ينتظر الاستلام التالي."
+  },
   "lastCheckJustNow": {
     "message": "تم الفحص الآن"
   },

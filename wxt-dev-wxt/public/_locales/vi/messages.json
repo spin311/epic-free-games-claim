@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Game Epic tiếp theo sau $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic yêu cầu captcha sau hơn 3 lần nhận trong 5 phút, nên lần tiếp theo phải chờ."
+  },
   "lastCheckJustNow": {
     "message": "Vừa kiểm tra"
   },

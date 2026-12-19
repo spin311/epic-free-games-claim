@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "下一個 Epic 遊戲：$TIME$ 後",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic 在 5 分鐘內領取超過 3 次後會要求驗證碼，所以下一次需要等待。"
+  },
   "lastCheckJustNow": {
     "message": "剛剛檢查過"
   },

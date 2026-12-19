@@ -54,6 +54,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Ďalšia hra Epic o $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic vyžaduje captchu po viac ako 3 prevzatiach za 5 minút, preto ďalšie počká."
+  },
   "lastCheckJustNow": {
     "message": "Skontrolované práve teraz"
   },

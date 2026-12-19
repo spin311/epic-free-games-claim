@@ -5,7 +5,7 @@ import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
-import { ClaimProgress } from "@/entrypoints/utils/claimProgress.ts";
+import { ClaimProgress, readEpicNextClaimAt } from "@/entrypoints/utils/claimProgress.ts";
 import { SKIP_TAGS, SkipReason } from "@/entrypoints/utils/skipRules.ts";
 import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
 import type { NextCheck } from "@/entrypoints/utils/scheduling.ts";
@@ -24,6 +24,15 @@ export function canRetryClaim(platform: Platforms, problem: HealthProblem, listO
 export function runStatusLabel(listOnly: boolean, progress: ClaimProgress | null): string {
     if (progress) return t("headerClaimingProgress", [String(progress.current), String(progress.total)]);
     return t(listOnly ? "checkNowButtonBusy" : "headerClaimingStatus");
+}
+
+// Null when no wait shows: the stored time is absent, corrupt or already past.
+export function epicWaitLabel(nextClaimAt: unknown, now: Date): string | null {
+    const endsAt = readEpicNextClaimAt(nextClaimAt, now.getTime());
+    if (endsAt === null) return null;
+    const seconds = Math.ceil((endsAt - now.getTime()) / 1000);
+    const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    return t("headerNextEpicGame", [time]);
 }
 
 export function manualRunLabel(listOnly: boolean, isBusy: boolean): string {

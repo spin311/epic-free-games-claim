@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Sonraki Epic oyunu: $TIME$ sonra",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic, 5 dakikada 3'ten fazla alımdan sonra captcha ister, bu yüzden sıradaki bekler."
+  },
   "lastCheckJustNow": {
     "message": "Son kontrol: az önce"
   },

@@ -119,6 +119,8 @@ select {
 /* ---------- Header ---------- */
 
 .app-header {
+  /* The wait's tip spans the header, under it. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
