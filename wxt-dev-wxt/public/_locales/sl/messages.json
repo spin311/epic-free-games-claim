@@ -150,7 +150,7 @@
     }
   },
   "nextCheckToday": {
-    "message": "naslednji ob $TIME$",
+    "message": "naslednjič ob $TIME$",
     "placeholders": {
       "time": {
         "content": "$1",
@@ -159,7 +159,7 @@
     }
   },
   "nextCheckLater": {
-    "message": "naslednji $DATE$",
+    "message": "naslednjič $DATE$",
     "placeholders": {
       "date": {
         "content": "$1",
@@ -168,10 +168,10 @@
     }
   },
   "nextCheckBrowserStart": {
-    "message": "naslednji ob zagonu brskalnika"
+    "message": "naslednjič ob zagonu brskalnika"
   },
   "nextCheckSoon": {
-    "message": "naslednji pregled kmalu"
+    "message": "naslednje preverjanje kmalu"
   },
   "gameNewTag": {
     "message": "Novo"
