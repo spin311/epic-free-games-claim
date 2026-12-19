@@ -117,8 +117,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
 ## Project structure (`wxt-dev-wxt/entrypoints/`)
 
 - `background.ts` — service worker: Epic/Steam/GOG/IndieGala/Prime Gaming fetching,
-  alarms-based scheduling, claim logic. **List-only mode** (`utils/listOnly.ts`, storage `listOnly`,
-  default off): `runFreeGamesChecks` (Epic's track and `runOtherStores`, which does Steam, GOG, IndieGala's wheel, IndieGala and Prime Gaming in that order, run together: the run ends when both end, and each track's error is logged and never stops the other; the run's log line lists stores in `RUN_STORE_RANK` order, Epic first) still lists every store that's on (Epic with its effective
+  alarms-based scheduling, claim logic. `runFreeGamesChecks` runs two tracks together: Epic's, and
+  `runOtherStores`, which does Steam, GOG, IndieGala's wheel, IndieGala and Prime Gaming in that order. The run
+  ends when both end, each track's error is logged and never stops the other, and the run's log line lists stores
+  in `RUN_STORE_RANK` order, Epic first. **List-only mode** (`utils/listOnly.ts`, storage `listOnly`,
+  default off): `runFreeGamesChecks` still lists every store that's on (Epic with its effective
   extras) but passes `shouldClaim` false to each, so no claim tab, wheel spin or Prime Gaming claim;
   "Try again" (`retryEpicClaim`) only lists, and a store page's `claimFreeGames` (fallback tabs) is
   logged, not claimed; the run's log line says `list only`. Switched on during a run (an Epic claim run can take
@@ -415,7 +418,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `epicClaimSignedOut` and closes; the background records Epic signed out and drops that game's
   `epicClaimAttempts` entry so the first run after sign-in claims it; a run stamps each game's attempt only as its tab opens (`claimGames`' `beforeOpen`), so the games after a signed-out tab, never opened, aren't held for a day either), one of Epic's full-screen
   content gates — date of birth, age verification, parental PIN; `#btn_age_continue` is gone —
-  Cloudflare's "Just a moment..." check, another buy-button label, or nothing; a check or captcha goes to
+  Cloudflare's "Just a moment..." check, another buy-button label, or nothing; Cloudflare's check goes to
   the user and holds Epic's track, as a captcha does, and the claim goes on once "Get" shows. A content gate
   (not the region gate) leaves the track: the tab sends `epicGateWaiting`, the run's wait for it returns
   "released" (the slot is given back, no spacing stamp) and the next game goes on. Once the user passes the
@@ -423,11 +426,21 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   the claim goes on by itself); with no answer, an error or after 15 minutes it clicks anyway, since no free game
   is skipped for pacing. While a gate tab holds the slot, `watchGateCheckout` watches it with the keep-alive tab
   wait (15 minutes, renewed for each turn). A tab at a gate sends `epicGateWaiting` again every 20 s
-  (`GATE_HEARTBEAT_MS`), which keeps the worker awake and lets a restarted one learn its gate tabs again; a tab
-  already seen isn't brought forward again. One gate tab is in front at a time, the others queue
-  (`shownGateTab`, `gateTabsToShow`): a queued tab's 10 minutes start when it is first visible, at most 30 minutes
-  from its gate. Leaving a gate page sends `epicGateLeft`, which shows the next queued tab, and
-  `showStalledCheckout` answers "left" while the selected tab is at a gate; anything else is reported with
+  (`GATE_HEARTBEAT_MS`), which keeps the worker awake and lets a restarted one learn its gate tabs again. Each
+  report says whether the tab has been visible, whether an answer said it was shown (`wasShown`; the background
+  answers "shown" or "queued"), when the gate was first reported (`since`) and the warning's note. A restarted
+  worker brings a tab forward only if it was never shown and never visible: Chrome slows a hidden tab's timers to
+  about one a minute, so the worker can stop between two reports. A report also records the gate's "action"
+  warning again when a later game's OK cleared it (`keepGateWarning`, health's `recordWaitingWarningAgain`), never
+  over a newer error, shown or in its grace, and never one set aside after `since` (Dismiss or a rule;
+  `gateWarningsSetAside` remembers that after a later error drops the record's mark). One Epic tab that needs the
+  user is in front at a time, the others queue (`tabInFront`, `tabsToShow`): a gate tab at its gate, or a claim tab
+  that asked `bringTabToFront` for a captcha or Cloudflare's check (`tabsAtCheck`). The next is shown when the one
+  in front stops needing the user: a gate tab asks for its turn or leaves its page (`epicGateLeft`), a captcha
+  tab closes or leaves its page mid-checkout (`epicClaimPageLeft`). A queued gate tab's 10 minutes start when it
+  is first visible, at most 30 minutes from its gate; a queued captcha's 10 minutes may pass unseen and end in the
+  "captcha" warning with "Try again". `showStalledCheckout` answers "left" while the selected tab waits for the
+  user; anything else is reported with
   `describeEpicPage`'s note, never the page's body text (with the page's language when it isn't English). A page with
   no buy button at all (`unknown`) is reloaded once (`claimResume.ts`), with nothing reported and the tab left open
   (never a page Cloudflare's check just reloaded: that one reports, so a check between reloads can't loop). A reload
@@ -511,13 +524,15 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   stamp, only the 3 s spacing between tabs (five owned games took five minutes on Dec 12 2026). A stop reason
   (list-only switched on, Epic recorded signed out: `claimEpicGames`' `shouldContinue`) ends a wait within 3 s;
   the first game of a list asks only about list-only. Other stores' tabs open 3 s apart, not waited for, on
-  their own track. While an order-window wait lasts, `epicNextClaimAt` holds its end (the earliest of all window
-  waits, cleared when the last one ends and at every worker start, ignored once past), and the popup's header
-  shows "Next Epic game in 3:40" with an "i" tip, also outside a run. Each Epic claim's note (`reportHealth`)
-  starts with what it waited for: "15 s after the last checkout", "waited N s for another Epic claim" or
-  "waited 3:40 for the order window", then "; N orders in 5 min". The popup's "Claiming 2 of 5"
+  their own track. While an order-window wait lasts, `epicNextClaimAt` holds its end (the earliest window-wait
+  end still to come, null when none is, cleared at every worker start; the popup ignores one already past), and the
+  popup's header shows "Next Epic game in 3:40" with an "i" tip, also outside a run. Each Epic claim's note
+  (`reportHealth`) starts with what it waited for ("waited N s for another Epic claim", "waited 3:40 for the order
+  window"), then "N s after the last checkout" whenever the last checkout ended within the order window, waited
+  or not (the gap as the slot was taken), then "N orders in 5 min", joined by "; ". A gate tab's note is replaced at
+  its turn by that turn's own wait, counted from its first ask (`gateTurnWaits`). The popup's "Claiming 2 of 5"
   (`claimProgress.ts`) belongs to one batch of two or more games (`claimProgressHolder`): Epic's always,
-  another store's while free; a single game or a card's pick never takes it. `claimGames` clears it when its
+  another store's while no other batch holds it; a single game or a card's pick never takes it. `claimGames` clears it when its
   batch ends and a run start clears it; `runStatusLabel` shows it before the list-only "Checking…". The run
   clears `isRunInProgress` and `isClaiming` only after its end steps (results, notice, log line), so no run can
   start in that tail. Added Dec 2026 after users met a captcha on nearly every claim with several checkouts at
@@ -525,7 +540,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   **Keep-alive rule:** Chrome ends an MV3 worker after ~30 s without an event or extension API call,
   and a pending timer doesn't count, so every long background wait makes a cheap API call every 3 s:
   `tabs.get` while waiting for a tab (a run's claim tab, a gate tab's checkout watch), `runtime.getPlatformInfo`
-  during a turn wait (`pauseWithKeepAlive`). The popup's
+  during a turn wait (`pauseWithKeepAlive`), and a gate tab's 20 s report. The other way round, `tabs.onRemoved`
+  wakes the worker for every tab closed in the browser, so the background listens to it only while a tab's state
+  waits for its close (`syncTabRemovalListener`: wait notes, gate turns, gate tabs, captcha tabs). A restarted
+  worker listens again once a gate tab's report or a turn rebuilds that state, and every start adds and removes a
+  listener once, which ends a registration a stopped worker may have left. The popup's
   "Claim now", "Try again" and a card's "Claim" are answered at once (`answerMessage`), and their
   claims go on, so no message is held open for claims that can take many minutes).
   "Claim now" and "Try again" are ignored while a run is going (`isRunInProgress`). The stored `isClaiming` flag

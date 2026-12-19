@@ -180,6 +180,7 @@ import {
   PlatformHealth,
   recordHealthError,
   recordHealthOk,
+  recordWaitingWarningAgain,
   setAsideHealth,
 } from "@/entrypoints/utils/health.ts";
 import {epicListedKeys, epicListingKeys, isClaimWarningStale} from "@/entrypoints/utils/staleWarnings.ts";
@@ -334,9 +335,16 @@ export const background = {
   epicGateTabs: new Set<number>(),
   // Those still at their gate: reported one, and have not asked for their turn since.
   tabsAtGate: new Set<number>(),
-  // One gate tab in front at a time (an account's age controls gate every mature game); the rest wait their turn.
-  shownGateTab: null as number | null,
-  gateTabsToShow: [] as { tabId: number; windowId?: number }[],
+  // Epic claim tabs that asked to be shown for a captcha or Cloudflare's check, until they close or leave the page.
+  tabsAtCheck: new Set<number>(),
+  // One Epic tab that needs the user in front at a time (an account's age controls gate every mature game, and a
+  // PIN being typed must not lose its tab to a captcha); the rest wait their turn.
+  tabInFront: null as number | null,
+  tabsToShow: [] as { tabId: number; windowId?: number }[],
+  // Gate tabs whose warning the user or a rule set aside: a later error drops the record's mark, not this one.
+  gateWarningsSetAside: new Set<number>(),
+  // Set only while some tab's state above waits for its close (syncTabRemovalListener).
+  tabRemovalListener: null as ((tabId: number) => void) | null,
   // The watch over each gate tab's checkout, one per turn: a second gate ends it, and the next turn starts its own.
   gateCheckoutWatches: new Map<number, object>(),
   // Each gate tab's wait for its turn so far, by reason, for its note once the turn comes.
@@ -383,7 +391,11 @@ export const background = {
     });
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
-    browser.tabs.onRemoved.addListener((tabId: number) => void this.handleTabRemoved(tabId));
+    // Chrome can keep an event's registration after the worker that listened stops, waking every later worker on each
+    // tab close: adding and removing a listener ends it. syncTabRemovalListener listens only while it must.
+    const noListener = () => {};
+    browser.tabs.onRemoved.addListener(noListener);
+    browser.tabs.onRemoved.removeListener(noListener);
 
     void this.clearUnfinishedRun();
     void this.clearStoredEpicWait();
@@ -1072,7 +1084,7 @@ export const background = {
     if (this.epicWindowWaitEnds.delete(waiter)) await this.storeEpicNextClaimAt();
   },
 
-  // No wait outlives the worker that waited. Written only when one is stored: closing any tab starts the worker.
+  // No wait outlives the worker that waited. Written only when one is stored: the worker starts often.
   async clearStoredEpicWait(): Promise<void> {
     try {
       if ((await getStorageItem(EPIC_NEXT_CLAIM_AT_KEY)) === null) return;
@@ -1102,6 +1114,7 @@ export const background = {
   // after the run moved on, so its removal drops its note.
   async waitForEpicCheckout(tabId: number, link: string, waitNote: string, isUserStarted: boolean): Promise<void> {
     this.epicClaimWaitNotes.set(tabId, waitNote);
+    this.syncTabRemovalListener();
     let outcome: TabWaitOutcome | null = null;
     try {
       outcome = await this.waitForEpicClaimTab(tabId, link, isUserStarted);
@@ -1109,6 +1122,7 @@ export const background = {
       if (outcome !== "released") {
         this.epicClaimWaitNotes.delete(tabId);
         this.endEpicCheckout(tabId, outcome);
+        this.syncTabRemovalListener();
       }
     }
   },
@@ -1414,10 +1428,7 @@ export const background = {
       const platform = request.data?.platform as Platforms | undefined;
       if (!platform) return;
       const page = pageAddress(sender?.url);
-      const tabId = sender?.tab?.id;
-      const waitNote = tabId == null ? undefined : this.epicClaimWaitNotes.get(tabId);
-      const reported = parseHealthNote(request.data?.note);
-      const note = waitNote === undefined ? reported : withWaitNote(waitNote, reported, MAX_HEALTH_NOTE_LENGTH);
+      const note = this.claimNote(sender?.tab?.id, request.data?.note);
       if (request.data?.problem === undefined) {
         await recordHealthOk(platform, new Date(), "claim");
         await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);
@@ -1430,18 +1441,28 @@ export const background = {
       await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, sender?.url);
     } else if (request.action === "bringTabToFront") {
       const tab = sender?.tab;
-      if (tab?.id != null) await this.bringTabToFront(tab.id, tab.windowId);
+      if (tab?.id == null) return;
+      this.tabsAtCheck = new Set(this.tabsAtCheck).add(tab.id);
+      this.syncTabRemovalListener();
+      // Asked again (another captcha), the tab in front comes forward again.
+      if (this.tabInFront === tab.id) await this.bringTabToFront(tab.id, tab.windowId);
+      else await this.showToUser(tab.id, tab.windowId, true);
     } else if (request.action === "epicGateWaiting") {
       const tab = sender?.tab;
       if (tab?.id == null) return;
       this.epicGateTabs.add(tab.id);
       this.tabsAtGate.add(tab.id);
+      this.syncTabRemovalListener();
       // A tab at a gate holds no checkout, also one meeting a second gate after its turn: past it, it asks again.
       if (this.epicCheckoutHolder === tab.id) {
         this.epicCheckoutHolder = null;
         this.gateCheckoutWatches.delete(tab.id);
       }
-      await this.showGateTab(tab.id, tab.windowId, request.data?.hasBeenVisible === true);
+      // A tab shown or seen before isn't brought forward again: after a worker restart, the user may have left it.
+      const isNew = request.data?.hasBeenVisible !== true && request.data?.wasShown !== true;
+      const answer = await this.showToUser(tab.id, tab.windowId, isNew);
+      await this.keepGateWarning(tab.id, sender?.url, request.data?.since, request.data?.note);
+      return answer;
     } else if (request.action === "epicGateLeft") {
       const tabId = sender?.tab?.id;
       if (tabId == null) return;
@@ -1450,7 +1471,8 @@ export const background = {
     } else if (request.action === "epicCheckoutTurn") {
       const tabId = sender?.tab?.id;
       if (tabId == null) return;
-      this.tabsAtGate.delete(tabId);
+      // Past its gate, the claim goes on by itself: the next tab that needs the user is shown.
+      await this.stopNeedingUser(tabId);
       return this.answerCheckoutTurn(tabId, sender?.url);
     } else if (request.action === "showStalledCheckout") {
       const tab = sender?.tab;
@@ -1459,6 +1481,7 @@ export const background = {
     } else if (request.action === "epicClaimSignedOut") {
       await this.recordEpicClaimSignedOut(sender?.url, "");
     } else if (request.action === "epicClaimPageLeft") {
+      if (sender?.tab?.id != null) await this.stopNeedingUser(sender.tab.id);
       await this.handleEpicPageLeft(sender?.tab?.id, sender?.url, parseHealthNote(request.data?.note));
     } else if (request.action === "epicClaimUnavailable") {
       // The game comes from the tab's own address, not the message.
@@ -1545,8 +1568,8 @@ export const background = {
     if (!this.userStartedClaimTabs.has(tabId) && !(await this.isBrowserInBackground())) return "left";
     try {
       const [userTab] = await browser.tabs.query({ active: true, windowId });
-      // A PIN being typed must not lose its tab, and one gate tab is in front at a time.
-      if (userTab?.id != null && this.tabsAtGate.has(userTab.id)) return "left";
+      // A PIN being typed or a captcha being solved must not lose its tab.
+      if (userTab?.id != null && userTab.id !== tabId && this.isWaitingForUser(userTab.id)) return "left";
       if (userTab?.id != null && userTab.id !== tabId) this.stalledCheckoutReturnTabs.set(tabId, userTab.id);
       await browser.tabs.update(tabId, { active: true });
       return "shown";
@@ -1578,38 +1601,86 @@ export const background = {
         sinceCheckoutMs: epicGapSinceCheckout(this.lastEpicCheckoutEndedAt, now),
         ordersInWindow: orders.length,
       }));
+      this.syncTabRemovalListener();
       void this.watchGateCheckout(tabId, url);
       await this.endEpicWindowWait(tabId);
       return { waitMs: 0 };
     }
     this.gateTurnWaits.set(tabId, { ...waited, reason: wait.reason });
+    this.syncTabRemovalListener();
     if (wait.reason === "window") await this.showEpicWindowWait(tabId, now + wait.waitMs);
     else await this.endEpicWindowWait(tabId);
     return { waitMs: wait.waitMs };
   },
 
-  // A gate tab reports again every 20 s: a shown one isn't brought forward again, and a waiting one keeps its place.
-  // One the user has seen counts as shown: after a worker restart it may be a tab they moved away from.
-  async showGateTab(tabId: number, windowId: number | undefined, hasBeenVisible: boolean): Promise<void> {
-    const shown = this.shownGateTab;
-    if (shown === tabId) return;
-    if (shown !== null && await this.isTabOpen(shown)) {
-      if (!this.gateTabsToShow.some((tab) => tab.tabId === tabId)) this.gateTabsToShow = [...this.gateTabsToShow, { tabId, windowId }];
-      return;
+  // A gate tab reports again every 20 s: the one in front isn't brought forward again, and a waiting one keeps its
+  // place. The rest are shown one by one as the tab in front stops needing the user.
+  async showToUser(tabId: number, windowId: number | undefined, shouldBringForward: boolean): Promise<"shown" | "queued"> {
+    const inFront = this.tabInFront;
+    if (inFront === tabId) return "shown";
+    if (inFront !== null && await this.isTabOpen(inFront)) {
+      if (!this.tabsToShow.some((tab) => tab.tabId === tabId)) this.tabsToShow = [...this.tabsToShow, { tabId, windowId }];
+      return "queued";
     }
-    this.shownGateTab = tabId;
-    if (!hasBeenVisible) await this.bringTabToFront(tabId, windowId);
+    this.tabInFront = tabId;
+    if (shouldBringForward) await this.bringTabToFront(tabId, windowId);
+    return "shown";
   },
 
-  async showNextGateTab(): Promise<void> {
-    while (this.gateTabsToShow.length > 0) {
-      const [next, ...rest] = this.gateTabsToShow;
-      this.gateTabsToShow = rest;
+  async showNextTab(): Promise<void> {
+    while (this.tabsToShow.length > 0) {
+      const [next, ...rest] = this.tabsToShow;
+      this.tabsToShow = rest;
       if (await this.isTabOpen(next.tabId)) {
-        this.shownGateTab = next.tabId;
+        this.tabInFront = next.tabId;
         await this.bringTabToFront(next.tabId, next.windowId);
         return;
       }
+    }
+  },
+
+  isWaitingForUser(tabId: number): boolean {
+    return this.tabsAtGate.has(tabId) || this.tabsAtCheck.has(tabId);
+  },
+
+  // What each Epic claim tab waited for goes first in its reports.
+  claimNote(tabId: number | undefined, reported: unknown): string | undefined {
+    const waitNote = tabId == null ? undefined : this.epicClaimWaitNotes.get(tabId);
+    const note = parseHealthNote(reported);
+    return waitNote === undefined ? note : withWaitNote(waitNote, note, MAX_HEALTH_NOTE_LENGTH);
+  },
+
+  // The next game's OK clears Epic's claim warning while this tab still waits at its gate, for up to 30 minutes.
+  // Never throws: the tab's answer must still go back.
+  async keepGateWarning(tabId: number, url: string | undefined, since: unknown, note: unknown): Promise<void> {
+    if (this.gateWarningsSetAside.has(tabId) || typeof since !== "number" || !Number.isFinite(since)) return;
+    try {
+      const outcome = await recordWaitingWarningAgain(Platforms.Epic, "claim", {
+        problem: "action",
+        detailKey: "healthEpicGate",
+        note: this.claimNote(tabId, note),
+        game: claimGameKey(Platforms.Epic, url),
+      }, new Date(since));
+      if (outcome === "setAside") this.gateWarningsSetAside = new Set(this.gateWarningsSetAside).add(tabId);
+      if (outcome === "recorded" && !this.isRunInProgress) await this.showRunResult();
+    } catch (e: unknown) {
+      await logError("keepGateWarning", e);
+    }
+  },
+
+  // tabs.onRemoved wakes the worker for every tab closed in the browser, so it is listened to only while a tab's
+  // state here waits for its close. A restarted worker has none until a gate tab's report or a turn rebuilds it.
+  syncTabRemovalListener(): void {
+    const isNeeded = this.epicClaimWaitNotes.size > 0 || this.gateTurnWaits.size > 0 || this.epicGateTabs.size > 0
+        || this.tabsAtCheck.size > 0;
+    const listener = this.tabRemovalListener;
+    if (isNeeded && listener === null) {
+      const added = (tabId: number) => void this.handleTabRemoved(tabId);
+      this.tabRemovalListener = added;
+      browser.tabs.onRemoved.addListener(added);
+    } else if (!isNeeded && listener !== null) {
+      browser.tabs.onRemoved.removeListener(listener);
+      this.tabRemovalListener = null;
     }
   },
 
@@ -1641,6 +1712,7 @@ export const background = {
     this.gateTurnWaits.delete(tabId);
     await this.endEpicWindowWait(tabId);
     if (this.epicGateTabs.has(tabId)) await this.endGateTab(tabId);
+    await this.stopNeedingUser(tabId);
   },
 
   // Not only for tabs in epicGateTabs: a worker restarted while the user was at the gate has forgotten it.
@@ -1648,22 +1720,25 @@ export const background = {
   async endGateTab(tabId: number): Promise<void> {
     this.epicGateTabs.delete(tabId);
     this.endEpicCheckout(tabId, "closed");
-    await this.giveUpGatePlace(tabId);
+    await this.stopNeedingUser(tabId);
   },
 
   // The page went, so the tab claims nothing more and its checkout, if any, didn't end. It stays in epicGateTabs:
   // a run that hasn't seen it wait yet must still not wait for it.
   async leaveGate(tabId: number): Promise<void> {
     this.endEpicCheckout(tabId, null);
-    await this.giveUpGatePlace(tabId);
+    await this.stopNeedingUser(tabId);
   },
 
-  async giveUpGatePlace(tabId: number): Promise<void> {
+  async stopNeedingUser(tabId: number): Promise<void> {
     this.tabsAtGate.delete(tabId);
-    this.gateTabsToShow = this.gateTabsToShow.filter((tab) => tab.tabId !== tabId);
-    if (this.shownGateTab !== tabId) return;
-    this.shownGateTab = null;
-    await this.showNextGateTab();
+    if (this.tabsAtCheck.has(tabId)) this.tabsAtCheck = new Set([...this.tabsAtCheck].filter((id) => id !== tabId));
+    if (this.gateWarningsSetAside.has(tabId)) this.gateWarningsSetAside = new Set([...this.gateWarningsSetAside].filter((id) => id !== tabId));
+    this.tabsToShow = this.tabsToShow.filter((tab) => tab.tabId !== tabId);
+    this.syncTabRemovalListener();
+    if (this.tabInFront !== tabId) return;
+    this.tabInFront = null;
+    await this.showNextTab();
   },
 
   // No browser window has focus while the user is in another app. Unknown counts as in the browser.

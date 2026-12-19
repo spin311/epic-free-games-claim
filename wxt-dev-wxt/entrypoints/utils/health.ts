@@ -224,3 +224,32 @@ export async function setAsideHealth(
     });
     return changed;
 }
+
+export type WaitingWarningOutcome = "recorded" | "setAside" | "unchanged";
+
+// A tab that still waits for the user keeps its warning after another claim's OK cleared it. One set aside after
+// `since`, the tab's first report, stays aside, and a newer error, shown or in its grace, is never replaced.
+export async function recordWaitingWarningAgain(
+    platform: Platforms,
+    stage: HealthStage,
+    warning: { problem: HealthProblem; detailKey: HealthDetailKey; note?: string; game?: string },
+    since: Date,
+    now: Date = new Date()
+): Promise<WaitingWarningOutcome> {
+    let outcome: WaitingWarningOutcome = "unchanged";
+    await updateStorageItem<PlatformHealth>(healthKey(platform, stage), (current) => {
+        const record = current ?? EMPTY_HEALTH;
+        const dismissedAt = record.dismissedAt;
+        if (dismissedAt && !Number.isNaN(Date.parse(dismissedAt)) && dismissedAt >= since.toISOString()) {
+            outcome = "setAside";
+            return current;
+        }
+        const unresolved = unresolvedProblem(record);
+        if (unresolved && !isSetAside(unresolved, record)) return current;
+        outcome = "recorded";
+        const { dismissedAt: _at, dismissedWhy: _why, ...kept } = record;
+        const { problem, detailKey, note, game } = warning;
+        return { ...kept, lastError: { problem, detail: note ?? "", detailKey, at: now.toISOString(), ...(game && { game }) } };
+    });
+    return outcome;
+}

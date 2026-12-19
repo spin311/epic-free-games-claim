@@ -24,10 +24,11 @@ const PAGE_TITLE = 'Some Game | Epic Games Store';
 const TURN_NOTICE = 'Free Game Claimer: the claim goes on by itself. No need to click anything.';
 
 type TurnAnswer = { waitMs: number } | undefined | Error;
+type GateAnswer = 'shown' | 'queued' | undefined;
 
 interface SentMessage {
   action: string;
-  data?: { problem?: string; detailKey?: string; note?: string; hasBeenVisible?: boolean };
+  data?: { problem?: string; detailKey?: string; note?: string; hasBeenVisible?: boolean; wasShown?: boolean; since?: number };
   afterMs: number;
   // The page as the message was sent.
   banner: string | null;
@@ -52,13 +53,15 @@ function buyButton(): HTMLButtonElement {
   return document.querySelector<HTMLButtonElement>('button[class*="_sidebarBuyButton_"]')!;
 }
 
-// `answers` are the background's answers to the turn, in order; the last one repeats. Clicking "Get" completes
+// `answers` are the background's answers to the turn, in order; the last one repeats, and so do `gateAnswers`, its
+// answers to the gate's reports. Clicking "Get" completes
 // the claim at once. `onTurnAsked` runs as the tab asks, before the answer. The user gets past the check after
 // `passedAfterMs` (null: never), the tab is visible from `visibleFromMs` (null: never), and the page is left
 // (`pagehide`) at `pageLeftAtMs` (null: never; the script goes on, as a page restored from the back-forward cache would).
 async function runCheckTab({
   check = DATE_OF_BIRTH_GATE,
   answers = [{ waitMs: 0 }],
+  gateAnswers = [undefined],
   onTurnAsked = () => {},
   passedAfterMs = PASSED_AFTER_MS,
   visibleFromMs = 0,
@@ -66,6 +69,7 @@ async function runCheckTab({
 }: {
   check?: string;
   answers?: TurnAnswer[];
+  gateAnswers?: GateAnswer[];
   onTurnAsked?: () => void;
   passedAfterMs?: number | null;
   visibleFromMs?: number | null;
@@ -90,11 +94,13 @@ async function runCheckTab({
   }
   if (pageLeftAtMs !== null) setTimeout(() => window.dispatchEvent(new Event('pagehide')), pageLeftAtMs);
   const queue = [...answers];
+  const gateQueue = [...gateAnswers];
   const sent: SentMessage[] = [];
   fakeBrowser.runtime.onMessage.addListener((message: Pick<SentMessage, 'action' | 'data'> & { target: string }) => {
     if (message.target !== 'background') return undefined;
     const banner = document.getElementById(CAPTCHA_NOTICE_ID)?.textContent ?? null;
     sent.push({ action: message.action, data: message.data, afterMs: Date.now() - start, banner, title: document.title });
+    if (message.action === 'epicGateWaiting') return Promise.resolve(gateQueue.length > 1 ? gateQueue.shift() : gateQueue[0]);
     if (message.action !== 'epicCheckoutTurn') return undefined;
     onTurnAsked();
     const answer = queue.length > 1 ? queue.shift() : queue[0];
@@ -257,7 +263,28 @@ it('says with each report whether its tab has been visible yet', async () => {
 it('says its tab has been visible from the first report when it is', async () => {
   const { sent } = await runCheckTab();
 
-  expect(sent.find(({ action }) => action === 'epicGateWaiting')?.data).toEqual({ hasBeenVisible: true });
+  expect(sent.find(({ action }) => action === 'epicGateWaiting')?.data).toMatchObject({ hasBeenVisible: true, wasShown: false });
+});
+
+// A restarted background brings forward only a tab never shown: Chrome slows a hidden tab's timers to about one a
+// minute, so the worker can stop between two reports of a tab the user left hidden.
+it('remembers once an answer said its tab was shown, and says so on every later report', async () => {
+  const { sent } = await runCheckTab({ passedAfterMs: 65_000, visibleFromMs: null, gateAnswers: ['queued', 'shown', undefined] });
+
+  const reports = sent.filter(({ action }) => action === 'epicGateWaiting').map(({ data }) => data?.wasShown);
+  expect(reports).toEqual([false, false, true, true]);
+});
+
+// The next game's OK clears the gate's warning; the background records it again from these.
+it("sends the time of the gate's first report and its warning's note with every report", async () => {
+  const { sent } = await runCheckTab({ passedAfterMs: 65_000 });
+
+  const warning = sent.find(({ action }) => action === 'reportHealth')?.data;
+  const reports = sent.filter(({ action }) => action === 'epicGateWaiting').map(({ data }) => data);
+  expect(reports).toHaveLength(4);
+  expect(new Set(reports.map((data) => data?.since)).size).toBe(1);
+  expect(reports[0]?.since).toBeLessThanOrEqual(Date.now() - 65_000);
+  reports.forEach((data) => expect(data?.note).toBe(warning?.note));
 });
 
 // Back to the store, another address or a reload: the background shows the next gate tab.

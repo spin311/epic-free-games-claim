@@ -307,15 +307,21 @@ export default defineContentScript({
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
             const isGate = check.kind === 'gate';
             let visibleSince = !isGate || isPageVisible() ? since : null;
+            const warningNote = withReloadNote(seen);
+            let wasShown = false;
+            const reportGate = async () => {
+                const answer = await reportGateWaiting({ hasBeenVisible: visibleSince !== null, wasShown, since, note: warningNote });
+                if (answer === 'shown') wasShown = true;
+            };
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
             // Back to the store, another address or a reload: this page claims nothing more, so the next gate tab may show.
             const onPageLeft = () => void reportGateLeft();
             if (isGate) window.addEventListener('pagehide', onPageLeft);
             try {
                 if (!isRepeat) {
-                    await reportHealth('action', isGate ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
+                    await reportHealth('action', isGate ? 'healthEpicGate' : 'healthEpicSecurityCheck', warningNote);
                     // The background shows one gate tab at a time.
-                    if (isGate) await reportGateWaiting(visibleSince !== null);
+                    if (isGate) await reportGate();
                     else await requestTabToFront();
                 }
                 const giveUpAt = () => isGate
@@ -333,7 +339,7 @@ export default defineContentScript({
                         || state.kind === 'pageError' || state.kind === 'notFound') return state;
                     if (isGate && Date.now() >= nextGateReportAt) {
                         nextGateReportAt = Date.now() + GATE_HEARTBEAT_MS;
-                        await reportGateWaiting(visibleSince !== null);
+                        await reportGate();
                     }
                 }
                 return state;
@@ -521,12 +527,14 @@ export default defineContentScript({
         }
 
         // Never throws: the tab waits for the user either way. A restarted background brings forward only a tab
-        // the user hasn't seen.
-        async function reportGateWaiting(hasBeenVisible: boolean) {
+        // never shown and never seen, and records the gate's warning again from `since` and `note` when a later
+        // claim's OK cleared it.
+        async function reportGateWaiting(data: { hasBeenVisible: boolean; wasShown: boolean; since: number; note: string }): Promise<unknown> {
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting', data: { hasBeenVisible } });
+                return await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting', data });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the gate:', error);
+                return undefined;
             }
         }
 

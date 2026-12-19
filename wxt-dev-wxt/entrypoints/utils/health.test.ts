@@ -19,6 +19,7 @@ import {
   PlatformHealth,
   recordHealthError,
   recordHealthOk,
+  recordWaitingWarningAgain,
   setAsideHealth,
   setAsideProblem,
   unresolvedProblem,
@@ -577,5 +578,69 @@ describe('set-aside warnings', () => {
     expect(health.lastError?.game).toBe('p/some-game');
     const without = await recordHealthError(Platforms.Epic, 'changed', 'x', at(2), 'claim');
     expect(without.lastError).not.toHaveProperty('game');
+  });
+});
+
+// An Epic gate tab waits up to 30 minutes, while the next game's OK clears the claim stage's warning.
+describe('a warning recorded again while its tab still waits', () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 10, minute));
+  const iso = (minute: number) => at(minute).toISOString();
+  const key = healthKey(Platforms.Epic, 'claim');
+  const gate = { problem: 'action' as const, detailKey: 'healthEpicGate' as const, note: 'date of birth', game: 'p/a' };
+  const gateError = (minute: number) => ({ problem: 'action' as const, detail: 'date of birth', detailKey: 'healthEpicGate' as const, at: iso(minute), game: 'p/a' });
+
+  beforeEach(() => fakeBrowser.reset());
+
+  it('is recorded again once a later OK cleared it', async () => {
+    await setStorageItem(key, { lastOkAt: iso(2), lastError: gateError(1) });
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('recorded');
+
+    const stored = await getStorageItem<PlatformHealth>(key);
+    expect(stored).toEqual({ lastOkAt: iso(2), lastError: gateError(3) });
+    expect(activeProblem(stored)?.problem).toBe('action');
+  });
+
+  // A worker that stopped before storing the tab's first report.
+  it('is recorded with no record at all', async () => {
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('recorded');
+    expect(activeProblem(await getStorageItem<PlatformHealth>(key))).toEqual(gateError(3));
+  });
+
+  it('writes nothing while a warning shows, or a newer error waits out its grace', async () => {
+    const shown = { lastOkAt: null, lastError: gateError(1) };
+    await setStorageItem(key, shown);
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('unchanged');
+    expect(await getStorageItem(key)).toEqual(shown);
+
+    const missingButton = { problem: 'changed' as const, detail: '', detailKey: 'healthEpicGetButtonMissing' as const, at: iso(2), since: iso(2) };
+    const inGrace = { lastOkAt: iso(0), lastError: missingButton };
+    await setStorageItem(key, inGrace);
+    expect(activeProblem(inGrace)).toBeNull();
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('unchanged');
+    expect(await getStorageItem(key)).toEqual(inGrace);
+  });
+
+  it('stays set aside when the user or a rule set it aside after the tab first reported', async () => {
+    const dismissed = { lastOkAt: null, lastError: gateError(1), dismissedAt: iso(2), dismissedWhy: 'dismissed' as const };
+    await setStorageItem(key, dismissed);
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('setAside');
+    expect(await getStorageItem(key)).toEqual(dismissed);
+
+    const atFirstReport = { ...dismissed, dismissedAt: iso(1) };
+    await setStorageItem(key, atFirstReport);
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('setAside');
+
+    const clearedLater = { ...dismissed, lastOkAt: iso(3) };
+    await setStorageItem(key, clearedLater);
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(4))).toBe('setAside');
+    expect(await getStorageItem(key)).toEqual(clearedLater);
+  });
+
+  it('is recorded again over a set-aside older than the tab\'s first report, dropping it', async () => {
+    await setStorageItem(key, { lastOkAt: null, lastError: { problem: 'changed', detail: 'x', at: iso(0) }, dismissedAt: iso(0), dismissedWhy: 'update' });
+
+    expect(await recordWaitingWarningAgain(Platforms.Epic, 'claim', gate, at(1), at(3))).toBe('recorded');
+    expect(await getStorageItem(key)).toEqual({ lastOkAt: null, lastError: gateError(3) });
   });
 });

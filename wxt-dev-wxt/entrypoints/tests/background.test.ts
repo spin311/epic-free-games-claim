@@ -4458,9 +4458,12 @@ describe('Epic claims, one at a time', () => {
     runner.epicWindowWaitEnds = new Map();
     runner.epicGateTabs = new Set<number>();
     runner.tabsAtGate = new Set<number>();
-    runner.gateTabsToShow = [];
-    runner.shownGateTab = null;
+    runner.tabsAtCheck = new Set<number>();
+    runner.tabsToShow = [];
+    runner.tabInFront = null;
     runner.gateCheckoutWatches = new Map();
+    runner.gateTurnWaits = new Map();
+    runner.gateWarningsSetAside = new Set<number>();
     runner.setBadgeText = async () => {};
     runner.openEpicProductKeys = async () => new Set();
     // A wait loop that never ends fails instead of hanging the suite.
@@ -5150,11 +5153,14 @@ describe('Epic claims, one at a time', () => {
   // A gate (date of birth, age verification, parental PIN) waits for the user without holding the other Epic
   // games. Past it, the tab asks for its turn before "Get", so two checkouts still never run at once.
   describe("a game behind one of Epic's gates", () => {
-    const gateWaiting = (runner: typeof background, tabId: number, hasBeenVisible = false) =>
+    type GateReport = { hasBeenVisible?: boolean; wasShown?: boolean; since?: number; note?: string };
+    const gateWaiting = (runner: typeof background, tabId: number, data: GateReport = {}) =>
       runner.handleMessage(
-        { target: 'background', action: 'epicGateWaiting', data: { hasBeenVisible } },
-        { tab: { id: tabId, windowId: 3 } } as never,
+        { target: 'background', action: 'epicGateWaiting', data: { hasBeenVisible: false, wasShown: false, ...data } },
+        { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never,
       );
+    const captchaAsks = (runner: typeof background, tabId: number) =>
+      runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: tabId, windowId: 3 } } as never);
     const gateLeft = (runner: typeof background, tabId: number) =>
       runner.handleMessage({ target: 'background', action: 'epicGateLeft' }, { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never);
     const askTurn = (runner: typeof background, tabId: number) =>
@@ -5251,7 +5257,7 @@ describe('Epic claims, one at a time', () => {
       for (const tabId of [7, 8, 9, 7, 8]) await gateWaiting(runner, tabId);
 
       expect(shown).toEqual([7]);
-      expect(runner.gateTabsToShow.map((tab: { tabId: number }) => tab.tabId)).toEqual([8, 9]);
+      expect(runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)).toEqual([8, 9]);
     });
 
     it('leaves the checkout with the tab holding it when another gate tab reports again', async () => {
@@ -5270,7 +5276,7 @@ describe('Epic claims, one at a time', () => {
       [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
       await gateWaiting(runner, 7);
       await gateWaiting(runner, 8);
-      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), shownGateTab: null, gateTabsToShow: [] });
+      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
       closesAt.set(7, 0);
 
       await gateWaiting(runner, 8);
@@ -5284,14 +5290,14 @@ describe('Epic claims, one at a time', () => {
       const { runner, closesAt, shown } = gateRunner();
       [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
       await gateWaiting(runner, 7);
-      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), shownGateTab: null, gateTabsToShow: [] });
+      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
 
-      await gateWaiting(runner, 7, true);
+      await gateWaiting(runner, 7, { hasBeenVisible: true });
       await gateWaiting(runner, 8);
 
       expect(shown).toEqual([7]);
-      expect(runner.shownGateTab).toBe(7);
-      expect(runner.gateTabsToShow.map((tab: { tabId: number }) => tab.tabId)).toEqual([8]);
+      expect(runner.tabInFront).toBe(7);
+      expect(runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)).toEqual([8]);
     });
 
     it("shows the next waiting gate tab when the shown one's page is left, without ending a checkout", async () => {
@@ -5303,10 +5309,114 @@ describe('Epic claims, one at a time', () => {
       await gateLeft(runner, 7);
 
       expect(shown).toEqual([7, 8]);
-      expect(runner.shownGateTab).toBe(8);
+      expect(runner.tabInFront).toBe(8);
       expect(runner.tabsAtGate.has(7)).toBe(false);
       expect(runner.lastEpicCheckoutEndedAt).toBeNull();
       expect(await logTexts()).toContain("Epic Games claim store.epicgames.com/en-US/p/a: the user left the page at Epic's gate");
+    });
+
+    it('answers whether a gate tab is shown or waits its turn', async () => {
+      const { runner, closesAt } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+
+      expect(await gateWaiting(runner, 7)).toBe('shown');
+      expect(await gateWaiting(runner, 8)).toBe('queued');
+      expect(await gateWaiting(runner, 7)).toBe('shown');
+    });
+
+    // Chrome slows a hidden tab's timers to about one a minute, which can outlast the worker between two reports.
+    it('brings no gate tab forward after a restart when it says it was shown, even if it was never visible', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
+
+      expect(await gateWaiting(runner, 7, { wasShown: true })).toBe('shown');
+      expect(await gateWaiting(runner, 8, { wasShown: true })).toBe('queued');
+
+      expect(shown).toEqual([7]);
+    });
+
+    // A PIN being typed must not lose its tab to the next game's captcha, nor a captcha to the next gate.
+    it('queues a captcha tab while a gate tab is in front, and shows it once the gate tab asks for its turn', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+
+      await captchaAsks(runner, 8);
+      expect(shown).toEqual([7]);
+
+      await askTurn(runner, 7);
+      expect(shown).toEqual([7, 8]);
+      expect(runner.tabInFront).toBe(8);
+    });
+
+    it("doesn't show a gate tab while a captcha tab is in front, and shows it once that tab closes", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await captchaAsks(runner, 8);
+
+      expect(await gateWaiting(runner, 7)).toBe('queued');
+      expect(shown).toEqual([8]);
+
+      closesAt.set(8, 0);
+      await runner.handleTabRemoved(8);
+      expect(shown).toEqual([8, 7]);
+    });
+
+    it('shows the next tab when the captcha tab in front leaves its page mid-checkout', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      runner.handleEpicPageLeft = async () => {};
+      await captchaAsks(runner, 8);
+      expect(await gateWaiting(runner, 7)).toBe('queued');
+
+      await runner.handleMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note: 'Get 0s > captcha 2s' } }, { tab: { id: 8 }, url: epicLink('b') } as never);
+
+      expect(shown).toEqual([8, 7]);
+    });
+
+    it('brings the captcha tab in front forward again when it asks again', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      closesAt.set(8, Infinity);
+
+      await captchaAsks(runner, 8);
+      await captchaAsks(runner, 8);
+
+      expect(shown).toEqual([8, 8]);
+    });
+
+    // tabs.onRemoved wakes the worker for every tab closed in the browser.
+    it('listens for tab removals only while a tab waits at a gate or for the user', async () => {
+      const { runner, closesAt } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const isListening = () => fakeBrowser.tabs.onRemoved.hasListeners();
+      expect(isListening()).toBe(false);
+
+      await gateWaiting(runner, 7);
+      expect(isListening()).toBe(true);
+      await captchaAsks(runner, 8);
+
+      closesAt.set(7, 0);
+      await fakeBrowser.tabs.onRemoved.trigger(7, { windowId: 3, isWindowClosing: false });
+      await vi.waitFor(() => expect(runner.epicGateTabs.has(7)).toBe(false));
+      expect(isListening()).toBe(true);
+
+      closesAt.set(8, 0);
+      await runner.handleTabRemoved(8);
+      expect(isListening()).toBe(false);
+    });
+
+    it("listens for tab removals while a claim tab's wait note waits for its reports", async () => {
+      const { runner } = pacedRunner((url) => (url.includes('/p/a') ? 6_000 : 20_000));
+      const seen: boolean[] = [];
+      const wait = runner.wait;
+      runner.wait = async (ms: number) => { seen.push(fakeBrowser.tabs.onRemoved.hasListeners()); return wait(ms); };
+
+      await runner.claimGames([epicGame('a')]);
+
+      expect(seen).toContain(true);
+      expect(fakeBrowser.tabs.onRemoved.hasListeners()).toBe(false);
     });
 
     it('takes a left gate tab out of the line, so it is not brought forward later', async () => {
@@ -5576,6 +5686,93 @@ describe('Epic claims, one at a time', () => {
 
     // No claim waits for a gate tab's own checkout, so the background watches it: that keeps Chrome's worker up
     // (a restarted one would forget who holds the checkout) and frees the checkout when the tab closes.
+    // The next game's OK clears Epic's claim warning, while a gate tab waits up to 30 minutes.
+    describe("keeping a gate's warning while its tab waits", () => {
+      const START = Date.UTC(2026, 11, 19, 15, 0);
+      const claimHealth = () => getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+      const report = (runner: typeof background, tabId: number, data: object, slug = 'a') =>
+        runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, ...data } }, { tab: { id: tabId }, url: epicLink(slug) } as never);
+      const gateReport = { problem: 'action', detailKey: 'healthEpicGate', note: 'date of birth' };
+      const at = (seconds: number) => vi.setSystemTime(START + seconds * 1000);
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        at(0);
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("records the gate's warning again at the tab's next report once a later game's OK cleared it", async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        runner.epicClaimWaitNotes.set(7, '0 orders in 5 min');
+        runner.showRunResult = vi.fn(async () => {});
+        await report(runner, 7, gateReport);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        at(30);
+        await report(runner, 8, { note: 'Get 0s' }, 'b');
+        expect(activeProblem(await claimHealth())).toBeNull();
+        const badgeChecks = vi.mocked(runner.showRunResult).mock.calls.length;
+
+        at(40);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+
+        expect(activeProblem(await claimHealth())).toMatchObject({
+          problem: 'action', detailKey: 'healthEpicGate', detail: '0 orders in 5 min; date of birth', game: 'p/a',
+        });
+        expect(runner.showRunResult).toHaveBeenCalledTimes(badgeChecks + 1);
+      });
+
+      it('leaves the badge to the run during one', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        runner.showRunResult = vi.fn(async () => {});
+        await recordHealthOk(Platforms.Epic, new Date(START + 1000), 'claim');
+        runner.isRunInProgress = true;
+        at(40);
+
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+
+        expect(activeProblem(await claimHealth())?.problem).toBe('action');
+        expect(runner.showRunResult).not.toHaveBeenCalled();
+      });
+
+      it('keeps a gate warning the user dismissed set aside through its reports, also after a later error and OK', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        runner.showRunResult = vi.fn(async () => {});
+        await report(runner, 7, gateReport);
+        at(10);
+        await runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Epic } }, {} as never);
+        expect(activeProblem(await claimHealth())).toBeNull();
+        at(20);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        expect(activeProblem(await claimHealth())).toBeNull();
+
+        at(30);
+        await report(runner, 8, { problem: 'captcha', note: 'Get 0s > captcha 1s' }, 'b');
+        at(40);
+        await report(runner, 9, { note: 'Get 0s' }, 'c');
+        at(60);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+
+        expect(activeProblem(await claimHealth())).toBeNull();
+      });
+
+      it('records nothing for a report without the time of its first one', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        await recordHealthOk(Platforms.Epic, new Date(START), 'claim');
+        at(40);
+
+        await gateWaiting(runner, 7, { note: 'date of birth' });
+
+        expect((await claimHealth())?.lastError).toBeNull();
+      });
+    });
+
     describe("watching a gate tab's checkout", () => {
       const stillOpenLine = 'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on';
 
@@ -7312,6 +7509,16 @@ describe('showing a stalled checkout', () => {
   it('leaves the tab in the background while the selected tab waits for the user at a gate', async () => {
     const runner = Object.create(background);
     runner.tabsAtGate = new Set([4]);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([['query', { active: true, windowId: 3 }]]);
+  });
+
+  it('leaves the tab in the background while the selected tab waits for the user to solve a captcha', async () => {
+    const runner = Object.create(background);
+    runner.tabsAtCheck = new Set([4]);
 
     const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
 
