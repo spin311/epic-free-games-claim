@@ -5732,6 +5732,26 @@ describe('Epic claims, one at a time', () => {
       expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
     });
 
+    // One game has no count to show ("Claiming…"), so it takes the line from no one.
+    it("shows Steam's count while the tab of Epic's one game is open", async () => {
+      const { runner, at, listing, runToEnd, progressAtTabs } = tracksRunner(() => MINUTE, undefined, { isScheduled: true });
+      runner.getEpicGamesList = listing('Epic', [epicGame('a')], 1_000);
+      runner.getSteamGamesList = listing('Steam', ['1', '2', '3'].map(steamGame));
+      let whileEpicOpen: unknown = 'unread';
+      at(5_000, async () => { whileEpicOpen = await getStorageItem(CLAIM_PROGRESS_KEY); });
+
+      await runToEnd();
+
+      expect(progressAtTabs).toEqual([
+        { at: 0, store: 'Steam', progress: { current: 1, total: 3 } },
+        { at: 1_000, store: 'Epic', progress: { current: 1, total: 3 } },
+        { at: 3_000, store: 'Steam', progress: { current: 2, total: 3 } },
+        { at: 6_000, store: 'Steam', progress: { current: 3, total: 3 } },
+      ]);
+      expect(whileEpicOpen).toEqual({ current: 2, total: 3 });
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
     // A store's own failure is recorded by runStoreCheck; this is a throw past it.
     it.each([
       ["the other stores' track", Platforms.Steam, 'other stores track', Platforms.Epic, epicGame('a')],

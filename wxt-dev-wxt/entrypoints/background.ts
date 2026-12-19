@@ -277,10 +277,15 @@ interface RunOutcome {
   outcome: string;
 }
 
-// The run's log line lists stores in this order, whichever track finished first.
-const RUN_STORE_ORDER: readonly Platforms[] = [
-  Platforms.Epic, Platforms.Steam, Platforms.GOG, Platforms.IndieGala, Platforms.PrimeGaming,
-];
+// The run's log line lists stores in this order, whichever track finished first. A Record, so a new store
+// can't be left without a place.
+const RUN_STORE_RANK: Record<Platforms, number> = {
+  [Platforms.Epic]: 0,
+  [Platforms.Steam]: 1,
+  [Platforms.GOG]: 2,
+  [Platforms.IndieGala]: 3,
+  [Platforms.PrimeGaming]: 4,
+};
 
 // What a run does at each store on the track beside Epic's.
 interface OtherStoreChecks {
@@ -665,7 +670,7 @@ export const background = {
   // "Epic Games OK, Steam network; 2 claim tabs"
   describeRun(): string {
     const outcomes = [...this.runOutcomes]
-        .sort((a, b) => RUN_STORE_ORDER.indexOf(a.platform) - RUN_STORE_ORDER.indexOf(b.platform))
+        .sort((a, b) => RUN_STORE_RANK[a.platform] - RUN_STORE_RANK[b.platform])
         .map(({ platform, outcome }) => `${platform} ${outcome}`);
     const stores = outcomes.length > 0 ? outcomes.join(", ") : "no store checked";
     const tabs = this.claimTabsThisRun;
@@ -907,7 +912,7 @@ export const background = {
     }
   },
 
-  // Only Epic's claim tabs are waited for: the others confirm after the run.
+  // During a run the badge waits for its end, which counts the claims confirmed meanwhile.
   async handleCounterChange() {
     if (this.isRunInProgress) return;
     await this.showRunResult();
@@ -937,6 +942,9 @@ export const background = {
     // Prime Gaming's offers share one claims page, whose script claims them all in
     // one visit. Epic's slug-less fallback link can't claim anyway: one visit is enough.
     const uniqueByLink = Array.from(new Map(games.map((g) => [g.link, g])).values());
+    // Epic's claims of two or more games take the popup's count from any store: they take minutes, while the
+    // others' tabs open 3 s apart. One game has no count to show.
+    const takesOverProgress = isEpicBatch && uniqueByLink.length >= 2;
 
     // A game the user picked is claimed in list-only mode; a run's claims stop
     // once it is on.
@@ -959,7 +967,7 @@ export const background = {
         try {
           if (!pickedByUser) {
             this.claimTabsThisRun++;
-            if (this.takeClaimProgress(progressOwner)) {
+            if (this.takeClaimProgress(progressOwner, takesOverProgress)) {
               await setStorageItem(CLAIM_PROGRESS_KEY, { current: i + 1, total: uniqueByLink.length });
             }
           }
@@ -982,9 +990,8 @@ export const background = {
     }
   },
 
-  // Epic's claims always take the popup's count: they take minutes, while the others' tabs open 3 s apart.
-  takeClaimProgress(owner: Platforms): boolean {
-    if (owner === Platforms.Epic || this.claimProgressHolder === null) this.claimProgressHolder = owner;
+  takeClaimProgress(owner: Platforms, takesOver: boolean): boolean {
+    if (takesOver || this.claimProgressHolder === null) this.claimProgressHolder = owner;
     return this.claimProgressHolder === owner;
   },
 
@@ -2064,7 +2071,7 @@ export const background = {
     return isListOnly(await getStorageItem(LIST_ONLY_KEY));
   },
 
-  // Picks queue, so two quick clicks both claim; a run's claims wait for the queue (claimGames).
+  // Picks queue, so two quick clicks both claim; a run's Epic claims wait for the queue (claimGames).
   claimListedGame(data: unknown): Promise<void> {
     const claim = this.pickQueue.then(() => this.claimPickedGame(data));
     this.pickQueue = claim.catch(() => undefined);
