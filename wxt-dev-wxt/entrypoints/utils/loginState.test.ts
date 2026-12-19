@@ -11,6 +11,7 @@ import {
   readLoginState,
   detectLoginState,
   recordLoginState,
+  recordSignInFromPage,
 } from './loginState';
 
 function docFrom(html: string): Document {
@@ -210,5 +211,38 @@ describe('recordLoginState', () => {
       'text/html'
     );
     expect(readLoginState(Platforms.GOG, doc)).toBeNull();
+  });
+});
+
+// A Luna page the user opens may show the session the background's lookup can't see. A signed-out .com page
+// proves nothing when the session is on the country's site, so only a sign-in is recorded.
+describe('recordSignInFromPage', () => {
+  const SIGNED_IN = '<span data-a-target="user-dropdown-first-name-text">Ana</span>';
+  const SIGNED_OUT = '<button data-a-target="sign-in-button">Sign in</button>';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('records a sign-in the page shows', async () => {
+    await recordLoginState(Platforms.PrimeGaming, false);
+
+    await recordSignInFromPage(Platforms.PrimeGaming, docFrom(SIGNED_IN), 10);
+
+    expect(await getStorageItem(LOGIN_STATE_KEYS[Platforms.PrimeGaming])).toBe(true);
+  });
+
+  it('leaves a known sign-in alone on a page that shows signed out', async () => {
+    await recordLoginState(Platforms.PrimeGaming, true);
+
+    await recordSignInFromPage(Platforms.PrimeGaming, docFrom(SIGNED_OUT), 10);
+
+    expect(await getStorageItem(LOGIN_STATE_KEYS[Platforms.PrimeGaming])).toBe(true);
+  });
+
+  it('writes nothing for a page that shows neither', async () => {
+    await recordSignInFromPage(Platforms.PrimeGaming, docFrom('<div>loading</div>'), 10);
+
+    expect(await getStorageItem(LOGIN_STATE_KEYS[Platforms.PrimeGaming])).toBeNull();
   });
 });

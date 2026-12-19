@@ -112,6 +112,20 @@ export async function recordLoginState(platform: Platforms, state: LoginState): 
     await setStorageItem(LOGIN_STATE_KEYS[platform], state);
 }
 
+// For a page that can't prove a sign-out (a luna.amazon.com page while the session is on the country's
+// site). Never throws.
+export async function recordSignInFromPage(
+    platform: Platforms,
+    doc: Document = document,
+    timeoutMs: number = DETECT_TIMEOUT_MS
+): Promise<void> {
+    try {
+        if ((await detectLoginState(platform, doc, timeoutMs)) === true) await recordLoginState(platform, true);
+    } catch (error: unknown) {
+        console.error(`[loginState] ${platform} detection failed:`, error);
+    }
+}
+
 // Detection must never delay or fail a claim, so errors are logged and swallowed.
 export async function detectAndRecordLoginState(
     platform: Platforms,

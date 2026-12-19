@@ -148,6 +148,7 @@ import {
   waitingGames,
 } from "@/entrypoints/utils/runResult.ts";
 import {
+  ACCESS_GROUP_ORIGINS,
   AccessGroup,
   hasAccessFor,
   PENDING_ACCESS_REQUEST_KEY,
@@ -317,10 +318,11 @@ export const background = {
 
     // A grant from the popup, or a revoke from the browser's own extension
     // settings, changes which runtime content scripts may run.
-    browser.permissions.onAdded.addListener(() => {
+    browser.permissions.onAdded.addListener((added) => {
       void this.syncContentScripts();
       void this.completePendingAccessRequest();
       void this.completePendingNotificationsRequest();
+      void this.handleLunaSiteGranted(added);
     });
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
@@ -2267,6 +2269,24 @@ export const background = {
     } catch (e) {
       console.error("handlePrimeSwitchOn failed:", e);
       await logError("handlePrimeSwitchOn", e);
+    }
+  },
+
+  // Allowing the country's Luna site is what lets the lookup see the session. Outside recheckLogins' throttle,
+  // which the popup's opening just used.
+  async handleLunaSiteGranted(added: { origins?: string[] }) {
+    try {
+      const site = await getStorageItem<string>(PRIME_REGIONAL_HOST_KEY);
+      if (!isLunaRegionalHost(site) || !(added.origins ?? []).some((origin) => ACCESS_GROUP_ORIGINS[site].includes(origin))) return;
+      if (this.isRunInProgress || (await getStorageItem<boolean>("primeGamingCheck")) !== true) return;
+      if (!hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.PrimeGaming]!, await this.readGrantedAccess())) return;
+      if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming])) === true) return;
+      // One still going started without the site.
+      await this.primeRecheck?.catch(() => undefined);
+      await this.recheckPrimeLogin();
+    } catch (e) {
+      console.error("handleLunaSiteGranted failed:", e);
+      await logError("handleLunaSiteGranted", e);
     }
   },
 

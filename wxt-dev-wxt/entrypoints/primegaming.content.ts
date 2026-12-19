@@ -6,7 +6,7 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem, getStorageItems, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
-import { detectAndRecordLoginState, recordPrimeMembership } from "@/entrypoints/utils/loginState.ts";
+import { detectAndRecordLoginState, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
 import {
     claimExternalOfferPage,
     claimOfferCard,
@@ -43,6 +43,9 @@ export default defineContentScript({
         if (!oncePerPageRun('_myPrimeGamingContentScriptInjected' as keyof Window)) {
             return;
         }
+        // The background's lookup can miss a session this page has; only a sign-in is recorded, since
+        // a luna.amazon.com page shows signed out while the session is on the country's site.
+        void recordSignInFromPage(Platforms.PrimeGaming);
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
         // The offer list renders only under the "Games" tab, which isn't always the default

@@ -393,7 +393,10 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (`dropLunaSiteIfNotRedirected`, the shared `primeGamingRegionCheckedAt` stamp): when it stays on `luna.amazon.com`
   after a 5 s settle (`findLunaLandingHost`, `LUNA_LANDING_SETTLE_MS`), Amazon no longer sends this browser there, so
   the site goes, with its "Allow access" prompt and "!", and the activity log says so; switching Prime
-  Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle). Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed
+  Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle), and so does
+  allowing the stored country's site (`handleLunaSiteGranted`, from `permissions.onAdded`, after a recheck still
+  going; #405). `primegaming.content.ts` records a sign-in its page shows on any visit (`recordSignInFromPage`,
+  only `true`: a luna.amazon.com page shows signed out while the session is on the country's site). Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed
   out: "Allow access" for luna.amazon.de showed about 20 s after the switch; 4.2.0 showed nothing. A store's "Log in" link only opens its
   sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no
   answer yet, worded without alarm) apart from `signedOut`,

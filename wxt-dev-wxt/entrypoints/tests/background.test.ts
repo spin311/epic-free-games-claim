@@ -7936,3 +7936,89 @@ describe('a claim tab whose page was left', () => {
   });
 });
 
+// The popup's opening already used recheckLogins' throttle, so "Log in" stayed after "Allow access" until a run
+// (#405): the lookup sees the session only once the country's site is allowed.
+describe('allowing the country\'s Luna site', () => {
+  const SITE = 'luna.amazon.de';
+
+  function grantRunner() {
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming', SITE]);
+    const recheck = vi.fn().mockResolvedValue(undefined);
+    runner.runPrimeRecheck = recheck;
+    return { runner, recheck };
+  }
+
+  beforeEach(async () => {
+    await setStorageItem('primeGamingCheck', true);
+    await setStorageItem(PRIME_REGIONAL_HOST_KEY, SITE);
+    await setStorageItem('primeGamingLoggedIn', false);
+  });
+
+  it('runs when the browser reports a grant', async () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    runner.completePendingAccessRequest = async () => {};
+    runner.completePendingNotificationsRequest = async () => {};
+    runner.handleLunaSiteGranted = vi.fn(async () => {});
+    let reportGrant: (added: { origins?: string[] }) => void = () => {};
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue({ addListener: (listener: typeof reportGrant) => { reportGrant = listener; } } as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue({ addListener: () => {} } as never);
+    await runner.main();
+
+    reportGrant({ origins: [`https://${SITE}/*`] });
+
+    expect(runner.handleLunaSiteGranted).toHaveBeenCalledWith({ origins: [`https://${SITE}/*`] });
+  });
+
+  it('checks the Prime Gaming sign-in again at once', async () => {
+    const { runner, recheck } = grantRunner();
+
+    await runner.handleLunaSiteGranted({ origins: [`https://${SITE}/*`] });
+
+    expect(recheck).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['another country\'s site', { origins: ['https://luna.amazon.fr/*'] }, async () => {}],
+    ['another store\'s access', { origins: ['https://www.gog.com/*'] }, async () => {}],
+    ['a permission, not a site', { permissions: ['notifications'] }, async () => {}],
+    ['Prime Gaming already signed in', { origins: [`https://${SITE}/*`] }, () => setStorageItem('primeGamingLoggedIn', true)],
+    ['Prime Gaming switched off', { origins: [`https://${SITE}/*`] }, () => setStorageItem('primeGamingCheck', false)],
+  ])('does nothing for %s', async (_name, added, prepare) => {
+    await prepare();
+    const { runner, recheck } = grantRunner();
+
+    await runner.handleLunaSiteGranted(added);
+
+    expect(recheck).not.toHaveBeenCalled();
+  });
+
+  it('does nothing during a run, which reads the sign-in itself', async () => {
+    const { runner, recheck } = grantRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleLunaSiteGranted({ origins: [`https://${SITE}/*`] });
+
+    expect(recheck).not.toHaveBeenCalled();
+  });
+
+  it('checks again after a recheck already going, which started without the site', async () => {
+    const { runner, recheck } = grantRunner();
+    let finishEarlier = () => {};
+    recheck.mockReturnValueOnce(new Promise<void>((resolve) => { finishEarlier = resolve; }));
+    const earlier = runner.recheckPrimeLogin();
+
+    const granted = runner.handleLunaSiteGranted({ origins: [`https://${SITE}/*`] });
+    await Promise.resolve();
+    expect(recheck).toHaveBeenCalledOnce();
+    finishEarlier();
+    await earlier;
+    await granted;
+
+    expect(recheck).toHaveBeenCalledTimes(2);
+  });
+});
