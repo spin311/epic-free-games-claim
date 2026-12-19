@@ -2,14 +2,16 @@
 import { describe, it, expect } from 'vitest';
 import {
   areDatesDifferent,
-  didEnoughTimePass,
   firstClaimTime,
   isActive,
+  isCheckDue,
   isDailyClaimDue,
   isFirstClaimWaiting,
+  isScheduleDue,
   nextHourStart,
   shouldCheckPrimeGamingToday,
 } from './scheduling';
+import { ClaimFrequency } from '../enums/claimFrequency';
 
 describe('areDatesDifferent', () => {
   it('is true for different calendar days', () => {
@@ -25,15 +27,51 @@ describe('areDatesDifferent', () => {
   });
 });
 
-describe('didEnoughTimePass', () => {
-  it('is true when more than the required minutes elapsed', () => {
-    const twoHoursAgo = new Date(Date.now() - 120 * 60 * 1000).toISOString();
-    expect(didEnoughTimePass(twoHoursAgo, 60)).toBe(true);
+describe('isScheduleDue', () => {
+  const now = new Date(2026, 10, 6, 12, 0, 0);
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60 * 1000).toISOString();
+  const schedule = (frequency: ClaimFrequency, claimHour: number | null = null) => ({ frequency, claimHour });
+
+  it.each([[59, true], [55, true], [54, false]])(
+    'an hourly check %i minutes after the last run is due: %s',
+    (minutes, due) => {
+      expect(isScheduleDue(schedule(ClaimFrequency.HOURLY), minutesAgo(minutes), now)).toBe(due);
+    },
+  );
+
+  it('a 6 hour check is due from 5 h 55 min, not 5 h 54 min', () => {
+    expect(isScheduleDue(schedule(ClaimFrequency.EVERY_6_HOURS), minutesAgo(5 * 60 + 55), now)).toBe(true);
+    expect(isScheduleDue(schedule(ClaimFrequency.EVERY_6_HOURS), minutesAgo(5 * 60 + 54), now)).toBe(false);
   });
 
-  it('is false when not enough time has passed', () => {
-    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    expect(didEnoughTimePass(fiveMinAgo, 60)).toBe(false);
+  it('a 12 hour check is due 11 h 55 min after the last run', () => {
+    expect(isScheduleDue(schedule(ClaimFrequency.EVERY_12_HOURS), minutesAgo(11 * 60 + 55), now)).toBe(true);
+  });
+
+  it('a daily check is not due on the same calendar day', () => {
+    expect(isScheduleDue(schedule(ClaimFrequency.DAILY), new Date(2026, 10, 6, 1).toISOString(), now)).toBe(false);
+  });
+
+  it('a daily check is due on the next day', () => {
+    expect(isScheduleDue(schedule(ClaimFrequency.DAILY), new Date(2026, 10, 5, 20).toISOString(), now)).toBe(true);
+  });
+
+  it('a daily check waits for the chosen hour on the next day', () => {
+    const early = new Date(2026, 10, 6, 7);
+    expect(isScheduleDue(schedule(ClaimFrequency.DAILY, 8), new Date(2026, 10, 5, 20).toISOString(), early)).toBe(false);
+  });
+
+  it('a browser start check is not due on the same day and is due on the next', () => {
+    expect(isScheduleDue(schedule(ClaimFrequency.BROWSER_START), new Date(2026, 10, 6, 1).toISOString(), now)).toBe(false);
+    expect(isScheduleDue(schedule(ClaimFrequency.BROWSER_START), new Date(2026, 10, 5, 20).toISOString(), now)).toBe(true);
+  });
+});
+
+describe('isCheckDue', () => {
+  it('equals the schedule rule', () => {
+    const now = new Date(2026, 10, 6, 12);
+    const last = new Date(now.getTime() - 59 * 60 * 1000).toISOString();
+    expect(isCheckDue({ frequency: ClaimFrequency.HOURLY, claimHour: null }, last, now, [])).toBe(true);
   });
 });
 

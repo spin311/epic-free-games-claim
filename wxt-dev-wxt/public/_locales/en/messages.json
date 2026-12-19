@@ -235,7 +235,7 @@
   },
   "frequencyBrowserStart": {
     "message": "On browser start",
-    "description": "Option of the how-often dropdown: check each time the browser starts."
+    "description": "Option of the how-often dropdown: check at the first browser start of each day."
   },
   "frequencyHourly": {
     "message": "Every hour",

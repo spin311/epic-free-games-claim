@@ -584,6 +584,20 @@ describe('claim hour (Once Daily)', () => {
     expect(checks()).toBe(1);
   });
 
+  it('an hourly check runs 59 minutes after the last run and not after 54', async () => {
+    const lastRun = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000).toISOString();
+    await setStorageItem('claimFrequency', 'hourly');
+    const { runner, checks } = dueRunner();
+
+    await setStorageItem('lastOpened', lastRun(54));
+    await runner.checkIfActiveAndDue();
+    expect(checks()).toBe(0);
+
+    await setStorageItem('lastOpened', lastRun(59));
+    await runner.checkIfActiveAndDue();
+    expect(checks()).toBe(1);
+  });
+
   // An hourly alarm on the hour, so the chosen hour is caught on time and a
   // laptop asleep at that hour claims within the hour it wakes up in.
   it('checks every hour on the hour once an hour is chosen', async () => {

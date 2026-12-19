@@ -112,12 +112,11 @@ import {
 import {
   ALARM_NAME,
   areDatesDifferent,
-  didEnoughTimePass,
+  isCheckDue,
   firstClaimTime,
   FIRST_CLAIM_ALARM,
   FIRST_CLAIM_AT_KEY,
   isActive,
-  isDailyClaimDue,
   isFirstClaimWaiting,
   nextHourStart,
   OFFLINE_RETRY_ALARM,
@@ -403,25 +402,16 @@ export const background = {
     try {
       const today = new Date().toISOString();
       const lastOpened = await getStorageItem("lastOpened");
+      const storedFutureGames = await getStorageItem("futureGames");
+      const futureGames: FreeGame[] = Array.isArray(storedFutureGames) ? storedFutureGames : [];
       const firstClaimAt = await getStorageItem(FIRST_CLAIM_AT_KEY);
       if (isFirstClaimWaiting(lastOpened, firstClaimAt, new Date())) return;
       if (!lastOpened) {
         await this.getFreeGamesAndSetOpenedFlag(today);
         return;
       }
-      if (frequency === ClaimFrequency.DAILY) {
-        if (isDailyClaimDue(lastOpened, new Date(), claimHour)) {
-          await this.getFreeGamesAndSetOpenedFlag(today);
-        }
-      } else if (frequency === ClaimFrequency.BROWSER_START) {
-        if (areDatesDifferent(lastOpened, today)) {
-          await this.getFreeGamesAndSetOpenedFlag(today);
-        }
-      } else {
-        const requiredMinutes = ClaimFrequencyMinutes[frequency];
-          if (didEnoughTimePass(lastOpened, requiredMinutes)) {
-            await this.getFreeGamesAndSetOpenedFlag(today);
-          }
+      if (isCheckDue({ frequency, claimHour }, lastOpened, new Date(), futureGames)) {
+        await this.getFreeGamesAndSetOpenedFlag(today);
       }
     } finally {
       isChecking = false;

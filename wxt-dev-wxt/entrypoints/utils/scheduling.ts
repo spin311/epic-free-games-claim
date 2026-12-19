@@ -1,3 +1,6 @@
+import { ClaimFrequency, ClaimFrequencyMinutes } from "@/entrypoints/enums/claimFrequency.ts";
+import type { FreeGame } from "@/entrypoints/types/freeGame.ts";
+
 export function areDatesDifferent(date1: string, date2: string): boolean {
   return !!date1 && new Date(date1).toDateString() !== new Date(date2).toDateString();
 }
@@ -16,11 +19,35 @@ export function nextHourStart(now: Date): Date {
   return next;
 }
 
-export function didEnoughTimePass(lastOpened: string, requiredMinutes: number): boolean {
-  const lastDate = new Date(lastOpened);
-  const now = new Date();
-  const minutesElapsed = (now.getTime() - lastDate.getTime()) / (1000 * 60);
-  return minutesElapsed >= requiredMinutes;
+// The alarm fires seconds short of its period, so an exact comparison skipped about one check in three (#384).
+export const PERIODIC_CHECK_SLACK_MINUTES = 5;
+
+export interface CheckSchedule {
+  frequency: ClaimFrequency;
+  claimHour: number | null;
+}
+
+export function isScheduleDue(schedule: CheckSchedule, lastOpened: string, now: Date): boolean {
+  switch (schedule.frequency) {
+    case ClaimFrequency.DAILY:
+      return isDailyClaimDue(lastOpened, now, schedule.claimHour);
+    case ClaimFrequency.BROWSER_START:
+      return areDatesDifferent(lastOpened, now.toISOString());
+    default: {
+      const minutesElapsed = (now.getTime() - new Date(lastOpened).getTime()) / (1000 * 60);
+      return minutesElapsed >= ClaimFrequencyMinutes[schedule.frequency] - PERIODIC_CHECK_SLACK_MINUTES;
+    }
+  }
+}
+
+export function isCheckDue(
+  schedule: CheckSchedule,
+  lastOpened: string,
+  now: Date,
+  futureGames: readonly FreeGame[],
+): boolean {
+  void futureGames;
+  return isScheduleDue(schedule, lastOpened, now);
 }
 
 // Nothing is stored until the user flips the switch, so unset must read as active: otherwise a fresh
