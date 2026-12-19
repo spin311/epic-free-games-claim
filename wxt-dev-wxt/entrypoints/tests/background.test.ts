@@ -513,6 +513,7 @@ describe('the unlock check', () => {
   }
 
   it('firing while a scheduled check runs starts nothing and retries in 5 minutes', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
     const { runner, state } = blockedRunner();
     const scheduled = runner.checkIfActiveAndDue();
     await vi.waitFor(() => expect(state.claims).toBe(1));
@@ -540,6 +541,7 @@ describe('the unlock check', () => {
   });
 
   it('firing during the first-claim wait runs nothing', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
     await setStorageItem('firstClaimAt', new Date(Date.now() + 20 * minute).toISOString());
     const { runner, state } = countingRunner();
 
@@ -634,6 +636,7 @@ describe('the unlock check', () => {
   });
 
   it('Claim now arriving while the unlock alarm reads storage leaves one run and retries in 5 minutes', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
     const { runner, state } = countingRunner();
 
     const unlock = runner.handleUnlockAlarm();
