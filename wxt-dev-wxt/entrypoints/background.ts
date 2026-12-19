@@ -2168,7 +2168,7 @@ export const background = {
     } else if (lookup.status === "no-prime") {
       await recordLoginState(Platforms.PrimeGaming, true);
       await recordPrimeMembership(false);
-    } else if (lunaOrigin === LUNA_ORIGIN) {
+    } else if (lookup.status === "signed-out" && lunaOrigin === LUNA_ORIGIN) {
       const site = await this.ungrantedLunaSite();
       if (site) await this.dropLunaSiteIfNotRedirected(site);
     }
