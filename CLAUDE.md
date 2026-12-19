@@ -207,9 +207,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now, 2
   new games", atop the Free Games tab) reads `lastCheckAt`, which every run that
   reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only). Under Check now
-  it has `showNext` and `checkTimesLabel` words the last and the next check ("Checked just now, next check today at
+  it has `showNext` and `checkTimesLabel` words the last and the next check ("Checked just now, next at
   18:00"): `useNextCheck` reads the alarms live and `scheduling.ts`'s `nextCheck` works out the first time the
-  schedule is really due, the offline-retry or unlock alarm, or the first-claim time, "at browser start" for that
+  schedule is really due, the offline-retry or unlock alarm, or the first-claim time, "next when the browser starts" for that
   frequency, and nothing while Auto-claim is off.
   Card images: `utils/cardImage.ts` asks Epic's CDN for a 320 px image (about 14 KB instead of the
   feed's ~700 KB key art); a card falls back to the store's own address, then the extension's icon, and
@@ -430,7 +430,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `epicClaimUnavailable` and closes, with no banner, no tab brought forward and no warning. The background
   adds the tab's product key to `epicUnavailable` (`EPIC_UNAVAILABLE_KEY`, pruned to what's listed after every complete Epic listing, list-only runs too (`tidyEpicListing`); nothing else writes it, and the update from 4.3.0 or 4.3.1 empties it once, `shouldResetEpicUnavailable`, since their checkout reader refused free orders);
   `claimEpicGames` skips those games and those the search marked (logged once a day, "not sold in this region by
-  Epic's list"), "Claim now" and "Try again" too, while a card's "Claim" still tries one, list-only mode or not:
+  Epic's list"), "Claim now" and "Try again" too, and the popup does not list them:
   Epic's list follows the IP address, and whether the gate follows it or the account's
   country is unverified. The popup leaves such a game out of Free Games unless it is claimed (`withoutRegionBlocked`),
   and a problem report says "not available here" (`withEpicClaimStatus`; a confirmed claim wins). A claim tab Epic sent to a `/site/` page
