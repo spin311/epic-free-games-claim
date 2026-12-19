@@ -1,13 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  EPIC_CLAIM_PAUSE_MAX_MS,
-  EPIC_CLAIM_PAUSE_MIN_MS,
+  describeEpicClaimWait,
+  EPIC_CLAIM_SPACING_MS,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
+  EPIC_ORDER_WINDOW_MS,
+  EPIC_ORDERS_PER_WINDOW,
+  epicClaimWait,
   KEEP_ALIVE_INTERVAL_MS,
   pauseWithKeepAlive,
-  randomEpicPauseMs,
+  readRecentOrders,
   waitForTabToClose,
+  withWaitNote,
 } from './claimPacing';
 
 // Chrome ends an MV3 worker idle for about 30 s; every wait must call the
@@ -29,24 +33,117 @@ function virtualTime() {
 const longestGap = (times: number[]) => Math.max(0, ...times.slice(1).map((time, i) => time - times[i]));
 
 describe('the Epic pacing limits', () => {
-  it('pause 30 to 90 seconds between claims, give a tab 15 minutes, and keep the worker awake well within 30 s', () => {
-    expect(EPIC_CLAIM_PAUSE_MIN_MS).toBe(30_000);
-    expect(EPIC_CLAIM_PAUSE_MAX_MS).toBe(90_000);
+  it('space checkouts 15 seconds, allow 3 orders in 5 minutes, give a tab 15 minutes, and keep the worker awake well within 30 s', () => {
+    expect(EPIC_CLAIM_SPACING_MS).toBe(15_000);
+    expect(EPIC_ORDER_WINDOW_MS).toBe(300_000);
+    expect(EPIC_ORDERS_PER_WINDOW).toBe(3);
     expect(EPIC_CLAIM_TAB_MAX_WAIT_MS).toBe(15 * 60_000);
     expect(KEEP_ALIVE_INTERVAL_MS).toBeLessThanOrEqual(MAX_API_GAP_MS);
   });
 });
 
-describe('randomEpicPauseMs', () => {
-  it('is 30 seconds at the bottom of the range and 90 at the top', () => {
-    expect(randomEpicPauseMs(() => 0)).toBe(30_000);
-    expect(randomEpicPauseMs(() => 0.999_999_9)).toBe(90_000);
+describe('readRecentOrders', () => {
+  const now = 1_000_000;
+
+  it('reads no orders from a value that is not an array', () => {
+    expect(readRecentOrders(undefined, now)).toEqual([]);
+    expect(readRecentOrders('1', now)).toEqual([]);
+    expect(readRecentOrders({ 0: now }, now)).toEqual([]);
   });
 
-  it('stays within 30 to 90 seconds', () => {
-    const pauses = Array.from({ length: 500 }, () => randomEpicPauseMs());
-    expect(Math.min(...pauses)).toBeGreaterThanOrEqual(30_000);
-    expect(Math.max(...pauses)).toBeLessThanOrEqual(90_000);
+  it('drops strings and NaN', () => {
+    expect(readRecentOrders([String(now - 1000), NaN, Infinity, null, now - 2000], now)).toEqual([now - 2000]);
+  });
+
+  it('drops orders older than 5 minutes', () => {
+    expect(readRecentOrders([now - EPIC_ORDER_WINDOW_MS - 1, now - EPIC_ORDER_WINDOW_MS], now)).toEqual([now - EPIC_ORDER_WINDOW_MS]);
+  });
+
+  it('drops orders later than now, so a clock set back cannot make a long wait', () => {
+    expect(readRecentOrders([now + 1, now + EPIC_ORDER_WINDOW_MS, now], now)).toEqual([now]);
+  });
+
+  it('sorts ascending', () => {
+    expect(readRecentOrders([now - 10, now - 30, now - 20], now)).toEqual([now - 30, now - 20, now - 10]);
+  });
+});
+
+describe('epicClaimWait', () => {
+  const S = 1_000;
+
+  it('is no wait with no orders and no checkout', () => {
+    expect(epicClaimWait({ orders: [], lastCheckoutEndedAt: null, now: 90 * S })).toEqual({ waitMs: 0, reason: null });
+  });
+
+  it('is no wait with 2 orders in the window', () => {
+    expect(epicClaimWait({ orders: [0, 35 * S], lastCheckoutEndedAt: null, now: 90 * S })).toEqual({ waitMs: 0, reason: null });
+  });
+
+  it('waits until the third newest order leaves the window', () => {
+    expect(epicClaimWait({ orders: [0, 35 * S, 70 * S], lastCheckoutEndedAt: null, now: 90 * S }))
+        .toEqual({ waitMs: 210 * S, reason: 'window' });
+  });
+
+  it('counts only the newest 3 when more are in the window', () => {
+    expect(epicClaimWait({ orders: [0, 10 * S, 35 * S, 70 * S], lastCheckoutEndedAt: null, now: 90 * S }))
+        .toEqual({ waitMs: 220 * S, reason: 'window' });
+  });
+
+  it('is no wait for 3 orders spread over more than 5 minutes', () => {
+    expect(epicClaimWait({ orders: [0, 100 * S, 301 * S], lastCheckoutEndedAt: null, now: 302 * S })).toEqual({ waitMs: 0, reason: null });
+  });
+
+  it('waits the rest of the spacing after a checkout', () => {
+    expect(epicClaimWait({ orders: [], lastCheckoutEndedAt: 95 * S, now: 100 * S })).toEqual({ waitMs: 10 * S, reason: 'spacing' });
+  });
+
+  it('is no wait once the spacing has passed', () => {
+    expect(epicClaimWait({ orders: [], lastCheckoutEndedAt: 80 * S, now: 100 * S })).toEqual({ waitMs: 0, reason: null });
+  });
+
+  it('takes the longer of the two, with its reason', () => {
+    const orders = [0, 35 * S, 70 * S];
+    expect(epicClaimWait({ orders, lastCheckoutEndedAt: 89 * S, now: 90 * S })).toEqual({ waitMs: 210 * S, reason: 'window' });
+    expect(epicClaimWait({ orders: [0, 35 * S, 280 * S], lastCheckoutEndedAt: 289 * S, now: 290 * S }))
+        .toEqual({ waitMs: 14 * S, reason: 'spacing' });
+  });
+});
+
+describe('describeEpicClaimWait', () => {
+  it('says no orders when nothing waited', () => {
+    expect(describeEpicClaimWait({ waitedMs: 0, reason: null, ordersInWindow: 0 })).toBe('0 orders in 5 min');
+  });
+
+  it('says a window wait as m:ss', () => {
+    expect(describeEpicClaimWait({ waitedMs: 220_000, reason: 'window', ordersInWindow: 2 }))
+        .toBe('waited 3:40 for the order window; 2 orders in 5 min');
+    expect(describeEpicClaimWait({ waitedMs: 59_000, reason: 'window', ordersInWindow: 3 }))
+        .toBe('waited 0:59 for the order window; 3 orders in 5 min');
+  });
+
+  it('says a spacing wait in whole seconds', () => {
+    expect(describeEpicClaimWait({ waitedMs: 12_000, reason: 'spacing', ordersInWindow: 1 }))
+        .toBe('waited 12 s after the last checkout; 1 order in 5 min');
+  });
+});
+
+describe('withWaitNote', () => {
+  it('puts the wait note first, then the note', () => {
+    expect(withWaitNote('wait', 'note', 400)).toBe('wait; note');
+  });
+
+  it('is the wait note alone without a note', () => {
+    expect(withWaitNote('wait', undefined, 400)).toBe('wait');
+  });
+
+  it('cuts the start of a too long note, keeping the wait note whole and the note\'s end', () => {
+    const note = Array.from({ length: 400 }, (_, i) => String.fromCharCode(97 + (i % 26))).join('');
+
+    const result = withWaitNote('waited 3:40 for the order window; 2 orders in 5 min', note, 400);
+
+    expect(result).toHaveLength(400);
+    expect(result.startsWith('waited 3:40 for the order window; 2 orders in 5 min; …')).toBe(true);
+    expect(result.endsWith(note.slice(-20))).toBe(true);
   });
 });
 

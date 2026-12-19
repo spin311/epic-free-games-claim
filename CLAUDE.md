@@ -488,7 +488,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   any run), `claimPacing.ts` (Epic's claim tabs open one at a time, on every path: scheduled runs,
   "Claim now", "Try again". `claimGames` waits for each to close, at most 15 minutes (a tab the user
   closed, or one that never got its message, counts as closed; one still open is logged and left to
-  the user), then pauses a random 30 to 90 s before the next Epic game, but only after a tab that clicked "Get" (it
+  the user), then pauses 15 s (`EPIC_CLAIM_SPACING_MS`) before the next Epic game, but only after a tab that clicked "Get" (it
   sends `epicCheckoutStarted`): one that found the game "In Library", or never got to "Get", is followed by the 3 s
   spacing (five owned games took five minutes on Dec 12 2026). It stops, without the pause,
   once a claim tab recorded Epic signed out (`claimEpicGames`' `shouldContinue`). Other stores' tabs

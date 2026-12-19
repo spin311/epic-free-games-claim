@@ -4403,7 +4403,7 @@ describe('getEpicGamesList claiming', () => {
 });
 
 // Several Epic checkouts at once met a captcha on nearly every claim, so Epic's
-// claim tabs open one at a time, each waited for, with a random pause between.
+// claim tabs open one at a time, each waited for, with a pause between.
 describe('Epic claims, one at a time', () => {
   const MINUTE = 60_000;
   // Chrome ends an MV3 worker idle for about 30 s; a timer doesn't count.
@@ -4491,7 +4491,7 @@ describe('Epic claims, one at a time', () => {
     });
   });
 
-  it('opens the next Epic game only once the tab before it has closed, then after a pause of 30 to 90 seconds', async () => {
+  it('opens the next Epic game only once the tab before it has closed, then after a pause of 15 seconds', async () => {
     const { runner, opened, now } = pacedRunner(() => 5 * MINUTE);
 
     await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
@@ -4499,20 +4499,10 @@ describe('Epic claims, one at a time', () => {
     expect(opened.map((tab) => new URL(tab.url).pathname)).toEqual(['/en-US/p/a', '/en-US/p/b', '/en-US/p/c']);
     for (let i = 1; i < opened.length; i++) {
       const pause = opened[i].at - (opened[i - 1].at + 5 * MINUTE);
-      expect(pause).toBeGreaterThanOrEqual(30_000);
-      expect(pause).toBeLessThanOrEqual(90_000);
+      expect(pause).toBe(15_000);
     }
     // The last claim tab is waited for too: the run stays in progress until it closes.
     expect(now()).toBeGreaterThanOrEqual(opened[2].at + 5 * MINUTE);
-  });
-
-  it.each([[0, 30_000], [0.999_999_9, 90_000]])('pauses for a random time between Epic claims (random %s: %s ms)', async (random, pauseMs) => {
-    spies.push(vi.spyOn(Math, 'random').mockReturnValue(random));
-    const { runner, opened } = pacedRunner(() => 5 * MINUTE);
-
-    await runner.claimGames([epicGame('a'), epicGame('b')]);
-
-    expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
   });
 
   it('gives a claim tab that never closes 15 minutes, then goes on to the next game', async () => {
@@ -4522,8 +4512,7 @@ describe('Epic claims, one at a time', () => {
 
     expect(opened).toHaveLength(2);
     const pause = opened[1].at - 15 * MINUTE;
-    expect(pause).toBeGreaterThanOrEqual(30_000);
-    expect(pause).toBeLessThanOrEqual(90_000);
+    expect(pause).toBe(15_000);
     expect(await logTexts()).toContain(
       'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on'
     );
@@ -4534,8 +4523,8 @@ describe('Epic claims, one at a time', () => {
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
-    expect(opened[1].at).toBeGreaterThanOrEqual(20_000 + 30_000);
-    expect(opened[1].at).toBeLessThanOrEqual(20_000 + 10_000 + 90_000);
+    expect(opened[1].at).toBeGreaterThanOrEqual(20_000 + 15_000);
+    expect(opened[1].at).toBeLessThanOrEqual(20_000 + 3_000 + 15_000);
   });
 
   // openTabAndSendActionToContent closes a tab whose page never loaded.
@@ -4572,8 +4561,7 @@ describe('Epic claims, one at a time', () => {
 
     expect(opened[1].at).toBe(9_000);
     const pause = opened[2].at - (opened[1].at + 6_000);
-    expect(pause).toBeGreaterThanOrEqual(30_000);
-    expect(pause).toBeLessThanOrEqual(90_000);
+    expect(pause).toBe(15_000);
   });
 
   // A claim run can take minutes; switching list-only mode on during it
@@ -4820,8 +4808,7 @@ describe('Epic claims, one at a time', () => {
     await run(runner);
 
     expect(opened).toHaveLength(2);
-    expect(opened[1].at - 2 * MINUTE).toBeGreaterThanOrEqual(30_000);
-    expect(opened[1].at - 2 * MINUTE).toBeLessThanOrEqual(90_000);
+    expect(opened[1].at - 2 * MINUTE).toBe(15_000);
   });
 });
 

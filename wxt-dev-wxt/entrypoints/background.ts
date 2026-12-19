@@ -205,9 +205,9 @@ import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
 import {isEpicSignInPage} from "@/entrypoints/utils/loginUrls.ts";
 import {
   CLAIM_TAB_SPACING_MS,
+  EPIC_CLAIM_SPACING_MS,
   EPIC_CLAIM_TAB_MAX_WAIT_MS,
   pauseWithKeepAlive,
-  randomEpicPauseMs,
   waitForTabToClose,
 } from "@/entrypoints/utils/claimPacing.ts";
 import {
@@ -941,7 +941,7 @@ export const background = {
   },
 
   async pauseBetweenEpicClaims(): Promise<void> {
-    await pauseWithKeepAlive(randomEpicPauseMs(), () => this.keepWorkerAlive(), (ms) => this.wait(ms));
+    await pauseWithKeepAlive(EPIC_CLAIM_SPACING_MS, () => this.keepWorkerAlive(), (ms) => this.wait(ms));
   },
 
   // An extension API call, so polling it also keeps Chrome's worker awake.
