@@ -820,6 +820,24 @@ describe('checkPrimeGaming', () => {
     expect(await getStorageItem<boolean>('primeGamingLoggedIn')).toBe(false);
   });
 
+  // A background request may lack a session a tab has (e.g. first-party isolation):
+  // let the claims page confirm a sign-out before replacing a known login.
+  it('keeps a known login when the lookup says signed out, and asks the claims page to confirm', async () => {
+    await setStorageItem('primeGamingLoggedIn', true);
+    await setStorageItem('primeGamingHasPrime', true);
+    const runner = Object.create(background);
+    runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+
+    await runner.checkPrimeGaming(true);
+    await runner.checkPrimeGaming(true);
+
+    expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+    expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+    expect(opened).toEqual([PRIME_GAMING_HOME_URL]);
+  });
+
   // List-only mode shows what's free whether or not the user is signed in.
   it('lists the offers a signed-out lookup carries, opening no tab', async () => {
     const runner = Object.create(background);
@@ -1038,6 +1056,47 @@ describe('findLunaRedirectHost', () => {
 
     await expect(runner.findLunaRedirectHost()).rejects.toThrow(/didn't load/);
     expect(removed).toEqual([7]);
+  });
+});
+
+describe('rememberLunaNavigation', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it.each([
+    [true, 'https://luna.amazon.pl/claims/home?g=s', 'luna.amazon.pl'],
+    [true, 'https://luna.amazon.pl/claims/', 'luna.amazon.pl'],
+    [true, 'https://luna.amazon.com/claims/home', null],
+    [true, 'https://store.epicgames.com/en-US/p/flotsam', null],
+    [false, 'https://luna.amazon.pl/claims/home', null],
+  ])('records the country site a tab lands on while Prime Gaming is on (%s, %s)', async (enabled, url, expected) => {
+    await setStorageItem('primeGamingCheck', enabled);
+    const runner = Object.create(background);
+
+    await runner.rememberLunaNavigation(url);
+
+    expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe(expected);
+  });
+
+  it('remembers the regional site when the user opens its claims page', async () => {
+    await setStorageItem('primeGamingCheck', true);
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = vi.fn(async () => {});
+    // fake-browser has no permissions events.
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    await runner.main();
+    await fakeBrowser.tabs.onUpdated.trigger(7, { url: 'https://luna.amazon.pl/claims/home?g=s' }, { active: true, url: 'https://luna.amazon.pl/claims/home?g=s' } as never);
+
+    await vi.waitFor(async () => {
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.pl');
+    });
   });
 });
 
@@ -2160,6 +2219,75 @@ describe('recheckLogins', () => {
       await runner.handlePrimeSwitchOn();
 
       expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+    });
+  });
+
+  // Allowing the country's Luna site is what lets the lookup see the session:
+  // "Logged in" should follow without waiting out the popup's recheck throttle.
+  describe("after allowing the country's Luna site", () => {
+    function grantRunner() {
+      const { runner } = recheckRunner();
+      runner.lunaSiteOrigin = background.lunaSiteOrigin;
+      withAccess(runner, ['primeGaming', 'luna.amazon.de']);
+      const sites: string[] = [];
+      runner.loadPrimeLookup = async (site: string) => { sites.push(site); return { status: 'ok', offers: [] }; };
+      return { runner, sites };
+    }
+
+    it("rechecks Prime Gaming on that site and records the login", async () => {
+      await setStorageItem('primeGamingCheck', true);
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+      const { runner, sites } = grantRunner();
+
+      await runner.recheckPrimeAfterLunaGrant();
+
+      expect(sites).toEqual(['https://luna.amazon.de']);
+      expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+      expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+    });
+
+    it('does nothing while that site is not granted or Prime Gaming is off', async () => {
+      await setStorageItem('primeGamingCheck', true);
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+      const { runner, sites } = grantRunner();
+      withAccess(runner, ['primeGaming']);
+
+      await runner.recheckPrimeAfterLunaGrant();
+      withAccess(runner, ['primeGaming', 'luna.amazon.de']);
+      await setStorageItem('primeGamingCheck', false);
+      await runner.recheckPrimeAfterLunaGrant();
+
+      expect(sites).toEqual([]);
+    });
+
+    // A popup opening can start a lookup on luna.amazon.com before the grant lands.
+    it('waits for an older lookup to end, then checks the newly granted site', async () => {
+      await setStorageItem('primeGamingCheck', true);
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+      const { runner, sites } = grantRunner();
+      let release!: () => void;
+      runner.primeRecheck = new Promise<void>((resolve) => { release = resolve; })
+          .finally(() => { runner.primeRecheck = null; });
+
+      const pending = runner.recheckPrimeAfterLunaGrant();
+      await Promise.resolve();
+      expect(sites).toEqual([]);
+      release();
+      await pending;
+
+      expect(sites).toEqual(['https://luna.amazon.de']);
+      expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+    });
+
+    it('leaves an already signed-in account alone', async () => {
+      await setStorageItem('primeGamingCheck', true);
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.de');
+      await setStorageItem('primeGamingLoggedIn', true);
+      const { runner, sites } = grantRunner();
+
+      await runner.recheckPrimeAfterLunaGrant();
+
+      expect(sites).toEqual([]);
     });
   });
 

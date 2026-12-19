@@ -6,7 +6,7 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem, getStorageItems, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
-import { detectAndRecordLoginState, recordPrimeMembership } from "@/entrypoints/utils/loginState.ts";
+import { detectAndRecordLoginState, detectLoginState, recordLoginState, recordPrimeMembership } from "@/entrypoints/utils/loginState.ts";
 import {
     claimExternalOfferPage,
     claimOfferCard,
@@ -43,6 +43,11 @@ export default defineContentScript({
         if (!oncePerPageRun('_myPrimeGamingContentScriptInjected' as keyof Window)) {
             return;
         }
+        // A regular visit to Luna can see the session when the background lookup
+        // cannot: record a sign-in from the header without waiting for a claim request.
+        void detectLoginState(Platforms.PrimeGaming)
+            .then((state) => state === true ? recordLoginState(Platforms.PrimeGaming, true) : undefined)
+            .catch((error: unknown) => console.warn("[primegaming] couldn't record the sign-in state on a visit:", error));
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
         // The offer list renders only under the "Games" tab, which isn't always the default

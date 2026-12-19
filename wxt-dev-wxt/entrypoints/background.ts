@@ -277,6 +277,12 @@ export const background = {
 
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
 
+    // A visit to a country's Luna site names it even before the extension has
+    // access to it, so the popup can ask for that one.
+    browser.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+      void this.rememberLunaNavigation(changeInfo.url);
+    });
+
     // Every confirmed claim raises the counter, from whichever tab made it.
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === "local" && "counter" in changes) void this.handleCounterChange();
@@ -302,6 +308,7 @@ export const background = {
       void this.syncContentScripts();
       void this.completePendingAccessRequest();
       void this.completePendingNotificationsRequest();
+      void this.recheckPrimeAfterLunaGrant();
     });
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
@@ -1030,6 +1037,19 @@ export const background = {
     const elsewhere = landed && pageAddress(landed) !== requested ? `; it was on ${pageAddress(landed)}` : "";
     const reason = error instanceof Error ? error.message : String(error);
     await logActivity(`${action} tab for ${requested} got no answer${elsewhere} (${reason})`);
+  },
+
+  // A tab the user lands on a country's Luna site tells which one is theirs, even
+  // where no script of ours runs yet: the popup asks for that site's access.
+  async rememberLunaNavigation(url: string | undefined) {
+    try {
+      const host = lunaRegionalHostOf(url);
+      if (!host || (await getStorageItem<boolean>("primeGamingCheck")) !== true) return;
+      if ((await getStorageItem<string>(PRIME_REGIONAL_HOST_KEY)) === host) return;
+      await setStorageItem(PRIME_REGIONAL_HOST_KEY, host);
+    } catch (e) {
+      console.warn("Recording a Luna site from a tab failed:", e);
+    }
   },
 
   // Any tab that lands on a regional Luna site (a claims page Amazon
@@ -1878,14 +1898,19 @@ export const background = {
     if (ungrantedSite && lookup?.status === "signed-out") return;
     if (ungrantedSite) await setStorageItem(PRIME_REGIONAL_HOST_KEY, null);
     if (lookup?.status === "signed-out") {
-      await recordLoginState(Platforms.PrimeGaming, false);
-      // Whoever signs in next may be a different account.
-      await setStorageItem(PRIME_MEMBERSHIP_KEY, null);
+      // The worker's request may lack a session a tab has (e.g. first-party
+      // isolation), so a known login is confirmed by the claims page, not wiped here.
+      const wasSignedIn = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming])) === true;
+      if (!wasSignedIn) {
+        await recordLoginState(Platforms.PrimeGaming, false);
+        // Whoever signs in next may be a different account.
+        await setStorageItem(PRIME_MEMBERSHIP_KEY, null);
+      }
       // Listed as the other stores' are, so list-only mode shows what's free.
       await setStorageItem("primeGamingGames", onLunaSiteOffers(lookup.offers, lunaOrigin).map((offer) => offer.game));
       // "Claim now" still gets the page's own verdict below: the worker's cookie
       // jar can differ from the tabs' (e.g. first-party isolation).
-      if (!force) return;
+      if (!force && !wasSignedIn) return;
     }
     if (lookup?.status === "no-prime") {
       console.warn("Prime Gaming: signed in without a Prime membership; nothing to claim");
@@ -1995,6 +2020,24 @@ export const background = {
     } else if (lookup.status === "no-prime") {
       await recordLoginState(Platforms.PrimeGaming, true);
       await recordPrimeMembership(false);
+    }
+  },
+
+  // Allowing the country's Luna site is what lets the lookup see the session:
+  // check again at once rather than leave "Log in" until the throttle or a run.
+  async recheckPrimeAfterLunaGrant() {
+    try {
+      if (this.isRunInProgress || (await getStorageItem<boolean>("primeGamingCheck")) !== true) return;
+      const granted = await this.readGrantedAccess();
+      const host = await getStorageItem<string>(PRIME_REGIONAL_HOST_KEY);
+      if (!isLunaRegionalHost(host) || !granted.has(host)) return;
+      if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming])) === true) return;
+      // A lookup already running started before this grant, so wait for it and ask again.
+      await this.primeRecheck?.catch(() => undefined);
+      await this.recheckPrimeLogin();
+    } catch (e) {
+      console.error("recheckPrimeAfterLunaGrant failed:", e);
+      await logError("recheckPrimeAfterLunaGrant", e);
     }
   },
 

@@ -317,7 +317,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   the first claim runs),
   `recheckLogins` (a background message the popup sends on opening, in `background.ts`: sign-in only,
   for GOG, IndieGala and Prime Gaming that are effective and not yet known signed in, since IndieGala's
-  and Prime Gaming's store pages have no content script that sees a session on every page, and GOG's
+  store pages have no content script that sees a session on every page, Prime Gaming's only runs once its
+  Luna site is granted and the background lookup can miss a tab's session, and GOG's
   sees it only once the user visits gog.com: `gog.content.ts` asks `readGogSession` on every gog.com page
   load and records the answer (the status from gog.com itself: 401 or 403 signed out, 200 or 404, no
   giveaway, signed in; anything else nothing), so the popup's "Log in" link settles GOG (#120, verified
@@ -329,7 +330,12 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   without Prime too, since the user may have switched to an account with it (#185). Its Prime part (`recheckPrimeLogin`) stores the
   country's Luna site when Amazon sends the lookup on to one without access (`missingLunaRegionalHost`, whose
   hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158); switching Prime
-  Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle). Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed
+  Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle), and
+  allowing the country's site runs it again (`recheckPrimeAfterLunaGrant`, from `permissions.onAdded`).
+  Any region tab the user opens also names the site (`rememberLunaNavigation`, from `tabs.onUpdated`), and
+  `primegaming.content.ts` records a signed-in Luna header on a page visit without a claim request (only
+  `true`: a `.com` page may show signed out while the country's site has the session). A background
+  `signed-out` answer does not wipe a known login; the day-gated claims page confirms it. Verified Dec 14 2026 in Chromium and Firefox 162 through a German exit, signed
   out: "Allow access" for luna.amazon.de showed about 20 s after the switch; 4.2.0 showed nothing. A store's "Log in" link only opens its
   sign-in page, never starts a claim; `popupText.ts`'s `loginDisplay` has an `unchecked` state (no
   answer yet, worded without alarm) apart from `signedOut`,
@@ -471,7 +477,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `accessRequestFailed` under the switch. A Prime check that is redirected to one without
   access (`missingLunaRegionalHost`) has a background tab read where it lands (the `tabs` permission;
   a fetch hides a redirect's target; at most once a day, `primeGamingRegionCheckedAt`), stores it as
-  `primeGamingRegionalHost`, and the popup asks for that one site ("Allow access"). A
+  `primeGamingRegionalHost`, and the popup asks for that one site ("Allow access"). A tab the user
+  opens on a country's Luna site is recorded the same way. A
   feature is effective only when its flag is on **and** its groups are granted — background and
   popup both apply that rule; never gate on the flag alone. The gog / indiegala / indiegalaWheel /
   primegaming / microsoft / legacygames content scripts are `registration: "runtime"` (options in
