@@ -6889,6 +6889,26 @@ describe('skip rules', () => {
   });
 });
 
+describe('a code that waits to be redeemed', () => {
+  const waiting = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://example.com/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('keeps needsYou true with no store problem, and clears it with the list', async () => {
+    const runner = Object.create(background);
+    withAccess(runner, []);
+    await setStorageItem('pendingRedemptions', [waiting]);
+
+    expect((await runner.readRunResult()).needsYou).toBe(true);
+
+    await setStorageItem('pendingRedemptions', []);
+
+    expect((await runner.readRunResult()).needsYou).toBe(false);
+  });
+});
+
 describe('claim warnings after an update, and a store switched off', () => {
   const warnAt = (platform: Platforms, stage: 'check' | 'claim') =>
     recordHealthError(platform, 'captcha', 'x', new Date(), stage);

@@ -13,6 +13,7 @@ import SponsorMilestonePrompt from "@/entrypoints/components/SponsorMilestonePro
 import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
 import SignInNotice from "@/entrypoints/components/SignInNotice.tsx";
+import PendingRedemptions from "@/entrypoints/components/PendingRedemptions.tsx";
 import {usePromptChoice} from "@/entrypoints/hooks/usePromptChoice.ts";
 import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
@@ -52,6 +53,7 @@ function App() {
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'sponsor' && <SponsorMilestonePrompt claimedCount={claimedCount} onAnswered={answered}/>}
             <SignInNotice/>
+            <PendingRedemptions/>
             <nav className="tabs" aria-label={t("tabsLabel")}>
                 <button type="button" onClick={() => setActiveTab(ActiveTabs.MAIN)}
                         className={activeTab === ActiveTabs.MAIN ? 'active' : ''}

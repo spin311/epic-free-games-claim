@@ -3,7 +3,7 @@ import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hoo
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
-import {dropPendingRedemption, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
+import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
@@ -138,6 +138,7 @@ import { LAST_CHECK_AT_KEY } from "@/entrypoints/utils/newGames.ts";
 import {
   BADGE_SEEN_COUNTER_KEY,
   claimedSince,
+  hasPendingRedemptions,
   lacksRegionalAccess,
   PROBLEM_BADGE_COLOR,
   RunResult,
@@ -698,12 +699,14 @@ export const background = {
     const stored = await getStorageItems([
       ...enabled.flatMap((platform) => [healthKey(platform, "check"), healthKey(platform, "claim"), LOGIN_STATE_KEYS[platform]]),
       "counter", BADGE_SEEN_COUNTER_KEY, LIST_ONLY_KEY, PRIME_REGIONAL_HOST_KEY,
+      PENDING_REDEMPTIONS_STORAGE_KEY,
     ]);
     const needsYou = enabled.some((platform) => storeNeedsYou(
         stored[healthKey(platform, "check")] ?? null,
         stored[healthKey(platform, "claim")] ?? null,
         stored[LOGIN_STATE_KEYS[platform]] ?? null,
-    )) || (enabled.includes(Platforms.PrimeGaming) && lacksRegionalAccess(stored[PRIME_REGIONAL_HOST_KEY], granted));
+    )) || (enabled.includes(Platforms.PrimeGaming) && lacksRegionalAccess(stored[PRIME_REGIONAL_HOST_KEY], granted))
+        || hasPendingRedemptions(stored[PENDING_REDEMPTIONS_STORAGE_KEY]);
     const listOnly = isListOnly(stored[LIST_ONLY_KEY]);
     return {
       needsYou,
