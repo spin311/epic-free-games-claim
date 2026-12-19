@@ -1,6 +1,6 @@
 # Schedule fixes, the daily-unlock check, region-blocked games and warnings that clear (4.4.0)
 
-Svit, 18 Dec 2026 (part 5: 19 Dec). Short design: small changes for 4.4.0, next to the claim-speed work
+Svit, 18 Dec 2026 (parts 5 and 6: 19 Dec). Short design: small changes for 4.4.0, next to the claim-speed work
 (`2026-12-18-epic-claim-track-and-order-window-design.md`), Fab, Hide and the store-filter fix.
 
 ## 1. Periodic checks skip a period (#384)
@@ -38,6 +38,11 @@ that checks at 10:00 one day and next at 19:00 the day after (#346, My Time at S
 - "On browser start" gets no alarm: its users chose to check only when the browser starts. A start after an unlock
   checks, even on the same day.
 - Auto-claim off means no check, as for any schedule. List-only mode lists and claims nothing, as for any run.
+- *Plan details (my calls, 19 Dec 2026).* The alarm firing is itself the signal, like the first-claim alarm: it runs
+  the check without comparing times, and waits 5 minutes while a run is going. If the feed still lists the game as
+  upcoming after its start (Epic's feed lagging), the next unlock check comes 15 minutes later, for up to an hour
+  after the start. The alarm time gets a random 0 to 5 minutes on top of its minute, so 20,000 browsers don't all
+  open Epic in the same minute.
 
 **Left to Svit to object to (my call):** a user with a chosen daily hour also gets the unlock check at unlock time,
 outside that hour. The hour usually means "when I'm at the computer"; the unlock game is often free for only
@@ -123,11 +128,29 @@ read as today (no game: only the update rule and Dismiss apply). Add them to `re
 
 Built on feat/warnings-clear (19 Dec 2026).
 
+## 6. The popup says when the next check is
+
+**Why.** Svit, 19 Dec 2026: show when the last check ran and when the next one comes, without cluttering the popup.
+Today the line under Auto-claim and the one atop the Free Games tab both say when the last check ran and what it
+found ("Checked at 14:05, 2 new games"). Nothing says when the next check comes, so #384's users couldn't tell
+their hourly checks were skipping.
+
+**Design (my call on where).** No new line. On the Settings tab the line under Auto-claim says when the last check
+ran and when the next one comes: "Checked at 14:05, next at 20:05". The schedule is set right there; the games a
+check found are on the Free Games tab, whose line stays as it is, and the Settings tab's own tab label already shows
+the new-game count.
+- The next check is worked out the way the background decides: the next time the schedule's alarm fires and the
+  check is due (the same rule, slack included), or an earlier unlock check or offline retry. "next on Dec 20, 08:00"
+  for another day, "next when the browser starts" on that setting, "next check soon" for one due within a minute.
+- Auto-claim off, or no alarm to read: the line says only when the last check ran. During the first-claim wait the
+  welcome card already says when the first claim comes, so the line shows nothing new.
+
 ## Testing
 
 - Unit: the slack (59, 55 and 54 minutes after an hourly run); the unlock rule (no upcoming game, one unlocked
   before and after `lastOpened`, one still ahead); the alarm time (earliest start, none, one already passed);
-  the popup's list with marked, marked-and-claimed and unmarked games.
+  the popup's list with marked, marked-and-claimed and unmarked games; the next check for each schedule (hourly
+  between alarms, daily with and without an hour, browser start, Auto-claim off, an earlier unlock or offline retry).
 - Live: an hourly schedule over a few hours in Chrome, reading the activity log; the unlock alarm with a stand-in
   upcoming game a few minutes ahead.
 - Popup checked in Chromium and Firefox, including the Android layout.
