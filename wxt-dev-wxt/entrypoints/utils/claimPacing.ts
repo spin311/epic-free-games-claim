@@ -5,7 +5,7 @@ export const EPIC_ORDER_WINDOW_MS = 300_000;
 export const EPIC_ORDERS_PER_WINDOW = 3;
 export const EPIC_RECENT_ORDERS_KEY = "epicRecentOrders";
 
-// A claim tab closes itself after at most 10 minutes of captcha, gate or Cloudflare check; the rest is for
+// A claim tab closes itself after at most 10 minutes of captcha or Cloudflare check; the rest is for
 // the checkout around them (2 minutes, more after each click) and a page reloaded for its buy button (about 65 s
 // more before "Get"): about 13.5 minutes, so a slow page load still fits.
 export const EPIC_CLAIM_TAB_MAX_WAIT_MS = 15 * 60_000;
@@ -21,6 +21,9 @@ export const CLAIM_TAB_SPACING_MS = 3_000;
 // and for at most the wait, after which it clicks anyway.
 export const CHECKOUT_TURN_POLL_MAX_MS = 15_000;
 export const CHECKOUT_TURN_MAX_WAIT_MS = 15 * 60_000;
+// A tab at a gate tells the background again this often: no claim waits for it, so this keeps Chrome's worker up,
+// and a restarted worker learns the gate tabs again.
+export const GATE_HEARTBEAT_MS = 20_000;
 
 export type Sleep = (ms: number) => Promise<unknown>;
 

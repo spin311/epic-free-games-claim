@@ -48,7 +48,7 @@ import {
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import {BUILT_IN_EPIC_LABELS, EpicLabels, hasLabel} from "@/entrypoints/utils/epicLabels.ts";
-import {CHECKOUT_TURN_MAX_WAIT_MS, CHECKOUT_TURN_POLL_MAX_MS} from "@/entrypoints/utils/claimPacing.ts";
+import {CHECKOUT_TURN_MAX_WAIT_MS, CHECKOUT_TURN_POLL_MAX_MS, GATE_HEARTBEAT_MS} from "@/entrypoints/utils/claimPacing.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -76,14 +76,14 @@ const CHECKOUT_TIMEOUT_MS = 120_000;
 const CHECKOUT_STALL_MS = 30_000;
 // Also covers Epic's gates and Cloudflare's check, which are left to the user like a captcha.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
+// One gate tab is shown at a time, so a gate's wait starts once its tab is visible, within this cap.
+const GATE_MAX_WAIT_MS = 30 * 60_000;
 const FREE_ORDER_STEP = 'free order';
 const CONSENT_STEP = 'consent';
 const RELOAD_NOTE = 'after a reload';
 const RELOAD_MISSED_NOTE = 'reload did not happen';
 // A reload ends this script, so one still running this long after asking for it saw no reload.
 const RELOAD_TIMEOUT_MS = 30_000;
-// Before the tab's title while it waits for its turn: nothing for the user to do, unlike the ⚠ marks.
-const TURN_TITLE_MARK = '⏳ ';
 
 type OrderStep = 'none' | 'tried' | 'clicked' | 'refused';
 
@@ -313,15 +313,25 @@ export default defineContentScript({
                 else await requestTabToFront();
             }
             try {
-                const deadline = since + CAPTCHA_WAIT_MS;
+                const isGate = check.kind === 'gate';
+                let visibleSince = !isGate || isPageVisible() ? since : null;
+                const giveUpAt = () => isGate
+                    ? Math.min(since + GATE_MAX_WAIT_MS, (visibleSince ?? Infinity) + CAPTCHA_WAIT_MS)
+                    : since + CAPTCHA_WAIT_MS;
+                let nextGateReportAt = Date.now() + GATE_HEARTBEAT_MS;
                 let state: EpicPageState = check;
-                while (Date.now() < deadline) {
+                while (Date.now() < giveUpAt()) {
                     await wait(1000);
+                    if (visibleSince === null && isPageVisible()) visibleSince = Date.now();
                     state = readEpicPage(document, labels);
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
                     if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
                         || state.kind === 'pageError' || state.kind === 'notFound') return state;
+                    if (isGate && Date.now() >= nextGateReportAt) {
+                        nextGateReportAt = Date.now() + GATE_HEARTBEAT_MS;
+                        await reportGateWaiting();
+                    }
                 }
                 return state;
             } finally {
@@ -478,7 +488,7 @@ export default defineContentScript({
             const giveUpAt = Date.now() + CHECKOUT_TURN_MAX_WAIT_MS;
             let waitMs = await askCheckoutTurn();
             // The user past the gate sees "Get": a click by hand would order outside the pacing.
-            const notice = waitMs > 0 ? showNotice(t('epicTurnNotice'), TURN_TITLE_MARK) : null;
+            const notice = waitMs > 0 ? showNotice(t('epicTurnNotice')) : null;
             try {
                 while (waitMs > 0 && Date.now() < giveUpAt) {
                     await wait(Math.min(waitMs, CHECKOUT_TURN_POLL_MAX_MS, giveUpAt - Date.now()));
@@ -502,6 +512,10 @@ export default defineContentScript({
             }
         }
 
+        function isPageVisible(): boolean {
+            return document.visibilityState === 'visible';
+        }
+
         // Never throws: the tab waits for the user either way.
         async function reportGateWaiting() {
             try {
@@ -520,7 +534,7 @@ export default defineContentScript({
             }
         }
 
-        function showNotice(message: string, titlePrefix: string): CaptchaNotice | null {
+        function showNotice(message: string, titlePrefix?: string): CaptchaNotice | null {
             try {
                 return showCaptchaNotice(document, message, titlePrefix);
             } catch (error: unknown) {

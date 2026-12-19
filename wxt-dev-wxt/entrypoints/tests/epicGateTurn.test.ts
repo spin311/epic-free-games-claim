@@ -19,8 +19,9 @@ const CLOUDFLARE_CHECK =
   '<div class="_takeover_1q1t6_27 cf_challenge_container"><div class="cf_challenge_section"><h1>One more step</h1>' +
   '<p>Please complete a security check to continue</p></div></div>';
 const PASSED_AFTER_MS = 5_000;
+const MINUTE = 60_000;
 const PAGE_TITLE = 'Some Game | Epic Games Store';
-const TURN_NOTICE = 'Free Game Claimer: the claim goes on by itself in a moment. No need to click anything.';
+const TURN_NOTICE = 'Free Game Claimer: the claim goes on by itself. No need to click anything.';
 
 type TurnAnswer = { waitMs: number } | undefined | Error;
 
@@ -52,14 +53,25 @@ function buyButton(): HTMLButtonElement {
 }
 
 // `answers` are the background's answers to the turn, in order; the last one repeats. Clicking "Get" completes
-// the claim at once. `onTurnAsked` runs as the tab asks, before the answer.
-async function runCheckTab({ check = DATE_OF_BIRTH_GATE, answers = [{ waitMs: 0 }], onTurnAsked = () => {} }: {
+// the claim at once. `onTurnAsked` runs as the tab asks, before the answer. The user gets past the check after
+// `passedAfterMs` (null: never), and the tab is visible from `visibleFromMs` (null: never).
+async function runCheckTab({
+  check = DATE_OF_BIRTH_GATE,
+  answers = [{ waitMs: 0 }],
+  onTurnAsked = () => {},
+  passedAfterMs = PASSED_AFTER_MS,
+  visibleFromMs = 0,
+}: {
   check?: string;
   answers?: TurnAnswer[];
   onTurnAsked?: () => void;
+  passedAfterMs?: number | null;
+  visibleFromMs?: number | null;
 } = {}) {
   vi.useFakeTimers();
   const start = Date.now();
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() =>
+    visibleFromMs !== null && Date.now() - start >= visibleFromMs ? 'visible' : 'hidden');
   vi.stubGlobal('location', Object.assign(new URL(GAME_PAGE), { reload: vi.fn() }));
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -67,10 +79,12 @@ async function runCheckTab({ check = DATE_OF_BIRTH_GATE, answers = [{ waitMs: 0 
   document.body.innerHTML = `${HEADER}${check}<main inert="">${GET_BUTTON}</main>`;
   document.title = PAGE_TITLE;
   buyButton().addEventListener('click', () => { buyButton().querySelector('span')!.textContent = 'In Library'; });
-  setTimeout(() => {
-    document.querySelector('._takeover_1q1t6_27')?.remove();
-    document.querySelector('main')?.removeAttribute('inert');
-  }, PASSED_AFTER_MS);
+  if (passedAfterMs !== null) {
+    setTimeout(() => {
+      document.querySelector('._takeover_1q1t6_27')?.remove();
+      document.querySelector('main')?.removeAttribute('inert');
+    }, passedAfterMs);
+  }
   const queue = [...answers];
   const sent: SentMessage[] = [];
   fakeBrowser.runtime.onMessage.addListener((message: Pick<SentMessage, 'action' | 'data'> & { target: string }) => {
@@ -92,7 +106,9 @@ async function runCheckTab({ check = DATE_OF_BIRTH_GATE, answers = [{ waitMs: 0 
   const getAt = sent.find(({ action }) => action === 'epicCheckoutStarted')?.afterMs;
   const turnPages = sent.filter(({ action }) => action === 'epicCheckoutTurn').map(({ banner, title }) => ({ banner, title }));
   const getPage = sent.filter(({ action }) => action === 'epicCheckoutStarted').map(({ banner, title }) => ({ banner, title }))[0];
-  return { sent, actions, turns, getAt, turnPages, getPage };
+  const gateReports = sent.filter(({ action }) => action === 'epicGateWaiting').map(({ afterMs }) => afterMs);
+  const closedAt = sent.find(({ action }) => action === 'closeTab')?.afterMs;
+  return { sent, actions, turns, getAt, turnPages, getPage, gateReports, closedAt };
 }
 
 it('tells the background a gate waits for the user, with its "action" warning, and leaves showing the tab to it', async () => {
@@ -154,7 +170,7 @@ it('reads the page again after its turn and goes the usual way when "Get" is gon
 });
 
 it('asks for no turn when the user never gets past the gate', async () => {
-  const { actions } = await runCheckTab({ check: DATE_OF_BIRTH_GATE.replace('_takeover_1q1t6_27', '_takeover_kept') });
+  const { actions } = await runCheckTab({ passedAfterMs: null });
 
   expect(actions).toContain('epicGateWaiting');
   expect(actions).not.toContain('epicCheckoutTurn');
@@ -167,9 +183,10 @@ it('says on the page that the claim goes on by itself while it waits for its tur
   const { turnPages, getPage } = await runCheckTab({ answers: [{ waitMs: 40_000 }, { waitMs: 5_000 }, { waitMs: 0 }] });
 
   expect(turnPages[0]).toEqual({ banner: null, title: PAGE_TITLE });
+  // Nothing for the user to do, so nothing marks the tab among the others.
   expect(turnPages.slice(1)).toEqual([
-    { banner: TURN_NOTICE, title: `⏳ ${PAGE_TITLE}` },
-    { banner: TURN_NOTICE, title: `⏳ ${PAGE_TITLE}` },
+    { banner: TURN_NOTICE, title: PAGE_TITLE },
+    { banner: TURN_NOTICE, title: PAGE_TITLE },
   ]);
   expect(getPage).toEqual({ banner: null, title: PAGE_TITLE });
 });
@@ -186,4 +203,41 @@ it('stops saying it when it gives up waiting after 15 minutes', async () => {
 
   expect(turnPages.at(-1)?.banner).toBe(TURN_NOTICE);
   expect(getPage).toEqual({ banner: null, title: PAGE_TITLE });
+});
+
+// A worker stopped while the user is away forgets the gate tabs and which one is shown: the reports keep it up,
+// and a restarted one learns them again.
+it('tells the background again every 20 s while the user is at the gate', async () => {
+  const { gateReports } = await runCheckTab({ passedAfterMs: 65_000 });
+
+  expect(gateReports[0]).toBeLessThan(5_000);
+  expect(gateReports.slice(1).map((at, i) => at - gateReports[i])).toEqual([20_000, 20_000, 20_000]);
+});
+
+it("stops telling the background once the user is past the gate", async () => {
+  const { sent } = await runCheckTab({ passedAfterMs: 65_000, answers: [{ waitMs: 60_000 }, { waitMs: 0 }] });
+
+  const firstTurn = sent.findIndex(({ action }) => action === 'epicCheckoutTurn');
+  expect(sent.slice(firstTurn).map(({ action }) => action)).not.toContain('epicGateWaiting');
+});
+
+// The background shows one gate tab at a time, so a queued one may wait unseen behind another.
+it.each<[string, number | null, number]>([
+  ['visible from the start', 0, 10 * MINUTE],
+  ['first visible after 15 minutes', 15 * MINUTE, 25 * MINUTE],
+  ['never visible', null, 30 * MINUTE],
+])('gives up on a gate 10 minutes after its tab is visible, and 30 minutes after it showed at most: %s', async (_, visibleFromMs, closesAt) => {
+  const { gateReports, closedAt } = await runCheckTab({ passedAfterMs: null, visibleFromMs });
+
+  expect(closedAt! - gateReports[0]).toBeGreaterThanOrEqual(closesAt);
+  expect(closedAt! - gateReports[0]).toBeLessThan(closesAt + 2_000);
+});
+
+it("gives up on Cloudflare's check 10 minutes after it showed, seen or not", async () => {
+  const { sent, actions, closedAt } = await runCheckTab({ check: CLOUDFLARE_CHECK, passedAfterMs: null, visibleFromMs: null });
+
+  expect(actions).not.toContain('epicGateWaiting');
+  const shownAt = sent.find(({ action }) => action === 'bringTabToFront')!.afterMs;
+  expect(closedAt! - shownAt).toBeGreaterThanOrEqual(10 * MINUTE);
+  expect(closedAt! - shownAt).toBeLessThan(10 * MINUTE + 2_000);
 });

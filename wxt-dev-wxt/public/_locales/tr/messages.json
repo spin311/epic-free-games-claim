@@ -497,7 +497,7 @@
     "message": "Free Game Claimer: Sayfada istenen işlemi tamamlayın. Oyun otomatik olarak alınacak."
   },
   "epicTurnNotice": {
-    "message": "Free Game Claimer: Oyun birazdan otomatik olarak alınacak. Hiçbir şeye tıklamanıza gerek yok."
+    "message": "Free Game Claimer: Oyun otomatik olarak alınacak. Hiçbir şeye tıklamanıza gerek yok."
   },
   "captchaTabTitle": {
     "message": "Captcha"
