@@ -6755,6 +6755,148 @@ describe('skip rules', () => {
   });
 });
 
+describe('claim warnings after an update, and a store switched off', () => {
+  const warnAt = (platform: Platforms, stage: 'check' | 'claim') =>
+    recordHealthError(platform, 'captcha', 'x', new Date(), stage);
+  const healthOf = async (platform: Platforms, stage: 'check' | 'claim') =>
+    await getStorageItem<PlatformHealth>(healthKey(platform, stage));
+  const badge = () => vi.mocked(fakeBrowser.action.setBadgeText as never) as unknown as ReturnType<typeof vi.fn>;
+  const lastBadgeText = () => badge().mock.calls.at(-1)?.[0]?.text;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  describe('the update', () => {
+    const updateRunner = () => Object.create(background);
+
+    it('sets aside the Epic and Steam claim warnings, leaves check warnings, and logs it', async () => {
+      await warnAt(Platforms.Epic, 'claim');
+      await warnAt(Platforms.Steam, 'claim');
+      await warnAt(Platforms.Epic, 'check');
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('update');
+      expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedWhy).toBe('update');
+      expect((await healthOf(Platforms.Epic, 'check'))?.dismissedAt).toBeUndefined();
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('claim warnings from 4.3.3 set aside after the update');
+    });
+
+    it('logs nothing about it when there is nothing to set aside', async () => {
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect((await readActivityLog()).map((entry) => entry.text)).toEqual(['updated from 4.3.3 to 4.1.0']);
+    });
+
+    it('shows the update text when nothing needs the user', async () => {
+      await warnAt(Platforms.Epic, 'claim');
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).not.toBe('!');
+      expect(lastBadgeText()).toBeTruthy();
+    });
+
+    it('shows "!" when a check warning still needs the user', async () => {
+      await warnAt(Platforms.Epic, 'check');
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).toBe('!');
+    });
+
+    it('shows "!" for a recorded sign-out', async () => {
+      await setStorageItem('epicLoggedIn', false);
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).toBe('!');
+    });
+
+    it('shows the update text when the run result cannot be worked out', async () => {
+      const runner = updateRunner();
+      runner.readRunResult = async () => { throw new Error('boom'); };
+
+      await runner.handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).not.toBe('!');
+      expect(lastBadgeText()).toBeTruthy();
+    });
+
+    it('goes on with the update when setting aside fails, and logs the error', async () => {
+      const runner = updateRunner();
+      const uninstall = vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      uninstall.mockClear();
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValueOnce(new Error('quota'));
+
+      await runner.handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(uninstall).toHaveBeenCalledTimes(1);
+      expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in setAsideClaimWarningsAfterUpdate/));
+    });
+  });
+
+  describe('a store switched off', () => {
+    const flags = [
+      ['steamCheck', Platforms.Steam],
+      ['epicCheck', Platforms.Epic],
+      ['gogCheck', Platforms.GOG],
+      ['indieGalaCheck', Platforms.IndieGala],
+      ['primeGamingCheck', Platforms.PrimeGaming],
+    ] as const;
+
+    const changed = async (key: string, newValue: boolean, oldValue: boolean) => {
+      await Object.create(background).handleStorageChange({ [key]: { newValue, oldValue } }, 'local');
+    };
+
+    it.each(flags)('%s going false sets aside both its records', async (key, platform) => {
+      await warnAt(platform, 'check');
+      await warnAt(platform, 'claim');
+
+      await changed(key, false, true);
+
+      expect((await healthOf(platform, 'check'))?.dismissedWhy).toBe('storeOff');
+      expect((await healthOf(platform, 'claim'))?.dismissedWhy).toBe('storeOff');
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain(`${platform} warnings set aside: its switch went off`);
+    });
+
+    it.each(flags)('%s going true sets nothing aside', async (key, platform) => {
+      await warnAt(platform, 'check');
+      await warnAt(platform, 'claim');
+
+      await changed(key, true, false);
+
+      expect((await healthOf(platform, 'check'))?.dismissedAt).toBeUndefined();
+      expect((await healthOf(platform, 'claim'))?.dismissedAt).toBeUndefined();
+    });
+
+    it('leaves the other stores alone and logs nothing when nothing was set aside', async () => {
+      await warnAt(Platforms.Steam, 'claim');
+
+      await changed('gogCheck', false, true);
+
+      expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedAt).toBeUndefined();
+      expect(await readActivityLog()).toEqual([]);
+    });
+
+    it('works the badge out again outside a run, not during one', async () => {
+      const runner = Object.create(background);
+      const shown = vi.spyOn(runner, 'showRunResult').mockResolvedValue(undefined);
+      await warnAt(Platforms.Epic, 'claim');
+
+      runner.isRunInProgress = true;
+      await runner.handleStoreSwitchOff(Platforms.Epic);
+      expect(shown).not.toHaveBeenCalled();
+
+      await warnAt(Platforms.Steam, 'claim');
+      runner.isRunInProgress = false;
+      await runner.handleStoreSwitchOff(Platforms.Steam);
+      expect(shown).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
 describe('claim warning of a game that is gone or settled', () => {
   const CLAIM_KEY = healthKey(Platforms.Epic, 'claim');
   const STEAM_CLAIM_KEY = healthKey(Platforms.Steam, 'claim');

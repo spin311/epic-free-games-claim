@@ -126,6 +126,7 @@ import {
 import {
   enabledStores,
   PLATFORM_ACCESS_TOGGLES,
+  PLATFORM_BY_FLAG_KEY,
   PLATFORM_FLAG_KEYS,
   togglesEnabledWith,
   resolveEpicExtras,
@@ -281,15 +282,7 @@ export const background = {
     browser.runtime.onInstalled.addListener((r: Browser.runtime.InstalledDetails) => this.handleInstall(r));
 
     // Every confirmed claim raises the counter, from whichever tab made it.
-    browser.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === "local" && "counter" in changes) void this.handleCounterChange();
-      if (areaName === "local" && NOTIFY_NEW_GAMES_KEY in changes) {
-        void this.handleNotifySwitch(changes[NOTIFY_NEW_GAMES_KEY].newValue === true);
-      }
-      if (areaName === "local" && changes.primeGamingCheck?.newValue === true && changes.primeGamingCheck.oldValue !== true) {
-        void this.handlePrimeSwitchOn();
-      }
-    });
+    browser.storage.onChanged.addListener((changes, areaName) => void this.handleStorageChange(changes, areaName));
 
     browser.alarms.onAlarm.addListener((alarm: Browser.alarms.Alarm) => {
       if (alarm.name === ALARM_NAME || alarm.name === OFFLINE_RETRY_ALARM) {
@@ -1335,17 +1328,67 @@ export const background = {
     return this.checkIfActiveAndDue();
   },
 
+  async handleStorageChange(changes: Record<string, Browser.storage.StorageChange>, areaName: string) {
+    if (areaName !== "local") return;
+    if ("counter" in changes) void this.handleCounterChange();
+    if (NOTIFY_NEW_GAMES_KEY in changes) {
+      void this.handleNotifySwitch(changes[NOTIFY_NEW_GAMES_KEY].newValue === true);
+    }
+    if (changes.primeGamingCheck?.newValue === true && changes.primeGamingCheck.oldValue !== true) {
+      void this.handlePrimeSwitchOn();
+    }
+    for (const key of PLATFORM_FLAG_KEYS) {
+      if (changes[key]?.newValue === false) await this.handleStoreSwitchOff(PLATFORM_BY_FLAG_KEY[key]);
+    }
+  },
+
+  // Switching a store back on then starts without the warnings it was switched off with.
+  async handleStoreSwitchOff(platform: Platforms) {
+    try {
+      const results = [await setAsideHealth(platform, "check", "storeOff"), await setAsideHealth(platform, "claim", "storeOff")];
+      if (!results.includes(true)) return;
+      await logActivity(`${platform} warnings set aside: its switch went off`);
+      if (!this.isRunInProgress) await this.showRunResult();
+    } catch (e) {
+      await logError("handleStoreSwitchOff", e);
+    }
+  },
+
+  // Warnings of an old version's claims would otherwise outlive the code that raised them.
+  // Cosmetic: a failure is logged and never stops the update.
+  async setAsideClaimWarningsAfterUpdate(): Promise<boolean> {
+    try {
+      const results = [await setAsideHealth(Platforms.Epic, "claim", "update"), await setAsideHealth(Platforms.Steam, "claim", "update")];
+      return results.includes(true);
+    } catch (e) {
+      await logError("setAsideClaimWarningsAfterUpdate", e);
+      return false;
+    }
+  },
+
+  // A store that still needs the user outranks the update text, as the run's badge would.
+  async showUpdateBadge() {
+    try {
+      if ((await this.readRunResult()).needsYou) return await this.showProblemBadge();
+    } catch (e) {
+      await logError("showUpdateBadge", e);
+    }
+    void setActionBadgeBackgroundColor("#50ca26");
+    void this.setBadgeText(t("badgeUpdated"));
+  },
+
   // A fresh install claims nothing for 30 minutes, so the user can sign in to the
   // stores first. It has nothing to compare with, so "What's new" starts seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
     if (r.reason === "update") {
-      void setActionBadgeBackgroundColor("#50ca26");
-      void this.setBadgeText(t("badgeUpdated"));
+      const didSetAside = await this.setAsideClaimWarningsAfterUpdate();
+      await this.showUpdateBadge();
       // The claims made before this version don't count as new on the badge.
       if (await getStorageItem(BADGE_SEEN_COUNTER_KEY) == null) {
         await setStorageItem(BADGE_SEEN_COUNTER_KEY, readCounter(await getStorageItem("counter")));
       }
       await logActivity(`updated from ${r.previousVersion ?? "?"} to ${extensionVersion()}`);
+      if (didSetAside) await logActivity(`claim warnings from ${r.previousVersion ?? "?"} set aside after the update`);
       if (shouldResetEpicUnavailable(r.previousVersion)) {
         let held = 0;
         await updateStorageItem<unknown>(EPIC_UNAVAILABLE_KEY, (stored) => {

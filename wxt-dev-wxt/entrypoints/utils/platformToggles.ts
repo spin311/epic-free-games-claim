@@ -23,6 +23,14 @@ export interface PlatformFlags {
 
 export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck"] as const;
 
+export const PLATFORM_BY_FLAG_KEY: Record<(typeof PLATFORM_FLAG_KEYS)[number], Platforms> = {
+  steamCheck: Platforms.Steam,
+  epicCheck: Platforms.Epic,
+  gogCheck: Platforms.GOG,
+  indieGalaCheck: Platforms.IndieGala,
+  primeGamingCheck: Platforms.PrimeGaming,
+};
+
 export function resolvePlatformToggles(flags: PlatformFlags): {
   claimSteam: boolean;
   claimEpic: boolean;
