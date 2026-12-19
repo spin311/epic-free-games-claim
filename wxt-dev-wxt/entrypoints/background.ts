@@ -1371,7 +1371,12 @@ export const background = {
         this.epicCheckoutHolder = null;
         this.gateCheckoutWatches.delete(tab.id);
       }
-      await this.showGateTab(tab.id, tab.windowId);
+      await this.showGateTab(tab.id, tab.windowId, request.data?.hasBeenVisible === true);
+    } else if (request.action === "epicGateLeft") {
+      const tabId = sender?.tab?.id;
+      if (tabId == null) return;
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(sender?.url)}: the user left the page at Epic's gate`);
+      await this.leaveGate(tabId);
     } else if (request.action === "epicCheckoutTurn") {
       const tabId = sender?.tab?.id;
       if (tabId == null) return;
@@ -1504,7 +1509,8 @@ export const background = {
   },
 
   // A gate tab reports again every 20 s: a shown one isn't brought forward again, and a waiting one keeps its place.
-  async showGateTab(tabId: number, windowId?: number): Promise<void> {
+  // One the user has seen counts as shown: after a worker restart it may be a tab they moved away from.
+  async showGateTab(tabId: number, windowId: number | undefined, hasBeenVisible: boolean): Promise<void> {
     const shown = this.shownGateTab;
     if (shown === tabId) return;
     if (shown !== null && await this.isTabOpen(shown)) {
@@ -1512,7 +1518,7 @@ export const background = {
       return;
     }
     this.shownGateTab = tabId;
-    await this.bringTabToFront(tabId, windowId);
+    if (!hasBeenVisible) await this.bringTabToFront(tabId, windowId);
   },
 
   async showNextGateTab(): Promise<void> {
@@ -1560,8 +1566,20 @@ export const background = {
   // Seen twice (its watch and its removal), the second time changes nothing.
   async endGateTab(tabId: number): Promise<void> {
     this.epicGateTabs.delete(tabId);
-    this.tabsAtGate.delete(tabId);
     this.endEpicCheckout(tabId, "closed");
+    await this.giveUpGatePlace(tabId);
+  },
+
+  // The page went, so the tab claims nothing more and its checkout, if any, didn't end. It stays in epicGateTabs:
+  // a run that hasn't seen it wait yet must still not wait for it.
+  async leaveGate(tabId: number): Promise<void> {
+    this.endEpicCheckout(tabId, null);
+    await this.giveUpGatePlace(tabId);
+  },
+
+  async giveUpGatePlace(tabId: number): Promise<void> {
+    this.tabsAtGate.delete(tabId);
+    this.gateTabsToShow = this.gateTabsToShow.filter((tab) => tab.tabId !== tabId);
     if (this.shownGateTab !== tabId) return;
     this.shownGateTab = null;
     await this.showNextGateTab();

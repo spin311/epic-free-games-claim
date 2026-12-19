@@ -27,7 +27,7 @@ type TurnAnswer = { waitMs: number } | undefined | Error;
 
 interface SentMessage {
   action: string;
-  data?: { problem?: string; detailKey?: string; note?: string };
+  data?: { problem?: string; detailKey?: string; note?: string; hasBeenVisible?: boolean };
   afterMs: number;
   // The page as the message was sent.
   banner: string | null;
@@ -54,19 +54,22 @@ function buyButton(): HTMLButtonElement {
 
 // `answers` are the background's answers to the turn, in order; the last one repeats. Clicking "Get" completes
 // the claim at once. `onTurnAsked` runs as the tab asks, before the answer. The user gets past the check after
-// `passedAfterMs` (null: never), and the tab is visible from `visibleFromMs` (null: never).
+// `passedAfterMs` (null: never), the tab is visible from `visibleFromMs` (null: never), and the page is left
+// (`pagehide`) at `pageLeftAtMs` (null: never; the script goes on, as a page restored from the back-forward cache would).
 async function runCheckTab({
   check = DATE_OF_BIRTH_GATE,
   answers = [{ waitMs: 0 }],
   onTurnAsked = () => {},
   passedAfterMs = PASSED_AFTER_MS,
   visibleFromMs = 0,
+  pageLeftAtMs = null,
 }: {
   check?: string;
   answers?: TurnAnswer[];
   onTurnAsked?: () => void;
   passedAfterMs?: number | null;
   visibleFromMs?: number | null;
+  pageLeftAtMs?: number | null;
 } = {}) {
   vi.useFakeTimers();
   const start = Date.now();
@@ -85,6 +88,7 @@ async function runCheckTab({
       document.querySelector('main')?.removeAttribute('inert');
     }, passedAfterMs);
   }
+  if (pageLeftAtMs !== null) setTimeout(() => window.dispatchEvent(new Event('pagehide')), pageLeftAtMs);
   const queue = [...answers];
   const sent: SentMessage[] = [];
   fakeBrowser.runtime.onMessage.addListener((message: Pick<SentMessage, 'action' | 'data'> & { target: string }) => {
@@ -240,4 +244,38 @@ it("gives up on Cloudflare's check 10 minutes after it showed, seen or not", asy
   const shownAt = sent.find(({ action }) => action === 'bringTabToFront')!.afterMs;
   expect(closedAt! - shownAt).toBeGreaterThanOrEqual(10 * MINUTE);
   expect(closedAt! - shownAt).toBeLessThan(10 * MINUTE + 2_000);
+});
+
+// After a worker restart, a tab the user has already seen and left is not brought forward again.
+it('says with each report whether its tab has been visible yet', async () => {
+  const { sent } = await runCheckTab({ passedAfterMs: 65_000, visibleFromMs: 30_000 });
+
+  const reports = sent.filter(({ action }) => action === 'epicGateWaiting').map(({ data }) => data?.hasBeenVisible);
+  expect(reports).toEqual([false, false, true, true]);
+});
+
+it('says its tab has been visible from the first report when it is', async () => {
+  const { sent } = await runCheckTab();
+
+  expect(sent.find(({ action }) => action === 'epicGateWaiting')?.data).toEqual({ hasBeenVisible: true });
+});
+
+// Back to the store, another address or a reload: the background shows the next gate tab.
+it('tells the background once when the page is left at the gate', async () => {
+  const { actions } = await runCheckTab({ passedAfterMs: null, pageLeftAtMs: 10_000 });
+
+  expect(actions.filter((action) => action === 'epicGateLeft')).toHaveLength(1);
+});
+
+it('says nothing about leaving once the user is past the gate', async () => {
+  const { actions, turns } = await runCheckTab({ answers: [{ waitMs: 40_000 }, { waitMs: 0 }], pageLeftAtMs: 20_000 });
+
+  expect(turns[0]).toBeLessThan(20_000);
+  expect(actions).not.toContain('epicGateLeft');
+});
+
+it("says nothing about leaving Cloudflare's check", async () => {
+  const { actions } = await runCheckTab({ check: CLOUDFLARE_CHECK, passedAfterMs: null, pageLeftAtMs: 10_000 });
+
+  expect(actions).not.toContain('epicGateLeft');
 });

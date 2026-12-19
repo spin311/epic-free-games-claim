@@ -305,16 +305,19 @@ export default defineContentScript({
             const isRepeat = check.kind === 'securityCheck' && securityCheckSince !== null;
             const since = isRepeat ? securityCheckSince! : Date.now();
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
+            const isGate = check.kind === 'gate';
+            let visibleSince = !isGate || isPageVisible() ? since : null;
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
-            if (!isRepeat) {
-                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
-                // The background shows one gate tab at a time.
-                if (check.kind === 'gate') await reportGateWaiting();
-                else await requestTabToFront();
-            }
+            // Back to the store, another address or a reload: this page claims nothing more, so the next gate tab may show.
+            const onPageLeft = () => void reportGateLeft();
+            if (isGate) window.addEventListener('pagehide', onPageLeft);
             try {
-                const isGate = check.kind === 'gate';
-                let visibleSince = !isGate || isPageVisible() ? since : null;
+                if (!isRepeat) {
+                    await reportHealth('action', isGate ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
+                    // The background shows one gate tab at a time.
+                    if (isGate) await reportGateWaiting(visibleSince !== null);
+                    else await requestTabToFront();
+                }
                 const giveUpAt = () => isGate
                     ? Math.min(since + GATE_MAX_WAIT_MS, (visibleSince ?? Infinity) + CAPTCHA_WAIT_MS)
                     : since + CAPTCHA_WAIT_MS;
@@ -330,11 +333,12 @@ export default defineContentScript({
                         || state.kind === 'pageError' || state.kind === 'notFound') return state;
                     if (isGate && Date.now() >= nextGateReportAt) {
                         nextGateReportAt = Date.now() + GATE_HEARTBEAT_MS;
-                        await reportGateWaiting();
+                        await reportGateWaiting(visibleSince !== null);
                     }
                 }
                 return state;
             } finally {
+                if (isGate) window.removeEventListener('pagehide', onPageLeft);
                 notice?.remove();
             }
         }
@@ -516,12 +520,22 @@ export default defineContentScript({
             return document.visibilityState === 'visible';
         }
 
-        // Never throws: the tab waits for the user either way.
-        async function reportGateWaiting() {
+        // Never throws: the tab waits for the user either way. A restarted background brings forward only a tab
+        // the user hasn't seen.
+        async function reportGateWaiting(hasBeenVisible: boolean) {
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting' });
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting', data: { hasBeenVisible } });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the gate:', error);
+            }
+        }
+
+        // Never throws: it runs as the page goes.
+        async function reportGateLeft() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicGateLeft' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the gate page being left:', error);
             }
         }
 
