@@ -330,7 +330,7 @@ describe('Fab', () => {
   });
 
   // Only what a claim needs, read with the extension's own checks.
-  it('gives each listed asset a numeric price and a free licence with an offer id', async (ctx) => {
+  it('gives each listed asset a readable price and a free licence with an offer id', async (ctx) => {
     const { response: blade, uids } = await readFabBlade();
     skipIfBlocked(blade, 'Fab', ctx.skip);
     if (uids.length === 0) {
@@ -343,7 +343,7 @@ describe('Fab', () => {
       skipIfBlocked(response, 'Fab', ctx.skip);
       const listing = await readFabJson(response, `Fab's listing ${uid}`);
 
-      expect(readsAsFabListing(listing, uid), `a licence of ${uid} with a numeric price`).toBe(true);
+      expect(readsAsFabListing(listing, uid), `a licence of ${uid} with a readable price`).toBe(true);
       expect(pickFreeOffer(listing, 'professional'), `a licence of ${uid} at discountedPrice 0 with an offer id`).not.toBeNull();
     }
   });

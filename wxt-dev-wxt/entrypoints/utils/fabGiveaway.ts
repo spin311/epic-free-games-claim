@@ -1,7 +1,7 @@
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { hasNumericPrice } from "@/entrypoints/utils/fabLicense.ts";
+import { hasReadablePrice } from "@/entrypoints/utils/fabLicense.ts";
 import { CARD_IMAGE_WIDTH } from "@/entrypoints/utils/cardImage.ts";
 
 // The front page's "Limited-Time Free" row: public JSON, the same assets as FAB_FREE_PAGE_URL lists.
@@ -74,8 +74,8 @@ function parseListing(tile: unknown): FreeGame | null {
   if (!Array.isArray(licenses) || licenses.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licences`);
 
   // With no price read at all, Fab's answer changed: listing nothing would look like an empty period.
-  const priced = licenses.filter(hasNumericPrice);
-  if (priced.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licence with a numeric price`);
+  const priced = licenses.filter(hasReadablePrice);
+  if (priced.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licence with a readable price`);
   // Only the number 0: a claim must never cost.
   const free = priced.filter((licence) => licence.priceTier.discountedPrice === 0);
   if (free.length === 0) return null;

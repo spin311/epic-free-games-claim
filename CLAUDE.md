@@ -151,17 +151,18 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   cookie is readable, `add-to-library` answers 204, `listings-states` answers 401 signed out, and a Cloudflare
   challenge (`cf-mitigated`) was never seen, so that header is Cloudflare's documented one, unverified here.
   - `utils/fabGiveaway.ts`: the public blade `/i/blades/free_content_blade` (fetched without credentials, through
-    `fetchStore`). Listings are kept only when a licence's `priceTier.discountedPrice` is the number 0 (a
-    licence with `discountedPrice: null` is not free; a listing with no numeric price at all throws
-    `StoreChangedError`). Uids are lower-cased everywhere
+    `fetchStore`). Listings are kept only when a licence's `priceTier.discountedPrice` is the number 0. A licence
+    with `discountedPrice: null` beside a numeric `price` isn't discounted (a sale that ended, a permanently free
+    listing), so it is read but not free; a listing with no readable price at all (`hasReadablePrice`) throws
+    `StoreChangedError`. Uids are lower-cased everywhere
     (`fabListingUid`) so claim records match. A response without `tiles`, or a listing without uid, title or
     licences, throws `StoreChangedError` too; an empty `tiles` is a valid empty period. Storage: `fabGames` (the
     popup's list, with claimed marks), `fabClaimed` (uids, pruned to what is listed), `fabClaimAttempts`.
   - `utils/fabLicense.ts`: `fabLicense` (storage; `professional` default, or `personal`). `pickFreeOffer` takes the
     chosen licence only if its `discountedPrice === 0`, else any other free licence of that listing (some listings are
     free in one licence only), else null. `readsAsFabListing`: a listing that doesn't read as one (its uid, and a
-    licence with a numeric price, `hasNumericPrice`, the blade parser's rule too) is a changed page, not a sale that
-    ended.
+    licence with a readable price, `hasReadablePrice`, the blade parser's rule too) is a changed page, not a sale
+    that ended; a sale that ended reads as one and ends `not-free`.
   - `utils/fabPageRequest.ts`: `fabRequestInMainWorld`, run with `scripting.executeScript` in `world: "MAIN"` on both
     browsers, so the calls go out as the page's own. It is serialised, so it must stay self-contained (no module
     references). `add` is form-encoded (`offer_id`, not JSON), `redirect: "manual"` (a redirect counts as no answer,

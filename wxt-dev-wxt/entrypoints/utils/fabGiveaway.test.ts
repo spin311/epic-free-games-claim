@@ -74,11 +74,16 @@ describe('parseFabFreeContent', () => {
 
   // Only the number 0 is free: a string or a missing price could mean anything.
   // Fab renaming or retyping the price would otherwise empty the list and still read as a working check.
-  it('throws StoreChangedError when no licence of a listing has a numeric price', () => {
-    for (const price of ['0', '0.00', null, undefined]) {
+  it('throws StoreChangedError when no licence of a listing has a readable price', () => {
+    for (const price of ['0', '0.00', undefined]) {
       const changed = withFirstListing((listing) => ({ ...listing, licenses: listing.licenses!.map((l) => priced(l, price)) }));
       expect(() => parseFabFreeContent(changed), String(price)).toThrow(StoreChangedError);
     }
+    const noNumber = withFirstListing((listing) => ({
+      ...listing,
+      licenses: listing.licenses!.map((l) => ({ ...l, priceTier: { ...l.priceTier, price: null, discountedPrice: null } })),
+    }));
+    expect(() => parseFabFreeContent(noNumber)).toThrow(StoreChangedError);
     const missing = withFirstListing((listing) => ({
       ...listing,
       licenses: listing.licenses!.map(({ priceTier: { discountedPrice: _dropped, ...tier }, ...l }) => ({ ...l, priceTier: tier })),
@@ -92,8 +97,8 @@ describe('parseFabFreeContent', () => {
     expect(() => parseFabFreeContent(withFirstListing((listing) => ({ ...listing, licenses: [] })))).toThrow(StoreChangedError);
   });
 
-  // A "reference only" licence has `discountedPrice: null` beside priced ones.
-  it('reads a licence without a numeric price, beside one with it, as not free', () => {
+  // Beside a discounted licence, one that isn't discounted (`discountedPrice: null`) or doesn't read is not free.
+  it('reads a licence without a discounted price, beside one with it, as not free', () => {
     for (const price of ['0', null, undefined]) {
       const withSecond = (second: unknown) => withFirstListing((listing) => {
         const [first, other] = listing.licenses!;
@@ -101,6 +106,18 @@ describe('parseFabFreeContent', () => {
       });
       expect(parseFabFreeContent(withSecond(0)), String(price)).toHaveLength(3);
       expect(parseFabFreeContent(withSecond(5)).map((g) => g.title), String(price))
+          .toEqual(['Frostscape', 'VLGS 2D Sidescroller Framework']);
+    }
+  });
+
+  // Not discounted: `discountedPrice: null` beside its list price, as a sale that ended or a permanently free listing.
+  it('leaves out a listing whose licences are not discounted, without throwing', () => {
+    for (const price of [32.52, 0]) {
+      const undiscounted = withFirstListing((listing) => ({
+        ...listing,
+        licenses: listing.licenses!.map((l) => ({ ...l, priceTier: { ...l.priceTier, price, discountedPrice: null } })),
+      }));
+      expect(parseFabFreeContent(undiscounted).map((g) => g.title), String(price))
           .toEqual(['Frostscape', 'VLGS 2D Sidescroller Framework']);
     }
   });

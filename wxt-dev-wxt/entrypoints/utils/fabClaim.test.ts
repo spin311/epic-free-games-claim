@@ -179,7 +179,10 @@ describe('claimFabAssets', () => {
     ['licenses that is not an array', { ...listing, licenses: 'x' }],
     ['a discounted price that is a string', pricedListing('0.00')],
     ['a discounted price that is missing', pricedListing(undefined)],
-    ['no licence with a numeric price (every one null)', pricedListing(null)],
+    ['no licence with a numeric price, list price included', {
+      ...listing,
+      licenses: listing.licenses.map((l) => ({ ...l, priceTier: { ...l.priceTier, price: null, discountedPrice: null } })),
+    }],
     ['no licences', { ...listing, licenses: [] }],
     ['another listing\'s uid', { ...listing, uid: B }],
   ])('reads %s as a changed listing and never posts', async (_, body) => {
@@ -189,7 +192,25 @@ describe('claimFabAssets', () => {
     expect(kinds(requests)).not.toContain('add');
   });
 
-  it('keeps a listing priced in one licence and without a price in the other as not free', async () => {
+  it('keeps a permanently free listing (discounted price null) as not free', async () => {
+    const { promise } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(pricedListing(null))));
+
+    expect((await promise).results[0].outcome).toBe('not-free');
+  });
+
+  // The sale ended between the free list and this read: the licences are back to their list price.
+  it('reads a sale that ended as not free and never posts', async () => {
+    const ended = {
+      ...listing,
+      licenses: listing.licenses.map((l) => ({ ...l, priceTier: { ...l.priceTier, price: 32.52, discountedPrice: null } })),
+    };
+    const { promise, requests } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(ended)));
+
+    expect((await promise).results[0].outcome).toBe('not-free');
+    expect(kinds(requests)).not.toContain('add');
+  });
+
+  it('keeps a listing discounted in one licence and not discounted in the other as not free', async () => {
     const [personal, professional] = listing.licenses;
     const body = { ...listing, licenses: [{ ...personal, priceTier: { ...personal.priceTier, discountedPrice: null } },
       { ...professional, priceTier: { ...professional.priceTier, discountedPrice: 37.16 } }] };

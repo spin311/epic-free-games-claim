@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import listing from '../tests/fixtures/fab/listing.json';
-import { FAB_LICENSE_KEY, pickFreeOffer, readFabLicense, readsAsFabListing } from './fabLicense';
+import { FAB_LICENSE_KEY, hasReadablePrice, pickFreeOffer, readFabLicense, readsAsFabListing } from './fabLicense';
 
 const PERSONAL = { offerId: '86cc7f1333974d3b8ce21c06ee9ca590', slug: 'personal' };
 const PROFESSIONAL = { offerId: 'f68ab0b6d7814ebcb9e2b8661c511f74', slug: 'professional' };
@@ -64,24 +64,50 @@ describe('pickFreeOffer', () => {
   });
 });
 
+describe('hasReadablePrice', () => {
+  it('reads a discounted price, and an undiscounted licence by its list price', () => {
+    expect(hasReadablePrice({ priceTier: { price: 32.52, discountedPrice: 0 } })).toBe(true);
+    expect(hasReadablePrice({ priceTier: { price: 32.52, discountedPrice: 9.36 } })).toBe(true);
+    expect(hasReadablePrice({ priceTier: { price: 32.52, discountedPrice: null } })).toBe(true);
+    expect(hasReadablePrice({ priceTier: { price: 0, discountedPrice: null } })).toBe(true);
+  });
+
+  it('reads no price without a tier, without any number, or with a missing or retyped discount', () => {
+    expect(hasReadablePrice({ slug: 'personal' })).toBe(false);
+    expect(hasReadablePrice({ priceTier: null })).toBe(false);
+    expect(hasReadablePrice({ priceTier: { price: null, discountedPrice: null } })).toBe(false);
+    expect(hasReadablePrice({ priceTier: { discountedPrice: null } })).toBe(false);
+    expect(hasReadablePrice({ priceTier: { price: 32.52 } })).toBe(false);
+    expect(hasReadablePrice({ priceTier: { price: 32.52, discountedPrice: '0.00' } })).toBe(false);
+    expect(hasReadablePrice(null)).toBe(false);
+  });
+});
+
 describe('readsAsFabListing', () => {
   const uid = listing.uid;
+  const noNumber = (licence: (typeof listing.licenses)[number]) =>
+    ({ ...licence, priceTier: { ...licence.priceTier, price: null, discountedPrice: null } });
 
   it('reads a listing with every licence priced', () => {
     expect(readsAsFabListing(listing, uid)).toBe(true);
     expect(readsAsFabListing(listing, uid.toUpperCase())).toBe(true);
   });
 
-  it('reads a listing where one licence has a number and another none, as the free list does', () => {
+  it('reads a listing where one licence has a price and another none, as the free list does', () => {
     const [personal, professional] = listing.licenses;
     const { priceTier: _priceTier, ...priceless } = professional;
     expect(readsAsFabListing({ ...listing, licenses: [personal, priceless] }, uid)).toBe(true);
-    expect(readsAsFabListing(withDiscounts(0, null), uid)).toBe(true);
+    expect(readsAsFabListing({ ...listing, licenses: [personal, noNumber(professional)] }, uid)).toBe(true);
     expect(readsAsFabListing(withDiscounts('0.00', 37.16), uid)).toBe(true);
   });
 
-  it('does not read a listing where no licence has a numeric price', () => {
-    expect(readsAsFabListing(withDiscounts(null, null), uid)).toBe(false);
+  // A sale that ended between the free list and the claim: not discounted, list price only.
+  it('reads a listing whose licences are not discounted', () => {
+    expect(readsAsFabListing(withDiscounts(null, null), uid)).toBe(true);
+  });
+
+  it('does not read a listing where no licence has a readable price', () => {
+    expect(readsAsFabListing({ ...listing, licenses: listing.licenses.map(noNumber) }, uid)).toBe(false);
     expect(readsAsFabListing(withDiscounts('0.00', undefined), uid)).toBe(false);
     expect(readsAsFabListing({ ...listing, licenses: [] }, uid)).toBe(false);
   });

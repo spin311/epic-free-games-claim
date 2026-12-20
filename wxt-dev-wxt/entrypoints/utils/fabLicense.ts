@@ -29,14 +29,20 @@ export function pickFreeOffer(listing: unknown, preferred: FabLicenseSlug): FabO
   return offers.find((offer) => offer.slug === preferred) ?? offers[0] ?? null;
 }
 
-export type PricedLicence = Record<string, unknown> & { priceTier: Record<string, unknown> & { discountedPrice: number } };
+// `discountedPrice` is null on a licence that isn't discounted; only the number 0 is free.
+export type PricedLicence = Record<string, unknown> & {
+  priceTier: Record<string, unknown> & { discountedPrice: number | null };
+};
 
-// A licence can carry no price (`null` on a "reference only" licence beside priced ones). The free list and the
-// claim both read a listing only when one of its licences has a numeric price.
-export function hasNumericPrice(licence: unknown): licence is PricedLicence {
+// A discounted price, or none beside a numeric list price (a sale that ended, a permanently free listing). A
+// "reference only" licence has neither. The free list and the claim both read a listing only when some licence
+// has a readable price.
+export function hasReadablePrice(licence: unknown): licence is PricedLicence {
   if (!licence || typeof licence !== "object") return false;
   const tier = (licence as { priceTier?: unknown }).priceTier;
-  return !!tier && typeof tier === "object" && typeof (tier as { discountedPrice?: unknown }).discountedPrice === "number";
+  if (!tier || typeof tier !== "object") return false;
+  const { discountedPrice, price } = tier as { discountedPrice?: unknown; price?: unknown };
+  return typeof discountedPrice === "number" || (discountedPrice === null && typeof price === "number");
 }
 
 // A listing that does not read this way is a changed page, not a sale that ended.
@@ -44,5 +50,5 @@ export function readsAsFabListing(listing: unknown, uid: string): boolean {
   if (!listing || typeof listing !== "object") return false;
   const { uid: listed, licenses } = listing as { uid?: unknown; licenses?: unknown };
   if (typeof listed !== "string" || listed.toLowerCase() !== uid.toLowerCase() || !Array.isArray(licenses)) return false;
-  return licenses.some(hasNumericPrice);
+  return licenses.some(hasReadablePrice);
 }
