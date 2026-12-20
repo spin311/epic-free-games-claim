@@ -5,7 +5,7 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 A cross-browser (Chrome + Firefox) **WebExtension** that automatically claims free
-games from Epic Games Store, GOG, IndieGala, and Prime Gaming, and surfaces free Steam
+games from Epic Games Store, Fab (Epic's asset store, under Epic), GOG, IndieGala, and Prime Gaming, and surfaces free Steam
 games. Built with **WXT** (Web Extension Toolkit), **React 19**, and **TypeScript**.
 
 Firefox for Android is supported from 4.2.0 (`gecko_android` in `wxt.config.ts`, min 120). There the popup
@@ -116,11 +116,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
 
 ## Project structure (`wxt-dev-wxt/entrypoints/`)
 
-- `background.ts` — service worker: Epic/Steam/GOG/IndieGala/Prime Gaming fetching,
+- `background.ts` — service worker: Epic/Steam/Fab/GOG/IndieGala/Prime Gaming fetching,
   alarms-based scheduling, claim logic. `runFreeGamesChecks` runs two tracks together: Epic's, and
-  `runOtherStores`, which does Steam, GOG, IndieGala's wheel, IndieGala and Prime Gaming in that order. The run
+  `runOtherStores`, which does Steam, Fab, GOG, IndieGala's wheel, IndieGala and Prime Gaming in that order. The run
   ends when both end, each track's error is logged and never stops the other, and the run's log line lists stores
-  in `RUN_STORE_RANK` order, Epic first. **List-only mode** (`utils/listOnly.ts`, storage `listOnly`,
+  in `RUN_STORE_RANK` order (Epic, Steam, Fab, GOG, IndieGala, Prime Gaming). **List-only mode** (`utils/listOnly.ts`, storage `listOnly`,
   default off): `runFreeGamesChecks` still lists every store that's on (Epic with its effective
   extras) but passes `shouldClaim` false to each, so no claim tab, wheel spin or Prime Gaming claim;
   "Try again" (`retryEpicClaim`) only lists, and a store page's `claimFreeGames` (fallback tabs) is
@@ -129,7 +129,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   list-only mode was switched on"; the first game of a list asks only about list-only, as "Claim now" always has)
   and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends
   `claimListedGame`: `claimListedGame` takes only a game in that store's stored list
-  (`PICKABLE_GAME_LISTS`: Epic, Steam, GOG, IndieGala; never Prime Gaming, whose claims page claims
+  (`PICKABLE_GAME_LISTS`: Epic, Steam, Fab, GOG, IndieGala; never Prime Gaming, whose claims page claims
   every offer at once), from a store that's on with its access (`pickablePlatforms`). In list-only mode runs open no claim tab, so a pick takes no run lock and "Check
   now" can list alongside one (an Epic pick lasts until its tab closes, see `claimPacing.ts`). Outside list-only
   mode (4.3) a pick is taken for any listed game too (one a run tried less than a day ago, a rule skips, Epic doesn't
@@ -140,8 +140,61 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `recordListedClaim` holds each store's rules (already claimed, Epic's open tab) and stamps its
   attempt record (Epic, Steam, IndieGala, GOG), then `claimGames([game], …, { pickedByUser: true })`
   opens the run's claim tab (no once-a-day limit, signed-out pause, skip rules or run
-  tab count). Never via
-  `claimEpicGames` / `claimIndieGalaFreebies`: they prune the claimed records to the games given.
+  tab count); a Fab pick goes to `runFabClaimTab` instead. Never via
+  `claimEpicGames` / `claimIndieGalaFreebies` / `claimFabFreebies`: they prune the claimed records to the games given.
+- **Fab** (fab.com, Epic's asset store; 4.4, spec `docs/superpowers/specs/2026-12-16-fab-assets-and-hidden-games-design.md`).
+  Its own store (`Platforms.Fab`, chip, health, sign-in state, `fabGames` list) but only under Epic: it is effective
+  while `epicCheck !== false && fabCheck === true` (`resolvePlatformToggles`' `claimFab`) and the `fab` access group
+  (`https://www.fab.com/*`, optional only, requested when `fabCheck` goes on) is granted. No content script and no
+  install-time host. Verified signed in on 20 Dec 2026 in Chrome 159 and Firefox 162 with `release/fabProbe.js` (a
+  probe pasted into DevTools on fab.com; it claims one permanently free asset into the account it runs in): the CSRF
+  cookie is readable, `add-to-library` answers 204, `listings-states` answers 401 signed out, and a Cloudflare
+  challenge (`cf-mitigated`) was never seen, so that header is Cloudflare's documented one, unverified here.
+  - `utils/fabGiveaway.ts`: the public blade `/i/blades/free_content_blade` (fetched without credentials, through
+    `fetchStore`). Listings are kept only when a licence's `priceTier.discountedPrice` is the number 0 (a
+    permanently free listing reads `discountedPrice: null` and is never listed). Uids are lower-cased everywhere
+    (`fabListingUid`) so claim records match. A response without `tiles`, or a listing without uid, title or a
+    numeric price, throws `StoreChangedError`; an empty `tiles` is a valid empty period. Storage: `fabGames` (the
+    popup's list, with claimed marks), `fabClaimed` (uids, pruned to what is listed), `fabClaimAttempts`.
+  - `utils/fabLicense.ts`: `fabLicense` (storage; `professional` default, or `personal`). `pickFreeOffer` takes the
+    chosen licence only if its `discountedPrice === 0`, else any other free licence of that listing (some listings are
+    free in one licence only), else null. `readsAsFabListing`: a listing that doesn't read as one (uid, licences with a
+    price or null) is a changed page, not a sale that ended.
+  - `utils/fabPageRequest.ts`: `fabRequestInMainWorld`, run with `scripting.executeScript` in `world: "MAIN"` on both
+    browsers, so the calls go out as the page's own. It is serialised, so it must stay self-contained (no module
+    references). `add` is form-encoded (`offer_id`, not JSON), `redirect: "manual"` (a redirect counts as no answer,
+    status 0), `cache: "no-store"`; the `x-csrftoken` header comes from the `fab_csrftoken` cookie, with
+    `x-requested-with: XMLHttpRequest`. `parseFabPageResponse` checks what comes back from the tab.
+  - `utils/fabClaim.ts`: `claimFabAssets` calls `listings-states` for all assets, then per asset (one second apart)
+    the listing, `add`, and `listings-states` again to confirm. Outcomes: `claimed`, `owned` (already acquired, never
+    sent again), `signed-out`, `not-free`, `failed` (with step and status, never the body) and `action`. A 401 or a
+    challenge stops the rest of the run. `fabClaimStage` gives the claim health: ok when any asset ended claimed or
+    owned, "action" for a challenge, "changed" only when a failure was Fab's own answer; 407, 429, 5xx and status 0
+    are outage-like and give null, so a failed asset next to one that worked (a listing not sold in the account's
+    region) only logs.
+  - **Price guard:** `add` is sent only for an offer whose licence's `priceTier.discountedPrice` read as the number 0
+    in the listing fetched just before, in the same tab. No price read means no POST.
+  - `background.ts`: `getFabGamesList` runs in `runOtherStores` right after Steam and stores the list (an empty period
+    too). A 403 on the blade is Cloudflare refusing the worker, so `readFabPeriodInTab` reads it from a fab.com tab,
+    claims in the same tab, and throws `StoreNeedsUserError` (health "action", detail `healthFabSecurityCheck`) when the
+    check never passes. Otherwise `claimFabFreebies` → `selectFabClaims` → `runFabClaimTab`: one inactive tab on
+    `/limited-time-free` (`withFabTab`, always removed) runs every call, since the calls don't need an asset's own
+    page. Skipped while Fab is recorded signed out and for an asset tried less than a day ago (`fabClaimAttempts`,
+    stamped in `selectFabClaims`); "Claim now" skips both; list-only mode claims nothing and stamps nothing. A tab that
+    doesn't open or load is a `NetworkError`, logged, and the assets are tried again in a day. `waitForFabPage` gives
+    Cloudflare's "Just a moment..." check 60 s (`FAB_CHALLENGE_WAIT_MS`), polling the tab title, which also keeps the
+    worker awake; an unreadable title counts as the check only after the check was seen (else it may be Chrome's
+    error page), and the page loads again once the check clears. A page still checked gets no call: every asset
+    reports `action`. `fabPageRequest` runs its own keep-alive, since a pending `executeScript` doesn't keep Chrome's
+    worker awake and a call may take 30 s. `recordFabClaimRun` records the sign-in state, `fabClaimed`, the list's
+    claimed marks, `recordConfirmedClaim` (so `claimHistory` and the counter) for `claimed` only, one log line per
+    asset, and the claim health. `signed-out` clears all attempts and shows the badge.
+  - Sign-in: `recheckLogins` asks `listings-states` for one listed asset and records only a 200 (`true`). Fab's
+    problem report section adds `licence professional|personal` to its line. `handleFabSwitchOn` (from
+    `storage.onChanged`, since Firefox's popup closes on the permission prompt) adds Fab to `visiblePlatforms` and
+    `claimedVisiblePlatforms` when a user has saved either list, which would otherwise hide Fab's games.
+  - Popup: `EpicSettings.tsx` has Fab's switch under the iOS one (health and login status while on) and, while on, the
+    licence select (no hint line). `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's.
 - `epic.content.ts` / `steam.content.ts` / `gog.content.ts` / `indiegala.content.ts` /
   `primegaming.content.ts` — content scripts injected on store pages
 - `microsoft.content.ts` / `legacygames.content.ts` — redeem a Prime Gaming code on that
@@ -188,6 +241,15 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `showsStoreChips`); a hidden store stays hidden and keeps its chip, the only way to show it again (4.3.0 showed
   every game while one store had games). Claimed lists every store's claims; its chips (`claimedVisiblePlatforms`)
   follow the same rule.
+  **Hide** (4.4; `utils/hiddenGames.ts`, `hooks/useHiddenGames.ts`, storage `hiddenGames`: `{platform, link, title}`,
+  capped at 2000): display only, a hidden game is still claimed, counted, notified and exported. Only the popup reads
+  or writes it (writes go through `updateStorageItem`, so two quick clicks lose nothing); the background never does.
+  One list for both tabs: hiding a game in one hides it in the other. Entries match by platform and link (Prime
+  Gaming offers share a link, so there the title too; no link on either side matches by title). Every Free Games
+  card, Coming next included, and every Claimed row has "Hide"; hidden ones leave the list and sit in a folded
+  "Hidden (N)" section (`FoldedSection.tsx`) with "Unhide", after Coming next and after the month groups. The
+  chips and Claimed's search apply to that section, the chip totals and the CSV export count every record, and
+  its info tip says "Hidden games are still claimed." so nobody reads it as skipped.
   Game titles and store names carry `translate="no"` (cards, Claimed, chips, pending codes, the store checkboxes'
   `isName`): Firefox's page translation renamed them on Android ("Vapor", "Cuerno", #167).
   Settings explain with `InfoTip` (an "i" whose text shows on hover, tap or focus, spanning its row: Firefox for
