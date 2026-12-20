@@ -4228,24 +4228,69 @@ describe('getEpicGamesList claiming', () => {
 
   // A page load renews a "remember me" session, but a run that opens no tab never loads one: a stale
   // sign-out kept Epic unclaimed until the user visited Epic (#430, #436).
-  it('opens one claim tab to check the sign-in while Epic has been recorded signed out for 12 hours', async () => {
+  // The check's tab reads the header itself: the stored sign-out is cleared as it opens, so a tab that reads
+  // nothing (an Epic /site/ page, a slow header) doesn't stop the run on the old answer.
+  function recheckRunner(onOpen: (opened: number) => Promise<void> = async () => {}) {
+    const { runner } = epicRunner();
+    const opened: { link: string; loggedIn: unknown }[] = [];
+    runner.openClaimTab = async (game: { link: string }) => {
+      opened.push({ link: game.link, loggedIn: await getStorageItem('epicLoggedIn') });
+      await onOpen(opened.length);
+      return undefined;
+    };
+    return { runner, opened };
+  }
+
+  it('checks the sign-in with the first claim tab while Epic has been recorded signed out for 12 hours', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
     await setStorageItem('epicLoggedIn', false);
     await setStorageItem('epicSignInRecheckAt', new Date(Date.now() - 13 * 60 * 60_000).toISOString());
-    const runner = Object.create(background);
-    runner.openEpicProductKeys = async () => new Set();
-    const opened: { links: string[]; goesOn: boolean }[] = [];
-    runner.claimGames = async (games: { link: string }[], shouldContinue: () => Promise<boolean>) => {
-      opened.push({ links: games.map((game) => game.link), goesOn: await shouldContinue() });
-    };
+    const { runner, opened } = recheckRunner();
 
     await runner.getEpicGamesList(true);
 
-    expect(opened).toEqual([{ links: [epicLink('home-19212a'), epicLink('sker-ritual-aac702')], goesOn: false }]);
+    expect(opened).toEqual([
+      { link: epicLink('home-19212a'), loggedIn: null },
+      { link: epicLink('sker-ritual-aac702'), loggedIn: null },
+    ]);
     expect(Date.now() - Date.parse(String(await getStorageItem('epicSignInRecheckAt')))).toBeLessThan(60_000);
     expect((await readActivityLog()).map((entry) => entry.text)).toContain(
       'Epic Games: recorded signed out, so the first claim tab checks the sign-in again',
     );
+  });
+
+  it('opens no more claim tabs once the check finds Epic still signed out', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = recheckRunner(async () => setStorageItem('epicLoggedIn', false));
+
+    await runner.getEpicGamesList(true);
+
+    expect(opened.map((tab) => tab.link)).toEqual([epicLink('home-19212a')]);
+  });
+
+  it('keeps the check and the recorded sign-out when list-only mode stops the run before a tab opens', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = recheckRunner();
+    runner.readListOnly = async () => true;
+
+    await runner.getEpicGamesList(true);
+
+    expect(opened).toEqual([]);
+    expect(await getStorageItem('epicSignInRecheckAt')).toBeFalsy();
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  it('leaves a recorded sign-out alone when "Claim now" opens the tabs', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = recheckRunner();
+
+    await runner.getEpicGamesList(true, true);
+
+    expect(opened).toEqual([{ link: epicLink('home-19212a'), loggedIn: false }]);
+    expect(await getStorageItem('epicSignInRecheckAt')).toBeFalsy();
   });
 
   it('checks the sign-in with a claim tab when it was never checked', async () => {

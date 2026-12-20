@@ -1,5 +1,5 @@
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
-import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
+import {getStorageItem, getStorageItems, setStorageItem, setStorageItems} from "@/entrypoints/hooks/useStorage.ts";
 import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} from "@/entrypoints/utils/platformFilter.ts";
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
@@ -2247,11 +2247,13 @@ export const background = {
 
     // A recorded sign-out is checked again by one claim tab every 12 hours: Epic renews a "remember me"
     // session on a page load, which a run that opens no tab never makes (#430, #436).
+    let checksSignIn = false;
     if (!force && await isSignedOut()) {
-      if (toClaim.length === 0 || !(await this.takeEpicSignInRecheck(now))) {
+      if (toClaim.length === 0 || !isSignInRecheckDue(await getStorageItem(EPIC_SIGN_IN_RECHECK_KEY), now)) {
         await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
         return;
       }
+      checksSignIn = true;
       await logActivity(`${Platforms.Epic}: recorded signed out, so the first claim tab checks the sign-in again`);
     }
 
@@ -2263,17 +2265,15 @@ export const background = {
     // land on Epic's sign-in page. "Claim now" skips the gate above, not this.
     // Each attempt is stamped as its tab opens, not up front: games a stop held
     // back weren't tried. An opened tab counts even if the run dies in it.
-    const stampAttempt = (game: FreeGame) => this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
-    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()), { beforeOpen: stampAttempt });
-  },
-
-  async takeEpicSignInRecheck(now: Date): Promise<boolean> {
-    let isDue = false;
-    await updateStorageItem<string>(EPIC_SIGN_IN_RECHECK_KEY, (stored) => {
-      isDue = isSignInRecheckDue(stored, now);
-      return isDue ? now.toISOString() : stored;
-    });
-    return isDue;
+    // The check is spent, and the old sign-out cleared, only as its tab opens: that tab's header then decides.
+    const beforeOpen = async (game: FreeGame) => {
+      if (checksSignIn) {
+        checksSignIn = false;
+        await setStorageItems({ [EPIC_SIGN_IN_RECHECK_KEY]: new Date().toISOString(), [LOGIN_STATE_KEYS[Platforms.Epic]]: null });
+      }
+      await this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
+    };
+    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()), { beforeOpen });
   },
 
   // A list-only run prunes and checks warnings like a claiming one, but opens no tab.
