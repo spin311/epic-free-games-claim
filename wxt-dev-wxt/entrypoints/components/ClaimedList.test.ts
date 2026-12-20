@@ -34,6 +34,12 @@ const hiding = (title: string, platform = Platforms.Steam) =>
 const button = (label: string) =>
   [...container.querySelectorAll('button')].find((b) => b.textContent === label);
 
+const chip = (name: string) =>
+  [...container.querySelectorAll<HTMLButtonElement>('.platform-filter .chip')]
+    .find((e) => e.querySelector('[translate="no"]')?.textContent === name);
+
+const hiddenTitles = () => [...container.querySelectorAll('.folded-section .game-title')].map((e) => e.textContent);
+
 beforeEach(() => fakeBrowser.reset());
 
 afterEach(() => {
@@ -69,8 +75,26 @@ describe('ClaimedList hidden entries', () => {
 
     await renderList();
 
-    const steamChip = [...container.querySelectorAll('.filter-bar *')].find((e) => /Steam/.test(e.textContent ?? ''));
-    expect(steamChip?.textContent).toContain('2');
+    expect(chip('Steam')?.querySelector('.chip-total')?.textContent?.trim()).toBe('2');
+    expect(chip('Epic')?.querySelector('.chip-total')?.textContent?.trim()).toBe('1');
+  });
+
+  it('applies the store chips to the Hidden section', async () => {
+    await setStorageItem('claimHistory', [record('A'), record('B'), record('C', Platforms.Epic), record('D', Platforms.Epic)]);
+    await setStorageItem('hiddenGames', [hiding('B'), hiding('C', Platforms.Epic)]);
+    await setStorageItem('claimedVisiblePlatforms', [Platforms.Epic]);
+
+    await renderList();
+    act(() => button('Show')!.click());
+
+    expect(container.textContent).toContain('Hidden (1)');
+    expect(hiddenTitles()).toEqual(['C']);
+
+    act(() => chip('Steam')!.click());
+    await settle();
+
+    expect(container.textContent).toContain('Hidden (2)');
+    expect(hiddenTitles()).toEqual(['B', 'C']);
   });
 
   it('hides a claim with the row button and brings it back with Unhide', async () => {
