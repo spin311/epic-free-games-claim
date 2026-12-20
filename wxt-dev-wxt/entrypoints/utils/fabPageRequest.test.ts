@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fabRequestInMainWorld, parseFabPageResponse } from './fabPageRequest';
+
+const UID = 'd998e898-995e-4287-a765-7f60df233438';
+const OFFER = '86cc7f1333974d3b8ce21c06ee9ca590';
+
+const fetchMock = vi.fn();
+
+function answer(status: number, body: string, headers: Record<string, string> = {}, type: ResponseType = 'basic') {
+  const response = new Response(status === 204 ? null : body, { status: status === 204 ? 204 : status, headers });
+  Object.defineProperty(response, 'type', { value: type });
+  return response;
+}
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+  document.cookie = 'fab_csrftoken=test-token';
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('fabRequestInMainWorld', () => {
+  it('posts the offer with the CSRF header to add-to-library only', async () => {
+    fetchMock.mockResolvedValue(answer(204, ''));
+
+    const result = await fabRequestInMainWorld({ kind: 'add', uid: UID, offerId: OFFER });
+
+    expect(result).toEqual({ status: 204, body: null, challenged: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`/i/listings/${UID}/add-to-library`);
+    expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('same-origin');
+    expect(init.redirect).toBe('manual');
+    expect(init.headers['x-csrftoken']).toBe('test-token');
+    expect(init.headers['x-requested-with']).toBe('XMLHttpRequest');
+    expect(init.body).toBeInstanceOf(URLSearchParams);
+    expect(init.body.toString()).toBe(`offer_id=${OFFER}`);
+  });
+
+  it('reads the states and listing calls without cache', async () => {
+    fetchMock.mockResolvedValue(answer(200, '[]', { 'content-type': 'application/json' }));
+    const other = 'a1b2c3d4-0000-4000-8000-000000000001';
+
+    await fabRequestInMainWorld({ kind: 'states', uids: [UID, other] });
+    await fabRequestInMainWorld({ kind: 'listing', uid: UID });
+    await fabRequestInMainWorld({ kind: 'blade' });
+
+    const urls = fetchMock.mock.calls.map((call) => call[0]);
+    expect(urls).toEqual([
+      `/i/users/me/listings-states?listing_ids=${UID}&listing_ids=${other}`,
+      `/i/listings/${UID}`,
+      '/i/blades/free_content_blade',
+    ]);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.method ?? 'GET').toBe('GET');
+      expect(init.cache).toBe('no-store');
+      expect(init.credentials).toBe('same-origin');
+    }
+  });
+
+  it('refuses a malformed uid or offer id without a request', async () => {
+    const none = { status: 0, body: null, challenged: false };
+
+    expect(await fabRequestInMainWorld({ kind: 'listing', uid: '../x' })).toEqual(none);
+    expect(await fabRequestInMainWorld({ kind: 'states', uids: [UID, 'x'] })).toEqual(none);
+    expect(await fabRequestInMainWorld({ kind: 'add', uid: UID, offerId: '../x' })).toEqual(none);
+    expect(await fabRequestInMainWorld({ kind: 'add', uid: '../x', offerId: OFFER })).toEqual(none);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reports a Cloudflare challenge', async () => {
+    fetchMock.mockResolvedValue(answer(403, '<html></html>', { 'cf-mitigated': 'challenge' }));
+
+    const result = await fabRequestInMainWorld({ kind: 'listing', uid: UID });
+
+    expect(result).toEqual({ status: 403, body: null, challenged: true });
+  });
+
+  it('reads a non-JSON answer as body null and a JSON one as its value', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, '<html></html>', { 'content-type': 'text/html' }));
+    fetchMock.mockResolvedValueOnce(answer(200, '{"uid":"x"}', { 'content-type': 'application/json' }));
+
+    expect((await fabRequestInMainWorld({ kind: 'listing', uid: UID })).body).toBeNull();
+    expect((await fabRequestInMainWorld({ kind: 'listing', uid: UID })).body).toEqual({ uid: 'x' });
+  });
+
+  it('reads a manual redirect and a network error as no answer', async () => {
+    const none = { status: 0, body: null, challenged: false };
+    fetchMock.mockResolvedValueOnce(answer(200, '', {}, 'opaqueredirect'));
+    fetchMock.mockRejectedValueOnce(new TypeError('network'));
+
+    expect(await fabRequestInMainWorld({ kind: 'add', uid: UID, offerId: OFFER })).toEqual(none);
+    expect(await fabRequestInMainWorld({ kind: 'listing', uid: UID })).toEqual(none);
+  });
+});
+
+describe('parseFabPageResponse', () => {
+  it('keeps a well-formed answer', () => {
+    expect(parseFabPageResponse({ status: 200, body: [1], challenged: false })).toEqual({ status: 200, body: [1], challenged: false });
+  });
+
+  it('reads anything else as no answer', () => {
+    const none = { status: 0, body: null, challenged: false };
+    expect(parseFabPageResponse(undefined)).toEqual(none);
+    expect(parseFabPageResponse({ status: '200' })).toEqual(none);
+    expect(parseFabPageResponse({ status: 200.5 })).toEqual(none);
+  });
+
+  it('reads a missing body as null and challenged only when true', () => {
+    expect(parseFabPageResponse({ status: 403, challenged: 'yes' })).toEqual({ status: 403, body: null, challenged: false });
+  });
+});

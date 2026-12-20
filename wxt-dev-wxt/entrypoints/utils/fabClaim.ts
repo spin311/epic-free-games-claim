@@ -1,0 +1,108 @@
+import { pickFreeOffer, type FabLicenseSlug } from "./fabLicense";
+import type { FabPageRequest, FabPageResponse } from "./fabPageRequest";
+
+export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action";
+
+export interface FabAsset {
+  uid: string;
+  title: string;
+  link: string;
+}
+
+export interface FabAssetResult extends FabAsset {
+  outcome: FabClaimOutcome;
+  step?: "states" | "listing" | "add" | "confirm";
+  status?: number;
+}
+
+export interface FabClaimRun {
+  signedIn: boolean | null;
+  results: FabAssetResult[];
+}
+
+type Request = (request: FabPageRequest) => Promise<FabPageResponse>;
+
+function acquiredByUid(body: unknown): Map<string, boolean> | null {
+  const items = Array.isArray(body) ? body : body && typeof body === "object" ? (body as { results?: unknown }).results : null;
+  if (!Array.isArray(items)) return null;
+  const acquired = new Map<string, boolean>();
+  for (const item of items) {
+    if (item && typeof item === "object" && typeof (item as { uid?: unknown }).uid === "string") {
+      acquired.set((item as { uid: string }).uid.toLowerCase(), (item as { acquired?: unknown }).acquired === true);
+    }
+  }
+  return acquired;
+}
+
+// A challenge or a 401 ends the asset's calls with an outcome of its own; anything else not 2xx is a failure.
+function stoppedBy(response: FabPageResponse): "action" | "signed-out" | null {
+  if (response.challenged) return "action";
+  return response.status === 401 ? "signed-out" : null;
+}
+
+export async function claimFabAssets(
+  assets: readonly FabAsset[],
+  preferred: FabLicenseSlug,
+  request: Request,
+  pause: () => Promise<void>,
+): Promise<FabClaimRun> {
+  if (assets.length === 0) return { signedIn: null, results: [] };
+
+  const all = (outcome: FabClaimOutcome, extra: Partial<FabAssetResult> = {}): FabAssetResult[] =>
+    assets.map((asset) => ({ ...asset, outcome, ...extra }));
+
+  const first = await request({ kind: "states", uids: assets.map((asset) => asset.uid) });
+  const firstStop = stoppedBy(first);
+  if (firstStop) return { signedIn: firstStop === "signed-out" ? false : null, results: all(firstStop) };
+  const owned = first.status === 200 ? acquiredByUid(first.body) : null;
+  if (!owned) return { signedIn: null, results: all("failed", { step: "states", status: first.status }) };
+
+  const results: FabAssetResult[] = [];
+  let signedOut = false;
+  for (const asset of assets) {
+    if (signedOut) {
+      results.push({ ...asset, outcome: "signed-out" });
+      continue;
+    }
+    if (owned.get(asset.uid.toLowerCase())) {
+      results.push({ ...asset, outcome: "owned" });
+      continue;
+    }
+    const result = await claimOne(asset, preferred, request, pause);
+    signedOut = result.outcome === "signed-out";
+    results.push(result);
+  }
+  return { signedIn: true, results };
+}
+
+async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Request, pause: () => Promise<void>): Promise<FabAssetResult> {
+  const fail = (step: NonNullable<FabAssetResult["step"]>, response: FabPageResponse): FabAssetResult => {
+    const stop = stoppedBy(response);
+    return stop ? { ...asset, outcome: stop } : { ...asset, outcome: "failed", step, status: response.status };
+  };
+
+  await pause();
+  const listing = await request({ kind: "listing", uid: asset.uid });
+  if (listing.status !== 200) return fail("listing", listing);
+
+  // The price is read from this fetch only: no zero, no POST.
+  const offer = pickFreeOffer(listing.body, preferred);
+  if (!offer) return { ...asset, outcome: "not-free" };
+
+  await pause();
+  const added = await request({ kind: "add", uid: asset.uid, offerId: offer.offerId });
+  if (added.status < 200 || added.status > 299) return fail("add", added);
+
+  await pause();
+  const confirm = await request({ kind: "states", uids: [asset.uid] });
+  if (confirm.status !== 200) return fail("confirm", confirm);
+  const acquired = acquiredByUid(confirm.body)?.get(asset.uid.toLowerCase());
+  return acquired ? { ...asset, outcome: "claimed" } : { ...asset, outcome: "failed", step: "confirm", status: confirm.status };
+}
+
+export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | null {
+  if (results.some((result) => result.outcome === "claimed" || result.outcome === "owned")) return "ok";
+  if (results.some((result) => result.outcome === "action")) return "action";
+  if (results.some((result) => result.outcome === "failed" && (result.status ?? 0) > 0)) return "changed";
+  return null;
+}
