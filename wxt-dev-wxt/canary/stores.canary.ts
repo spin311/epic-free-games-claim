@@ -36,6 +36,7 @@ import { GOG_HOMEPAGE_URL, GOG_STATUS_URL, parseGiveawayFromHomepage } from '@/e
 import { fetchFreebies, INDIEGALA_FREEBIES_URL } from '@/entrypoints/utils/indieGalaGiveaway';
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from '@/entrypoints/utils/primeGamingApi';
 import { FAB_BLADE_URL, fabListingUid, parseFabFreeContent } from '@/entrypoints/utils/fabGiveaway';
+import { pickFreeOffer, readsAsFabListing } from '@/entrypoints/utils/fabLicense';
 import { fetchWithRetry } from '@/entrypoints/utils/network';
 
 const PAGE_HYDRATION_TIMEOUT_MS = 45_000;
@@ -287,11 +288,20 @@ type FabBlade = { response: Response; uids: string[] };
 // One blade read for the three checks, so a run asks Fab once.
 let fabBlade: Promise<FabBlade> | null = null;
 
+// A 5xx or an HTML page fails with its status, not with a JSON SyntaxError.
+async function readFabJson(response: Response, what: string): Promise<unknown> {
+  const type = response.headers.get('content-type') ?? '';
+  if (response.status !== 200 || !type.includes('json')) {
+    throw new Error(`${what} answered ${response.status} (${type || 'no content type'})`);
+  }
+  return response.json();
+}
+
 function readFabBlade(): Promise<FabBlade> {
   fabBlade ??= (async () => {
     const response = await storeFetch(FAB_BLADE_URL, { headers: { Accept: 'application/json' } });
     if (response.status === 403 || response.status === 429) return { response, uids: [] };
-    const games = parseFabFreeContent(await response.json());
+    const games = parseFabFreeContent(await readFabJson(response, "Fab's free content list"));
     return { response, uids: games.flatMap((game) => fabListingUid(game.link) ?? []) };
   })();
   return fabBlade;
@@ -306,7 +316,7 @@ describe('Fab', () => {
     expect(response.status).toBe(200);
   });
 
-  // Exactly 401: the extension reads any other answer as "signed in".
+  // Exactly 401, the only answer a claim reads as signed out. Only a 200 counts as signed in.
   it('answers listings-states signed out with 401', async (ctx) => {
     const { response: blade, uids } = await readFabBlade();
     skipIfBlocked(blade, 'Fab', ctx.skip);
@@ -319,7 +329,8 @@ describe('Fab', () => {
     expect(response.status).toBe(401);
   });
 
-  it('gives each listed asset licences with an offer id and a numeric price', async (ctx) => {
+  // Only what a claim needs, read with the extension's own checks.
+  it('gives each listed asset a numeric price and a free licence with an offer id', async (ctx) => {
     const { response: blade, uids } = await readFabBlade();
     skipIfBlocked(blade, 'Fab', ctx.skip);
     if (uids.length === 0) {
@@ -330,26 +341,10 @@ describe('Fab', () => {
     for (const uid of uids.slice(0, FAB_MAX_LISTING_READS)) {
       const response = await storeFetch(`${FAB_LISTINGS_URL}${uid}`, { headers: { Accept: 'application/json' } });
       skipIfBlocked(response, 'Fab', ctx.skip);
-      const listing = (await response.json()) as { licenses?: unknown };
-      const licenses = (Array.isArray(listing.licenses) ? listing.licenses : []) as Array<{
-        offerId?: unknown;
-        priceTier?: { price?: unknown; discountedPrice?: unknown } | null;
-      }>;
+      const listing = await readFabJson(response, `Fab's listing ${uid}`);
 
-      expect(licenses.length, `licences of ${uid}`).toBeGreaterThan(0);
-      for (const { offerId, priceTier } of licenses) {
-        expect(offerId, `offerId of ${uid}`).toMatch(/^[0-9a-f]{32}$/i);
-        expect(typeof priceTier, `priceTier of ${uid}`).toBe('object');
-        expect(typeof priceTier?.price, `price of ${uid}`).toBe('number');
-        // null sits beside readable ones on a reference-only licence.
-        expect([null, 'number'], `discountedPrice of ${uid}`).toContain(
-          priceTier?.discountedPrice === null ? null : typeof priceTier?.discountedPrice,
-        );
-      }
-      expect(
-        licenses.some((licence) => licence.priceTier?.discountedPrice === 0),
-        `a licence of ${uid} at discountedPrice 0`,
-      ).toBe(true);
+      expect(readsAsFabListing(listing, uid), `a licence of ${uid} with a numeric price`).toBe(true);
+      expect(pickFreeOffer(listing, 'professional'), `a licence of ${uid} at discountedPrice 0 with an offer id`).not.toBeNull();
     }
   });
 });
