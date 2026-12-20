@@ -11,8 +11,8 @@ the next version opens these links in a normal tab.
 ## Approaches
 
 1. **One click listener in `popup/main.tsx`, Android only (picked).** It takes any click on an `a[target="_blank"]`
-   with an http(s) address, opens it with `browser.tabs.create` and closes the popup. It covers the 12 such links in
-   11 components and any added later.
+   with an http(s) address, opens it with `browser.tabs.create` and closes the popup. It covers every such link in the
+   popup, and any added later.
 2. A shared link component used by every component. Same result, more changes, and a new plain link brings the bug
    back.
 3. `tabs.create` on every browser. Changes desktop, where these links already open in tabs.

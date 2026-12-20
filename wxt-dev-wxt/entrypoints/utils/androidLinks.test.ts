@@ -54,6 +54,19 @@ describe("openLinksInTabs", () => {
         expect(openTab).toHaveBeenCalledExactlyOnceWith("https://www.gog.com/");
     });
 
+    it("handles a click on an icon inside the link", () => {
+        const anchor = link('<a href="https://svitspindler.com/donate" target="_blank">Donate</a>');
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        svg.appendChild(path);
+        anchor.prepend(svg);
+
+        const event = click(path);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(openTab).toHaveBeenCalledExactlyOnceWith("https://svitspindler.com/donate");
+    });
+
     it("leaves a link that opens in the same page alone", () => {
         const anchor = link('<a href="https://www.gog.com/">Same page</a>');
 
@@ -70,10 +83,14 @@ describe("openLinksInTabs", () => {
         click(anchor);
 
         expect(openTab).not.toHaveBeenCalled();
+        expect(close).not.toHaveBeenCalled();
     });
 
-    it("leaves a link that isn't http or https alone", () => {
-        const anchor = link('<a href="mailto:someone@example.com" target="_blank">Mail</a>');
+    it.each([
+        ["mailto:someone@example.com"],
+        ["javascript:void(0)"],
+    ])("leaves a %s link alone", (href) => {
+        const anchor = link(`<a href="${href}" target="_blank">Other</a>`);
 
         const event = click(anchor);
 
