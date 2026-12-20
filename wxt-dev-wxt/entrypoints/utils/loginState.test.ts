@@ -12,6 +12,7 @@ import {
   detectLoginState,
   recordLoginState,
   recordSignInFromPage,
+  isSignInRecheckDue,
 } from './loginState';
 
 function docFrom(html: string): Document {
@@ -244,5 +245,25 @@ describe('recordSignInFromPage', () => {
     await recordSignInFromPage(Platforms.PrimeGaming, docFrom('<div>loading</div>'), 10);
 
     expect(await getStorageItem(LOGIN_STATE_KEYS[Platforms.PrimeGaming])).toBeNull();
+  });
+});
+
+describe('isSignInRecheckDue', () => {
+  const now = new Date('2026-12-20T16:00:00.000Z');
+
+  it('is due 12 hours after the last check, not before', () => {
+    expect(isSignInRecheckDue('2026-12-20T04:00:00.000Z', now)).toBe(true);
+    expect(isSignInRecheckDue('2026-12-20T04:00:01.000Z', now)).toBe(false);
+  });
+
+  it('is due with no readable check time', () => {
+    expect(isSignInRecheckDue(null, now)).toBe(true);
+    expect(isSignInRecheckDue('soon', now)).toBe(true);
+    expect(isSignInRecheckDue(42, now)).toBe(true);
+  });
+
+  // A clock set back would otherwise hold every check until that time came round again.
+  it('is due when the last check reads as later than now', () => {
+    expect(isSignInRecheckDue('2027-03-01T00:00:00.000Z', now)).toBe(true);
   });
 });

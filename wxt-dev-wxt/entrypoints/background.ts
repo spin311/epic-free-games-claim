@@ -88,6 +88,8 @@ import {
   updateClaimAttempts,
 } from "@/entrypoints/utils/primeGamingApi.ts";
 import {
+  EPIC_SIGN_IN_RECHECK_KEY,
+  isSignInRecheckDue,
   LOGIN_STATE_KEYS,
   LoginState,
   PRIME_MEMBERSHIP_KEY,
@@ -2233,11 +2235,6 @@ export const background = {
       await logActivityUnlessRecent(`${Platforms.Epic}: not sold in this region by Epic's list, so no claim tab opened: ${addresses}`, SKIP_LOG_REPEAT_MS);
     }
 
-    if (!force && await isSignedOut()) {
-      await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
-      return;
-    }
-
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
@@ -2247,6 +2244,17 @@ export const background = {
     const attempts = await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) =>
         isComplete && stored ? updateClaimAttempts(stored, [], listed, now) : stored);
     const toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts ?? {}, now, epicRetryIntervalMs);
+
+    // A recorded sign-out is checked again by one claim tab every 12 hours: Epic renews a "remember me"
+    // session on a page load, which a run that opens no tab never makes (#430, #436).
+    if (!force && await isSignedOut()) {
+      if (toClaim.length === 0 || !(await this.takeEpicSignInRecheck(now))) {
+        await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
+        return;
+      }
+      await logActivity(`${Platforms.Epic}: recorded signed out, so the first claim tab checks the sign-in again`);
+    }
+
     const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
       await logActivity(`${Platforms.Epic}: ${waiting} ${waiting === 1 ? "game" : "games"} tried recently ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
@@ -2257,6 +2265,15 @@ export const background = {
     // back weren't tried. An opened tab counts even if the run dies in it.
     const stampAttempt = (game: FreeGame) => this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
     if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()), { beforeOpen: stampAttempt });
+  },
+
+  async takeEpicSignInRecheck(now: Date): Promise<boolean> {
+    let isDue = false;
+    await updateStorageItem<string>(EPIC_SIGN_IN_RECHECK_KEY, (stored) => {
+      isDue = isSignInRecheckDue(stored, now);
+      return isDue ? now.toISOString() : stored;
+    });
+    return isDue;
   },
 
   // A list-only run prunes and checks warnings like a claiming one, but opens no tab.

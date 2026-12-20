@@ -108,6 +108,17 @@ export async function detectLoginState(
     }
 }
 
+export const EPIC_SIGN_IN_RECHECK_KEY = "epicSignInRecheckAt";
+// Epic's store tokens last 8 hours, so a daily run checks each time and an hourly one twice a day.
+export const EPIC_SIGN_IN_RECHECK_MS = 12 * 60 * 60_000;
+
+// An unreadable time, or one in the future (the clock set back), counts as never checked.
+export function isSignInRecheckDue(lastCheckAt: unknown, now: Date): boolean {
+    const at = typeof lastCheckAt === "string" ? Date.parse(lastCheckAt) : NaN;
+    if (Number.isNaN(at) || at > now.getTime()) return true;
+    return now.getTime() - at >= EPIC_SIGN_IN_RECHECK_MS;
+}
+
 export async function recordLoginState(platform: Platforms, state: LoginState): Promise<void> {
     if (state === null) return;
     await setStorageItem(LOGIN_STATE_KEYS[platform], state);
