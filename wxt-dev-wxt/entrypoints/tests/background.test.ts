@@ -9075,6 +9075,7 @@ describe('claim warnings after an update, and a store switched off', () => {
     const flags = [
       ['steamCheck', Platforms.Steam],
       ['epicCheck', Platforms.Epic],
+      ['fabCheck', Platforms.Fab],
       ['gogCheck', Platforms.GOG],
       ['indieGalaCheck', Platforms.IndieGala],
       ['primeGamingCheck', Platforms.PrimeGaming],
@@ -9115,7 +9116,9 @@ describe('claim warnings after an update, and a store switched off', () => {
 
       expect((await healthOf(Platforms.Fab, 'check'))?.dismissedWhy).toBe('storeOff');
       expect((await healthOf(Platforms.Fab, 'claim'))?.dismissedWhy).toBe('storeOff');
-      expect((await readActivityLog()).map((entry) => entry.text)).toContain('Fab warnings set aside: its switch went off');
+      const lines = (await readActivityLog()).map((entry) => entry.text);
+      expect(lines).toContain("Fab warnings set aside: Epic's switch went off");
+      expect(lines).not.toContain('Fab warnings set aside: its switch went off');
     });
 
     it('sets Fab aside once when Epic and Fab go off in one change', async () => {
@@ -9124,7 +9127,7 @@ describe('claim warnings after an update, and a store switched off', () => {
 
       await runner.handleStorageChange({ epicCheck: { newValue: false, oldValue: true }, fabCheck: { newValue: false, oldValue: true } }, 'local');
 
-      expect(runner.handleStoreSwitchOff.mock.calls.map(([platform]: [Platforms]) => platform)).toEqual([Platforms.Epic, Platforms.Fab]);
+      expect(runner.handleStoreSwitchOff.mock.calls).toEqual([[Platforms.Epic], [Platforms.Fab]]);
     });
 
     it('leaves the other stores alone and logs nothing when nothing was set aside', async () => {
@@ -9961,7 +9964,8 @@ describe('Fab claims', () => {
 
     await runner.getFabGamesList(true, false);
 
-    expect(statesCalls(fetchMock)).toEqual([[fabStatesUrl(UIDS[0]), expect.objectContaining({ credentials: 'include' })]]);
+    expect(statesCalls(fetchMock)).toEqual([[fabStatesUrl(UIDS[0]),
+      expect.objectContaining({ credentials: 'include', cache: 'no-store', redirect: 'manual' })]]);
     expect(create).toHaveBeenCalledOnce();
     expect(requests.filter((request) => request.kind === 'add')).toHaveLength(3);
     expect(await getStorageItem('fabLoggedIn')).toBe(true);
@@ -10269,7 +10273,8 @@ describe('Fab claims', () => {
 
     await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
 
-    expect(fetchStore).toHaveBeenCalledWith(`https://www.fab.com/i/users/me/listings-states?listing_ids=${UIDS[0]}`, { credentials: 'include' });
+    expect(fetchStore).toHaveBeenCalledWith(`https://www.fab.com/i/users/me/listings-states?listing_ids=${UIDS[0]}`,
+      { credentials: 'include', cache: 'no-store', redirect: 'manual' });
     expect(await getStorageItem('fabLoggedIn')).toBeNull();
 
     const signedIn = new Response('[]', { status: 200 });
@@ -10298,7 +10303,7 @@ describe('Fab claims', () => {
 
     await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
 
-    expect(fetchStore).toHaveBeenCalledWith(fabStatesUrl(UIDS[1]), { credentials: 'include' });
+    expect(fetchStore).toHaveBeenCalledWith(fabStatesUrl(UIDS[1]), { credentials: 'include', cache: 'no-store', redirect: 'manual' });
     expect(await getStorageItem('fabLoggedIn')).toBe(true);
 
     await setStorageItem('fabLoggedIn', null);
@@ -10307,6 +10312,17 @@ describe('Fab claims', () => {
     await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
 
     expect(fetchStore).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+  });
+
+  it('records nothing when listings-states redirects', async () => {
+    const runner = Object.create(background);
+    const fetchStore = vi.fn(async () => ({ status: 0, type: 'opaqueredirect', body: null }) as unknown as Response);
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckFabSignIn(UIDS[0]);
+
+    expect(fetchStore).toHaveBeenCalledWith(fabStatesUrl(UIDS[0]), { credentials: 'include', cache: 'no-store', redirect: 'manual' });
     expect(await getStorageItem('fabLoggedIn')).toBeNull();
   });
 

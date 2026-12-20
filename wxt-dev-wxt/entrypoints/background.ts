@@ -1999,14 +1999,16 @@ export const background = {
       void this.handleFabSwitchOn();
     }
     const switchedOff = PLATFORM_FLAG_KEYS.filter((key) => changes[key]?.newValue === false).map((key) => PLATFORM_BY_FLAG_KEY[key]);
+    for (const platform of switchedOff) await this.handleStoreSwitchOff(platform);
     // Fab is a store under Epic, so Epic's switch going off turns Fab off too.
-    const withFab = switchedOff.includes(Platforms.Epic) ? [...switchedOff, Platforms.Fab] : switchedOff;
-    for (const platform of new Set(withFab)) await this.handleStoreSwitchOff(platform);
+    if (switchedOff.includes(Platforms.Epic) && !switchedOff.includes(Platforms.Fab)) {
+      await this.handleStoreSwitchOff(Platforms.Fab, "Epic's switch");
+    }
   },
 
   // Switching a store back on then starts without the warnings it was switched off with.
   // The badge counts enabled stores only, so it is worked out again even when nothing was set aside.
-  async handleStoreSwitchOff(platform: Platforms) {
+  async handleStoreSwitchOff(platform: Platforms, whichSwitch = "its switch") {
     this.setGateWarningsAside(platform);
     try {
       const results = await Promise.allSettled([
@@ -2014,7 +2016,7 @@ export const background = {
         setAsideHealth(platform, "claim", "storeOff"),
       ]);
       const setAsideCount = await this.countSetAside(results, "handleStoreSwitchOff");
-      if (setAsideCount > 0) await logActivity(`${platform} warnings set aside: its switch went off`);
+      if (setAsideCount > 0) await logActivity(`${platform} warnings set aside: ${whichSwitch} went off`);
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       await logError("handleStoreSwitchOff", e);
@@ -3160,8 +3162,9 @@ export const background = {
   },
 
   // The claim tab's first call, for one asset: only a 200 proves the worker's request carried the session.
+  // Uncached and unfollowed, as in the tab, so an old answer or a redirect's page can't pass for that 200.
   async recheckFabSignIn(uid: string) {
-    const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include" });
+    const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include", cache: "no-store", redirect: "manual" });
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 200) await recordLoginState(Platforms.Fab, true);
   },

@@ -199,7 +199,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     marks, `recordConfirmedClaim` (so `claimHistory` and the counter) for `claimed` only, one log line per asset, and
     the claim health. `signed-out` clears all attempts and shows the badge.
   - Sign-in: `recheckLogins` asks `listings-states` (`recheckFabSignIn`) for one listed asset, or with nothing listed
-    one from `claimHistory`, and records only a 200 (`true`). Fab's
+    one from `claimHistory`, and records only a 200 (`true`): the request skips the cache and doesn't follow a
+    redirect (`opaqueredirect`, status 0), like the tab's calls. Fab's
     problem report section adds `licence professional|personal` to its line. `handleFabSwitchOn` (from
     `storage.onChanged`, since Firefox's popup closes on the permission prompt) adds Fab to `visiblePlatforms` and
     `claimedVisiblePlatforms` when a user has saved either list, which would otherwise hide Fab's games.
