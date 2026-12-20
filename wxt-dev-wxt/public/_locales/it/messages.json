@@ -428,7 +428,13 @@
     "message": "Epic ha mostrato un controllo di sicurezza (\"Verifica di essere un essere umano\") al posto della pagina di un gioco"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab ha chiesto di verificare il tuo browser. Apri fab.com una volta, poi riscatta di nuovo."
+    "message": "Il controllo del browser di Fab non è terminato."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab controlla alcuni browser prima di rispondere. Apri fab.com in una scheda, lascia finire il controllo, poi premi \"Riscatta ora\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab controlla alcuni browser prima di rispondere. Apri fab.com in una scheda, lascia finire il controllo, poi premi \"Controlla ora\"."
   },
   "steamMinRatingLabel": {
     "message": "Voto minimo"

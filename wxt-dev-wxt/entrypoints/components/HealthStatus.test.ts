@@ -67,3 +67,29 @@ describe('HealthStatus Dismiss', () => {
     expect(HTMLDialogElement.prototype.close).toHaveBeenCalled();
   });
 });
+
+describe("HealthStatus for Fab's browser check", () => {
+  async function showFabCheck(listOnly: boolean) {
+    await setStorageItem('listOnly', listOnly);
+    await setStorageItem(healthKey(Platforms.Fab, 'claim'), {
+      lastOkAt: null,
+      lastError: { problem: 'action', detail: '', detailKey: 'healthFabSecurityCheck', at: '2026-12-19T05:00:00.000Z' },
+    } satisfies PlatformHealth);
+    const container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    act(() => root!.render(createElement(HealthStatus, { platform: Platforms.Fab })));
+    await settle();
+    return container;
+  }
+
+  it.each([[false, 'Claim now'], [true, 'Check now']] as const)(
+    'gives Fab\'s steps with no Try again (list only: %s)', async (listOnly, button) => {
+      const container = await showFabCheck(listOnly);
+
+      expect(container.querySelector('.health-dialog__help')?.textContent)
+        .toBe(`Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press "${button}".`);
+      expect(container.querySelector('.health-dialog__detail')?.textContent).toMatch(/^Fab's browser check did not finish\. \(/);
+      expect(buttonLabels(container)).toEqual([t('reportProblem'), t('healthDismiss'), t('dialogClose')]);
+    });
+});

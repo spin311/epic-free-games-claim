@@ -481,8 +481,16 @@
     "description": "Tooltip on Epic's \"Needs you\" warning: what Epic showed. \"Verify you are human\" is the check's own wording; use the usual wording in your language."
   },
   "healthFabSecurityCheck": {
-    "message": "Fab asked to check your browser. Open fab.com once, then claim again.",
-    "description": "Tooltip on Fab's \"Needs you\" warning: Fab showed its browser check (Cloudflare's \"Just a moment...\") in the extension's fab.com tab and it did not pass. Keep Fab and fab.com as they are."
+    "message": "Fab's browser check did not finish.",
+    "description": "Detail line in Fab's \"Needs you\" dialog, under its explanation (healthFabActionHelp, which gives the steps): Fab's browser check (Cloudflare's \"Just a moment...\") did not pass in the extension's fab.com tab. A short fact, no steps. Keep Fab as it is."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press \"Claim now\".",
+    "description": "Explanation in Fab's \"Needs you\" dialog: Fab showed its browser check (Cloudflare's \"Just a moment...\") to the extension and it did not pass. The extension's fab.com tab is already closed and this dialog has no Try again. \"Claim now\" is the main button in Settings (claimNowButton): quote it exactly as that key reads in your language. Keep Fab and fab.com as they are."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press \"Check now\".",
+    "description": "The same explanation as healthFabActionHelp, while \"List only, don't claim\" is on. \"Check now\" is then the main button in Settings (checkNowButton): quote it exactly as that key reads in your language. Keep Fab and fab.com as they are."
   },
   "steamMinRatingLabel": {
     "message": "Min. rating",

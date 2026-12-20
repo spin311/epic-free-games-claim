@@ -484,7 +484,13 @@
     "message": "Epic je namesto strani igre prikazal varnostno preverjanje (»Preverite, ali ste človek«)"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab je želel preveriti vaš brskalnik. Enkrat odprite fab.com, nato poskusite prevzeti znova."
+    "message": "Preverjanje brskalnika, ki ga zahteva Fab, se ni končalo."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab nekatere brskalnike preveri, preden odgovori. Odprite fab.com v zavihku, počakajte, da se preverjanje konča, nato pritisnite »Prevzemi zdaj«."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab nekatere brskalnike preveri, preden odgovori. Odprite fab.com v zavihku, počakajte, da se preverjanje konča, nato pritisnite »Preveri zdaj«."
   },
   "steamMinRatingLabel": {
     "message": "Min. ocena"

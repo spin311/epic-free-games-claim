@@ -430,7 +430,13 @@
     "message": "Epic, oyun sayfası yerine bir güvenlik kontrolü gösterdi (\"İnsan olduğunuzu doğrulayın\")"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab tarayıcınızı doğrulamak istedi. fab.com'u bir kez açın, sonra yeniden almayı deneyin."
+    "message": "Fab'in tarayıcı doğrulaması tamamlanmadı."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab bazı tarayıcıları yanıt vermeden önce doğrular. fab.com'u bir sekmede açın, doğrulamanın bitmesini bekleyin, sonra \"Şimdi al\" düğmesine basın."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab bazı tarayıcıları yanıt vermeden önce doğrular. fab.com'u bir sekmede açın, doğrulamanın bitmesini bekleyin, sonra \"Kontrol et\" düğmesine basın."
   },
   "steamMinRatingLabel": {
     "message": "Min. puan"

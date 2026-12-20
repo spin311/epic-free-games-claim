@@ -428,7 +428,13 @@
     "message": "Epic 显示了安全验证（“确认你是真人”），而不是游戏页面"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab 要求验证你的浏览器。请打开一次 fab.com，然后重新领取。"
+    "message": "Fab 的浏览器验证未完成。"
+  },
+  "healthFabActionHelp": {
+    "message": "Fab 会在响应前验证部分浏览器。请在标签页中打开 fab.com，等待验证完成，然后点“立即领取”。"
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab 会在响应前验证部分浏览器。请在标签页中打开 fab.com，等待验证完成，然后点“立即检查”。"
   },
   "steamMinRatingLabel": {
     "message": "最低评价"

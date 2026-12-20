@@ -428,7 +428,13 @@
     "message": "Epic mostró una verificación de seguridad («Verifica que eres humano») en lugar de la página de un juego"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab pidió verificar tu navegador. Abre fab.com una vez y vuelve a reclamar."
+    "message": "La verificación del navegador de Fab no terminó."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab verifica algunos navegadores antes de responder. Abre fab.com en una pestaña, deja que termine la verificación y luego presiona «Reclamar ahora»."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab verifica algunos navegadores antes de responder. Abre fab.com en una pestaña, deja que termine la verificación y luego presiona «Revisar ahora»."
   },
   "steamMinRatingLabel": {
     "message": "Valoración mín."

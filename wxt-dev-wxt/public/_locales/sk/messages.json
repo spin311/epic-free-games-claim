@@ -457,7 +457,13 @@
     "message": "Epic namiesto stránky hry zobrazil bezpečnostnú kontrolu („Overte, že ste človek“)"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab chcel overiť váš prehliadač. Raz otvorte fab.com a potom skúste získať znova."
+    "message": "Overenie prehliadača na Fab sa nedokončilo."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab niektoré prehliadače pred odpoveďou overuje. Otvorte fab.com na karte, nechajte overenie dokončiť a potom stlačte „Získať teraz“."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab niektoré prehliadače pred odpoveďou overuje. Otvorte fab.com na karte, nechajte overenie dokončiť a potom stlačte „Skontrolovať“."
   },
   "steamMinRatingLabel": {
     "message": "Min. hodnotenie"

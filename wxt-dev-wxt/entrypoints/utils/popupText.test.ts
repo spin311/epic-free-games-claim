@@ -190,6 +190,17 @@ describe('healthHelp', () => {
       expect(healthHelp(problem, 'Epic Games', true)).toBe(healthHelp(problem, 'Epic Games'));
     }
   });
+
+  // Fab's tab is always closed and its dialog has no Try again: the user passes the check on fab.com and runs again.
+  it("gives Fab's own steps for its browser check, with the button each mode shows", () => {
+    expect(healthHelp('action', Platforms.Fab))
+      .toBe('Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press "Claim now".');
+    expect(healthHelp('action', Platforms.Fab, true))
+      .toBe('Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press "Check now".');
+    expect(healthHelp('action', Platforms.Epic)).toContain('Try again');
+    expect(healthHelp('changed', Platforms.Fab)).toBe(healthHelp('changed', 'Fab'));
+    expect(healthHelp('changed', Platforms.Fab)).toMatch(/^Fab answered/);
+  });
 });
 
 describe('canRetryClaim', () => {

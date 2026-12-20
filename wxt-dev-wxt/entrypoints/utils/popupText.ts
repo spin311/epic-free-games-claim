@@ -149,6 +149,8 @@ const LIST_ONLY_HELP_KEYS: Partial<Record<HealthProblem, MessageKey>> = {
 };
 
 export function healthHelp(problem: HealthProblem, store: string, listOnly: boolean = false): string {
+    // Fab's "action" is its browser check: its tab is already closed and no Try again reruns it.
+    if (store === Platforms.Fab && problem === "action") return t(listOnly ? "healthFabActionHelpListOnly" : "healthFabActionHelp");
     const key = (listOnly && LIST_ONLY_HELP_KEYS[problem]) || HEALTH_HELP_KEYS[problem];
     return t(key, store);
 }

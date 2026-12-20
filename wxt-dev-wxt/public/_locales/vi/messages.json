@@ -428,7 +428,13 @@
     "message": "Epic hiện bước kiểm tra bảo mật (\"Xác minh bạn là con người\") thay cho trang game"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab yêu cầu kiểm tra trình duyệt của bạn. Hãy mở fab.com một lần rồi nhận lại."
+    "message": "Bước kiểm tra trình duyệt của Fab chưa hoàn tất."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab kiểm tra một số trình duyệt trước khi phản hồi. Hãy mở fab.com trong một thẻ, đợi bước kiểm tra xong, rồi bấm \"Nhận ngay\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab kiểm tra một số trình duyệt trước khi phản hồi. Hãy mở fab.com trong một thẻ, đợi bước kiểm tra xong, rồi bấm \"Kiểm tra ngay\"."
   },
   "steamMinRatingLabel": {
     "message": "Đánh giá tối thiểu"

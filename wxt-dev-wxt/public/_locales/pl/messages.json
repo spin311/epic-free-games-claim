@@ -482,7 +482,13 @@
     "message": "Epic wyświetlił kontrolę bezpieczeństwa („Potwierdź, że jesteś człowiekiem”) zamiast strony gry"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab poprosił o sprawdzenie przeglądarki. Otwórz raz fab.com, a potem odbierz ponownie."
+    "message": "Sprawdzanie przeglądarki przez Fab nie zostało ukończone."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab sprawdza niektóre przeglądarki, zanim odpowie. Otwórz fab.com w karcie, poczekaj na koniec sprawdzania, a potem kliknij „Odbierz teraz”."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab sprawdza niektóre przeglądarki, zanim odpowie. Otwórz fab.com w karcie, poczekaj na koniec sprawdzania, a potem kliknij „Sprawdź teraz”."
   },
   "steamMinRatingLabel": {
     "message": "Min. ocena"

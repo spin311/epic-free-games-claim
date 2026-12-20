@@ -430,7 +430,13 @@
     "message": "Epic zeigte eine Sicherheitsprüfung (\"Bestätigen Sie, dass Sie ein Mensch sind\") statt einer Spielseite"
   },
   "healthFabSecurityCheck": {
-    "message": "Fab wollte Ihren Browser prüfen. Öffnen Sie fab.com einmal und versuchen Sie es dann erneut."
+    "message": "Die Browserprüfung von Fab wurde nicht abgeschlossen."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab prüft manche Browser, bevor es antwortet. Öffnen Sie fab.com in einem Tab, warten Sie, bis die Prüfung fertig ist, und drücken Sie dann \"Jetzt sichern\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab prüft manche Browser, bevor es antwortet. Öffnen Sie fab.com in einem Tab, warten Sie, bis die Prüfung fertig ist, und drücken Sie dann \"Jetzt prüfen\"."
   },
   "steamMinRatingLabel": {
     "message": "Min. Bewertung"
