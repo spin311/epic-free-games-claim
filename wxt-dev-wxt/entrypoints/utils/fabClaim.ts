@@ -61,12 +61,12 @@ export async function claimFabAssets(
   const results: FabAssetResult[] = [];
   let halted: "action" | "signed-out" | null = null;
   for (const asset of assets) {
-    if (halted) {
-      results.push({ ...asset, outcome: halted });
-      continue;
-    }
     if (owned.get(asset.uid.toLowerCase())) {
       results.push({ ...asset, outcome: "owned" });
+      continue;
+    }
+    if (halted) {
+      results.push({ ...asset, outcome: halted });
       continue;
     }
     const result = await claimOne(asset, preferred, request, pause);

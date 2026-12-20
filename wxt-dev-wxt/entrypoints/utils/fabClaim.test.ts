@@ -194,6 +194,24 @@ describe('claimFabAssets', () => {
     expect(requests.filter((r) => r.kind === 'listing')).toHaveLength(1);
   });
 
+  it('keeps an owned asset owned after a challenge stopped the run', async () => {
+    const { promise } = run([asset(A), asset(B)], (r) => (r.kind === 'states' ? states({ [A]: false, [B]: true }) : status(403, true)));
+
+    const outcome = await promise;
+
+    expect(outcome.results.map((r) => r.outcome)).toEqual(['action', 'owned']);
+    expect(fabClaimStage(outcome.results)).toBe('ok');
+  });
+
+  it('keeps an owned asset owned after a 401 stopped the run', async () => {
+    const { promise } = run([asset(A), asset(B)], (r) => (r.kind === 'states' ? states({ [A]: false, [B]: true }) : status(401)));
+
+    const outcome = await promise;
+
+    expect(outcome.results.map((r) => r.outcome)).toEqual(['signed-out', 'owned']);
+    expect(outcome.signedIn).toBe(false);
+  });
+
   it('does nothing for no assets', async () => {
     const { promise, requests } = run([], () => status(500));
 
