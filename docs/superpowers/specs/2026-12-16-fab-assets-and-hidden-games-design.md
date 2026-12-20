@@ -90,6 +90,33 @@ Two additions for the next release.
   `offer_id=<licence offerId>`, headers `x-csrftoken: <fab_csrftoken cookie>` and `x-requested-with: XMLHttpRequest`,
   and the page's cookies. The CSRF cookie is readable from `document.cookie`.
 
+## Fab: what is verified (signed in, 20 Dec 2026, `release/fabProbe.js`)
+
+The user ran the probe on www.fab.com in Chrome 159 and Firefox 162 (macOS), each profile signed in by hand. Both runs
+answered the same way.
+
+- **A1, verified.** `fab_csrftoken` is readable from `document.cookie` (the session cookie itself is not). Sent as
+  `x-csrftoken` with `x-requested-with: XMLHttpRequest`, the POST went through.
+- **A2, verified.** Signed in, `GET /i/users/me/listings-states?listing_ids=<a>&listing_ids=<b>&listing_ids=<c>`
+  answers 200 `application/json`: an array with one item per id asked, each `{ uid, acquired, entitlementId,
+  wishlisted }`. Signed out it answers 401 (16 Dec, above).
+- **A3, verified.** `POST /i/listings/<uid>/add-to-library` with a form body `offer_id=<offerId>`
+  (`URLSearchParams`, so `application/x-www-form-urlencoded`), `credentials: "same-origin"` and `redirect: "manual"`
+  answers **204** with an empty body, not redirected. `listings-states` read right after says `acquired: true`.
+  The licence sent was `professional`.
+- **A4, no terms answer seen.** The POST went straight to 204 in both browsers. Whether either was its account's
+  first Fab claim isn't known, so an unknown answer stays `failed` with its status, and there is no `terms` outcome.
+- **A5, not seen.** No call was challenged: `cf-mitigated` was absent on every answer. The header stays Cloudflare's
+  documented one, unverified here.
+- **Prices.** A permanently free listing reads `price: 0, discountedPrice: null`; a limited-time free one reads its
+  price and `discountedPrice: 0` (Inspection System Pro: 37.48 and 112.45 EUR, both discounted to 0). Some listings
+  are free in one licence only (personal 0, professional 9.36). So the guard, `discountedPrice === 0` as a number,
+  passes the period's assets and never a permanently free one, and the fallback to the other free licence matters.
+- **Repeat claims.** Both runs claimed the same permanently free asset, and Firefox's read, 67 s after Chrome's
+  claim, still said not acquired. Either the two profiles were signed in to different accounts, or the read lagged
+  across sessions; then a second POST for an owned asset also answered 204. Either way a repeat POST costs nothing,
+  and `fabClaimed` keeps the extension from sending one.
+
 ## Fab: design
 
 ### Settings
@@ -176,9 +203,8 @@ Epic Games              [on]   (health) (login)
 - **Cloudflare's check in the tab.** If the tab shows Cloudflare's "Just a moment..." check, the script waits for the
   page to pass. If it doesn't pass in time, it reports `action`, and Fab's health becomes "action", as for Epic's gates.
   The background polls the tab's title; no reload mark is needed.
-- **Fab's terms.** Fab may require accepting its terms once before the first claim. If the live test shows a
-  recognisable answer for that, report `terms`, with health "action" and a warning that says to accept Fab's terms
-  once on fab.com. Until it has been seen, it shows as `failed` with its status.
+- **Fab's terms.** The probe saw no terms answer (A4, above), so there is no `terms` outcome. Any unknown answer
+  shows as `failed` with its status.
 - **Messages and records.**
   - The claim gives one result per asset (`{ uid, title, outcome, step?, status? }`).
   - `claimed` and `owned` add the uid to `fabClaimed`, mark the listed asset claimed and log it.
@@ -186,7 +212,7 @@ Epic Games              [on]   (health) (login)
     `claimHistory` and the counter.
   - `signed-out` records Fab signed out, clears `fabClaimAttempts` and stops the rest. The first run after signing in
     then claims everything.
-  - `not-free`, `failed`, `action` and `terms` stamp the attempt, so the asset is tried again in a day, and log the
+  - `not-free`, `failed` and `action` stamp the attempt, so the asset is tried again in a day, and log the
     outcome.
   - A card's Claim works through `claimListedGame`: add Fab to `PICKABLE_GAME_LISTS` and `recordListedClaim`.
 
@@ -196,7 +222,7 @@ Epic Games              [on]   (health) (login)
   - The claim tab records `true` or `false` from `listings-states`.
   - `recheckLogins` adds Fab and records only `true` from a worker request, the same rule as GOG and IndieGala.
 - **Health.** A `HEALTH_KEYS` entry (`fabHealth`, `fabClaimHealth`).
-  - Network failures count as "network", an unexpected shape as "changed", Cloudflare or terms as "action".
+  - Network failures count as "network", an unexpected shape as "changed", Cloudflare as "action".
   - Claim stage, per tab (`fabClaimHealth`):
     - OK when any asset ended `claimed` or `owned`.
     - "changed" only when none did and at least one ended `failed`: the claim path itself is broken.
@@ -298,8 +324,8 @@ one, otherwise English. The user reads the Slovenian strings.
 
 ## Risks and unverified
 
-- Everything signed in is unverified: the add-to-library answer, the CSRF cookie name, whether a first claim asks for
-  Fab's terms, and what `listings-states` returns.
+- Signed in, the calls were verified once, on 20 Dec 2026 (above). Not seen: a Cloudflare challenge, a terms
+  answer, or a claim of a limited-time asset (the probe claimed a permanently free one).
 - Whether the extension's worker passes Cloudflare on `www.fab.com`. The same request passed from this machine. Epic's
   `/graphql` passes from the worker, but GitHub's runners get 403.
 - `availableInEurope: false` listings may refuse EU accounts. These are reported as `failed` until we see the real

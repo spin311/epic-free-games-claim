@@ -265,7 +265,8 @@ Expected: two summaries. Each claimed a different permanently free asset.
 - [ ] **Step 4: Record what was seen**
 
 Add the facts to the spec's "what is verified" section (A1 to A5, per browser). If A1, A2, A3 or A5 differ from the
-assumptions above, update Tasks 5 and 6 here before going on. If A4 shows a terms answer, add a `terms` outcome to
+assumptions above, update Tasks 5 and 6 here before going on. *(Done 20 Dec 2026: A1 to A3 held, the POST answers 204 with no body and
+was sent as `URLSearchParams`; A4 showed no terms answer, so there is no `terms` outcome; A5 was not seen. See the spec.)* If A4 shows a terms answer, add a `terms` outcome to
 Task 5 (health "action", detail key `healthFabTerms`, English "Accept Fab's terms once on fab.com, then try again.").
 
 - [ ] **Step 5: Commit**
@@ -453,7 +454,7 @@ it('reads an unknown stored licence as professional', () => expect(readFabLicens
 it('posts the offer with the CSRF header to add-to-library only', async () => {
   await fabRequestInMainWorld({kind: 'add', uid: 'd998e898-995e-4287-a765-7f60df233438', offerId: '86cc7f1333974d3b8ce21c06ee9ca590'});
   // fetch called once with '/i/listings/d998e898-.../add-to-library', method POST, header x-csrftoken 'test-token',
-  // body FormData offer_id; credentials 'same-origin'
+  // body URLSearchParams offer_id (form-encoded, as the probe sent it); credentials 'same-origin'; redirect 'manual'
 });
 it('refuses a malformed uid or offer id without a request', async () => { /* uid '../x' -> {status: 0}, fetch not called */ });
 it('reports a Cloudflare challenge', async () => { /* 403 with header cf-mitigated: challenge -> challenged true */ });
@@ -463,13 +464,13 @@ it('reads a non-JSON answer as body null', async () => { /* text/html -> body nu
 `fabClaim.test.ts`, with a fake `request` keyed by `kind`:
 
 ```ts
-it('claims an asset not owned with the chosen free licence, then confirms it', async () => { /* states [] -> listing -> add 200 -> states acquired -> 'claimed', signedIn true */ });
+it('claims an asset not owned with the chosen free licence, then confirms it', async () => { /* states [] -> listing -> add 204 with no body (what Fab answered) -> states acquired -> 'claimed', signedIn true */ });
 it('reports owned assets without fetching their listing', async () => { /* acquired true -> 'owned', no 'listing' request */ });
 it('stops at 401 as signed out', async () => { /* states 401 -> every result 'signed-out', signedIn false, no 'add' */ });
 it('never posts when the price is no longer 0', async () => { /* listing discountedPrice 37.16 -> 'not-free', no 'add' request */ });
 it('reads a challenge as action and a plain 403 as failed', async () => { /* states 403 challenged -> all 'action'; add 403 not challenged -> 'failed' step 'add' status 403 */ });
 it('keeps going when one listing answers 404', async () => { /* asset 1 listing 404 'failed'; assets 2 and 3 'claimed' */ });
-it('marks a confirm without acquired as failed', async () => { /* add 200, states acquired false -> 'failed' step 'confirm' */ });
+it('marks a confirm without acquired as failed', async () => { /* add 204, states acquired false -> 'failed' step 'confirm' */ });
 ```
 
 ```ts
@@ -493,7 +494,8 @@ Expected: FAIL. The modules are missing.
   - `blade` → `/i/blades/free_content_blade`
   - `states` → `/i/users/me/listings-states?listing_ids=<a>&listing_ids=<b>`
   - `listing` → `/i/listings/<uid>`
-  - `add` → `POST /i/listings/<uid>/add-to-library` with `FormData` `offer_id`
+  - `add` → `POST /i/listings/<uid>/add-to-library` with `new URLSearchParams({offer_id})`, `redirect: "manual"`;
+    any 2xx is posted (Fab answers 204 with no body)
 - **Its input checks.** Each uid must match `/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i` and
   each offer id `/^[0-9a-f]{32}$/i`, else it returns `{status: 0, body: null, challenged: false}` without a request.
 - **Its headers.** `x-csrftoken` (read from `document.cookie`), `x-requested-with: XMLHttpRequest` and
