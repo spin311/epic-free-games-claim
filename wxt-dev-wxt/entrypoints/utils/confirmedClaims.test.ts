@@ -28,6 +28,17 @@ describe('recordConfirmedClaim', () => {
     expect(await getStorageItem(CLAIM_HISTORY_KEY)).toEqual([{ ...julai, claimedAt: NOW.toISOString() }]);
   });
 
+  // A Steam card took its mark only from the ownership list, so a claim that went through kept "Claim" (#435).
+  it('marks a confirmed Steam claim in the Steam list', async () => {
+    const party = { title: 'Vampire Party', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/5711280/Vampire_Party/', img: '' };
+    const other = { title: 'Other Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Other_Game/', img: '' };
+    await setStorageItem('steamGames', [party, other]);
+
+    await recordConfirmedClaim({ platform: Platforms.Steam }, 'https://store.steampowered.com/app/5711280/Vampire_Party/?snr=1_7', NOW);
+
+    expect(await getStorageItem('steamGames')).toEqual([{ ...party, claimed: true }, other]);
+  });
+
   it('loses no count when claims overlap', async () => {
     await Promise.all([1, 2, 3].map(() => recordConfirmedClaim({ platform: Platforms.Steam, title: 'A game' }, undefined, NOW)));
 

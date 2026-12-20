@@ -25,7 +25,7 @@ import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld,
 import {GOG_HOME_URL, fetchGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 
 type GogClaimAttempt = { title: string; at: string };
-import {markSteamOwned, parseSteamOwnedApps, STEAM_USERDATA_URL} from "@/entrypoints/utils/steamOwnership.ts";
+import {markSteamOwned, parseSteamOwnedApps, STEAM_OWNERSHIP_RECHECK_MS, STEAM_USERDATA_URL, steamAppId} from "@/entrypoints/utils/steamOwnership.ts";
 import {
   ClaimReport,
   fetchFreebiesPage,
@@ -1305,15 +1305,37 @@ export const background = {
     return injection?.result === true;
   },
 
-  // Answers once Steam has: the claim tab closes after this.
-  async steamAddFreeLicense(tabId: number, subId: number): Promise<SteamFreeLicenseOutcome> {
-    const [injection] = await browser.scripting.executeScript({
-      target: { tabId },
-      world: "MAIN",
-      args: [subId],
-      func: addFreeLicenseInMainWorld,
-    });
-    return parseSteamFreeLicenseOutcome(injection?.result);
+  // Answers once Steam has: the claim tab closes after this. A request that failed may still have
+  // added the game (its page was gone before Steam answered, #404, #423, #427), so the library decides.
+  async steamAddFreeLicense(tabId: number, subId: number, pageUrl: string): Promise<SteamFreeLicenseOutcome> {
+    let outcome: SteamFreeLicenseOutcome;
+    try {
+      const [injection] = await browser.scripting.executeScript({
+        target: { tabId },
+        world: "MAIN",
+        args: [subId],
+        func: addFreeLicenseInMainWorld,
+      });
+      outcome = parseSteamFreeLicenseOutcome(injection?.result);
+    } catch (e) {
+      await logError("steamAddFreeLicense", e);
+      outcome = "failed";
+    }
+    if (outcome !== "failed" || !(await this.isSteamGameOwned(pageUrl))) return outcome;
+    await logActivity(`${Platforms.Steam} claim ${pageAddress(pageUrl)}: Add to Account failed, but the game is in the library`);
+    return "sent";
+  },
+
+  async isSteamGameOwned(pageUrl: string): Promise<boolean> {
+    const appId = steamAppId(pageUrl);
+    if (appId === null) return false;
+    for (const delayMs of [0, STEAM_OWNERSHIP_RECHECK_MS]) {
+      if (delayMs > 0) await this.wait(delayMs);
+      const owned = await this.loadSteamOwnedApps();
+      if (owned === null) return false;
+      if (owned.has(appId)) return true;
+    }
+    return false;
   },
 
   // Answered with the page's own button, as the user would.
@@ -1468,9 +1490,9 @@ export const background = {
     } else if (request.action === "steamAddFreeLicense") {
       const subId = Number(request.data?.subId);
       const tabId = sender?.tab?.id;
-      const isSteamPage = sender?.url?.startsWith("https://store.steampowered.com/") === true;
-      if (tabId == null || !isSteamPage || !Number.isInteger(subId)) return "failed";
-      return this.steamAddFreeLicense(tabId, subId);
+      const pageUrl = sender?.url;
+      if (tabId == null || !pageUrl?.startsWith("https://store.steampowered.com/") || !Number.isInteger(subId)) return "failed";
+      return this.steamAddFreeLicense(tabId, subId, pageUrl);
     } else if (request.action === "steamPassAgeCheck") {
       const tabId = sender?.tab?.id;
       if (tabId == null || !isSteamAgeCheckPage(sender?.url)) return "failed";
@@ -2461,7 +2483,7 @@ export const background = {
   async loadSteamOwnedApps(): Promise<Set<number> | null> {
     try {
       const response = assertStoreOk(
-          await this.fetchStore(STEAM_USERDATA_URL, { credentials: "include" }),
+          await this.fetchStore(STEAM_USERDATA_URL, { credentials: "include", cache: "no-store" }),
           "Steam's ownership lookup"
       );
       const owned = parseSteamOwnedApps(await response.json());

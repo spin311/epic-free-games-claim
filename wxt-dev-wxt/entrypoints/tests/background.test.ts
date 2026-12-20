@@ -3150,6 +3150,17 @@ describe('Steam ownership', () => {
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/dynamicstore/userdata/'), expect.objectContaining({ credentials: 'include' }));
   });
 
+  // Steam answers it with max-age=3600: a cached copy missed a game claimed within the hour (#419, #435).
+  it('reads the ownership list past the browser cache', async () => {
+    const fetchMock = stubSteam({ rgOwnedApps: [] });
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getSteamGamesList(true);
+
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/dynamicstore/userdata/'), expect.objectContaining({ cache: 'no-store' }));
+  });
+
   // Ownership is a nicety on top of the listing: losing it must not cost a claim.
   it('still lists and claims when the ownership lookup fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
@@ -3193,6 +3204,96 @@ describe('Steam ownership', () => {
 
     const stored = await getStorageItem<{ claimed?: boolean }[]>('steamGames');
     expect(stored?.map((g) => g.claimed)).toEqual([true, true]);
+  });
+});
+
+describe('adding a free Steam game', () => {
+  const page = 'https://store.steampowered.com/app/5711280/Vampire_Party/';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function stubOwnership(...answers: number[][]) {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ rgOwnedApps: answers.shift() ?? [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  function runnerWithoutWaits() {
+    const runner = Object.create(background);
+    runner.wait = async () => {};
+    return runner;
+  }
+
+  it("answers what the page's request got", async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([{ result: 'sent' }] as never);
+    const fetchMock = stubOwnership();
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('sent');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // #404, #423, #427: the page was gone before Steam answered, and the game was in the library after all.
+  it('answers "sent" when the page is gone but the game is in the library', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error('Frame with ID 0 was removed.'));
+    stubOwnership([5711280]);
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('sent');
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain(
+      "Steam claim store.steampowered.com/app/5711280/Vampire_Party/: Add to Account failed, but the game is in the library",
+    );
+  });
+
+  it('looks once more after a moment, since the library can lag', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([{ result: 'failed' }] as never);
+    const fetchMock = stubOwnership([], [5711280]);
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('sent');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers "failed" when the game is not in the library either', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error('Frame with ID 0 was removed.'));
+    stubOwnership([], []);
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('failed');
+  });
+
+  it('answers "failed" when the library cannot be read', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([{ result: 'failed' }] as never);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"unexpected": true}', { status: 200 })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('failed');
+  });
+
+  it('leaves "no-form" and "signed-out" as they are', async () => {
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript');
+    const fetchMock = stubOwnership([5711280], [5711280]);
+
+    executeScript.mockResolvedValueOnce([{ result: 'no-form' }] as never);
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('no-form');
+    executeScript.mockResolvedValueOnce([{ result: 'signed-out' }] as never);
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('signed-out');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes the claim tab's address from the message", async () => {
+    const runner = runnerWithoutWaits();
+    runner.steamAddFreeLicense = vi.fn(async () => 'sent');
+
+    await runner.handleMessage(
+      { target: 'background', action: 'steamAddFreeLicense', data: { subId: 2031830 } },
+      { tab: { id: 7 }, url: page },
+    );
+
+    expect(runner.steamAddFreeLicense).toHaveBeenCalledWith(7, 2031830, page);
   });
 });
 
