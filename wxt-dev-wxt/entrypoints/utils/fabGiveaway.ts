@@ -1,6 +1,8 @@
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { hasNumericPrice } from "@/entrypoints/utils/fabLicense.ts";
+import { CARD_IMAGE_WIDTH } from "@/entrypoints/utils/cardImage.ts";
 
 // The front page's "Limited-Time Free" row: public JSON, the same assets as FAB_FREE_PAGE_URL lists.
 export const FAB_BLADE_URL = "https://www.fab.com/i/blades/free_content_blade";
@@ -15,8 +17,6 @@ const FAB_ORIGIN = "https://www.fab.com";
 const UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const UUID = new RegExp(`^${UUID_PATTERN}$`, "i");
 const LISTING_PATH = new RegExp(`^/listings/(${UUID_PATTERN})/?$`, "i");
-// Covers the card's 104 px at three times density, the size cardImage.ts asks Epic's CDN for.
-const CARD_IMAGE_WIDTH = 320;
 
 type Json = Record<string, unknown>;
 
@@ -43,13 +43,6 @@ export function fabListingUid(link: string | undefined): string | null {
 // Signed in it answers 200, signed out 401.
 export function fabListingsStatesUrl(uid: string): string {
   return `${FAB_ORIGIN}/i/users/me/listings-states?listing_ids=${uid}`;
-}
-
-type PricedLicence = Json & { priceTier: Json & { discountedPrice: number } };
-
-// A licence can carry no price (`null` on a "reference only" licence beside priced ones).
-function hasReadablePrice(licence: unknown): licence is PricedLicence {
-  return isObject(licence) && isObject(licence.priceTier) && typeof licence.priceTier.discountedPrice === "number";
 }
 
 function earliestDate(values: readonly unknown[]): string | undefined {
@@ -81,7 +74,7 @@ function parseListing(tile: unknown): FreeGame | null {
   if (!Array.isArray(licenses) || licenses.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licences`);
 
   // With no price read at all, Fab's answer changed: listing nothing would look like an empty period.
-  const priced = licenses.filter(hasReadablePrice);
+  const priced = licenses.filter(hasNumericPrice);
   if (priced.length === 0) throw new StoreChangedError(`Fab's listing ${uid} has no licence with a numeric price`);
   // Only the number 0: a claim must never cost.
   const free = priced.filter((licence) => licence.priceTier.discountedPrice === 0);

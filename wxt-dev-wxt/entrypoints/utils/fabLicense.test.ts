@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import listing from '../tests/fixtures/fab/listing.json';
-import { FAB_LICENSE_KEY, pickFreeOffer, readFabLicense } from './fabLicense';
+import { FAB_LICENSE_KEY, pickFreeOffer, readFabLicense, readsAsFabListing } from './fabLicense';
 
 const PERSONAL = { offerId: '86cc7f1333974d3b8ce21c06ee9ca590', slug: 'personal' };
 const PROFESSIONAL = { offerId: 'f68ab0b6d7814ebcb9e2b8661c511f74', slug: 'professional' };
@@ -49,10 +49,46 @@ describe('pickFreeOffer', () => {
     expect(pickFreeOffer(withDiscounts(null, undefined), 'personal')).toBeNull();
   });
 
+  it('takes the free licence beside one without a price tier', () => {
+    const [personal, professional] = listing.licenses;
+    const { priceTier: _priceTier, ...priceless } = professional;
+    expect(pickFreeOffer({ ...listing, licenses: [priceless, personal] }, 'professional')).toEqual(PERSONAL);
+    expect(pickFreeOffer({ ...listing, licenses: [{ ...professional, priceTier: null }, personal] }, 'professional')).toEqual(PERSONAL);
+  });
+
   it('gives nothing for a listing without licences or an offer id', () => {
     expect(pickFreeOffer(null, 'personal')).toBeNull();
     expect(pickFreeOffer({ licenses: 'x' }, 'personal')).toBeNull();
     const noOffer = { licenses: [{ slug: 'personal', priceTier: { discountedPrice: 0 } }] };
     expect(pickFreeOffer(noOffer, 'personal')).toBeNull();
+  });
+});
+
+describe('readsAsFabListing', () => {
+  const uid = listing.uid;
+
+  it('reads a listing with every licence priced', () => {
+    expect(readsAsFabListing(listing, uid)).toBe(true);
+    expect(readsAsFabListing(listing, uid.toUpperCase())).toBe(true);
+  });
+
+  it('reads a listing where one licence has a number and another none, as the free list does', () => {
+    const [personal, professional] = listing.licenses;
+    const { priceTier: _priceTier, ...priceless } = professional;
+    expect(readsAsFabListing({ ...listing, licenses: [personal, priceless] }, uid)).toBe(true);
+    expect(readsAsFabListing(withDiscounts(0, null), uid)).toBe(true);
+    expect(readsAsFabListing(withDiscounts('0.00', 37.16), uid)).toBe(true);
+  });
+
+  it('does not read a listing where no licence has a numeric price', () => {
+    expect(readsAsFabListing(withDiscounts(null, null), uid)).toBe(false);
+    expect(readsAsFabListing(withDiscounts('0.00', undefined), uid)).toBe(false);
+    expect(readsAsFabListing({ ...listing, licenses: [] }, uid)).toBe(false);
+  });
+
+  it("does not read another listing's uid, or a body without licences", () => {
+    expect(readsAsFabListing(listing, 'a1b2c3d4-0000-4000-8000-000000000002')).toBe(false);
+    expect(readsAsFabListing({ ...listing, licenses: 'x' }, uid)).toBe(false);
+    expect(readsAsFabListing(null, uid)).toBe(false);
   });
 });

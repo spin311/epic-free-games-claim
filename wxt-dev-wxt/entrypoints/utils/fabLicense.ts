@@ -29,15 +29,20 @@ export function pickFreeOffer(listing: unknown, preferred: FabLicenseSlug): FabO
   return offers.find((offer) => offer.slug === preferred) ?? offers[0] ?? null;
 }
 
+export type PricedLicence = Record<string, unknown> & { priceTier: Record<string, unknown> & { discountedPrice: number } };
+
+// A licence can carry no price (`null` on a "reference only" licence beside priced ones). The free list and the
+// claim both read a listing only when one of its licences has a numeric price.
+export function hasNumericPrice(licence: unknown): licence is PricedLicence {
+  if (!licence || typeof licence !== "object") return false;
+  const tier = (licence as { priceTier?: unknown }).priceTier;
+  return !!tier && typeof tier === "object" && typeof (tier as { discountedPrice?: unknown }).discountedPrice === "number";
+}
+
 // A listing that does not read this way is a changed page, not a sale that ended.
 export function readsAsFabListing(listing: unknown, uid: string): boolean {
   if (!listing || typeof listing !== "object") return false;
   const { uid: listed, licenses } = listing as { uid?: unknown; licenses?: unknown };
   if (typeof listed !== "string" || listed.toLowerCase() !== uid.toLowerCase() || !Array.isArray(licenses)) return false;
-  return licenses.every((licence) => {
-    const tier = licence && typeof licence === "object" ? (licence as { priceTier?: unknown }).priceTier : null;
-    if (!tier || typeof tier !== "object") return false;
-    const discounted = (tier as { discountedPrice?: unknown }).discountedPrice;
-    return discounted === null || typeof discounted === "number";
-  });
+  return licenses.some(hasNumericPrice);
 }

@@ -146,6 +146,8 @@ describe('claimFabAssets', () => {
     ['licenses that is not an array', { ...listing, licenses: 'x' }],
     ['a discounted price that is a string', pricedListing('0.00')],
     ['a discounted price that is missing', pricedListing(undefined)],
+    ['no licence with a numeric price (every one null)', pricedListing(null)],
+    ['no licences', { ...listing, licenses: [] }],
     ['another listing\'s uid', { ...listing, uid: B }],
   ])('reads %s as a changed listing and never posts', async (_, body) => {
     const { promise, requests } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(body)));
@@ -154,16 +156,36 @@ describe('claimFabAssets', () => {
     expect(kinds(requests)).not.toContain('add');
   });
 
-  it('keeps a permanently free listing (discounted price null) as not free', async () => {
-    const { promise } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(pricedListing(null))));
+  it('keeps a listing priced in one licence and without a price in the other as not free', async () => {
+    const [personal, professional] = listing.licenses;
+    const body = { ...listing, licenses: [{ ...personal, priceTier: { ...personal.priceTier, discountedPrice: null } },
+      { ...professional, priceTier: { ...professional.priceTier, discountedPrice: 37.16 } }] };
+    const { promise, requests } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(body)));
 
     expect((await promise).results[0].outcome).toBe('not-free');
+    expect(kinds(requests)).not.toContain('add');
+  });
+
+  it('claims the free licence of a listing whose other licence has no price', async () => {
+    let added = false;
+    const [personal, professional] = listing.licenses;
+    const { priceTier: _priceTier, ...priceless } = professional;
+    const body = { ...listing, licenses: [priceless, personal] };
+    const { promise, requests } = run([asset(A)], (r) => {
+      if (r.kind === 'states') return states({ [A]: added });
+      if (r.kind === 'listing') return ok(body);
+      added = true;
+      return status(204);
+    });
+
+    expect((await promise).results[0].outcome).toBe('claimed');
+    expect(requests.find((r) => r.kind === 'add')).toEqual({ kind: 'add', uid: A, offerId: personal.offerId });
   });
 
   it('matches the listing uid without regard to case', async () => {
     const { promise } = run([asset(A)], (r) => {
       if (r.kind === 'states') return states({ [A]: false });
-      return ok({ ...listing, uid: A.toUpperCase(), licenses: [] });
+      return ok({ ...pricedListing(37.16), uid: A.toUpperCase() });
     });
 
     expect((await promise).results[0].outcome).toBe('not-free');
