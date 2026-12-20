@@ -9,7 +9,7 @@ import { accessHosts } from "@/entrypoints/utils/optionalAccess.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 import { EPIC_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
 import { FAB_LOGIN_URL } from "@/entrypoints/utils/fabGiveaway.ts";
-import { FAB_LICENSE_KEY, readFabLicense } from "@/entrypoints/utils/fabLicense.ts";
+import { FAB_LICENSE_KEY, FabLicenseSlug, readFabLicense } from "@/entrypoints/utils/fabLicense.ts";
 
 function EpicSettings() {
     const [epicCheck, setEpicCheck] = useStorage<boolean>("epicCheck", true);
@@ -20,7 +20,7 @@ function EpicSettings() {
     const [epicAndroidCheck, setEpicAndroidCheck] = useStorage<boolean>("epicAndroidCheck", false);
     const [epicIosCheck, setEpicIosCheck] = useStorage<boolean>("epicIosCheck", false);
     const [fabCheck, setFabCheck] = useStorage<boolean>("fabCheck", false);
-    const [fabLicense, setFabLicense] = useStorage<string>(FAB_LICENSE_KEY, "professional");
+    const [fabLicense, setFabLicense] = useStorage<FabLicenseSlug>(FAB_LICENSE_KEY, "professional");
     const fabLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Fab]);
     // Live and read-only: a store visit can record it while the popup is open.
     const epicLoggedIn = useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic]);

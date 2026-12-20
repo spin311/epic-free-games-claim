@@ -687,30 +687,30 @@
   },
   "gameHideButton": {
     "message": "Hide",
-    "description": "Small button on a game's card in the Free Games tab, under its Claim button: moves the game to the Hidden section. It is still claimed. One short word."
+    "description": "Small button on a game's card in the Free Games tab and on a row in the Claimed tab: moves that one game into the Hidden section (hiddenTitle). It is still claimed. One short word."
   },
   "gameUnhideButton": {
     "message": "Unhide",
-    "description": "Button on a game's card in the Hidden section of the Free Games tab: moves it back to the list. Hiding never changed whether it is claimed. Keep it short."
+    "description": "Button on a game in the Hidden section (hiddenTitle) of the Free Games and Claimed tabs: moves that one game back to the list. Hiding never changed whether it is claimed. Keep it short."
   },
   "hiddenTitle": {
     "message": "Hidden ($COUNT$)",
-    "description": "Free Games tab: heading of the section at the bottom that lists the games the user hid. $COUNT$ is how many, shown in brackets as in comingNextTitle.",
+    "description": "Heading of the folded section at the bottom of the Free Games and Claimed tabs that lists the games the user hid. $COUNT$ is how many, shown in brackets as in comingNextTitle. The button next to it is comingNextShow or comingNextHide.",
     "placeholders": {
       "count": { "content": "$1", "example": "2" }
     }
   },
   "hiddenTip": {
     "message": "Hidden games are still claimed.",
-    "description": "Free Games tab: info tip next to the Hidden heading (hiddenTitle), shown on hover or tap. Hiding only changes the popup list: the game is still claimed, counted and exported."
+    "description": "Info tip next to the Hidden heading (hiddenTitle) on the Free Games and Claimed tabs, shown on hover or tap. Hiding only changes the popup list: the game is still claimed, counted and exported."
   },
   "comingNextHide": {
     "message": "Hide",
-    "description": "Free Games tab: button next to the Coming next heading that collapses the list. One short word."
+    "description": "Button next to a folded section's heading, \"Coming next\" (comingNextTitle) on the Free Games tab or \"Hidden\" (hiddenTitle) on the Free Games and Claimed tabs: folds that section's list away. Not the Hide on a game's card (gameHideButton). One short word."
   },
   "comingNextShow": {
     "message": "Show",
-    "description": "Free Games tab: button next to the Coming next heading that expands the list again. One short word."
+    "description": "Button next to a folded section's heading, \"Coming next\" (comingNextTitle) on the Free Games tab or \"Hidden\" (hiddenTitle) on the Free Games and Claimed tabs: unfolds that section's list. One short word."
   },
   "gameClaimedPrime": {
     "message": "Claimed",
