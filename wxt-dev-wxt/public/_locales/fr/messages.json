@@ -427,6 +427,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic a affiché une vérification de sécurité (« Vérifiez que vous êtes humain ») au lieu de la page d'un jeu"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab a demandé à vérifier votre navigateur. Ouvrez fab.com une fois, puis relancez la récupération."
+  },
   "steamMinRatingLabel": {
     "message": "Note min."
   },

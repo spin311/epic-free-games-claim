@@ -5,7 +5,7 @@ import { FreeGame } from '@/entrypoints/types/freeGame';
 import { AccessGroup } from '@/entrypoints/utils/optionalAccess';
 import { canClaimFromCard, canOpenFromCard, isListOnly, parseGamePick, pickablePlatforms } from './listOnly';
 
-const ALL_GROUPS: ReadonlySet<AccessGroup> = new Set(['gog', 'indieGala', 'primeGaming'] as AccessGroup[]);
+const ALL_GROUPS: ReadonlySet<AccessGroup> = new Set(['gog', 'indieGala', 'primeGaming', 'fab'] as AccessGroup[]);
 
 function game(platform: Platforms, extra: Partial<FreeGame> = {}): FreeGame {
   return { title: 'A game', platform, link: 'https://example.com/a', img: '', ...extra };
@@ -28,6 +28,11 @@ describe('pickablePlatforms', () => {
   it('adds GOG and IndieGala once switched on with their site access', () => {
     const platforms = pickablePlatforms({ gogCheck: true, indieGalaCheck: true, primeGamingCheck: true }, ALL_GROUPS);
     expect([...platforms].sort()).toEqual([Platforms.Epic, Platforms.GOG, Platforms.IndieGala, Platforms.Steam]);
+  });
+
+  it('adds Fab once switched on with its site access, and not without it', () => {
+    expect(pickablePlatforms({ fabCheck: true }, ALL_GROUPS).has(Platforms.Fab as never)).toBe(true);
+    expect(pickablePlatforms({ fabCheck: true }, new Set()).has(Platforms.Fab as never)).toBe(false);
   });
 
   // A claim tab there needs the store's content script, registered only

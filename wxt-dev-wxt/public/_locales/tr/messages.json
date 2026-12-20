@@ -429,6 +429,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic, oyun sayfası yerine bir güvenlik kontrolü gösterdi (\"İnsan olduğunuzu doğrulayın\")"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab tarayıcınızı doğrulamak istedi. fab.com'u bir kez açın, sonra yeniden almayı deneyin."
+  },
   "steamMinRatingLabel": {
     "message": "Min. puan"
   },

@@ -427,6 +427,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic hiện bước kiểm tra bảo mật (\"Xác minh bạn là con người\") thay cho trang game"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab yêu cầu kiểm tra trình duyệt của bạn. Hãy mở fab.com một lần rồi nhận lại."
+  },
   "steamMinRatingLabel": {
     "message": "Đánh giá tối thiểu"
   },

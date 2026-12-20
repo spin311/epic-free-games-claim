@@ -14,6 +14,7 @@ import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
 import { FAB_CLAIM_ATTEMPTS_KEY, FAB_GAMES_KEY } from "@/entrypoints/utils/fabGiveaway.ts";
+import { FAB_LICENSE_KEY, readFabLicense } from "@/entrypoints/utils/fabLicense.ts";
 import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
 import { describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules } from "@/entrypoints/utils/skipRules.ts";
 import {
@@ -174,13 +175,19 @@ async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGro
     if (state === "off") {
         return [`${platform}: off`, `  check: ${describeHealth(check)}`, `  claim: ${describeHealth(claim)}`].join("\n");
     }
-    const extras = platform === Platforms.Epic ? `; ${await describeEpicExtras(granted)}` : "";
+    const extras = await describeStoreExtras(platform, granted);
     return [
         `${platform}: ${state}, ${describeLogin(login)}${extras}`,
         `  check: ${describeHealth(check)}`,
         `  claim: ${describeHealth(claim)}`,
         `  games: ${await describeGames(platform, rules)}`,
     ].join("\n");
+}
+
+async function describeStoreExtras(platform: Platforms, granted: ReadonlySet<AccessGroup>): Promise<string> {
+    if (platform === Platforms.Epic) return `; ${await describeEpicExtras(granted)}`;
+    if (platform === Platforms.Fab) return `; licence ${readFabLicense(await getStorageItem<unknown>(FAB_LICENSE_KEY))}`;
+    return "";
 }
 
 // Defaults as the background applies them: -100% sales on, the mobile platforms off.

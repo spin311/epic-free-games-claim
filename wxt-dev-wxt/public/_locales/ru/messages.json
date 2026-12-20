@@ -483,6 +483,9 @@
   "healthEpicSecurityCheck": {
     "message": "Вместо страницы игры Epic показал проверку безопасности («Подтвердите, что вы человек»)"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab попросил проверить ваш браузер. Откройте fab.com один раз и попробуйте забрать снова."
+  },
   "steamMinRatingLabel": {
     "message": "Мин. рейтинг"
   },

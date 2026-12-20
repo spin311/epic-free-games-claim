@@ -516,11 +516,13 @@ describe('collectDiagnostics', () => {
     const text = await collectDiagnostics(grantedFab);
 
     expect(text).toContain([
-      'Fab: on, logged in',
+      'Fab: on, logged in; licence professional',
       "  check: changed at 2026-12-16T05:30:00.000Z: Fab's free content list has no tiles (never OK)",
       '  claim: no record',
       '  games: Frostscape: claimed; Rocks: tried 2026-12-16T05:00:00.000Z',
     ].join('\n'));
+    await setStorageItem('fabLicense', 'personal');
+    expect(await collectDiagnostics(grantedFab)).toContain('Fab: on, logged in; licence personal\n');
     expect(await collectDiagnostics(grantedNothing)).toContain('Fab: on, no site access');
     await setStorageItem('epicCheck', false);
     expect(await collectDiagnostics(grantedFab)).toContain('Fab: off');

@@ -427,6 +427,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic 顯示了安全驗證（「確認你是真人」），而不是遊戲頁面"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab 要求驗證你的瀏覽器。請開啟一次 fab.com，然後重新領取。"
+  },
   "steamMinRatingLabel": {
     "message": "最低評價"
   },

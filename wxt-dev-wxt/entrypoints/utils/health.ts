@@ -29,6 +29,7 @@ export const HEALTH_DETAIL_KEYS = [
     "healthEpicSecurityCheck",
     "healthEpicNotFree",
     "healthEpicOrderUnchecked",
+    "healthFabSecurityCheck",
 ] as const satisfies readonly MessageKey[];
 
 export type HealthDetailKey = (typeof HEALTH_DETAIL_KEYS)[number];

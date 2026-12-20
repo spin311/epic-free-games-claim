@@ -23,7 +23,8 @@ import { storage } from '#imports';
 import { t } from '../utils/i18n';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
 import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from '../utils/claimProgress';
-import { FAB_BLADE_URL } from '../utils/fabGiveaway';
+import { FAB_BLADE_URL, FAB_FREE_PAGE_URL } from '../utils/fabGiveaway';
+import { fabRequestInMainWorld, type FabPageRequest, type FabPageResponse } from '../utils/fabPageRequest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9804,5 +9805,323 @@ describe('Fab switched on', () => {
 
     expect(switchedOn).not.toHaveBeenCalled();
     expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam']);
+  });
+});
+
+describe('Fab claims', () => {
+  type Listing = { uid: string; title: string; licenses: { slug: string; offerId: string }[] };
+  const TAB_ID = 41;
+  const listings: Listing[] = fabBlade.tiles.map((tile: { listing: Listing }) => tile.listing);
+  const UIDS = listings.map((listing) => listing.uid);
+  const fabLink = (uid: string) => `https://www.fab.com/listings/${uid}`;
+  const listedAssets = () => listings.map((listing) => ({ title: listing.title, platform: Platforms.Fab, link: fabLink(listing.uid), img: '' }));
+  const answer = (status: number, body: unknown = null): FabPageResponse => ({ status, body, challenged: false });
+
+  // fab.com signed in, as the probe saw it on Dec 20 2026: listings-states reads the library, add-to-library answers 204.
+  function signedInFab(owned: string[] = []) {
+    const library = new Set(owned);
+    return (request: FabPageRequest): FabPageResponse => {
+      if (request.kind === 'blade') return answer(200, fabBlade);
+      if (request.kind === 'states') return answer(200, request.uids.map((uid) => ({ uid, acquired: library.has(uid) })));
+      if (request.kind === 'listing') return answer(200, listings.find((listing) => listing.uid === request.uid));
+      library.add(request.uid);
+      return answer(204);
+    };
+  }
+
+  // The title poll is the call without args; a page request carries its request as the one arg.
+  function mockFabTab(respond: (request: FabPageRequest) => FabPageResponse, title = 'Limited-Time Free | Fab') {
+    const requests: FabPageRequest[] = [];
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (injection: { args?: unknown[] }) => {
+      const request = injection.args?.[0] as FabPageRequest | undefined;
+      if (!request) return [{ result: title }];
+      requests.push(request);
+      return [{ result: respond(request) }];
+    }) as never);
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    return { requests, executeScript, create, remove };
+  }
+
+  function fabRunner() {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.waitForTabToLoad = async () => {};
+    runner.wait = async () => {};
+    runner.claimTabsThisRun = 0;
+    return runner;
+  }
+
+  const claimLines = async () => (await readActivityLog()).map((entry) => entry.text).filter((text) => text.startsWith('Fab claim'));
+  const logLines = async () => (await readActivityLog()).map((entry) => entry.text);
+  const claimHealth = () => getStorageItem<PlatformHealth>(healthKey(Platforms.Fab, 'claim'));
+  const linesFor = (outcome: string) => UIDS.map((uid) => `Fab claim www.fab.com/listings/${uid}: ${outcome}`);
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await setStorageItem('fabCheck', true);
+    vi.stubGlobal('fetch', respondWith(200, JSON.stringify(fabBlade)));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('claims the period in one fab.com tab and records each asset', async () => {
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create).toHaveBeenCalledWith({ url: FAB_FREE_PAGE_URL, active: false });
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(runner.claimTabsThisRun).toBe(1);
+    // The chosen licence, from the listing read just before each POST.
+    expect(requests.filter((request) => request.kind === 'add')).toEqual(listings.map((listing) => ({
+      kind: 'add', uid: listing.uid, offerId: listing.licenses.find((licence) => licence.slug === 'professional')?.offerId,
+    })));
+    expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+    expect((await getStorageItem<{ claimed?: boolean }[]>('fabGames'))?.map((game) => game.claimed)).toEqual([true, true, true]);
+    const history = (await getStorageItem<{ platform: string; title: string }[]>('claimHistory')) ?? [];
+    expect(history.filter((record) => record.platform === Platforms.Fab).map((record) => record.title).sort())
+      .toEqual(listings.map((listing) => listing.title).sort());
+    expect(await getStorageItem('counter')).toBe(3);
+    expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(await claimLines()).toEqual(linesFor('claimed'));
+  });
+
+  it('opens no tab while Fab is recorded signed out, unless forced', async () => {
+    await setStorageItem('fabLoggedIn', false);
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await logLines()).toContain('Fab: signed out, so no claim tab opened');
+
+    await runner.getFabGamesList(true, true);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  it('leaves an asset tried less than a day ago for tomorrow', async () => {
+    await setStorageItem('fabClaimAttempts', { [fabLink(UIDS[0])]: new Date(Date.now() - 60 * 60_000).toISOString() });
+    const { requests } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1], UIDS[2]] });
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[1], UIDS[2]]);
+    expect(Object.keys((await getStorageItem<object>('fabClaimAttempts')) ?? {}).sort()).toEqual(UIDS.map(fabLink).sort());
+    expect(await logLines()).toContain('Fab: 1 asset tried less than a day ago waits for its retry');
+  });
+
+  it('keeps the claimed record to what is listed, whatever case a uid was stored in', async () => {
+    await setStorageItem('fabClaimed', [UIDS[0].toUpperCase(), 'f0000000-0000-4000-8000-000000000000']);
+    const { requests } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1], UIDS[2]] });
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0].toUpperCase(), UIDS[1], UIDS[2]]);
+    expect((await getStorageItem<{ claimed?: boolean }[]>('fabGames'))?.map((game) => game.claimed)).toEqual([true, true, true]);
+  });
+
+  it('records signed out, clears attempts and shows "!" on a 401', async () => {
+    const { requests, remove } = mockFabTab(() => answer(401));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests).toEqual([{ kind: 'states', uids: UIDS }]);
+    expect(await getStorageItem('fabLoggedIn')).toBe(false);
+    expect(await getStorageItem('fabClaimAttempts')).toEqual({});
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(await getStorageItem('fabClaimed')).toBeNull();
+    expect(await claimHealth()).toBeNull();
+    expect(await claimLines()).toEqual(linesFor('signed-out'));
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it('records "changed" with the step and status when no asset was claimed', async () => {
+    const signedIn = signedInFab();
+    mockFabTab((request) => request.kind === 'listing' ? answer(404) : signedIn(request));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect((await claimHealth())?.lastError).toMatchObject({ problem: 'changed', detail: 'listing 404' });
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(await claimLines()).toEqual(linesFor('failed (listing 404)'));
+  });
+
+  it('closes the tab, stamps attempts and shows no warning when the tab is closed mid-claim', async () => {
+    await setStorageItem('gogCheck', true);
+    const { remove } = mockFabTab(() => { throw new Error(`No tab with id: ${TAB_ID}.`); });
+    remove.mockRejectedValue(new Error(`No tab with id: ${TAB_ID}.`) as never);
+    const runner = fabRunner();
+    runner.getEpicGamesList = async () => {};
+    runner.getSteamGamesList = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    const gogChecks: boolean[] = [];
+    runner.checkGog = async (_force: boolean, shouldClaim: boolean) => { gogChecks.push(shouldClaim); };
+
+    await runner.runFreeGamesChecks();
+
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(Object.keys((await getStorageItem<object>('fabClaimAttempts')) ?? {}).sort()).toEqual(UIDS.map(fabLink).sort());
+    expect(await claimHealth()).toBeNull();
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastOkAt).toEqual(expect.any(String));
+    expect(await claimLines()).toEqual(linesFor('failed (states 0)'));
+    expect(gogChecks).toEqual([true]);
+  });
+
+  it("reports \"action\" when Cloudflare's check stays for 60 s", async () => {
+    vi.useFakeTimers();
+    const { requests, executeScript, remove } = mockFabTab(signedInFab(), 'Just a moment...');
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+
+    const run = runner.runFabClaimTab(listedAssets(), { pickedByUser: false });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await run;
+
+    expect(requests).toEqual([]);
+    // A title poll every 3 s, which is also what keeps Chrome's worker awake.
+    expect(executeScript).toHaveBeenCalledTimes(21);
+    expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabSecurityCheck' });
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(await claimLines()).toEqual(linesFor('action'));
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it("claims once Cloudflare's check passes", async () => {
+    vi.useFakeTimers();
+    let title = 'Just a moment...';
+    const requests: FabPageRequest[] = [];
+    const respond = signedInFab();
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (injection: { args?: unknown[] }) => {
+      const request = injection.args?.[0] as FabPageRequest | undefined;
+      if (!request) return [{ result: title }];
+      requests.push(request);
+      return [{ result: respond(request) }];
+    }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+
+    const run = runner.runFabClaimTab(listedAssets().slice(0, 1), { pickedByUser: false });
+    await vi.advanceTimersByTimeAsync(6_000);
+    title = 'Limited-Time Free | Fab';
+    await vi.advanceTimersByTimeAsync(10_000);
+    await run;
+
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(1);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0]]);
+  });
+
+  it('keeps the worker awake while a page request waits, and stops once it settles', async () => {
+    vi.useFakeTimers();
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((() =>
+      new Promise((resolve) => setTimeout(() => resolve([{ result: answer(200, []) }]), 10_000))) as never);
+    const runner = Object.create(background);
+    const keepAlive = vi.spyOn(runner, 'keepWorkerAlive').mockResolvedValue(undefined as never);
+    const request: FabPageRequest = { kind: 'states', uids: [UIDS[0]] };
+
+    const response = runner.fabPageRequest(TAB_ID, request);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(await response).toEqual(answer(200, []));
+    expect(executeScript).toHaveBeenCalledWith({ target: { tabId: TAB_ID }, world: 'MAIN', args: [request], func: fabRequestInMainWorld });
+    expect(keepAlive).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(keepAlive).toHaveBeenCalledTimes(3);
+  });
+
+  it("claims a card's pick through the same tab, list-only mode included", async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('fabGames', listedAssets());
+    await setStorageItem('fabClaimed', [UIDS[0].toUpperCase()]);
+    const { requests, create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    const pick = (uid: string) =>
+      runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(uid) } });
+
+    await pick(UIDS[1]);
+    await pick(UIDS[0]);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1]] });
+    expect(requests.filter((request) => request.kind === 'add').map((request) => 'uid' in request && request.uid)).toEqual([UIDS[1]]);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0].toUpperCase(), UIDS[1]]);
+    expect(await getStorageItem('fabClaimAttempts')).toEqual({ [fabLink(UIDS[1])]: expect.any(String) });
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(await logLines()).toContain(`Fab: claiming www.fab.com/listings/${UIDS[1]}, picked in the popup`);
+  });
+
+  it('rechecks a Fab sign-in from listings-states', async () => {
+    await setStorageItem('fabGames', listedAssets());
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('', { status: 401 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(fetchStore).toHaveBeenCalledWith(`https://www.fab.com/i/users/me/listings-states?listing_ids=${UIDS[0]}`, { credentials: 'include' });
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+
+    fetchStore.mockImplementation(async () => new Response('[]', { status: 200 }));
+    await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
+
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+
+    await runner.recheckLogins(new Date('2026-12-20T10:10:00Z'));
+
+    expect(fetchStore).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the period from a fab.com tab when the worker gets 403, and claims in that tab', async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests[0]).toEqual({ kind: 'blade' });
+    expect((await getStorageItem<{ title: string; claimed?: boolean }[]>('fabGames'))?.map((game) => [game.title, game.claimed === true]))
+      .toEqual(listings.map((listing) => [listing.title, true]));
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(3);
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastOkAt).toEqual(expect.any(String));
+    expect(runner.claimTabsThisRun).toBe(1);
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it('only lists from the fab.com tab when the run claims nothing', async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(false, false);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests).toEqual([{ kind: 'blade' }]);
+    expect((await getStorageItem<{ title: string }[]>('fabGames'))?.map((game) => game.title)).toEqual(listings.map((listing) => listing.title));
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
   });
 });

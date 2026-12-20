@@ -106,7 +106,11 @@ async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Req
 export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | null {
   if (results.some((result) => result.outcome === "claimed" || result.outcome === "owned")) return "ok";
   if (results.some((result) => result.outcome === "action")) return "action";
+  return fabChangedResult(results) ? "changed" : null;
+}
+
+// A failure Fab answered (not an outage or no answer at all): the claim path itself no longer works.
+export function fabChangedResult(results: readonly FabAssetResult[]): FabAssetResult | undefined {
   const answeredWrong = (status: number) => status > 0 && status !== 407 && status !== 429 && status < 500;
-  if (results.some((result) => result.outcome === "failed" && answeredWrong(result.status ?? 0))) return "changed";
-  return null;
+  return results.find((result) => result.outcome === "failed" && answeredWrong(result.status ?? 0));
 }

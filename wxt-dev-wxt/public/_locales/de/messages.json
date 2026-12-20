@@ -429,6 +429,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic zeigte eine Sicherheitsprüfung (\"Bestätigen Sie, dass Sie ein Mensch sind\") statt einer Spielseite"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab wollte Ihren Browser prüfen. Öffnen Sie fab.com einmal und versuchen Sie es dann erneut."
+  },
   "steamMinRatingLabel": {
     "message": "Min. Bewertung"
   },

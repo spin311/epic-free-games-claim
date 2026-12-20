@@ -537,6 +537,9 @@
   "healthEpicSecurityCheck": {
     "message": "عرض Epic فحصًا أمنيًا (\"تحقق من أنك إنسان\") بدلًا من صفحة اللعبة"
   },
+  "healthFabSecurityCheck": {
+    "message": "طلب Fab التحقق من متصفحك. افتح fab.com مرة واحدة، ثم حاول الحصول مرة أخرى."
+  },
   "steamMinRatingLabel": {
     "message": "أدنى تقييم"
   },

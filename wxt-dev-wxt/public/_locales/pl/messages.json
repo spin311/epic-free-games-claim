@@ -481,6 +481,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic wyświetlił kontrolę bezpieczeństwa („Potwierdź, że jesteś człowiekiem”) zamiast strony gry"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab poprosił o sprawdzenie przeglądarki. Otwórz raz fab.com, a potem odbierz ponownie."
+  },
   "steamMinRatingLabel": {
     "message": "Min. ocena"
   },

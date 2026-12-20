@@ -15,6 +15,7 @@ export function isListOnly(value: unknown): boolean {
 export const PICKABLE_GAME_LISTS = {
     [Platforms.Epic]: "epicGames",
     [Platforms.Steam]: "steamGames",
+    [Platforms.Fab]: "fabGames",
     [Platforms.GOG]: "gogGames",
     [Platforms.IndieGala]: "indieGalaGames",
 } as const;

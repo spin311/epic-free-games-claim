@@ -480,6 +480,10 @@
     "message": "Epic showed a security check (\"Verify you are human\") instead of a game's page",
     "description": "Tooltip on Epic's \"Needs you\" warning: what Epic showed. \"Verify you are human\" is the check's own wording; use the usual wording in your language."
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab asked to check your browser. Open fab.com once, then claim again.",
+    "description": "Tooltip on Fab's \"Needs you\" warning: Fab showed its browser check (Cloudflare's \"Just a moment...\") in the extension's fab.com tab and it did not pass. Keep Fab and fab.com as they are."
+  },
   "steamMinRatingLabel": {
     "message": "Min. rating",
     "description": "Settings, in Skip games: label before the dropdown for the lowest review score a free Steam game needs to be claimed."

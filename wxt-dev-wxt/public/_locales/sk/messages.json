@@ -456,6 +456,9 @@
   "healthEpicSecurityCheck": {
     "message": "Epic namiesto stránky hry zobrazil bezpečnostnú kontrolu („Overte, že ste človek“)"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab chcel overiť váš prehliadač. Raz otvorte fab.com a potom skúste získať znova."
+  },
   "steamMinRatingLabel": {
     "message": "Min. hodnotenie"
   },

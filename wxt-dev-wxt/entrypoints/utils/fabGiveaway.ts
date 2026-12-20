@@ -40,6 +40,11 @@ export function fabListingUid(link: string | undefined): string | null {
   }
 }
 
+// Signed in it answers 200, signed out 401.
+export function fabListingsStatesUrl(uid: string): string {
+  return `${FAB_ORIGIN}/i/users/me/listings-states?listing_ids=${uid}`;
+}
+
 type PricedLicence = Json & { priceTier: Json & { discountedPrice: number } };
 
 // A licence can carry no price (`null` on a "reference only" licence beside priced ones).
@@ -106,7 +111,7 @@ export async function fetchFabFreeContent(fetchImpl: typeof fetch): Promise<Free
 
 // Only a mark for the popup and problem reports, as withIndieGalaClaimStatus.
 export function withFabClaimStatus(listed: readonly FreeGame[], claimedUids: readonly string[]): FreeGame[] {
-  const claimed = new Set(claimedUids);
+  const claimed = new Set(claimedUids.map((uid) => uid.toLowerCase()));
   return listed.map((game) => {
     const uid = fabListingUid(game.link);
     return uid !== null && claimed.has(uid) ? { ...game, claimed: true } : game;
