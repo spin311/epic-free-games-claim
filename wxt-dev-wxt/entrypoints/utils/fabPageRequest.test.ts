@@ -7,7 +7,7 @@ const OFFER = '86cc7f1333974d3b8ce21c06ee9ca590';
 const fetchMock = vi.fn();
 
 function answer(status: number, body: string, headers: Record<string, string> = {}, type: ResponseType = 'basic') {
-  const response = new Response(status === 204 ? null : body, { status: status === 204 ? 204 : status, headers });
+  const response = new Response(status === 204 ? null : body, { status, headers });
   Object.defineProperty(response, 'type', { value: type });
   return response;
 }
@@ -39,6 +39,29 @@ describe('fabRequestInMainWorld', () => {
     expect(init.headers['x-requested-with']).toBe('XMLHttpRequest');
     expect(init.body).toBeInstanceOf(URLSearchParams);
     expect(init.body.toString()).toBe(`offer_id=${OFFER}`);
+  });
+
+  it('sends the accept header and no CSRF header without the cookie', async () => {
+    document.cookie = 'fab_csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    fetchMock.mockResolvedValue(answer(200, '[]', { 'content-type': 'application/json' }));
+
+    await fabRequestInMainWorld({ kind: 'listing', uid: UID });
+
+    const { headers } = fetchMock.mock.calls[0][1];
+    expect(headers.accept).toBe('application/json');
+    expect(headers['x-csrftoken']).toBeUndefined();
+  });
+
+  // scripting.executeScript sends the function's source alone, without its module.
+  it('works rebuilt from its own source', async () => {
+    const isolated = new Function(`return (${fabRequestInMainWorld.toString()})`)();
+    fetchMock.mockResolvedValue(answer(204, ''));
+
+    const result = await isolated({ kind: 'add', uid: UID, offerId: OFFER });
+
+    expect(result).toEqual({ status: 204, body: null, challenged: false });
+    expect(fetchMock.mock.calls[0][0]).toBe(`/i/listings/${UID}/add-to-library`);
+    expect(fetchMock.mock.calls[0][1].headers['x-csrftoken']).toBe('test-token');
   });
 
   it('reads the states and listing calls without cache', async () => {

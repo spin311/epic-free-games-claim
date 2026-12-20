@@ -1,4 +1,4 @@
-import { pickFreeOffer, type FabLicenseSlug } from "./fabLicense";
+import { pickFreeOffer, readsAsFabListing, type FabLicenseSlug } from "./fabLicense";
 import type { FabPageRequest, FabPageResponse } from "./fabPageRequest";
 
 export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action";
@@ -23,7 +23,8 @@ export interface FabClaimRun {
 type Request = (request: FabPageRequest) => Promise<FabPageResponse>;
 
 function acquiredByUid(body: unknown): Map<string, boolean> | null {
-  const items = Array.isArray(body) ? body : body && typeof body === "object" ? (body as { results?: unknown }).results : null;
+  let items: unknown = body;
+  if (!Array.isArray(items) && body && typeof body === "object") items = (body as { results?: unknown }).results;
   if (!Array.isArray(items)) return null;
   const acquired = new Map<string, boolean>();
   for (const item of items) {
@@ -34,7 +35,7 @@ function acquiredByUid(body: unknown): Map<string, boolean> | null {
   return acquired;
 }
 
-// A challenge or a 401 ends the asset's calls with an outcome of its own; anything else not 2xx is a failure.
+// A challenge or a 401 ends the asset's calls, and the run's, with an outcome of its own; anything else not 2xx is a failure.
 function stoppedBy(response: FabPageResponse): "action" | "signed-out" | null {
   if (response.challenged) return "action";
   return response.status === 401 ? "signed-out" : null;
@@ -58,10 +59,10 @@ export async function claimFabAssets(
   if (!owned) return { signedIn: null, results: all("failed", { step: "states", status: first.status }) };
 
   const results: FabAssetResult[] = [];
-  let signedOut = false;
+  let halted: "action" | "signed-out" | null = null;
   for (const asset of assets) {
-    if (signedOut) {
-      results.push({ ...asset, outcome: "signed-out" });
+    if (halted) {
+      results.push({ ...asset, outcome: halted });
       continue;
     }
     if (owned.get(asset.uid.toLowerCase())) {
@@ -69,10 +70,10 @@ export async function claimFabAssets(
       continue;
     }
     const result = await claimOne(asset, preferred, request, pause);
-    signedOut = result.outcome === "signed-out";
+    if (result.outcome === "signed-out" || result.outcome === "action") halted = result.outcome;
     results.push(result);
   }
-  return { signedIn: true, results };
+  return { signedIn: results.some((result) => result.outcome === "signed-out") ? false : true, results };
 }
 
 async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Request, pause: () => Promise<void>): Promise<FabAssetResult> {
@@ -84,6 +85,8 @@ async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Req
   await pause();
   const listing = await request({ kind: "listing", uid: asset.uid });
   if (listing.status !== 200) return fail("listing", listing);
+
+  if (!readsAsFabListing(listing.body, asset.uid)) return { ...asset, outcome: "failed", step: "listing", status: listing.status };
 
   // The price is read from this fetch only: no zero, no POST.
   const offer = pickFreeOffer(listing.body, preferred);
@@ -103,6 +106,7 @@ async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Req
 export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | null {
   if (results.some((result) => result.outcome === "claimed" || result.outcome === "owned")) return "ok";
   if (results.some((result) => result.outcome === "action")) return "action";
-  if (results.some((result) => result.outcome === "failed" && (result.status ?? 0) > 0)) return "changed";
+  const answeredWrong = (status: number) => status > 0 && status !== 407 && status !== 429 && status < 500;
+  if (results.some((result) => result.outcome === "failed" && answeredWrong(result.status ?? 0))) return "changed";
   return null;
 }

@@ -107,18 +107,18 @@ describe('claimFabAssets', () => {
   });
 
   it('keeps going when one listing answers 404', async () => {
-    let calls = 0;
+    const added = new Set<string>();
     const { promise } = run([asset(A), asset(B), asset(C)], (r) => {
-      if (r.kind === 'states') return states({ [A]: false, [B]: false, [C]: false });
-      if (r.kind === 'listing') return r.uid === A ? status(404) : ok(listing);
-      calls += 1;
+      if (r.kind === 'states') return states(Object.fromEntries([A, B, C].map((uid) => [uid, added.has(uid)])));
+      if (r.kind === 'listing') return r.uid === A ? status(404) : ok({ ...listing, uid: r.uid });
+      if (r.kind === 'add') added.add(r.uid);
       return status(204);
     });
 
     const outcome = await promise;
 
-    expect(outcome.results[0]).toMatchObject({ outcome: 'failed', step: 'listing', status: 404 });
-    expect(calls).toBe(2);
+    expect(outcome.results.map((r) => r.outcome)).toEqual(['failed', 'claimed', 'claimed']);
+    expect(outcome.results[0]).toMatchObject({ step: 'listing', status: 404 });
   });
 
   it('marks a confirm without acquired as failed', async () => {
@@ -135,9 +135,63 @@ describe('claimFabAssets', () => {
     const down = await run([asset(A)], () => status(500)).promise;
     expect(down.signedIn).toBeNull();
     expect(down.results[0]).toMatchObject({ outcome: 'failed', step: 'states', status: 500 });
+    expect(fabClaimStage(down.results)).toBeNull();
 
     const odd = await run([asset(A)], () => ok({ nope: true })).promise;
     expect(odd.results[0]).toMatchObject({ outcome: 'failed', step: 'states', status: 200 });
+  });
+
+  it.each([
+    ['a body that is not an object', null],
+    ['licenses that is not an array', { ...listing, licenses: 'x' }],
+    ['a discounted price that is a string', pricedListing('0.00')],
+    ['a discounted price that is missing', pricedListing(undefined)],
+    ['another listing\'s uid', { ...listing, uid: B }],
+  ])('reads %s as a changed listing and never posts', async (_, body) => {
+    const { promise, requests } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(body)));
+
+    expect((await promise).results[0]).toMatchObject({ outcome: 'failed', step: 'listing', status: 200 });
+    expect(kinds(requests)).not.toContain('add');
+  });
+
+  it('keeps a permanently free listing (discounted price null) as not free', async () => {
+    const { promise } = run([asset(A)], (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(pricedListing(null))));
+
+    expect((await promise).results[0].outcome).toBe('not-free');
+  });
+
+  it('matches the listing uid without regard to case', async () => {
+    const { promise } = run([asset(A)], (r) => {
+      if (r.kind === 'states') return states({ [A]: false });
+      return ok({ ...listing, uid: A.toUpperCase(), licenses: [] });
+    });
+
+    expect((await promise).results[0].outcome).toBe('not-free');
+  });
+
+  it('is signed out when a later call answers 401, even though states answered 200', async () => {
+    let added = false;
+    const { promise } = run([asset(A)], (r) => {
+      if (r.kind === 'states') return added ? status(401) : states({ [A]: false });
+      if (r.kind === 'listing') return ok(listing);
+      added = true;
+      return status(204);
+    });
+
+    const outcome = await promise;
+
+    expect(outcome.signedIn).toBe(false);
+    expect(outcome.results[0].outcome).toBe('signed-out');
+  });
+
+  it('stops the rest of the run at a challenge', async () => {
+    const { promise, requests } = run([asset(A), asset(B)], (r) => {
+      if (r.kind === 'states') return states({ [A]: false, [B]: false });
+      return status(403, true);
+    });
+
+    expect((await promise).results.map((r) => r.outcome)).toEqual(['action', 'action']);
+    expect(requests.filter((r) => r.kind === 'listing')).toHaveLength(1);
   });
 
   it('does nothing for no assets', async () => {
@@ -155,5 +209,8 @@ describe('fabClaimStage', () => {
   it('is changed when nothing worked and a call failed', () => expect(fabClaimStage([r('failed', 403)])).toBe('changed'));
   it('ignores calls that got no answer', () => expect(fabClaimStage([r('failed', 0)])).toBeNull());
   it('is action for a challenge', () => expect(fabClaimStage([r('action')])).toBe('action'));
+  it.each([407, 429, 500, 503])('treats a %i answer as an outage, not a changed store', (code) => {
+    expect(fabClaimStage([r('failed', code)])).toBeNull();
+  });
   it('is nothing for signed out or not free', () => expect(fabClaimStage([r('signed-out'), r('not-free')])).toBeNull());
 });

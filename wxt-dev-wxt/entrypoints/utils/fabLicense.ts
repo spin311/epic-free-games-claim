@@ -28,3 +28,16 @@ export function pickFreeOffer(listing: unknown, preferred: FabLicenseSlug): FabO
   const offers = licences.map(freeOffer).filter((offer): offer is FabOffer => offer !== null);
   return offers.find((offer) => offer.slug === preferred) ?? offers[0] ?? null;
 }
+
+// A listing that does not read this way is a changed page, not a sale that ended.
+export function readsAsFabListing(listing: unknown, uid: string): boolean {
+  if (!listing || typeof listing !== "object") return false;
+  const { uid: listed, licenses } = listing as { uid?: unknown; licenses?: unknown };
+  if (typeof listed !== "string" || listed.toLowerCase() !== uid.toLowerCase() || !Array.isArray(licenses)) return false;
+  return licenses.every((licence) => {
+    const tier = licence && typeof licence === "object" ? (licence as { priceTier?: unknown }).priceTier : null;
+    if (!tier || typeof tier !== "object") return false;
+    const discounted = (tier as { discountedPrice?: unknown }).discountedPrice;
+    return discounted === null || typeof discounted === "number";
+  });
+}
