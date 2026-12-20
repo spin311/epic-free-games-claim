@@ -21,6 +21,11 @@ export interface FabClaimRun {
 }
 
 type Request = (request: FabPageRequest) => Promise<FabPageResponse>;
+type Pause = (ms: number) => Promise<void>;
+
+const FAB_CALL_SPACING_MS = 1000;
+// Fab's library read can lag its add-to-library answer, so a confirm that doesn't say acquired is read once more.
+const CONFIRM_WAITS_MS = [FAB_CALL_SPACING_MS, 3000];
 
 function acquiredByUid(body: unknown): Map<string, boolean> | null {
   let items: unknown = body;
@@ -45,7 +50,7 @@ export async function claimFabAssets(
   assets: readonly FabAsset[],
   preferred: FabLicenseSlug,
   request: Request,
-  pause: () => Promise<void>,
+  pause: Pause,
 ): Promise<FabClaimRun> {
   if (assets.length === 0) return { signedIn: null, results: [] };
 
@@ -76,13 +81,13 @@ export async function claimFabAssets(
   return { signedIn: results.some((result) => result.outcome === "signed-out") ? false : true, results };
 }
 
-async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Request, pause: () => Promise<void>): Promise<FabAssetResult> {
+async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Request, pause: Pause): Promise<FabAssetResult> {
   const fail = (step: NonNullable<FabAssetResult["step"]>, response: FabPageResponse): FabAssetResult => {
     const stop = stoppedBy(response);
     return stop ? { ...asset, outcome: stop } : { ...asset, outcome: "failed", step, status: response.status };
   };
 
-  await pause();
+  await pause(FAB_CALL_SPACING_MS);
   const listing = await request({ kind: "listing", uid: asset.uid });
   if (listing.status !== 200) return fail("listing", listing);
 
@@ -92,15 +97,17 @@ async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Req
   const offer = pickFreeOffer(listing.body, preferred);
   if (!offer) return { ...asset, outcome: "not-free" };
 
-  await pause();
+  await pause(FAB_CALL_SPACING_MS);
   const added = await request({ kind: "add", uid: asset.uid, offerId: offer.offerId });
   if (added.status < 200 || added.status > 299) return fail("add", added);
 
-  await pause();
-  const confirm = await request({ kind: "states", uids: [asset.uid] });
-  if (confirm.status !== 200) return fail("confirm", confirm);
-  const acquired = acquiredByUid(confirm.body)?.get(asset.uid.toLowerCase());
-  return acquired ? { ...asset, outcome: "claimed" } : { ...asset, outcome: "failed", step: "confirm", status: confirm.status };
+  for (const waitMs of CONFIRM_WAITS_MS) {
+    await pause(waitMs);
+    const confirm = await request({ kind: "states", uids: [asset.uid] });
+    if (confirm.status !== 200) return fail("confirm", confirm);
+    if (acquiredByUid(confirm.body)?.get(asset.uid.toLowerCase())) return { ...asset, outcome: "claimed" };
+  }
+  return { ...asset, outcome: "failed", step: "confirm", status: 200 };
 }
 
 export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | null {

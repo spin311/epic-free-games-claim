@@ -9105,6 +9105,28 @@ describe('claim warnings after an update, and a store switched off', () => {
       expect((await healthOf(platform, 'claim'))?.dismissedAt).toBeUndefined();
     });
 
+    // Fab is a store under Epic: Epic's switch going off turns it off too.
+    it("epicCheck going false sets Fab's records aside as well", async () => {
+      await setStorageItem('fabCheck', true);
+      await warnAt(Platforms.Fab, 'check');
+      await warnAt(Platforms.Fab, 'claim');
+
+      await changed('epicCheck', false, true);
+
+      expect((await healthOf(Platforms.Fab, 'check'))?.dismissedWhy).toBe('storeOff');
+      expect((await healthOf(Platforms.Fab, 'claim'))?.dismissedWhy).toBe('storeOff');
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('Fab warnings set aside: its switch went off');
+    });
+
+    it('sets Fab aside once when Epic and Fab go off in one change', async () => {
+      const runner = Object.create(background);
+      runner.handleStoreSwitchOff = vi.fn().mockResolvedValue(undefined);
+
+      await runner.handleStorageChange({ epicCheck: { newValue: false, oldValue: true }, fabCheck: { newValue: false, oldValue: true } }, 'local');
+
+      expect(runner.handleStoreSwitchOff.mock.calls.map(([platform]: [Platforms]) => platform)).toEqual([Platforms.Epic, Platforms.Fab]);
+    });
+
     it('leaves the other stores alone and logs nothing when nothing was set aside', async () => {
       await warnAt(Platforms.Steam, 'claim');
 
@@ -9775,6 +9797,10 @@ describe('Fab switched on', () => {
     await setStorageItem('fabCheck', true);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('adds Fab to a saved chip list from the background, and leaves an unsaved one unsaved', async () => {
     for (const oldValue of [false, undefined]) {
       await setStorageItem('visiblePlatforms', ['Steam']);
@@ -9894,20 +9920,99 @@ describe('Fab claims', () => {
     expect(await claimLines()).toEqual(linesFor('claimed'));
   });
 
-  it('opens no tab while Fab is recorded signed out, unless forced', async () => {
+  // The worker's own requests: the blade, and listings-states for the sign-in check.
+  function stubFabWorker(statesStatus: number) {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).startsWith(fabStatesUrl(''))
+        ? new Response(statesStatus === 200 ? '[]' : '', { status: statesStatus })
+        : new Response(JSON.stringify(fabBlade), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+  const fabStatesUrl = (uid: string) => `https://www.fab.com/i/users/me/listings-states?listing_ids=${uid}`;
+  const statesCalls = (fetchMock: ReturnType<typeof stubFabWorker>) =>
+    fetchMock.mock.calls.filter(([input]) => String(input).startsWith(fabStatesUrl('')));
+
+  it('opens no tab while Fab is recorded signed out and listings-states still says so, unless forced', async () => {
     await setStorageItem('fabLoggedIn', false);
+    const fetchMock = stubFabWorker(401);
     const { create } = mockFabTab(signedInFab());
     const runner = fabRunner();
 
     await runner.getFabGamesList(true, false);
 
     expect(create).not.toHaveBeenCalled();
+    expect(statesCalls(fetchMock).map(([input]) => String(input))).toEqual([fabStatesUrl(UIDS[0])]);
+    expect(await getStorageItem('fabLoggedIn')).toBe(false);
     expect(await logLines()).toContain('Fab: signed out, so nothing claimed');
 
     await runner.getFabGamesList(true, true);
 
     expect(create).toHaveBeenCalledOnce();
+    expect(statesCalls(fetchMock)).toHaveLength(1);
     expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  it('learns a sign-in from listings-states on a run while recorded signed out, and claims', async () => {
+    await setStorageItem('fabLoggedIn', false);
+    const fetchMock = stubFabWorker(200);
+    const { create, requests } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(statesCalls(fetchMock)).toEqual([[fabStatesUrl(UIDS[0]), expect.objectContaining({ credentials: 'include' })]]);
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(3);
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  it('asks listings-states nothing on a run while signed in or not yet known', async () => {
+    for (const state of [true, null]) {
+      await setStorageItem('fabLoggedIn', state);
+      const fetchMock = stubFabWorker(200);
+      mockFabTab(signedInFab());
+
+      await fabRunner().getFabGamesList(true, false);
+
+      expect(statesCalls(fetchMock)).toEqual([]);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('carries on signed out when the sign-in check fails, and logs it', async () => {
+    await setStorageItem('fabLoggedIn', false);
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).startsWith(fabStatesUrl(''))) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify(fabBlade), { status: 200 });
+    }));
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+
+    await expect(runner.getFabGamesList(true, false)).resolves.toBeUndefined();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBe(false);
+    expect(await logLines()).toContainEqual(expect.stringMatching(/^error in Fab sign-in check: /));
+    expect(await getStorageItem<unknown[]>('fabGames')).toHaveLength(3);
+  });
+
+  it('keeps the listing as it was and records "changed" when the blade reads wrong', async () => {
+    const before = listedAssets().slice(0, 1);
+    await setStorageItem('fabGames', before);
+    vi.stubGlobal('fetch', respondWith(200, JSON.stringify({ items: [] })));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    runner.runOutcomes = [];
+
+    await runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastError).toMatchObject({ problem: 'changed' });
+    expect(runner.runOutcomes).toEqual([{ platform: Platforms.Fab, outcome: 'changed' }]);
+    expect(await getStorageItem('fabGames')).toEqual(before);
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('leaves an asset tried less than a day ago for tomorrow', async () => {
@@ -10178,6 +10283,47 @@ describe('Fab claims', () => {
     await runner.recheckLogins(new Date('2026-12-20T10:10:00Z'));
 
     expect(fetchStore).toHaveBeenCalledTimes(2);
+  });
+
+  it("rechecks with a claimed asset's uid when nothing is listed, and asks nothing without one", async () => {
+    await setStorageItem('claimHistory', [
+      { title: 'Steam game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', claimedAt: '2026-12-19T10:00:00.000Z' },
+      { title: 'Fab page', platform: Platforms.Fab, link: 'https://www.fab.com/limited-time-free', claimedAt: '2026-12-19T10:00:00.000Z' },
+      { title: listings[1].title, platform: Platforms.Fab, link: fabLink(UIDS[1].toUpperCase()), claimedAt: '2026-12-18T10:00:00.000Z' },
+    ]);
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('[]', { status: 200 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(fetchStore).toHaveBeenCalledWith(fabStatesUrl(UIDS[1]), { credentials: 'include' });
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+
+    await setStorageItem('fabLoggedIn', null);
+    await setStorageItem('claimHistory', [{ title: 'Steam game', platform: Platforms.Steam, claimedAt: '2026-12-19T10:00:00.000Z' }]);
+    fetchStore.mockClear();
+    await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
+
+    expect(fetchStore).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+  });
+
+  // A closed tab or a browser without MAIN-world scripting: logged, rate-limited, never thrown.
+  it('logs a page request that gets no answer, once an hour', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async () => {
+      throw new Error('Cannot access contents of the page');
+    }) as never);
+    const runner = Object.create(background);
+    const request: FabPageRequest = { kind: 'states', uids: [UIDS[0]] };
+
+    expect(await runner.fabPageRequest(TAB_ID, request)).toEqual(answer(0));
+    expect(await runner.fabPageRequest(TAB_ID, request)).toEqual(answer(0));
+
+    const errors = (await logLines()).filter((line) => line.startsWith('error in Fab page request'));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^error in Fab page request: .*Cannot access contents of the page/);
   });
 
   it('reads the period from a fab.com tab when the worker gets 403, and claims in that tab', async () => {

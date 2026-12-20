@@ -12,9 +12,12 @@ function answer(status: number, body: string, headers: Record<string, string> = 
   return response;
 }
 
+const FAB_PAGE = 'https://www.fab.com/limited-time-free';
+
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('location', new URL(FAB_PAGE));
   document.cookie = 'fab_csrftoken=test-token';
 });
 
@@ -94,6 +97,18 @@ describe('fabRequestInMainWorld', () => {
     expect(await fabRequestInMainWorld({ kind: 'add', uid: '../x', offerId: OFFER })).toEqual(none);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  // The tab may have been sent elsewhere (a sign-in page, a redirect): its cookies and origin aren't Fab's there.
+  it.each(['https://accounts.epicgames.com/login', 'https://fab.com/limited-time-free', 'http://www.fab.com/'])(
+    'answers nothing on %s, also rebuilt from its own source', async (page) => {
+      vi.stubGlobal('location', new URL(page));
+      fetchMock.mockResolvedValue(answer(200, '[]', { 'content-type': 'application/json' }));
+      const isolated = new Function(`return (${fabRequestInMainWorld.toString()})`)();
+
+      expect(await fabRequestInMainWorld({ kind: 'add', uid: UID, offerId: OFFER })).toEqual({ status: 0, body: null, challenged: false });
+      expect(await isolated({ kind: 'states', uids: [UID] })).toEqual({ status: 0, body: null, challenged: false });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
 
   it('reports a Cloudflare challenge', async () => {
     fetchMock.mockResolvedValue(answer(403, '<html></html>', { 'cf-mitigated': 'challenge' }));

@@ -23,7 +23,7 @@ function run(assets: FabAsset[], handler: Handler) {
     requests.push(r);
     return handler(r);
   });
-  const pause = vi.fn(async () => {});
+  const pause = vi.fn(async (_ms: number) => {});
   const promise = claimFabAssets(assets, 'personal', request, pause);
   return { promise, requests, pause };
 }
@@ -121,14 +121,47 @@ describe('claimFabAssets', () => {
     expect(outcome.results[0]).toMatchObject({ step: 'listing', status: 404 });
   });
 
-  it('marks a confirm without acquired as failed', async () => {
-    const { promise } = run([asset(A)], (r) => {
+  it('marks a confirm without acquired as failed once a second read 3 s later says the same', async () => {
+    const { promise, requests, pause } = run([asset(A)], (r) => {
       if (r.kind === 'states') return states({ [A]: false });
       if (r.kind === 'listing') return ok(listing);
       return status(204);
     });
 
     expect((await promise).results[0]).toMatchObject({ outcome: 'failed', step: 'confirm', status: 200 });
+    expect(kinds(requests)).toEqual(['states', 'listing', 'add', 'states', 'states']);
+    expect(pause).toHaveBeenLastCalledWith(3000);
+  });
+
+  it('claims when the library read lags the add and says acquired on the second read', async () => {
+    let added = false;
+    let confirms = 0;
+    const { promise, requests, pause } = run([asset(A)], (r) => {
+      if (r.kind === 'states') return states({ [A]: added && ++confirms > 1 });
+      if (r.kind === 'listing') return ok(listing);
+      added = true;
+      return status(204);
+    });
+
+    expect((await promise).results[0].outcome).toBe('claimed');
+    expect(kinds(requests)).toEqual(['states', 'listing', 'add', 'states', 'states']);
+    expect(pause.mock.calls.map(([ms]) => ms)).toEqual([1000, 1000, 1000, 3000]);
+  });
+
+  it('stops at a second confirm that answers 401', async () => {
+    let added = false;
+    let confirms = 0;
+    const { promise } = run([asset(A)], (r) => {
+      if (r.kind === 'states') return added && ++confirms > 1 ? status(401) : states({ [A]: false });
+      if (r.kind === 'listing') return ok(listing);
+      added = true;
+      return status(204);
+    });
+
+    const outcome = await promise;
+
+    expect(outcome.results[0].outcome).toBe('signed-out');
+    expect(outcome.signedIn).toBe(false);
   });
 
   it('fails every asset at the states step when it answers an error or a wrong shape', async () => {

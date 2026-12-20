@@ -3,7 +3,7 @@ import {getStorageItem, getStorageItems, setStorageItem} from "@/entrypoints/hoo
 import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} from "@/entrypoints/utils/platformFilter.ts";
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
-import {parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
+import {CLAIM_HISTORY_KEY, parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
 import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {readCounter, withTimeout} from "@/entrypoints/utils/helpers.ts";
@@ -268,7 +268,6 @@ const TAB_CALL_TIMEOUT_MS = 5000;
 // Cloudflare's check in a fab.com tab is given this long to pass by itself.
 const FAB_CHALLENGE_WAIT_MS = 60_000;
 const CLOUDFLARE_CHECK_TITLE = /^just a moment/i;
-const FAB_CALL_SPACING_MS = 1000;
 const HOURLY_CHECK_MINUTES = 60;
 const SKIP_LOG_REPEAT_MS = 24 * 60 * 60_000;
 let isChecking = false;
@@ -339,9 +338,10 @@ function readFabUids(stored: unknown): Set<string> {
   return new Set(uids.map((uid) => uid.toLowerCase()));
 }
 
-function firstListedFabUid(stored: unknown): string | null {
-  const games: unknown[] = Array.isArray(stored) ? stored : [];
-  return games.map((game) => fabListingUid((game as Partial<FreeGame> | null)?.link)).find((uid) => uid !== null) ?? null;
+// The first entry (a listed game or a claim record) that links a Fab listing.
+function firstFabListingUid(stored: unknown): string | null {
+  const entries: unknown[] = Array.isArray(stored) ? stored : [];
+  return entries.map((entry) => fabListingUid((entry as { link?: string } | null)?.link)).find((uid) => uid !== null) ?? null;
 }
 
 // "listing 404": where a claim stopped, never what Fab answered.
@@ -1998,9 +1998,10 @@ export const background = {
     if (changes.fabCheck?.newValue === true && changes.fabCheck.oldValue !== true) {
       void this.handleFabSwitchOn();
     }
-    for (const key of PLATFORM_FLAG_KEYS) {
-      if (changes[key]?.newValue === false) await this.handleStoreSwitchOff(PLATFORM_BY_FLAG_KEY[key]);
-    }
+    const switchedOff = PLATFORM_FLAG_KEYS.filter((key) => changes[key]?.newValue === false).map((key) => PLATFORM_BY_FLAG_KEY[key]);
+    // Fab is a store under Epic, so Epic's switch going off turns Fab off too.
+    const withFab = switchedOff.includes(Platforms.Epic) ? [...switchedOff, Platforms.Fab] : switchedOff;
+    for (const platform of new Set(withFab)) await this.handleStoreSwitchOff(platform);
   },
 
   // Switching a store back on then starts without the warnings it was switched off with.
@@ -2569,7 +2570,16 @@ export const background = {
     });
   },
 
+  // A run learns a sign-in no popup rechecked. The 403 fallback tab leaves that to the next recheck or "Claim now".
   async claimFabFreebies(listed: FreeGame[], force: boolean = false) {
+    if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Fab])) === false) {
+      const uid = firstFabListingUid(listed);
+      try {
+        if (uid) await this.recheckFabSignIn(uid);
+      } catch (e) {
+        await logError("Fab sign-in check", e);
+      }
+    }
     const toClaim = await this.selectFabClaims(listed, force);
     if (toClaim.length > 0) await this.runFabClaimTab(toClaim, { pickedByUser: false });
   },
@@ -2654,7 +2664,7 @@ export const background = {
   async claimFabInTab(tabId: number, assets: FabAsset[], isPagePassed: boolean) {
     const run: FabClaimRun = isPagePassed
         ? await claimFabAssets(assets, readFabLicense(await getStorageItem<unknown>(FAB_LICENSE_KEY)),
-            (request) => this.fabPageRequest(tabId, request), async () => { await this.wait(FAB_CALL_SPACING_MS); })
+            (request) => this.fabPageRequest(tabId, request), async (ms) => { await this.wait(ms); })
         : { signedIn: null, results: assets.map((asset) => ({ ...asset, outcome: "action" })) };
     await this.recordFabClaimRun(run);
   },
@@ -2704,8 +2714,9 @@ export const background = {
         func: fabRequestInMainWorld,
       });
       return parseFabPageResponse(injection?.result);
-    } catch {
-      // The tab was closed or left fab.com.
+    } catch (e) {
+      // A closed tab, one that left fab.com, or a browser that can't run a script in the page's world: no answer.
+      await logError("Fab page request", e);
       return parseFabPageResponse(null);
     } finally {
       clearInterval(keepAlive);
@@ -3148,6 +3159,13 @@ export const background = {
     if (toClaim.length > 0) await this.claimGames(toClaim);
   },
 
+  // The claim tab's first call, for one asset: only a 200 proves the worker's request carried the session.
+  async recheckFabSignIn(uid: string) {
+    const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include" });
+    await response.body?.cancel().catch(() => undefined);
+    if (response.status === 200) await recordLoginState(Platforms.Fab, true);
+  },
+
   // No content script sees an IndieGala or Prime Gaming session on every page (GOG's
   // needs a visit). Records only `true`: the worker's request may lack the cookie.
   async recheckLogins(now: Date = new Date()) {
@@ -3164,12 +3182,10 @@ export const background = {
 
     const rechecks: [Platforms, boolean, () => Promise<void>][] = [
       [Platforms.Fab, toggles.claimFab && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.Fab]!, granted), async () => {
-        // The claim tab's first call, for one listed asset: only a 200 proves the session went along.
-        const uid = firstListedFabUid(await getStorageItem<unknown>(FAB_GAMES_KEY));
-        if (!uid) return;
-        const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include" });
-        await response.body?.cancel().catch(() => undefined);
-        if (response.status === 200) await recordLoginState(Platforms.Fab, true);
+        // Any listing answers: a claimed one stands in while nothing is listed.
+        const uid = firstFabListingUid(await getStorageItem<unknown>(FAB_GAMES_KEY))
+            ?? firstFabListingUid(await getStorageItem<unknown>(CLAIM_HISTORY_KEY));
+        if (uid) await this.recheckFabSignIn(uid);
       }],
       [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
         // Any answer but a 401 means the session went along.

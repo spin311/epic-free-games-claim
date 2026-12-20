@@ -15,6 +15,8 @@ export interface FabPageResponse {
 // It is serialised, so it must stay self-contained (no references to module scope).
 export async function fabRequestInMainWorld(request: FabPageRequest): Promise<FabPageResponse> {
   const noAnswer = { status: 0, body: null, challenged: false };
+  // A tab sent elsewhere (a sign-in page, a redirect) would send the calls with another site's origin and cookies.
+  if (location.origin !== "https://www.fab.com") return noAnswer;
   const uidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const offerPattern = /^[0-9a-f]{32}$/i;
 
