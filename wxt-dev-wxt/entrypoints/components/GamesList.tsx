@@ -15,7 +15,7 @@ import {t} from "@/entrypoints/utils/i18n.ts";
 import {canOpenFromCard, isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 import {useSkipRules} from "@/entrypoints/hooks/useSkipRules.ts";
 import {skipReason} from "@/entrypoints/utils/skipRules.ts";
-import {isHiddenGame} from "@/entrypoints/utils/hiddenGames.ts";
+import {isHiddenGame, shownInFreeGames} from "@/entrypoints/utils/hiddenGames.ts";
 import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
 
 interface GamesListProps {
@@ -31,13 +31,12 @@ function GamesList({freeGames, newGames}: GamesListProps) {
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>(VISIBLE_PLATFORMS_KEY, ALL_PLATFORMS);
     const chipPlatforms = platformsWithGames([...freeGames, ...futureGames]);
-    const isVisible = (game: FreeGame) => isFromStores(game, visiblePlatforms);
     const {hidden, hide, unhide} = useHiddenGames();
     const [showHidden, setShowHidden] = useState(false);
-    const isHidden = (game: FreeGame) => isHiddenGame(game, hidden);
-    const shownGames = withClaimedLast(freeGames.filter((game) => isVisible(game) && !isHidden(game)));
-    const shownFutureGames = futureGames.filter((game) => isVisible(game) && !isHidden(game));
-    const hiddenGames = [...freeGames, ...futureGames].filter((game) => isVisible(game) && isHidden(game));
+    const shownGames = withClaimedLast(shownInFreeGames(freeGames, visiblePlatforms, hidden));
+    const shownFutureGames = shownInFreeGames(futureGames, visiblePlatforms, hidden);
+    const hiddenGames = [...freeGames, ...futureGames]
+        .filter((game) => isFromStores(game, visiblePlatforms) && isHiddenGame(game, hidden));
     const skipRules = useSkipRules();
     const canClaim = useCardClaims();
     const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
@@ -50,7 +49,7 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                   onHide={() => hide(game)}/>
     );
     const renderHiddenCard = (game: FreeGame) => (
-        <GameCard key={cardKey(game)} game={game} onUnhide={() => unhide(game)}/>
+        <GameCard key={cardKey(game)} game={game} skipped={skipReason(game, skipRules)} onUnhide={() => unhide(game)}/>
     );
 
     return (

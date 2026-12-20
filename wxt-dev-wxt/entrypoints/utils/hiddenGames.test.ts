@@ -2,7 +2,9 @@
 import {describe, expect, it} from "vitest";
 import {Platforms} from "@/entrypoints/enums/platforms";
 import {FreeGame} from "@/entrypoints/types/freeGame";
-import {HIDDEN_GAMES_LIMIT, hideGame, isHiddenGame, readHiddenGames, unhideGame} from "./hiddenGames";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {HIDDEN_GAMES_LIMIT, hideGame, isHiddenGame, readHiddenGames, shownInFreeGames, unhideGame} from "./hiddenGames";
 
 function game(title: string, platform: Platforms = Platforms.Epic, link: string = `https://example.com/${title}`): FreeGame {
     return {title, platform, link, img: ""};
@@ -97,5 +99,26 @@ describe("unhideGame", () => {
     it("removes only that game", () => {
         const hidden = hideGame(hideGame([], game("Alpha")), game("Beta"));
         expect(unhideGame(hidden, game("Alpha"))).toEqual([{platform: Platforms.Epic, link: "https://example.com/Beta", title: "Beta"}]);
+    });
+});
+
+// The popup's "new" count reads this too, so a hidden game is never counted as new.
+describe("shownInFreeGames", () => {
+    it("keeps the stores the chips show and leaves hidden games out", () => {
+        const games = [game("A", Platforms.Steam), game("B", Platforms.Steam), game("C", Platforms.Epic), game("D", Platforms.GOG)];
+        const hidden = [{platform: Platforms.Steam, link: "https://example.com/B", title: "B"}];
+
+        expect(shownInFreeGames(games, [Platforms.Steam, Platforms.Epic], hidden).map((g) => g.title)).toEqual(["A", "C"]);
+        expect(shownInFreeGames(games, [Platforms.Steam, Platforms.Epic, Platforms.GOG], []).map((g) => g.title)).toEqual(["A", "B", "C", "D"]);
+    });
+});
+
+// Hiding is display only: a hidden game is still claimed and notified.
+describe("the background", () => {
+    it("never reads the hidden games list", () => {
+        const source = readFileSync(fileURLToPath(new URL("../background.ts", import.meta.url)), "utf8");
+
+        expect(source).not.toContain("HIDDEN_GAMES_KEY");
+        expect(source).not.toMatch(/["'`]hiddenGames["'`]/);
     });
 });

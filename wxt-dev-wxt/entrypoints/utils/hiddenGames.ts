@@ -1,6 +1,8 @@
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
+import {isFromStores} from "@/entrypoints/utils/platformFilter.ts";
 
-// Games the user hid on the Free Games tab. Popup only: a hidden game is still claimed and counted.
+// Games the user hid on the Free Games or Claimed tab, one list for both. Popup only: a hidden game is still
+// claimed and counted.
 export const HIDDEN_GAMES_KEY = "hiddenGames";
 // Not pruned to what's listed: "Claim now" empties the lists while it runs.
 export const HIDDEN_GAMES_LIMIT = 2000;
@@ -36,6 +38,12 @@ function isSameGame(entry: HiddenGame, game: HideIdentity): boolean {
 
 export function isHiddenGame(game: HideIdentity, hidden: readonly HiddenGame[]): boolean {
     return hidden.some((entry) => isSameGame(entry, game));
+}
+
+// What Free Games lists, which the "new" count reads too: the stores the chips show, without hidden games.
+export function shownInFreeGames<T extends HideIdentity>(games: readonly T[], visiblePlatforms: readonly Platforms[],
+                                                         hidden: readonly HiddenGame[]): T[] {
+    return games.filter((game) => isFromStores(game, visiblePlatforms) && !isHiddenGame(game, hidden));
 }
 
 export function hideGame(hidden: readonly HiddenGame[], game: HideIdentity): HiddenGame[] {

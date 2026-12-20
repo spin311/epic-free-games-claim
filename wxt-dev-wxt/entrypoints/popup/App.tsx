@@ -19,9 +19,9 @@ import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
 import {usePreloadImages} from "@/entrypoints/hooks/usePreloadImages.ts";
 import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
-import {isFromStores, readVisiblePlatforms, VISIBLE_PLATFORMS_KEY} from "@/entrypoints/utils/platformFilter.ts";
+import {readVisiblePlatforms, VISIBLE_PLATFORMS_KEY} from "@/entrypoints/utils/platformFilter.ts";
 import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
-import {isHiddenGame} from "@/entrypoints/utils/hiddenGames.ts";
+import {shownInFreeGames} from "@/entrypoints/utils/hiddenGames.ts";
 import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 
 function App() {
@@ -32,7 +32,7 @@ function App() {
     const visiblePlatforms = readVisiblePlatforms(useStorageValue<unknown>(VISIBLE_PLATFORMS_KEY));
     // Counts what the Free Games list shows, after its chips.
     const {hidden} = useHiddenGames();
-    const newGames = useNewGames(freeGames.filter((game) => isFromStores(game, visiblePlatforms) && !isHiddenGame(game, hidden)));
+    const newGames = useNewGames(shownInFreeGames(freeGames, visiblePlatforms, hidden));
     usePreloadImages(freeGames.map((game) => cardImageUrl(game.img)));
     // On the Settings tab, how many games wait on the other one.
     const tabNewCount = activeTab === ActiveTabs.MAIN ? newGames.count : 0;
