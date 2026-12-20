@@ -290,14 +290,16 @@ interface RunOutcome {
 const RUN_STORE_RANK: Record<Platforms, number> = {
   [Platforms.Epic]: 0,
   [Platforms.Steam]: 1,
-  [Platforms.GOG]: 2,
-  [Platforms.IndieGala]: 3,
-  [Platforms.PrimeGaming]: 4,
+  [Platforms.Fab]: 2,
+  [Platforms.GOG]: 3,
+  [Platforms.IndieGala]: 4,
+  [Platforms.PrimeGaming]: 5,
 };
 
 // What a run does at each store on the track beside Epic's.
 interface OtherStoreChecks {
   claimSteam: boolean;
+  claimFab: boolean;
   claimGog: boolean;
   spinWheel: boolean;
   canReachIndieGala: boolean;
@@ -740,13 +742,13 @@ export const background = {
     await Promise.all([
       this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic))
           .catch(logTrackError("Epic track")),
-      this.runOtherStores({ claimSteam, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming }, force, shouldClaim)
+      this.runOtherStores({ claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming }, force, shouldClaim)
           .catch(logTrackError("other stores track")),
     ]);
   },
 
   async runOtherStores(checks: OtherStoreChecks, force: boolean, shouldClaim: () => Promise<boolean>) {
-    const { claimSteam, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
+    const { claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
     await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
     if (claimFab) await this.runStoreCheck(Platforms.Fab, true, async () => this.getFabGamesList(await shouldClaim(), force));
     // Skipped entirely when off: unlike the other stores' public APIs, GOG's

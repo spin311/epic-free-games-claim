@@ -28,6 +28,7 @@ export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "fabCheck", "gogCh
 export const PLATFORM_BY_FLAG_KEY: Record<(typeof PLATFORM_FLAG_KEYS)[number], Platforms> = {
   steamCheck: Platforms.Steam,
   epicCheck: Platforms.Epic,
+  fabCheck: Platforms.Fab,
   gogCheck: Platforms.GOG,
   indieGalaCheck: Platforms.IndieGala,
   primeGamingCheck: Platforms.PrimeGaming,
