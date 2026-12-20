@@ -91,7 +91,7 @@ own store accounts, and can't open another extension's popup or `chrome://extens
 the extension depends on (Epic's API and product-page "Get" button, Epic's store search and mobile
 store — both fetched from a store.epicgames.com page, since they answer anything but a browser with
 403 — Steam's search page (and the tag ids, country and row prices the extension reads), Steam's GetItems AI
-disclosure, GOG's 401 contract, IndieGala's freebies, Prime Gaming's lookup, Fab's blade parsed with the extension's parser, its listings' licences with an offer id and a numeric price, and `listings-states` answering exactly 401 signed out), using
+disclosure, GOG's 401 contract, IndieGala's freebies, Prime Gaming's lookup, Fab's blade parsed with the extension's parser, its listings read with the claim's own checks (`readsAsFabListing`, `pickFreeOffer`), and `listings-states` answering exactly 401 signed out), using
 the extension's own parsers. It runs
 daily in `.github/workflows/canary.yml` (headed Chromium under `xvfb-run`: Epic answers headless
 browsers with 403). A failure means a store changed; a check a store blocks from CI is skipped with
@@ -159,15 +159,19 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     popup's list, with claimed marks), `fabClaimed` (uids, pruned to what is listed), `fabClaimAttempts`.
   - `utils/fabLicense.ts`: `fabLicense` (storage; `professional` default, or `personal`). `pickFreeOffer` takes the
     chosen licence only if its `discountedPrice === 0`, else any other free licence of that listing (some listings are
-    free in one licence only), else null. `readsAsFabListing`: a listing that doesn't read as one (uid, licences with a
-    price or null) is a changed page, not a sale that ended.
+    free in one licence only), else null. `readsAsFabListing`: a listing that doesn't read as one (its uid, and a
+    licence with a numeric price, `hasNumericPrice`, the blade parser's rule too) is a changed page, not a sale that
+    ended.
   - `utils/fabPageRequest.ts`: `fabRequestInMainWorld`, run with `scripting.executeScript` in `world: "MAIN"` on both
     browsers, so the calls go out as the page's own. It is serialised, so it must stay self-contained (no module
     references). `add` is form-encoded (`offer_id`, not JSON), `redirect: "manual"` (a redirect counts as no answer,
     status 0), `cache: "no-store"`; the `x-csrftoken` header comes from the `fab_csrftoken` cookie, with
-    `x-requested-with: XMLHttpRequest`. `parseFabPageResponse` checks what comes back from the tab.
+    `x-requested-with: XMLHttpRequest`. A page not on `https://www.fab.com` gets no call (status 0).
+    `parseFabPageResponse` checks what comes back from the tab; a failed `executeScript` (a closed tab, one that left
+    fab.com) is no answer, logged with `logError`.
   - `utils/fabClaim.ts`: `claimFabAssets` calls `listings-states` for all assets, then per asset (one second apart)
-    the listing, `add`, and `listings-states` again to confirm. Outcomes: `claimed`, `owned` (already acquired, never
+    the listing, `add`, and `listings-states` again to confirm (read once more 3 s later when it doesn't say acquired
+    yet, since the library read can lag). Outcomes: `claimed`, `owned` (already acquired, never
     sent again), `signed-out`, `not-free`, `failed` (with step and status, never the body) and `action`. A 401 or a
     challenge stops the rest of the run. `fabClaimStage` gives the claim health: ok when any asset ended claimed or
     owned, "action" for a challenge, "changed" only when a failure was Fab's own answer; 407, 429, 5xx and status 0
@@ -180,8 +184,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     a fab.com tab, claims in the same tab, and throws `StoreNeedsUserError` (health "action", detail
     `healthFabSecurityCheck`) when the check never passes. Otherwise `claimFabFreebies` → `selectFabClaims` →
     `runFabClaimTab`: one inactive tab on `/limited-time-free` (`withFabTab`, always removed) runs every call, since
-    the calls don't need an asset's own page. Skipped while Fab is recorded signed out and for an asset tried less than
-    a day ago (`fabClaimAttempts`, stamped in `selectFabClaims`); "Claim now" skips both; list-only mode claims nothing
+    the calls don't need an asset's own page. Skipped while Fab is recorded signed out (unless `claimFabFreebies`'
+    `recheckFabSignIn`, a worker `listings-states` read, answers 200 first; the 403 fallback tab doesn't ask) and for an
+    asset tried less than a day ago (`fabClaimAttempts`, stamped in `selectFabClaims`); "Claim now" skips both; list-only mode claims nothing
     and stamps nothing. A tab that doesn't open or load is a `NetworkError`. `runFabClaimTab` logs it and the assets
     are tried again in a day; in `readFabPeriodInTab` it reaches `runStoreCheck` as the store's check failure.
     `waitForFabPage` gives Cloudflare's "Just a moment..." check 60 s (`FAB_CHALLENGE_WAIT_MS`), polling the tab title,
@@ -192,12 +197,16 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   - `background.ts`, what a run records (`recordFabClaimRun`): the sign-in state, `fabClaimed`, the list's claimed
     marks, `recordConfirmedClaim` (so `claimHistory` and the counter) for `claimed` only, one log line per asset, and
     the claim health. `signed-out` clears all attempts and shows the badge.
-  - Sign-in: `recheckLogins` asks `listings-states` for one listed asset and records only a 200 (`true`). Fab's
+  - Sign-in: `recheckLogins` asks `listings-states` (`recheckFabSignIn`) for one listed asset, or with nothing listed
+    one from `claimHistory`, and records only a 200 (`true`). Fab's
     problem report section adds `licence professional|personal` to its line. `handleFabSwitchOn` (from
     `storage.onChanged`, since Firefox's popup closes on the permission prompt) adds Fab to `visiblePlatforms` and
     `claimedVisiblePlatforms` when a user has saved either list, which would otherwise hide Fab's games.
   - Popup: `EpicSettings.tsx` has Fab's switch under the iOS one (health and login status while on) and, while on, the
-    licence select (no hint line). `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's.
+    licence select (no hint line). `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's. Fab's
+    "Needs you" dialog has its own help (`healthFabActionHelp`, `healthFabActionHelpListOnly`): open fab.com, let the
+    check finish, press "Claim now" ("Check now"); its tab is closed and there is no "Try again". Epic's switch going
+    off sets Fab's warnings aside too.
 - `epic.content.ts` / `steam.content.ts` / `gog.content.ts` / `indiegala.content.ts` /
   `primegaming.content.ts` — content scripts injected on store pages
 - `microsoft.content.ts` / `legacygames.content.ts` — redeem a Prime Gaming code on that
@@ -245,7 +254,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   every game while one store had games). Claimed lists every store's claims; its chips (`claimedVisiblePlatforms`)
   follow the same rule.
   **Hide** (4.4; `utils/hiddenGames.ts`, `hooks/useHiddenGames.ts`, storage `hiddenGames`: `{platform, link, title}`,
-  capped at 2000): display only, a hidden game is still claimed, notified (the background never reads the list) and exported. The claim counter and the Claimed chip totals count it too, but the "new" count in the last-check line and on the tab does not (`popup/App.tsx` passes `useNewGames` the games without the hidden ones). Only the popup reads
+  capped at 2000): display only, a hidden game is still claimed, notified (the background never reads the list) and exported. The claim counter and the Claimed chip totals count it too, but the "new" count in the last-check line and on the tab does not (`popup/App.tsx` passes `useNewGames` what `shownInFreeGames` gives, the list GamesList shows). Only the popup reads
   or writes it (writes go through `updateStorageItem`, so two quick clicks lose nothing); the background never does.
   One list for both tabs: hiding a game in one hides it in the other. Entries match by platform and link (Prime
   Gaming offers share a link, so there the title too; no link on either side matches by title). Every Free Games
