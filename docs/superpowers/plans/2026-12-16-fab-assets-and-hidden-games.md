@@ -539,6 +539,10 @@ git commit -m "feat: Fab claim calls, licence pick and price guard (4.4)"
   - `PICKABLE_GAME_LISTS[Fab] = "fabGames"`
   - `HEALTH_DETAIL_KEYS` gains `"healthFabSecurityCheck"`
 
+**Since the 4.4 rebase (20 Dec 2026):** the run has two tracks. `getFabGamesList` already runs in `runOtherStores`,
+right after Steam (`claimFab` in `OtherStoreChecks`), so "the next store" after Fab is GOG on that track. The storage
+listener is `handleStorageChange`. Fab's `add` answers 204 with no body (spec, "what is verified (signed in …)").
+
 - [ ] **Step 1: Write the failing tests in `background.test.ts`**
 
 Mock `browser.scripting.executeScript`, keyed by the request's `kind`, like the Steam free-license tests do.
@@ -589,8 +593,9 @@ Expected: FAIL.
     by link;
   - it ends with `runFabClaimTab(toClaim, {pickedByUser: false})`.
 - **`runFabClaimTab`:**
-  1. Unless picked, it awaits `pickQueue`, stops with a log line when list-only mode turned on, and adds 1 to
-     `claimTabsThisRun`.
+  1. Unless picked, it stops with a log line when list-only mode turned on, and adds 1 to `claimTabsThisRun`. It
+     never awaits `pickQueue`: since 4.4 only Epic batches wait for picks (`claimGames`), and Fab never uses Epic's
+     checkout slot.
   2. It opens the tab inactive and runs `waitForTabToLoad`, then `waitForFabPage`. That polls
      `executeScript({func: () => document.title})` every 3 s, which is also the keep-alive call, until the title isn't
      "Just a moment...".
@@ -599,7 +604,9 @@ Expected: FAIL.
   4. It calls `recordFabClaimRun`, and in `finally` it removes the tab, ignoring an error.
   5. A tab still challenged gives every asset `action`, with no claim calls.
 - **`fabPageRequest`** is `executeScript({target: {tabId}, world: "MAIN", args: [request], func: fabRequestInMainWorld})`
-  run through `parseFabPageResponse`. A rejection becomes status 0.
+  run through `parseFabPageResponse`. A rejection becomes status 0. While it waits (a page request may take up to its
+  30 s timeout), it calls `keepWorkerAlive()` every 3 s, per CLAUDE.md's keep-alive rule: a pending `executeScript`
+  doesn't keep Chrome's worker alive.
 - **`recordFabClaimRun`** records what the spec lists:
   - `signedIn` goes to `recordLoginState(Fab, …)` when not null;
   - `claimed` and `owned` add to `fabClaimed` and mark `fabGames`;
