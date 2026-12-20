@@ -9902,7 +9902,7 @@ describe('Fab claims', () => {
     await runner.getFabGamesList(true, false);
 
     expect(create).not.toHaveBeenCalled();
-    expect(await logLines()).toContain('Fab: signed out, so no claim tab opened');
+    expect(await logLines()).toContain('Fab: signed out, so nothing claimed');
 
     await runner.getFabGamesList(true, true);
 
@@ -9931,7 +9931,7 @@ describe('Fab claims', () => {
     await runner.getFabGamesList(true, false);
 
     expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1], UIDS[2]] });
-    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0].toUpperCase(), UIDS[1], UIDS[2]]);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0], UIDS[1], UIDS[2]]);
     expect((await getStorageItem<{ claimed?: boolean }[]>('fabGames'))?.map((game) => game.claimed)).toEqual([true, true, true]);
   });
 
@@ -10033,6 +10033,52 @@ describe('Fab claims', () => {
     expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0]]);
   });
 
+  it("waits out Cloudflare's redirect: an unreadable title in an open tab is still the check, and the page it lands on loads first", async () => {
+    vi.useFakeTimers();
+    const events: string[] = [];
+    const titles: (string | Error)[] = ['Just a moment...', new Error('Frame with ID 0 was removed.'), 'Limited-Time Free | Fab'];
+    const respond = signedInFab();
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (injection: { args?: unknown[] }) => {
+      const request = injection.args?.[0] as FabPageRequest | undefined;
+      if (request) {
+        events.push(request.kind);
+        return [{ result: respond(request) }];
+      }
+      events.push('title');
+      const title = titles.length > 1 ? titles.shift()! : titles[0];
+      if (title instanceof Error) throw title;
+      return [{ result: title }];
+    }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => { events.push('load'); };
+    runner.claimTabsThisRun = 0;
+
+    const run = runner.runFabClaimTab(listedAssets().slice(0, 1), { pickedByUser: false });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await run;
+
+    expect(events.slice(0, 6)).toEqual(['load', 'title', 'title', 'title', 'load', 'states']);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0]]);
+    expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
+  });
+
+  it('reads a title that fails in a closed tab as no check, so the claim calls go on and fail at once', async () => {
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error(`No tab with id: ${TAB_ID}.`) as never);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockRejectedValue(new Error(`No tab with id: ${TAB_ID}.`) as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const runner = fabRunner();
+
+    await runner.runFabClaimTab(listedAssets(), { pickedByUser: false });
+
+    expect(executeScript).toHaveBeenCalledTimes(2);
+    expect(await claimHealth()).toBeNull();
+    expect(await claimLines()).toEqual(linesFor('failed (states 0)'));
+  });
+
   it('keeps the worker awake while a page request waits, and stops once it settles', async () => {
     vi.useFakeTimers();
     const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((() =>
@@ -10072,6 +10118,39 @@ describe('Fab claims', () => {
     expect(await logLines()).toContain(`Fab: claiming www.fab.com/listings/${UIDS[1]}, picked in the popup`);
   });
 
+  it('stamps no attempt and opens no tab when list-only mode was switched on before the claim step', async () => {
+    await setStorageItem('listOnly', true);
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(await getStorageItem<unknown[]>('fabGames')).toHaveLength(3);
+    expect(await logLines()).toContain('Fab: stopped because list-only mode was switched on; 3 not claimed');
+  });
+
+  it('neither claims a pick nor rechecks the sign-in while Epic is off', async () => {
+    await setStorageItem('epicCheck', false);
+    await setStorageItem('fabGames', listedAssets());
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('[]', { status: 200 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(UIDS[0]) } });
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(await logLines()).toContain('Fab: a game picked in the popup was not claimed, the store is off or lacks site access');
+    expect(fetchStore).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+  });
+
   it('rechecks a Fab sign-in from listings-states', async () => {
     await setStorageItem('fabGames', listedAssets());
     const runner = Object.create(background);
@@ -10084,10 +10163,13 @@ describe('Fab claims', () => {
     expect(fetchStore).toHaveBeenCalledWith(`https://www.fab.com/i/users/me/listings-states?listing_ids=${UIDS[0]}`, { credentials: 'include' });
     expect(await getStorageItem('fabLoggedIn')).toBeNull();
 
-    fetchStore.mockImplementation(async () => new Response('[]', { status: 200 }));
+    const signedIn = new Response('[]', { status: 200 });
+    const cancel = vi.spyOn(signedIn.body!, 'cancel');
+    fetchStore.mockImplementation(async () => signedIn);
     await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
 
     expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(cancel).toHaveBeenCalledOnce();
 
     await runner.recheckLogins(new Date('2026-12-20T10:10:00Z'));
 
@@ -10136,6 +10218,40 @@ describe('Fab claims', () => {
     expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
     expect(remove).toHaveBeenCalledWith(TAB_ID);
     expect(await claimHealth()).toBeNull();
+  });
+
+  it("records the listing as \"network\" when the fallback tab's list answers 500", async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { requests, remove } = mockFabTab(() => answer(500));
+    const runner = fabRunner();
+    runner.runOutcomes = [];
+
+    await runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+
+    expect(requests).toEqual([{ kind: 'blade' }]);
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastError).toMatchObject({ problem: 'network' });
+    expect(runner.runOutcomes).toEqual([{ platform: Platforms.Fab, outcome: 'network' }]);
+    expect(await getStorageItem('fabGames')).toBeNull();
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it('claims nothing in the 403 fallback tab when list-only mode was switched on before the claim step', async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    await setStorageItem('listOnly', true);
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests).toEqual([{ kind: 'blade' }]);
+    expect(await getStorageItem<unknown[]>('fabGames')).toHaveLength(3);
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(await logLines()).toContain('Fab: stopped because list-only mode was switched on; 3 not claimed');
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
   });
 
   it('only lists from the fab.com tab when the run claims nothing', async () => {

@@ -5,8 +5,9 @@ import { NetworkError, SignedOutError, StoreNeedsUserError } from "@/entrypoints
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
 // "network": unreachable even after retries. "changed": answered, but not in the expected
-// shape. "action": a claim waits for the user on the store's page (an Epic content gate or
-// Cloudflare's check). "unfinished": a claim tab didn't get to the end (maybe a slow page).
+// shape. "action": a claim or a listing waits for the user on the store's page (an Epic content
+// gate, Cloudflare's check, or Fab's in its fallback tab). "unfinished": a claim tab didn't get
+// to the end (maybe a slow page).
 // "notFree": a checkout's total cost something, so nothing was ordered (see epicOrderTotal.ts).
 export const HEALTH_PROBLEMS = ["network", "changed", "captcha", "action", "unfinished", "notFree"] as const;
 export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
@@ -90,8 +91,8 @@ export function healthKey(platform: Platforms, stage: HealthStage = "check"): st
     return stage === "check" ? HEALTH_KEYS[platform] : HEALTH_KEYS[platform].replace(/Health$/, "ClaimHealth");
 }
 
-// Anything but a dropped request or a sign-out (an unexpected status, a missing field, a
-// parse failure) means the store no longer matches what the extension expects.
+// Anything but a dropped request, a sign-out or a check only the user can pass (an unexpected
+// status, a missing field, a parse failure) means the store no longer matches what the extension expects.
 export function classifyFailure(error: unknown): HealthProblem | null {
     if (error instanceof SignedOutError) return null;
     if (error instanceof StoreNeedsUserError) return "action";

@@ -2560,7 +2560,10 @@ export const background = {
       await this.storeFabList(listed);
       if (shouldClaim && listed.length > 0) {
         const assets = fabAssetsOf(await this.selectFabClaims(listed, force));
-        if (assets.length > 0 && await this.takeFabClaimTab(assets.length)) await this.claimFabInTab(tabId, assets, true);
+        if (assets.length > 0) {
+          this.claimTabsThisRun++;
+          await this.claimFabInTab(tabId, assets, true);
+        }
       }
       return listed;
     });
@@ -2572,18 +2575,21 @@ export const background = {
   },
 
   // As claimIndieGalaFreebies: not while Fab is recorded signed out (every call would answer 401), and `force`
-  // ("Claim now") skips the day and that gate. Attempts are stamped before the tab opens.
+  // ("Claim now") skips the day and that gate. List-only mode is read as the attempts are stamped, so a stop
+  // leaves none.
   async selectFabClaims(listed: FreeGame[], force: boolean): Promise<FreeGame[]> {
     const listedUids = new Set(listed.map((game) => fabListingUid(game.link)));
     // Pruned to what's still free, so the record can't grow forever.
     const claimed = readFabUids(await updateStorageItem<unknown>(FAB_CLAIMED_KEY, (stored) => {
       if (!Array.isArray(stored)) return stored;
-      const kept = stored.filter((uid) => typeof uid === "string" && listedUids.has(uid.toLowerCase()));
-      return kept.length !== stored.length ? kept : stored;
+      const kept = stored
+          .filter((uid): uid is string => typeof uid === "string" && listedUids.has(uid.toLowerCase()))
+          .map((uid) => uid.toLowerCase());
+      return kept.length === stored.length && kept.every((uid, i) => uid === stored[i]) ? stored : kept;
     }));
 
     if (!force && (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Fab])) === false) {
-      await logActivity(`${Platforms.Fab}: signed out, so no claim tab opened`);
+      await logActivity(`${Platforms.Fab}: signed out, so nothing claimed`);
       return [];
     }
 
@@ -2593,11 +2599,17 @@ export const background = {
     });
     const now = new Date();
     let toClaim: FreeGame[] = [];
-    await updateStorageItem<ClaimAttempts>(FAB_CLAIM_ATTEMPTS_KEY, (stored) => {
+    let isStopped = false;
+    await updateStorageItem<ClaimAttempts>(FAB_CLAIM_ATTEMPTS_KEY, async (stored) => {
       const attempts = stored ?? {};
       toClaim = force ? pending : excludeRecentlyAttempted(pending, attempts, now);
-      return updateClaimAttempts(attempts, toClaim, listed, now);
+      isStopped = toClaim.length > 0 && await this.readListOnly();
+      return isStopped ? stored : updateClaimAttempts(attempts, toClaim, listed, now);
     });
+    if (isStopped) {
+      await logActivity(`${Platforms.Fab}: ${CLAIM_STOP_NOTES["list only"]}; ${toClaim.length} not claimed`);
+      return [];
+    }
     const waiting = pending.length - toClaim.length;
     if (waiting > 0) {
       await logActivity(`${Platforms.Fab}: ${waiting} ${waiting === 1 ? "asset" : "assets"} tried less than a day ago ${waiting === 1 ? "waits for its" : "wait for their"} retry`);
@@ -2605,12 +2617,12 @@ export const background = {
     return toClaim;
   },
 
-  // One tab for every asset: the claim calls don't need an asset's own page. Fab never uses Epic's checkout slot,
-  // so neither a run's tab nor a pick's waits for pickQueue.
+  // One tab for every asset: the claim calls don't need an asset's own page. A pick runs inside pickQueue; a run's
+  // tab doesn't wait for it, since Fab never uses Epic's checkout slot.
   async runFabClaimTab(games: FreeGame[], { pickedByUser }: { pickedByUser: boolean }) {
     const assets = fabAssetsOf(games);
     if (assets.length === 0) return;
-    if (!pickedByUser && !(await this.takeFabClaimTab(assets.length))) return;
+    if (!pickedByUser) this.claimTabsThisRun++;
     try {
       await this.withFabTab(async (tabId) => this.claimFabInTab(tabId, assets, await this.waitForFabPage(tabId)));
     } catch (e) {
@@ -2618,16 +2630,6 @@ export const background = {
       // Each asset keeps its attempt, so it is tried again in a day.
       await logActivity(`${Platforms.Fab}: ${e.message}, so nothing was claimed`);
     }
-  },
-
-  // A run's tab: none once list-only mode was switched on during the run.
-  async takeFabClaimTab(assetCount: number): Promise<boolean> {
-    if (await this.readListOnly()) {
-      await logActivity(`${Platforms.Fab}: ${CLAIM_STOP_NOTES["list only"]}; ${assetCount} not claimed`);
-      return false;
-    }
-    this.claimTabsThisRun++;
-    return true;
   },
 
   // Inactive, so it never takes the user's tab, and removed whatever happens. One that doesn't open or load is a
@@ -2657,22 +2659,37 @@ export const background = {
     await this.recordFabClaimRun(run);
   },
 
-  // Each poll is also the call that keeps Chrome's worker awake while the check runs.
+  // Each poll is also the call that keeps Chrome's worker awake while the check runs. A passed check navigates,
+  // so the page it lands on gets its own load wait before the first request.
   async waitForFabPage(tabId: number): Promise<boolean> {
+    let wasChallenged = false;
     for (let waited = 0; ; waited += KEEP_ALIVE_INTERVAL_MS) {
-      if (!(await this.isFabPageChallenged(tabId))) return true;
+      if (!(await this.isFabPageChallenged(tabId))) {
+        if (wasChallenged) await this.waitForLandingPage(tabId);
+        return true;
+      }
+      wasChallenged = true;
       if (waited >= FAB_CHALLENGE_WAIT_MS) return false;
       await this.wait(KEEP_ALIVE_INTERVAL_MS);
     }
   },
 
-  // A tab that can't be read isn't behind the check: its claim calls then get no answer and are tried tomorrow.
+  async waitForLandingPage(tabId: number) {
+    try {
+      await this.waitForTabToLoad(tabId);
+    } catch (e) {
+      throw new NetworkError(`the fab.com tab did not load after Cloudflare's check (${e instanceof Error ? e.message : String(e)})`);
+    }
+  },
+
+  // A title that can't be read in an open tab is a page mid-navigation, as Cloudflare's redirect is. A closed tab
+  // isn't behind the check: its claim calls then get no answer and are tried tomorrow.
   async isFabPageChallenged(tabId: number): Promise<boolean> {
     try {
       const [injection] = await browser.scripting.executeScript({ target: { tabId }, func: () => document.title });
       return typeof injection?.result === "string" && CLOUDFLARE_CHECK_TITLE.test(injection.result.trim());
     } catch {
-      return false;
+      return this.isTabOpen(tabId);
     }
   },
 
@@ -3151,6 +3168,7 @@ export const background = {
         const uid = firstListedFabUid(await getStorageItem<unknown>(FAB_GAMES_KEY));
         if (!uid) return;
         const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include" });
+        await response.body?.cancel().catch(() => undefined);
         if (response.status === 200) await recordLoginState(Platforms.Fab, true);
       }],
       [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
