@@ -10065,13 +10065,17 @@ describe('Fab claims', () => {
     expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
   });
 
-  it('reads a title that fails in a closed tab as no check, so the claim calls go on and fail at once', async () => {
-    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error(`No tab with id: ${TAB_ID}.`) as never);
+  it("reads an unreadable title in an open tab as no check when Cloudflare's title wasn't seen (Chrome's error page)", async () => {
+    vi.useFakeTimers();
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error('Frame with ID 0 is showing error page') as never);
     vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
-    vi.spyOn(fakeBrowser.tabs, 'get').mockRejectedValue(new Error(`No tab with id: ${TAB_ID}.`) as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: TAB_ID } as never);
     vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
-    const runner = fabRunner();
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
 
+    // No timer is advanced: a 60 s wait would leave the run pending.
     await runner.runFabClaimTab(listedAssets(), { pickedByUser: false });
 
     expect(executeScript).toHaveBeenCalledTimes(2);

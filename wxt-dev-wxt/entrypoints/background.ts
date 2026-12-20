@@ -2664,7 +2664,7 @@ export const background = {
   async waitForFabPage(tabId: number): Promise<boolean> {
     let wasChallenged = false;
     for (let waited = 0; ; waited += KEEP_ALIVE_INTERVAL_MS) {
-      if (!(await this.isFabPageChallenged(tabId))) {
+      if (!(await this.isFabPageChallenged(tabId, wasChallenged))) {
         if (wasChallenged) await this.waitForLandingPage(tabId);
         return true;
       }
@@ -2682,14 +2682,14 @@ export const background = {
     }
   },
 
-  // A title that can't be read in an open tab is a page mid-navigation, as Cloudflare's redirect is. A closed tab
-  // isn't behind the check: its claim calls then get no answer and are tried tomorrow.
-  async isFabPageChallenged(tabId: number): Promise<boolean> {
+  // An unreadable title in an open tab is Cloudflare's redirect only once its check was seen. Otherwise it may be
+  // Chrome's error page: the claim calls then get no answer and are tried tomorrow, never shown as "action".
+  async isFabPageChallenged(tabId: number, wasChallenged: boolean): Promise<boolean> {
     try {
       const [injection] = await browser.scripting.executeScript({ target: { tabId }, func: () => document.title });
       return typeof injection?.result === "string" && CLOUDFLARE_CHECK_TITLE.test(injection.result.trim());
     } catch {
-      return this.isTabOpen(tabId);
+      return wasChallenged && await this.isTabOpen(tabId);
     }
   },
 
