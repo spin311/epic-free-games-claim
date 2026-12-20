@@ -1,7 +1,7 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
-import { NetworkError, SignedOutError } from "@/entrypoints/utils/network.ts";
+import { NetworkError, SignedOutError, StoreNeedsUserError } from "@/entrypoints/utils/network.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
 // "network": unreachable even after retries. "changed": answered, but not in the expected
@@ -94,6 +94,7 @@ export function healthKey(platform: Platforms, stage: HealthStage = "check"): st
 // parse failure) means the store no longer matches what the extension expects.
 export function classifyFailure(error: unknown): HealthProblem | null {
     if (error instanceof SignedOutError) return null;
+    if (error instanceof StoreNeedsUserError) return "action";
     if (error instanceof NetworkError || isDroppedResponse(error)) return "network";
     return "changed";
 }

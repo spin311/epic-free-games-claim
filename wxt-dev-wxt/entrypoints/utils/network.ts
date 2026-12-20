@@ -1,4 +1,5 @@
 import { wait } from "@/entrypoints/utils/helpers.ts";
+import type { HealthDetailKey } from "@/entrypoints/utils/health.ts";
 
 // Kept short in total: a check can run right after browser start, before the network is up,
 // and an MV3 service worker is shut down after ~30 s without extension activity.
@@ -28,6 +29,14 @@ export class StoreChangedError extends Error {
     constructor(message: string) {
         super(message);
         this.name = "StoreChangedError";
+    }
+}
+
+// A check only the user can pass (Cloudflare's, still up in a real tab): neither a change nor an outage.
+export class StoreNeedsUserError extends Error {
+    constructor(message: string, readonly detailKey: HealthDetailKey) {
+        super(message);
+        this.name = "StoreNeedsUserError";
     }
 }
 

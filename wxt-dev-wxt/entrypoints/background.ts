@@ -180,6 +180,7 @@ import {
   NetworkError,
   SignedOutError,
   StoreChangedError,
+  StoreNeedsUserError,
   StoreRefusedError,
 } from "@/entrypoints/utils/network.ts";
 import {
@@ -877,7 +878,10 @@ export const background = {
     this.storeChecksThisRun++;
     this.runOutcomes = [...this.runOutcomes, { platform, outcome: problem }];
     if (problem === "network") this.unreachableStoresThisRun++;
-    await recordHealthError(platform, problem, error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    await recordHealthError(platform, problem, error instanceof StoreNeedsUserError ? { key: error.detailKey } : message);
+    // At once, as for a claim tab's: only the user can pass the check.
+    if (problem === "action") await this.showProblemBadge();
   },
 
   async showProblemBadge() {
@@ -2545,11 +2549,11 @@ export const background = {
   // The same tab claims, so a run opens one fab.com tab in all.
   async readFabPeriodInTab(shouldClaim: boolean, force: boolean): Promise<FreeGame[]> {
     return this.withFabTab(async (tabId) => {
-      if (!(await this.waitForFabPage(tabId))) {
-        throw new NetworkError("Fab's free content list stayed behind Fab's browser check in a fab.com tab");
+      const response = await this.waitForFabPage(tabId) ? await this.fabPageRequest(tabId, { kind: "blade" }) : null;
+      if (!response || response.challenged) {
+        throw new StoreNeedsUserError("Fab's free content list stayed behind Cloudflare's check in a fab.com tab", "healthFabSecurityCheck");
       }
-      const response = await this.fabPageRequest(tabId, { kind: "blade" });
-      if (response.status !== 200 || response.challenged) {
+      if (response.status !== 200) {
         throw new NetworkError(`Fab's free content list answered ${response.status} in a fab.com tab too`);
       }
       const listed = parseFabFreeContent(response.body);

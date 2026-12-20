@@ -10111,6 +10111,33 @@ describe('Fab claims', () => {
     expect(remove).toHaveBeenCalledWith(TAB_ID);
   });
 
+  it("records the listing as \"action\" when Cloudflare's check stays in the 403 fallback tab for 60 s", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { requests, executeScript, remove } = mockFabTab(signedInFab(), 'Just a moment...');
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+    runner.runOutcomes = [];
+
+    const check = runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await check;
+
+    expect(requests).toEqual([]);
+    expect(executeScript).toHaveBeenCalledTimes(21);
+    const listingHealth = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]);
+    expect(listingHealth?.lastOkAt).toBeNull();
+    expect(listingHealth?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabSecurityCheck' });
+    expect(activeProblem(listingHealth!)?.problem).toBe('action');
+    expect(runner.runOutcomes).toEqual([{ platform: Platforms.Fab, outcome: 'action' }]);
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(await claimHealth()).toBeNull();
+  });
+
   it('only lists from the fab.com tab when the run claims nothing', async () => {
     vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
     const { requests, create, remove } = mockFabTab(signedInFab());

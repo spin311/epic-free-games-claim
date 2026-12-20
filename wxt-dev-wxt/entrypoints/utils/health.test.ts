@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage';
-import { NetworkError, SignedOutError, StoreChangedError } from './network';
+import { NetworkError, SignedOutError, StoreChangedError, StoreNeedsUserError } from './network';
 import {
   activeProblem,
   classifyFailure,
@@ -34,6 +34,10 @@ describe('classifyFailure', () => {
   it('reads a dropped or timed-out response as a network problem too', () => {
     expect(classifyFailure(new TypeError('network error'))).toBe('network');
     expect(classifyFailure(new DOMException('signal timed out', 'TimeoutError'))).toBe('network');
+  });
+
+  it("reads a check only the user can pass as needing the user", () => {
+    expect(classifyFailure(new StoreNeedsUserError("still behind Cloudflare's check", 'healthFabSecurityCheck'))).toBe('action');
   });
 
   it('reads anything else as the store having changed', () => {
