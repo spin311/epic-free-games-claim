@@ -1,0 +1,899 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Epic Games Store、Steam、GOG、IndieGala、Prime Gaming の無料ゲームを自動で入手。ログインしておくだけ。"
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "ja"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ 本入手済み",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ 本入手済み",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "入手中…"
+  },
+  "headerClaimingProgress": {
+    "message": "入手中 $CURRENT$/$TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "たった今確認しました"
+  },
+  "lastCheckToday": {
+    "message": "$TIME$ に確認しました",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "$DATE$ に確認しました",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "新しいゲーム $COUNT$ 本",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "新しいゲーム $COUNT$ 本",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "新しいゲームはありません"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$、$FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "新着"
+  },
+  "sponsorPill": {
+    "message": "寄付"
+  },
+  "sponsorPillTooltip": {
+    "message": "1回または毎月。月 $$5 からお名前を README に掲載します。"
+  },
+  "tabsLabel": {
+    "message": "セクション"
+  },
+  "settingsTab": {
+    "message": "設定"
+  },
+  "freeGamesTab": {
+    "message": "無料ゲーム"
+  },
+  "claimedTab": {
+    "message": "入手済み"
+  },
+  "claimedEmpty": {
+    "message": "入手したゲームがここに表示されます。"
+  },
+  "claimedSearchLabel": {
+    "message": "入手済みゲームを検索"
+  },
+  "claimedSearchEmpty": {
+    "message": "一致する入手済みゲームはありません。"
+  },
+  "claimedOlderNote": {
+    "message": "バージョン 4.3 より前に入手したゲームは表示されない場合があります。"
+  },
+  "claimedExport": {
+    "message": "CSV を出力"
+  },
+  "autoClaimSwitch": {
+    "message": "自動入手"
+  },
+  "autoClaimPaused": {
+    "message": "一時停止中"
+  },
+  "claimNowButton": {
+    "message": "今すぐ入手"
+  },
+  "claimNowButtonBusy": {
+    "message": "入手中…"
+  },
+  "checkNowButton": {
+    "message": "今すぐ確認"
+  },
+  "checkNowButtonBusy": {
+    "message": "確認中…"
+  },
+  "listOnlySwitch": {
+    "message": "一覧表示のみ（入手しない）"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "新しいゲームを通知"
+  },
+  "freeGamesPageLink": {
+    "message": "無料ゲーム一覧"
+  },
+  "notificationsRequestFailed": {
+    "message": "ブラウザによって通知が許可されませんでした。ブラウザの拡張機能設定で通知を許可してから、もう一度お試しください。"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ 本の新しい無料ゲーム",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ 本の新しい無料ゲーム",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "確認"
+  },
+  "scheduleAtLabel": {
+    "message": "時刻"
+  },
+  "scheduleHourTooltip": {
+    "message": "その日の確認はこの時刻まで待ちます。ブラウザが閉じている場合は、その日に次に開いたときに実行されます。"
+  },
+  "scheduleAnyTime": {
+    "message": "いつでも"
+  },
+  "frequencyBrowserStart": {
+    "message": "ブラウザ起動時"
+  },
+  "frequencyHourly": {
+    "message": "1時間ごと"
+  },
+  "frequencyEvery6Hours": {
+    "message": "6時間ごと"
+  },
+  "frequencyEvery12Hours": {
+    "message": "12時間ごと"
+  },
+  "frequencyDaily": {
+    "message": "1日1回"
+  },
+  "storesLabel": {
+    "message": "ストア"
+  },
+  "loginLoggedIn": {
+    "message": "ログイン済み"
+  },
+  "loginLoggedInTooltip": {
+    "message": "前回の入手実行時にログインしていました"
+  },
+  "loginLogIn": {
+    "message": "ログイン"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: ログインしていないため、無料ゲームを入手できません。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "前回の入手実行時にログインしていませんでした。無料ゲームを入手できません。クリックしてログインしてください。"
+  },
+  "loginUncheckedTooltip": {
+    "message": "まだ確認していません。クリックしてログインしてください。"
+  },
+  "primeNoMembership": {
+    "message": "Prime なし"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "ログインしていますが、この Amazon アカウントには Prime 会員資格がないため、Prime Gaming のオファーを入手できません。"
+  },
+  "healthNetwork": {
+    "message": "接続できません"
+  },
+  "healthChanged": {
+    "message": "ストア仕様変更"
+  },
+  "healthCaptcha": {
+    "message": "CAPTCHA が必要"
+  },
+  "healthAction": {
+    "message": "操作が必要"
+  },
+  "healthUnfinished": {
+    "message": "入手が未完了"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$（$TIME$）",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "問題の内容を表示"
+  },
+  "healthNetworkHelp": {
+    "message": "$STORE$ に接続できませんでした。再試行しても失敗しました。多くの場合は自然に解決します。続く場合は、このブラウザで $STORE$ が開けるか、VPN、DNS フィルター、広告ブロッカーが妨げていないかを確認してください。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ から拡張機能が認識できない応答がありました。ストアが変わった可能性があります。拡張機能の更新が必要です。問題を報告してください。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ は開いているタブで CAPTCHA の解決を求めています。そこで解決すると、入手は自動で完了します。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ は先にゲームのページで何かを行うよう求めています。たとえば年齢の確認やセキュリティチェックです。開いているタブで行うと入手は自動で完了します。済んだら「再試行」を押してもかまいません。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "$STORE$ での入手がゲームの追加前に止まりました。「再試行」を押すか、次回の実行をお待ちください。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ は先にゲームのページで何かを行うよう求めています。たとえば年齢の確認やセキュリティチェックです。開いているタブで行うと入手は自動で完了します。済んだらゲームのカードの「入手」を押してもかまいません。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "$STORE$ での入手がゲームの追加前に止まりました。再試行するにはゲームのカードの「入手」を押してください。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "この問題を報告"
+  },
+  "reportProblemFooter": {
+    "message": "問題を報告"
+  },
+  "dialogClose": {
+    "message": "閉じる"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "無料ゲームのページに「入手」ボタンが見つかりませんでした"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Epic の購入手続きが完了しませんでした。明日再試行します"
+  },
+  "healthNotFree": {
+    "message": "無料対象外"
+  },
+  "healthNotFreeHelp": {
+    "message": "無料と表示されたゲームが $STORE$ のチェックアウトで有料だったため、注文は行いませんでした。このゲームは後でもう一度試します。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic のチェックアウトで価格が表示されたため、注文しませんでした"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Epic のチェックアウトで合計金額を確認できなかったため注文しませんでした。明日再試行します"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic は入手を完了するため、開いているタブで CAPTCHA の解決を求めています"
+  },
+  "healthEpicGate": {
+    "message": "Epic はゲームのページで何かの確認を求めています。たとえば生年月日です"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic はゲームのページの代わりにセキュリティチェック（「人間であることを確認します」）を表示しました"
+  },
+  "steamMinRatingLabel": {
+    "message": "最低評価"
+  },
+  "steamMinRatingTooltip": {
+    "message": "レビューの評価がこれより低い Steam の無料ゲームをスキップします。"
+  },
+  "steamMinRatingAny": {
+    "message": "指定なし"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+（$RATING$）",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+（カスタム）",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "非常に好評"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "やや好評"
+  },
+  "steamRatingMixed": {
+    "message": "賛否両論"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "やや不評"
+  },
+  "epicSales": {
+    "message": "100%オフセール"
+  },
+  "epicAndroid": {
+    "message": "Android ゲーム"
+  },
+  "epicIos": {
+    "message": "iOS ゲーム（EU のみ）"
+  },
+  "accessRequestFailed": {
+    "message": "ブラウザがこの拡張機能に $SITE$ の使用を許可しませんでした。ブラウザの拡張機能設定でこのサイトの使用を許可してから、もう一度お試しください。",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: CAPTCHA を解決すると、入手は自動で完了します。"
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: このページの指示に従うと、入手は自動で完了します。"
+  },
+  "captchaTabTitle": {
+    "message": "CAPTCHA"
+  },
+  "healthReportIfRepeats": {
+    "message": "何度も起きますか？"
+  },
+  "healthReportIt": {
+    "message": "報告する"
+  },
+  "healthRetry": {
+    "message": "再試行"
+  },
+  "indieGalaWheel": {
+    "message": "フォーチュンホイール"
+  },
+  "indieGalaLastPrize": {
+    "message": "前回の賞品: $PRIZE$（$DATE$）",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Steam キーを有効化しました: $GAME$（$DATE$）",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Steam キーは既に所有済み: $GAME$（$DATE$）",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon は $HOST$ に転送します。そこで Prime Gaming のゲームを入手するには、$BUTTON$してください。",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "アクセスを許可"
+  },
+  "primeClaimOffersFor": {
+    "message": "対象ストア:"
+  },
+  "primePickAtLeastOne": {
+    "message": "1つ以上選んでください。選ばないと何も入手されません。"
+  },
+  "legacyEmailLabel": {
+    "message": "Legacy Games のメール"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "有効なメールアドレスではありません。コードは自動入力されます。引き換えを完了してください。"
+  },
+  "legacyEmailHint": {
+    "message": "コードはこのメールに届きます（ニュースレターはありません）。空欄のままなら、それぞれご自身で完了してください。"
+  },
+  "gamesEmpty": {
+    "message": "現在、無料ゲームはありません。"
+  },
+  "gamesFilterEmpty": {
+    "message": "このフィルターに一致するゲームはありません。"
+  },
+  "platformFilterLabel": {
+    "message": "プラットフォームで絞り込む"
+  },
+  "comingNextTitle": {
+    "message": "まもなく無料（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "隠す"
+  },
+  "comingNextShow": {
+    "message": "表示"
+  },
+  "gameClaimedPrime": {
+    "message": "入手済み"
+  },
+  "gameInLibrary": {
+    "message": "ライブラリに所有"
+  },
+  "gameUnavailableRegion": {
+    "message": "お住まいの地域では利用できません"
+  },
+  "gameOpenButton": {
+    "message": "開く"
+  },
+  "gameClaimButton": {
+    "message": "入手"
+  },
+  "gameClaimStarted": {
+    "message": "開始しました"
+  },
+  "gameFreeUntil": {
+    "message": "$DATE$ まで無料",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "$DATE$ から",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "手動での引き換えが必要"
+  },
+  "pendingStore": {
+    "message": "（$STORE$）",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "コピー"
+  },
+  "pendingCopied": {
+    "message": "コピーしました"
+  },
+  "pendingActivate": {
+    "message": "有効化"
+  },
+  "pendingTryAgain": {
+    "message": "再試行"
+  },
+  "pendingDismiss": {
+    "message": "非表示"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam によると、キーは無効です"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam によると、このキーは別のアカウントで既に使用されています"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "有効化の回数が多すぎます。しばらくしてからお試しください"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam によると、このゲームはお住まいの国では販売されていません"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam によると、先に別のゲームが必要です"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Steam にログインしてから有効化してください"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam が有効化しませんでした"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Steam での有効化が完了しませんでした"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "ホイールで当選しましたが、まだ G. Giveaway に景品が表示されていません"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "景品ページが開きませんでした"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "景品ページにキーが表示されませんでした"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Steam キーではありません。IndieGala の案内に従って引き換えてください"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala がキーを表示しませんでした"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "キーを読み取れませんでした。IndieGala にあります。"
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "IndieGala で開く"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "コードを読み取れませんでした。Amazon のページにあります。"
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Amazon で開く"
+  },
+  "reviewPromptTitle": {
+    "message": "Free Game Claimer を気に入っていただけましたか？"
+  },
+  "reviewPromptBody_one": {
+    "message": "$COUNT$ 本のゲームを入手しました。評価をいただけると、ほかのプレイヤーが見つけやすくなります。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "$COUNT$ 本のゲームを入手しました。評価をいただけると、ほかのプレイヤーが見つけやすくなります。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "評価する"
+  },
+  "promptNotNow": {
+    "message": "今はしない"
+  },
+  "reviewPromptReport": {
+    "message": "動作しませんか？報告する"
+  },
+  "sponsorCardTitle_one": {
+    "message": "$COUNT$ 本のゲームを入手しました",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "$COUNT$ 本のゲームを入手しました",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "無料で、空き時間に作っています。寄付は、ストアの変更に対応し続ける支えになります。"
+  },
+  "sponsorCardButton": {
+    "message": "$$2 から寄付"
+  },
+  "footerContact": {
+    "message": "お問い合わせ"
+  },
+  "badgeUpdated": {
+    "message": "NEW"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$ の新着情報",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "設定の「$GROUP$」を使うと、生成 AI の使用開示、成人向けコンテンツ、最低評価を下回るゲームや選んだタグの Steam ゲームを自動入手から除外できます。",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "スキップしたゲームも一覧に残り、カードから手動で入手できます。"
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "ストアが応答しない場合でも、確認が止まらなくなりました。"
+  },
+  "whatsNewGotIt": {
+    "message": "わかりました"
+  },
+  "whatsNewReadMore": {
+    "message": "続きを読む"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer の使い方"
+  },
+  "welcomeText": {
+    "message": "このブラウザでログインしているストアアカウントで無料ゲームを入手します。すでにログインしていれば、何もする必要はありません。"
+  },
+  "welcomeFirstClaimAt": {
+    "message": "初回の入手は $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "初回の入手は明日 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "まもなく初回の入手が始まります"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "初回の入手を実行中…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "自動入手がオフです。「今すぐ入手」を押してください。"
+  },
+  "welcomeGotIt": {
+    "message": "わかりました"
+  },
+  "welcomeHowItWorks": {
+    "message": "仕組み"
+  },
+  "skipRulesTitle": {
+    "message": "ゲームをスキップ"
+  },
+  "skipRulesOn": {
+    "message": "オン"
+  },
+  "skipRulesOff": {
+    "message": "オフ"
+  },
+  "skipRulesHint": {
+    "message": "Steam ゲームのみ対象です。"
+  },
+  "skipAiDisclosed": {
+    "message": "生成 AI の使用開示"
+  },
+  "skipMature": {
+    "message": "成人向けコンテンツ"
+  },
+  "skipTagsLabel": {
+    "message": "タグ:"
+  },
+  "skipTagHorror": {
+    "message": "ホラー"
+  },
+  "skipTagAnime": {
+    "message": "アニメ"
+  },
+  "skipTagVisualNovel": {
+    "message": "ビジュアルノベル"
+  },
+  "skipTagDatingSim": {
+    "message": "恋愛シミュレーション"
+  },
+  "skipTagEarlyAccess": {
+    "message": "早期アクセス"
+  },
+  "skipTagCasual": {
+    "message": "カジュアル"
+  },
+  "skipTagPuzzle": {
+    "message": "パズル"
+  },
+  "skipTagSimulation": {
+    "message": "シミュレーション"
+  },
+  "skipTagStrategy": {
+    "message": "ストラテジー"
+  },
+  "skipTagSports": {
+    "message": "スポーツ"
+  },
+  "skipTagRacing": {
+    "message": "レース"
+  },
+  "skipTagShooter": {
+    "message": "シューティング"
+  },
+  "skipTagSurvival": {
+    "message": "サバイバル"
+  },
+  "skipTagMmo": {
+    "message": "MMO"
+  },
+  "gameSkipped": {
+    "message": "スキップ: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI 開示"
+  },
+  "skipReasonMature": {
+    "message": "成人向けコンテンツ"
+  },
+  "skipReasonRating": {
+    "message": "評価"
+  }
+}
