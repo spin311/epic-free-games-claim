@@ -188,7 +188,7 @@ describe('handleNotifySwitch', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  // "Claim now" empties the lists and refills them store by store: the run's end starts the record.
+  // A run changes the lists store by store: the run's end starts the record.
   it('leaves the record to the end of a run that is going', async () => {
     await setStorageItem(NOTIFIED_GAMES_KEY, null);
     const r = runner();

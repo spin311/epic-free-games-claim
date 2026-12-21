@@ -34,7 +34,7 @@ export function gamesToNotify(games: readonly FreeGame[], notified: unknown): Fr
     return [...byKey].filter(([key]) => !known.has(key)).map(([, game]) => game);
 }
 
-// Games are never dropped for leaving the list: "Claim now" empties the lists while it runs.
+// Games are never dropped for leaving the list, so one that comes back isn't named again.
 export function nextNotifiedRecord(notified: unknown, games: readonly FreeGame[]): string[] {
     const known = Array.isArray(notified) ? notified.filter((key): key is string => typeof key === "string") : [];
     const added = [...new Set(games.map(gameKey))].filter((key) => !known.includes(key));

@@ -1936,7 +1936,6 @@ describe('manual claim', () => {
   // A second "Claim now" on the same day must still check Prime Gaming.
   it('forces the Prime Gaming check past its day-of-week gate', async () => {
     const runner = Object.create(background);
-    runner.clearGamesList = async () => {};
     const forcedArgs: boolean[] = [];
     runner.runFreeGamesChecks = async (force: boolean) => { forcedArgs.push(force); };
 
@@ -2012,13 +2011,25 @@ describe('manual claim', () => {
     expect(fabArgs).toEqual([[true, true], [true, false]]);
   });
 
-  it("empties Fab's list with the others before a claim run", async () => {
-    await setStorageItem('fabGames', [{ title: 'Frostscape', platform: Platforms.Fab, link: 'https://www.fab.com/listings/d998e898-995e-4287-a765-7f60df233438', img: '' }]);
+  // Each store's listing replaces its own list once it answers; a store that fails keeps its last list and marks,
+  // as on a scheduled run.
+  it('"Claim now" leaves every list as it was until that store\'s own listing answers', async () => {
+    const lists = {
+      epicGames: [{ title: 'Tunic', platform: Platforms.Epic, link: 'https://store.epicgames.com/p/tunic', img: '' }],
+      steamGames: [{ title: 'Owned', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/', img: '', claimed: true }],
+      fabGames: [{ title: 'Frostscape', platform: Platforms.Fab, link: 'https://www.fab.com/listings/d998e898-995e-4287-a765-7f60df233438', img: '' }],
+      gogGames: [{ title: 'Giveaway', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/giveaway', img: '', claimed: true }],
+    };
+    for (const [key, value] of Object.entries(lists)) await setStorageItem(key, value);
     const runner = Object.create(background);
+    const seen: Record<string, unknown> = {};
+    runner.runFreeGamesChecks = async () => {
+      for (const key of Object.keys(lists)) seen[key] = await getStorageItem(key);
+    };
 
-    await runner.clearGamesList();
+    await runner.handleMessage({ target: 'background', action: 'claim' });
 
-    expect(await getStorageItem('fabGames')).toEqual([]);
+    expect(seen).toEqual(lists);
   });
 });
 
@@ -7310,22 +7321,19 @@ describe('overlapping runs', () => {
     const runs: string[] = [];
     runner.runFreeGamesChecks = async () => { runs.push('all'); await gate; };
     runner.getEpicGamesList = async () => { runs.push('epic'); };
-    runner.clearGamesList = vi.fn(async () => {});
     return { runner, runs, release: () => release() };
   }
 
-  it("ignores \"Claim now\" while a run is in progress, leaving the lists alone", async () => {
+  it('ignores "Claim now" while a run is in progress', async () => {
     const { runner, runs, release } = busyRunner();
     const first = runner.handleMessage({ target: 'background', action: 'claim' });
     await vi.waitFor(() => expect(runs).toEqual(['all']));
-    runner.clearGamesList.mockClear();
 
     await runner.handleMessage({ target: 'background', action: 'claim' });
     release();
     await first;
 
     expect(runs).toEqual(['all']);
-    expect(runner.clearGamesList).not.toHaveBeenCalled();
   });
 
   it('ignores "Try again" while a run is in progress', async () => {
@@ -7364,7 +7372,6 @@ describe('overlapping runs', () => {
       let release: () => void = () => {};
       const gate = new Promise<void>((resolve) => { release = resolve; });
       const runs: string[] = [];
-      runner.clearGamesList = vi.fn(async () => {});
       runner.runFreeGamesChecks = async () => { runs.push('all'); await gate; };
       runner.getEpicGamesList = async () => { runs.push('epic'); await gate; };
 
@@ -7379,7 +7386,6 @@ describe('overlapping runs', () => {
   it('answers a failed "Claim now" run without an error', async () => {
     const runner = Object.create(background);
     runner.isRunInProgress = false;
-    runner.clearGamesList = vi.fn(async () => {});
     runner.runFreeGamesChecks = async () => { throw new Error('boom'); };
 
     await expect(runner.answerMessage({ target: 'background', action: 'claim' })).resolves.toBeUndefined();
@@ -7407,7 +7413,6 @@ describe('overlapping runs', () => {
   it('ignores "Claim now" while a run finishes (its notice, badge and log line), and logs the run that finished', async () => {
     const runner = Object.create(background);
     runner.setBadgeText = async () => {};
-    runner.clearGamesList = vi.fn(async () => {});
     let runs = 0;
     runner.runFreeGamesChecks = async function (this: typeof background) {
       runs++;
@@ -8370,7 +8375,6 @@ describe('list-only mode', () => {
     runner.checkIndieGalaWheel = async (shouldSpin: boolean) => { calls.push(`wheel:${shouldSpin}`); };
     runner.getIndieGalaGamesList = async (shouldClaim: boolean) => { calls.push(`indiegala:${shouldClaim}`); };
     runner.checkPrimeGaming = async (shouldCheck: boolean, _force: boolean, shouldClaim: boolean) => { calls.push(`prime:${shouldCheck}:${shouldClaim}`); };
-    runner.clearGamesList = async () => {};
     return { runner, calls };
   }
 

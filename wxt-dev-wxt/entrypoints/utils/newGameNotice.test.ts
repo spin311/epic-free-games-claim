@@ -64,7 +64,7 @@ describe('nextNotifiedRecord', () => {
     expect(nextNotifiedRecord(undefined, [])).toEqual([]);
   });
 
-  // "Claim now" empties the lists while it runs.
+  // A game that comes back must not be named again.
   it('keeps games that left the list and adds new ones after them', () => {
     const old = gameKey(game('Old'));
     expect(nextNotifiedRecord([old, 7], [game('New'), game('New')])).toEqual([old, gameKey(game('New'))]);

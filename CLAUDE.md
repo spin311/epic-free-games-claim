@@ -226,7 +226,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   notice named before (`notifiedGames`, by `gameKey`, capped at 300): free now, available here, not skipped, from
   stores that are on (the Free Games chips don't count), claimed ones included; title "3 new free games", up to five "Title (Store)" lines. The record
   starts from what is listed when the switch goes on (`handleNotifySwitch`, from `storage.onChanged`; during a run,
-  whose lists "Claim now" empties and refills, the run's end starts it) and goes when it goes off, so switching on
+  whose lists change store by store, the run's end starts it) and goes when it goes off, so switching on
   never names games listed meanwhile; a missing record is started silently. With the switch on but the permission
   taken back, the record still follows the lists and nothing is shown; it is written after the notice, so one the
   browser refused is tried again on the next check. Verified

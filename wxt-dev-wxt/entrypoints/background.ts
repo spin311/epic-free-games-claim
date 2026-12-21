@@ -969,8 +969,8 @@ export const background = {
     return noticeableGames(await readListedGames(enabled), (game) => skipReason(game, rules) !== null);
   },
 
-  // Off drops the record, so switching on never names games listed meanwhile; during a run
-  // ("Claim now" empties the lists) the run's end starts it.
+  // Off drops the record, so switching on never names games listed meanwhile; during a run, whose lists
+  // change store by store, the run's end starts it.
   async handleNotifySwitch(isOn: boolean) {
     try {
       const record = isOn && !this.isRunInProgress ? nextNotifiedRecord(null, await this.readNoticeableGames()) : null;
@@ -1455,10 +1455,7 @@ export const background = {
     if (request.target !== "background") return;
 
     if (request.action === "claim") {
-      await this.unlessRunning(async () => {
-        await this.clearGamesList();
-        await this.getFreeGamesList(true, undefined, "Claim now");
-      });
+      await this.unlessRunning(() => this.getFreeGamesList(true, undefined, "Claim now"));
     } else if (request.action === "retryEpicClaim") {
       await this.unlessRunning(() => this.retryEpicClaim());
     } else if (request.action === "dismissHealthWarning") {
@@ -3252,16 +3249,6 @@ export const background = {
         console.error(`recheckLogins failed for ${platform}:`, e);
       }
     }
-  },
-
-  async clearGamesList() {
-    await setStorageItem("epicGames", []);
-    await setStorageItem("futureGames", []);
-    await setStorageItem("steamGames", []);
-    await updateStorageItem<FreeGame[]>(FAB_GAMES_KEY, () => []);
-    await setStorageItem("gogGames", []);
-    await updateStorageItem<FreeGame[]>("indieGalaGames", () => []);
-    await setStorageItem("primeGamingGames", []);
   },
 
   async setBadgeText(text: string) {

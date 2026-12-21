@@ -4,7 +4,7 @@ import {isFromStores} from "@/entrypoints/utils/platformFilter.ts";
 // Games the user hid on the Free Games or Claimed tab, one list for both. Popup only: a hidden game is still
 // claimed and counted.
 export const HIDDEN_GAMES_KEY = "hiddenGames";
-// Not pruned to what's listed: "Claim now" empties the lists while it runs.
+// Not pruned to what's listed, so a game that leaves a list and comes back stays hidden.
 export const HIDDEN_GAMES_LIMIT = 2000;
 
 export interface HiddenGame {
