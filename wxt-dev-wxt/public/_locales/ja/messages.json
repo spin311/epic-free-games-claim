@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "次の Epic ゲームまで $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic は 5 分間に 3 本を超えて入手すると CAPTCHA を求めることが多いため、次のゲームは待機します。"
+  },
   "lastCheckJustNow": {
     "message": "たった今確認しました"
   },
@@ -99,6 +111,43 @@
         "example": "2 new games"
       }
     }
+  },
+  "checkTimesSummary": {
+    "message": "$CHECKED$、$NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "次回は $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "次回は $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "次回はブラウザ起動時"
+  },
+  "nextCheckSoon": {
+    "message": "まもなく次の確認"
   },
   "gameNewTag": {
     "message": "新着"
@@ -380,6 +429,15 @@
   "healthEpicSecurityCheck": {
     "message": "Epic はゲームのページの代わりにセキュリティチェック（「人間であることを確認します」）を表示しました"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab のブラウザチェックが完了しませんでした。"
+  },
+  "healthFabActionHelp": {
+    "message": "Fab は応答する前に一部のブラウザをチェックします。タブで fab.com を開いてチェックが終わるのを待ち、「今すぐ入手」を押してください。"
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab は応答する前に一部のブラウザをチェックします。タブで fab.com を開いてチェックが終わるのを待ち、「今すぐ確認」を押してください。"
+  },
   "steamMinRatingLabel": {
     "message": "最低評価"
   },
@@ -432,6 +490,18 @@
   "epicIos": {
     "message": "iOS ゲーム（EU のみ）"
   },
+  "fabAssets": {
+    "message": "Fab アセット"
+  },
+  "fabLicense": {
+    "message": "ライセンス"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "ブラウザがこの拡張機能に $SITE$ の使用を許可しませんでした。ブラウザの拡張機能設定でこのサイトの使用を許可してから、もう一度お試しください。",
     "placeholders": {
@@ -447,6 +517,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: このページの指示に従うと、入手は自動で完了します。"
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: 入手は自動で続きます。何もクリックする必要はありません。"
+  },
   "captchaTabTitle": {
     "message": "CAPTCHA"
   },
@@ -458,6 +531,9 @@
   },
   "healthRetry": {
     "message": "再試行"
+  },
+  "healthDismiss": {
+    "message": "非表示"
   },
   "indieGalaWheel": {
     "message": "フォーチュンホイール"
@@ -553,6 +629,24 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "非表示"
+  },
+  "gameUnhideButton": {
+    "message": "再表示"
+  },
+  "hiddenTitle": {
+    "message": "非表示（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "非表示のゲームも入手されます。"
+  },
   "comingNextHide": {
     "message": "隠す"
   },
@@ -564,9 +658,6 @@
   },
   "gameInLibrary": {
     "message": "ライブラリに所有"
-  },
-  "gameUnavailableRegion": {
-    "message": "お住まいの地域では利用できません"
   },
   "gameOpenButton": {
     "message": "開く"

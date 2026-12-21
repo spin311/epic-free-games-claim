@@ -54,6 +54,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Další hra Epic za $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic často vyžaduje captchu, když během 5 minut získáte víc než 3 hry, proto další hra počká."
+  },
   "lastCheckJustNow": {
     "message": "Zkontrolováno právě teď"
   },
@@ -117,6 +129,43 @@
         "example": "2 new games"
       }
     }
+  },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "další v $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "další $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "další po spuštění prohlížeče"
+  },
+  "nextCheckSoon": {
+    "message": "další kontrola brzy"
   },
   "gameNewTag": {
     "message": "Nová"
@@ -407,6 +456,15 @@
   "healthEpicSecurityCheck": {
     "message": "Epic místo stránky hry zobrazil bezpečnostní kontrolu („Ověřte, že jste člověk“)"
   },
+  "healthFabSecurityCheck": {
+    "message": "Ověření prohlížeče na Fab se nedokončilo."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab některé prohlížeče před odpovědí ověřuje. Otevřete fab.com v kartě, nechte ověření dokončit a potom stiskněte „Získat nyní“."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab některé prohlížeče před odpovědí ověřuje. Otevřete fab.com v kartě, nechte ověření dokončit a potom stiskněte „Zkontrolovat“."
+  },
   "steamMinRatingLabel": {
     "message": "Min. hodnocení"
   },
@@ -459,6 +517,18 @@
   "epicIos": {
     "message": "Hry pro iOS (jen EU)"
   },
+  "fabAssets": {
+    "message": "Assety z Fab"
+  },
+  "fabLicense": {
+    "message": "Licence"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Prohlížeč tomuto rozšíření nedovolil používat $SITE$. Povolte rozšíření na tomto webu v nastavení rozšíření prohlížeče a zkuste to znovu.",
     "placeholders": {
@@ -474,6 +544,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: udělejte, co tato stránka žádá, a získávání se dokončí samo."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: získávání bude pokračovat samo. Nemusíte na nic klikat."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -485,6 +558,9 @@
   },
   "healthRetry": {
     "message": "Zkusit znovu"
+  },
+  "healthDismiss": {
+    "message": "Skrýt"
   },
   "indieGalaWheel": {
     "message": "Kolo štěstí"
@@ -580,6 +656,24 @@
       }
     }
   },
+  "gameHideButton": {
+    "message": "Skrýt"
+  },
+  "gameUnhideButton": {
+    "message": "Zobrazit znovu"
+  },
+  "hiddenTitle": {
+    "message": "Skryté ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Skryté hry se dál získávají."
+  },
   "comingNextHide": {
     "message": "Skrýt"
   },
@@ -591,9 +685,6 @@
   },
   "gameInLibrary": {
     "message": "V knihovně"
-  },
-  "gameUnavailableRegion": {
-    "message": "Nedostupné ve vašem regionu"
   },
   "gameOpenButton": {
     "message": "Otevřít"
