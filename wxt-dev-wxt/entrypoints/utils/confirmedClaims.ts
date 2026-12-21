@@ -13,6 +13,7 @@ import {
     ClaimConfirmed,
     claimRecord,
     findClaimedGame,
+    pageIdentity,
     readClaimHistory,
     seedClaimHistory,
 } from "@/entrypoints/utils/claimHistory.ts";
@@ -45,13 +46,21 @@ async function addToClaimHistory(claim: ClaimConfirmed, url: string | undefined,
     await updateStorageItem<unknown>(CLAIM_HISTORY_KEY, (stored) => addClaimRecord(readClaimHistory(stored), record));
 }
 
-// Otherwise a Steam card's mark comes only from Steam's ownership list, read at the next check (#435).
-async function markSteamClaim(url: string | undefined): Promise<void> {
-    const appId = url ? steamAppId(url) : null;
-    if (appId === null) return;
-    await updateStorageItem<FreeGame[]>(GAME_LIST_KEYS[Platforms.Steam], (stored) => {
-        if (!Array.isArray(stored) || !stored.some((game) => steamAppId(game.link) === appId && game.claimed !== true)) return stored;
-        return stored.map((game) => steamAppId(game.link) === appId ? { ...game, claimed: true } : game);
+// Otherwise a Steam or GOG card's mark comes only from the store's own lookup at the next check (#435, #426).
+// Matched by the claim tab's address: Steam's links differ in `?snr=` and slug, GOG's in locale.
+const CLAIM_MARK_IDENTITY: Partial<Record<Platforms, (link: string) => string | number | null>> = {
+    [Platforms.Steam]: steamAppId,
+    [Platforms.GOG]: pageIdentity,
+};
+
+async function markListedClaim(platform: Platforms, url: string | undefined): Promise<void> {
+    const identity = CLAIM_MARK_IDENTITY[platform];
+    const claimed = identity && url ? identity(url) : null;
+    if (!identity || claimed === null) return;
+    const isClaimed = (game: FreeGame) => identity(game.link) === claimed;
+    await updateStorageItem<FreeGame[]>(GAME_LIST_KEYS[platform], (stored) => {
+        if (!Array.isArray(stored) || !stored.some((game) => isClaimed(game) && game.claimed !== true)) return stored;
+        return stored.map((game) => isClaimed(game) ? { ...game, claimed: true } : game);
     });
 }
 
@@ -59,7 +68,7 @@ async function markSteamClaim(url: string | undefined): Promise<void> {
 // can't lose one. The count comes last: a tab whose report fails counts the claim itself.
 export async function recordConfirmedClaim(claim: ClaimConfirmed, url: string | undefined, now: Date = new Date()): Promise<void> {
     await addToClaimHistory(claim, url, now).catch((error: unknown) => logError("claimHistory", error, now));
-    if (claim.platform === Platforms.Steam) await markSteamClaim(url).catch((error: unknown) => logError("steamClaimMark", error, now));
+    await markListedClaim(claim.platform, url).catch((error: unknown) => logError("claimMark", error, now));
     await updateStorageItem<unknown>("counter", (stored) => readCounter(stored) + 1);
 }
 

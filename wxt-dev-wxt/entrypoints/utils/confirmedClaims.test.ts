@@ -39,6 +39,25 @@ describe('recordConfirmedClaim', () => {
     expect(await getStorageItem('steamGames')).toEqual([{ ...party, claimed: true }, other]);
   });
 
+  // GOG's card waited for the next run's giveaway status, a day later, which a 401 or 404 never gave (#426).
+  it('marks a confirmed GOG claim in the GOG list', async () => {
+    const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+    await setStorageItem('gogGames', [deadAge]);
+
+    await recordConfirmedClaim({ platform: Platforms.GOG }, 'https://www.gog.com/de/game/dead_age_2', NOW);
+
+    expect(await getStorageItem('gogGames')).toEqual([{ ...deadAge, claimed: true }]);
+  });
+
+  it('marks nothing in the GOG list for a page that names another game', async () => {
+    const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+    await setStorageItem('gogGames', [deadAge]);
+
+    await recordConfirmedClaim({ platform: Platforms.GOG }, 'https://www.gog.com/en/game/other_game', NOW);
+
+    expect(await getStorageItem('gogGames')).toEqual([deadAge]);
+  });
+
   it('loses no count when claims overlap', async () => {
     await Promise.all([1, 2, 3].map(() => recordConfirmedClaim({ platform: Platforms.Steam, title: 'A game' }, undefined, NOW)));
 

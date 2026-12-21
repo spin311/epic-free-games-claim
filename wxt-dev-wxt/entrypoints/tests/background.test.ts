@@ -3706,6 +3706,38 @@ describe('a store with nothing free', () => {
   });
 });
 
+// A claimed GOG giveaway kept "Claim" in Free Games: its mark came only from the next run's status (#426).
+describe('GOG claimed marks', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Its claim tab confirms as GOG's content script does: no title, the tab's own address.
+  function confirmingRunner() {
+    const runner = Object.create(background);
+    runner.claimGames = async (games: { link: string }[]) => {
+      for (const game of games) {
+        await runner.handleMessage({ target: 'background', action: 'claimConfirmed', data: { platform: Platforms.GOG } }, { url: game.link } as never);
+      }
+    };
+    return runner;
+  }
+
+  const storedMark = async () => (await getStorageItem<{ claimed?: boolean }[]>('gogGames'))?.map((game) => game.claimed);
+
+  it('marks the giveaway claimed as soon as its claim tab confirms', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+
+    await confirmingRunner().getGogGamesList(true);
+
+    expect(await storedMark()).toEqual([true]);
+  });
+});
+
 describe('waitForTabToLoad', () => {
   beforeEach(() => {
     fakeBrowser.reset();
