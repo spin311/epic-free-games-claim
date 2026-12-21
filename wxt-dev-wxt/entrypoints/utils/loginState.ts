@@ -152,3 +152,23 @@ export async function detectAndRecordLoginState(
         return null;
     }
 }
+
+// A sign-in takes less than the recheck's 2-minute throttle, so for a while after a popup "Log in" link opens, every
+// popup opening asks that store again: its "Log in" goes as soon as the sign-in counts. Only that store, and only
+// until it is recorded signed in, so the other stores' lookups keep the throttle.
+export const LOGIN_LINK_OPENED_KEY = "loginLinkOpened";
+export const LOGIN_LINK_RECHECK_WINDOW_MS = 10 * 60_000;
+
+export function markLoginLinkOpened(platform: Platforms, now: Date = new Date()): void {
+    setStorageItem(LOGIN_LINK_OPENED_KEY, { platform, at: now.toISOString() })
+        .catch((e: unknown) => console.error("Saving the Log in link's time failed:", e));
+}
+
+// A time in the future (the clock set back) or one that doesn't read counts as no link.
+export function recentLoginLinkStore(stored: unknown, now: Date): Platforms | null {
+    if (!stored || typeof stored !== "object") return null;
+    const { platform, at } = stored as { platform?: unknown; at?: unknown };
+    if (typeof at !== "string" || !Object.values(Platforms).includes(platform as Platforms)) return null;
+    const elapsed = now.getTime() - Date.parse(at);
+    return elapsed >= 0 && elapsed <= LOGIN_LINK_RECHECK_WINDOW_MS ? platform as Platforms : null;
+}

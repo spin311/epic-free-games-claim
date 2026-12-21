@@ -91,9 +91,11 @@ import {
 import {
   EPIC_SIGN_IN_RECHECK_KEY,
   isSignInRecheckDue,
+  LOGIN_LINK_OPENED_KEY,
   LOGIN_STATE_KEYS,
   LoginState,
   PRIME_MEMBERSHIP_KEY,
+  recentLoginLinkStore,
   recordLoginState,
   recordPrimeMembership,
 } from "@/entrypoints/utils/loginState.ts";
@@ -3232,7 +3234,9 @@ export const background = {
   async recheckLogins(now: Date = new Date()) {
     if (this.isRunInProgress) return;
     const last = await getStorageItem<string>(LOGIN_RECHECK_AT_KEY);
-    if (last && now.getTime() - new Date(last).getTime() < LOGIN_RECHECK_MIN_GAP_MS) return;
+    const isThrottled = !!last && now.getTime() - new Date(last).getTime() < LOGIN_RECHECK_MIN_GAP_MS;
+    const onlyStore = isThrottled ? recentLoginLinkStore(await getStorageItem<unknown>(LOGIN_LINK_OPENED_KEY), now) : null;
+    if (isThrottled && onlyStore === null) return;
     await setStorageItem(LOGIN_RECHECK_AT_KEY, now.toISOString());
 
     const { epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck } =
@@ -3261,7 +3265,7 @@ export const background = {
         () => this.recheckPrimeLogin()],
     ];
     for (const [platform, isEffective, recheck] of rechecks) {
-      if (!isEffective) continue;
+      if (!isEffective || (onlyStore !== null && platform !== onlyStore)) continue;
       try {
         const isSignedIn = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform])) === true;
         // The account may since have been swapped for one with Prime (#185).

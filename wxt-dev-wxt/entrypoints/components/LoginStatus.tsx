@@ -1,4 +1,4 @@
-import { LoginState } from "@/entrypoints/utils/loginState.ts";
+import { LoginState, markLoginLinkOpened } from "@/entrypoints/utils/loginState.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 import { loginDisplay } from "@/entrypoints/utils/popupText.ts";
@@ -13,8 +13,9 @@ interface LoginStatusProps {
 }
 
 // Only a confirmed `true` shows "Logged in". The link only opens the sign-in page: the store's page
-// or the popup's recheck records the state, so nothing is claimed while the user signs in.
-function LoginStatus({ state, loginUrl, accountWarning }: LoginStatusProps) {
+// or the popup's recheck records the state (rechecked at every opening for a while after the link opens),
+// so nothing is claimed while the user signs in.
+function LoginStatus({ state, loginUrl, platform, accountWarning }: LoginStatusProps) {
     const display = loginDisplay(state, !!accountWarning);
     if (display === "accountWarning" && accountWarning) {
         return (
@@ -38,6 +39,7 @@ function LoginStatus({ state, loginUrl, accountWarning }: LoginStatusProps) {
             href={loginUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => markLoginLinkOpened(platform)}
             title={isSignedOut ? t("loginSignedOutTooltip") : t("loginUncheckedTooltip")}
         >
             {t("loginLogIn")}

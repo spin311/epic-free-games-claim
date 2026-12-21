@@ -2,6 +2,7 @@ import { useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
 import { useSignedOutStores } from "@/entrypoints/hooks/useSignedOutStores.ts";
 import { PRIME_REGIONAL_HOST_KEY } from "@/entrypoints/utils/primeGamingApi.ts";
 import { storeLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
+import { markLoginLinkOpened } from "@/entrypoints/utils/loginState.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
 import { t } from "@/entrypoints/utils/i18n.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
@@ -24,7 +25,8 @@ function SignInNotice() {
                     <Icon name="warning" className="sign-in-notice__icon"/>
                     <span>
                         {t("signedOutNotice", platform)}{" "}
-                        <a href={storeLoginUrl(platform, primeRegionalHost)} target="_blank" rel="noopener noreferrer">
+                        <a href={storeLoginUrl(platform, primeRegionalHost)} target="_blank" rel="noopener noreferrer"
+                           onClick={() => markLoginLinkOpened(platform)}>
                             {t("loginLogIn")}
                         </a>
                         {platform === Platforms.Epic && isEpicSessionShort && (

@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { background, LOGIN_RECHECK_AT_KEY } from '../background';
+import { LOGIN_LINK_OPENED_KEY } from '../utils/loginState';
 import { areDatesDifferent } from '../utils/scheduling';
 import { Platforms } from '../enums/platforms';
 import { getStorageItem, setStorageItem } from '../hooks/useStorage';
@@ -2842,6 +2843,50 @@ describe('recheckLogins', () => {
     expect(calls.gog).toBe(1);
     await runner.recheckLogins(new Date(NOW.getTime() + 121_000));
     expect(calls.gog).toBe(2);
+  });
+
+  // A sign-in takes less than the throttle's 2 minutes, so the popup opened after it said "Log in" still (Fab, Dec 21 2026).
+  it("rechecks the store whose Log in link opened at every opening for 10 minutes, and only that store", async () => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ gog: { unauthorized: true }, indieGala: null });
+    const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
+    await runner.recheckLogins(NOW);
+    await setStorageItem(LOGIN_LINK_OPENED_KEY, { platform: Platforms.GOG, at: at(10).toISOString() });
+
+    // Each opening within 2 minutes of the last one, so the throttle holds throughout.
+    for (const seconds of [30, 120, 210, 300, 390, 480, 570, 600]) await runner.recheckLogins(at(seconds));
+    expect(calls).toMatchObject({ gog: 9, indieGala: 1 });
+
+    await runner.recheckLogins(at(660));
+    expect(calls).toMatchObject({ gog: 9, indieGala: 1 });
+  });
+
+  it('stops rechecking within the window once that store is recorded signed in', async () => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ indieGala: null });
+    await setStorageItem(LOGIN_LINK_OPENED_KEY, { platform: Platforms.GOG, at: NOW.toISOString() });
+    await runner.recheckLogins(NOW);
+
+    await runner.recheckLogins(new Date(NOW.getTime() + 30_000));
+    await runner.recheckLogins(new Date(NOW.getTime() + 60_000));
+
+    expect(await getStorageItem('gogLoggedIn')).toBe(true);
+    expect(calls).toMatchObject({ gog: 1, indieGala: 1 });
+  });
+
+  it.each([
+    ['a time that does not read', { platform: Platforms.GOG, at: 'not a date' }],
+    ['a time ahead of the clock', { platform: Platforms.GOG, at: '2099-01-01T00:00:00.000Z' }],
+    ['a store it does not know', { platform: 'Nowhere', at: NOW.toISOString() }],
+    ['a bare time', NOW.toISOString()],
+  ])('keeps the throttle for a Log in link stamp with %s', async (_name, stamp) => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ gog: { unauthorized: true } });
+    await runner.recheckLogins(NOW);
+    await setStorageItem(LOGIN_LINK_OPENED_KEY, stamp);
+
+    await runner.recheckLogins(new Date(NOW.getTime() + 30_000));
+    expect(calls.gog).toBe(1);
   });
 
   it('skips while a run is going', async () => {

@@ -494,7 +494,10 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   worker's request may lack the cookie and a negative proves nothing; Prime Gaming also records its
   membership, `true` when the lookup finds Prime and `false` for a signed-in account without it. It
   writes no game list, health or `lastOpened`, opens no claim tab and claims nothing; it is throttled to once
-  per 2 minutes (`loginRecheckAt`) and skipped during a run). Prime Gaming is rechecked while recorded signed in
+  per 2 minutes (`loginRecheckAt`) and skipped during a run. For 10 minutes after a popup "Log in" link opens
+  (`SignInNotice`, `LoginStatus`: `loginState.ts`' `markLoginLinkOpened`, storage `loginLinkOpened`, `{platform, at}`)
+  every opening rechecks that store alone, until it is recorded signed in: a sign-in takes less than 2 minutes, and
+  Fab's "Log in" stayed after one, Dec 21 2026). Prime Gaming is rechecked while recorded signed in
   without Prime too, since the user may have switched to an account with it (#185). Its Prime part (`recheckPrimeLogin`) stores the
   country's Luna site when Amazon sends the lookup on to one without access (`missingLunaRegionalHost`, whose
   hidden tab opens at most once a day), so the popup asks for it before any run (#164, #158). A lookup that fails
