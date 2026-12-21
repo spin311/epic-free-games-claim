@@ -102,6 +102,20 @@ function skipIfBlocked(response: Response, store: string, skip: () => void): voi
   skip();
 }
 
+// Epic can let the canary's browser load its page and still refuse a request made from it (Dec 20 2026).
+// The extension's readers turn that refusal into null or an error, so the check reads it here.
+function refusalRecorder(fetchImpl: typeof fetch): { fetch: typeof fetch; refused: () => Response | undefined } {
+  let refused: Response | undefined;
+  return {
+    fetch: async (input, init) => {
+      const response = await fetchImpl(input, init);
+      if (response.status === 403 || response.status === 429) refused = response;
+      return response;
+    },
+    refused: () => refused,
+  };
+}
+
 let epicFreeGameLinks: Promise<string[]> | null = null;
 
 function loadEpicFreeGameLinks(): Promise<string[]> {
@@ -174,7 +188,12 @@ describe('Epic store search and mobile store', () => {
   // the query or answers without a game list.
   it('store search answers the free-sales query', async (ctx) => {
     await onEpicStorePage(ctx.skip, async (page) => {
-      const games = await fetchEpicFreeSales(fetchFromPage(page));
+      const recorder = refusalRecorder(fetchFromPage(page));
+      const games = await fetchEpicFreeSales(recorder.fetch).catch((error: unknown) => {
+        const refused = recorder.refused();
+        if (refused) skipIfBlocked(refused, 'Epic', ctx.skip);
+        throw error;
+      });
 
       for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
     });
@@ -183,7 +202,12 @@ describe('Epic store search and mobile store', () => {
   // Without it a sale blocked in the user's country is claimed anyway and meets Epic's region gate (#153).
   it("store's front page names the visitor's country", async (ctx) => {
     await onEpicStorePage(ctx.skip, async (page) => {
-      expect(await fetchEpicVisitorCountry(fetchFromPage(page)), 'x-egs-edge-ip-country').toMatch(/^[A-Z]{2}$/);
+      const recorder = refusalRecorder(fetchFromPage(page));
+      const country = await fetchEpicVisitorCountry(recorder.fetch);
+      const refused = recorder.refused();
+      if (country === null && refused) skipIfBlocked(refused, 'Epic', ctx.skip);
+
+      expect(country, 'x-egs-edge-ip-country').toMatch(/^[A-Z]{2}$/);
     });
   });
 
@@ -193,6 +217,7 @@ describe('Epic store search and mobile store', () => {
     await onEpicStorePage(ctx.skip, async (page) => {
       for (const platform of EPIC_MOBILE_PLATFORMS) {
         const response = await fetchFromPage(page)(epicMobileDiscoverUrl(platform));
+        skipIfBlocked(response, 'Epic', ctx.skip);
         expect(response.status, `${platform} discover page status`).toBe(200);
         const data = (await response.json()) as { data?: { type?: string }[] };
         expect(data.data?.some((module) => module?.type === 'freeGame'), `${platform} free-games shelf`).toBe(true);
