@@ -19,6 +19,10 @@ const IPV6_ADDRESS = new RegExp(
     "gi",
 );
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+export const REMOVED_VALUE = "removed";
+// The messages script also holds the checkout's page state: the account's id, and Epic's payment and analytics
+// client keys, which secret scanners flag (Fab's checkout, Dec 21 2026). Quotes may come escaped.
+const PAGE_STATE_SECRET = /(\\?"(?:identityId|adyenClientKey|statsigClientKey)\\?"\s*:\s*\\?")[^"\\]*/g;
 const HIDDEN_INPUT = 'input[type="hidden"]';
 const INITIAL_PLACEHOLDER = "P";
 // The account's display name and its initial sit in `.purchase-avatar` (Dec 14 2026).
@@ -111,7 +115,8 @@ function scrubbed(text: string, names: string[]): string {
         .replace(EMAIL_ADDRESS, EMAIL_PLACEHOLDER)
         .replace(IPV4_ADDRESS, IP_PLACEHOLDER)
         .replace(IPV6_ADDRESS, IPV6_PLACEHOLDER)
-        .replace(UUID, ID_PLACEHOLDER);
+        .replace(UUID, ID_PLACEHOLDER)
+        .replace(PAGE_STATE_SECRET, `$1${REMOVED_VALUE}`);
 }
 
 function textNodes(root: Node): Text[] {

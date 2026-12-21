@@ -220,7 +220,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     (`healthEpicCheckoutUnfinished`), with the checkout's note (steps and seconds, never a price) in the detail. Fab's
     "unfinished" help (`healthFabUnfinishedHelp`) names "Claim now", since Fab has no "Try again". The capture build
     saves the checkout where it reads free and orders nothing. The page's markup was read signed out on Dec 21 2026 (en,
-    de); a whole checkout has not been run yet.
+    de). Run whole the same day in Chrome, licence Professional: three -100% assets ordered at €0.00 and confirmed in
+    the library, and Fab's licence agreement accepted by the claim.
   - **Price guard:** `add` is sent only for an offer whose licence's `priceTier.discountedPrice` read as the number 0
     in the listing fetched just before, in the same tab. No price read means no POST. A checkout clicks only Epic's
     free order label, as an Epic claim does.

@@ -7,7 +7,7 @@
 // each checkout the order guard read; they are written to ~/.fgc-test/captures/<version>/ after the run.
 // Exit code: 0 a claim confirmed and no problem left, 1 a problem or no run, 2 nothing was left to claim.
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -65,6 +65,23 @@ function loadedExtensionId() {
     }
 }
 
+// Chrome keeps an extension's background script in the profile's service-worker cache and, while the version number
+// stays the same, starts the cached one again after a browser restart: only Reload on the extension's card replaces
+// it, and a run on the old one tests the old code (Dec 21 2026). The cache holds the script's bytes as they are.
+function runsLoadedBackground() {
+    const manifest = JSON.parse(readFileSync(join(LOADED, "manifest.json"), "utf8"));
+    const script = readFileSync(join(LOADED, manifest.background?.service_worker ?? "background.js"));
+    const cache = join(PROFILE, "Default", "Service Worker", "ScriptCache");
+    try {
+        return readdirSync(cache).some((file) => {
+            const path = join(cache, file);
+            return statSync(path).isFile() && readFileSync(path).includes(script);
+        });
+    } catch {
+        return false;
+    }
+}
+
 // Chrome holds a lock on the database, so read a copy.
 async function readStorage(ClassicLevel, id) {
     const copy = mkdtempSync(join(tmpdir(), "fgc-storage-"));
@@ -115,20 +132,24 @@ function writeCaptures(stored, since, version) {
 }
 
 if (!existsSync(join(BUILD, "manifest.json"))) throw new Error(`no build at ${BUILD}: run npm run build first`);
-if (chromeRunning()) {
-    log("Chrome is running with the test profile. Quit it first, so it reads the new build when it starts.");
+const hash = buildHash(BUILD);
+// A Chrome already open on this build is watched as it is: closing it would cut short what the user is doing in it.
+const isAttached = chromeRunning();
+if (isAttached && (!existsSync(join(LOADED, "manifest.json")) || buildHash(LOADED) !== hash)) {
+    log("Chrome is running with the test profile, not on this build. Quit it first, so it reads the new build when it starts.");
     process.exit(1);
 }
 const ClassicLevel = levelDb();
-rmSync(LOADED, { recursive: true, force: true });
-cpSync(BUILD, LOADED, { recursive: true });
-const hash = buildHash(BUILD);
+if (!isAttached) {
+    rmSync(LOADED, { recursive: true, force: true });
+    cpSync(BUILD, LOADED, { recursive: true });
+}
 const version = JSON.parse(readFileSync(join(LOADED, "manifest.json"), "utf8")).version;
 const watchStart = new Date().toISOString();
-startChrome(["chrome://extensions/", "https://store.epicgames.com/en-US/"]);
+if (!isAttached) startChrome(["chrome://extensions/", "https://store.epicgames.com/en-US/"]);
 
 let id = loadedExtensionId();
-log(`Chrome is open with the test profile and build ${version}, copied to ${LOADED}. In its window:`);
+log(`Chrome is ${isAttached ? "already open" : "open"} with the test profile and build ${version}, from ${LOADED}. In its window:`);
 if (!id) log(`- chrome://extensions: turn on Developer mode, "Load unpacked", choose ${LOADED} (Cmd+Shift+G takes a path).`);
 log("- Epic's tab: sign in to the Epic test account if it says Sign in, with \"Remember me\".");
 log("- The extension's popup (puzzle icon): press \"Claim now\". Solve a captcha if one shows, as a user would.");
@@ -139,15 +160,26 @@ let baseline = null;
 let runLine = null;
 let stored = {};
 let lastStatus = "";
+let isBackgroundCurrent = false;
+let staleBackgroundReads = 0;
 while (Date.now() < deadline) {
     await sleep(POLL_MS);
     id ??= loadedExtensionId();
     if (!id) continue;
+    // Twice in a row: a build loaded a moment ago may not have reached the cache yet.
+    if (!isBackgroundCurrent) {
+        isBackgroundCurrent = runsLoadedBackground();
+        if (isBackgroundCurrent && staleBackgroundReads >= 2) log("Chrome now runs this build's background.");
+        if (!isBackgroundCurrent && ++staleBackgroundReads === 2) {
+            log("Chrome still runs an older background of the extension. In chrome://extensions, press Reload on its card, then \"Claim now\".");
+        }
+    }
     stored = await readStorage(ClassicLevel, id).catch(() => stored);
     baseline ??= stored.counter ?? 0;
     const status = `claiming ${stored.isClaiming === true}, Epic signed in ${stored.epicLoggedIn}, claims ${(stored.counter ?? 0) - baseline}`;
     if (status !== lastStatus) { log(status); lastStatus = status; }
-    runLine = (stored.activityLog ?? []).find((entry) => entry.at >= watchStart && entry.text.startsWith("run ("));
+    // Only the run the user starts: a profile with Auto-claim on also runs when Chrome starts.
+    runLine = (stored.activityLog ?? []).find((entry) => entry.at >= watchStart && entry.text.startsWith("run (Claim now"));
     if (runLine && stored.isClaiming !== true) break;
 }
 
@@ -155,7 +187,10 @@ for (const entry of (stored.activityLog ?? []).filter((e) => e.at >= watchStart)
 writeCaptures(stored, watchStart, version);
 const claims = (stored.counter ?? 0) - (baseline ?? 0);
 const problems = problemsSince(stored, watchStart);
-if (IS_CAPTURE_BUILD) {
+if (runLine && !isBackgroundCurrent) {
+    log("FAIL: the run used an older background than this build's. Press Reload on the extension's card and claim again.");
+    process.exitCode = 1;
+} else if (IS_CAPTURE_BUILD) {
     // Its claim tabs stop before ordering, so a "changed" warning and no claims are what it should end with.
     log(runLine ? "Capture run done. Check the captures, then run the live claim with the build from npm run build." : `No run ended within ${maxMinutes} minutes.`);
     process.exitCode = runLine ? 0 : 1;

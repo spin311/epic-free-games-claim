@@ -31,6 +31,8 @@ A pass with the capture build doesn't count for the release gate, which needs th
 - IPv4 addresses (Epic's security check shows the visitor's) become `192.0.2.1`, session ids (UUIDs) become zeros, and
   every hidden input's value (the purchase token) is emptied.
 - IPv6 addresses become `2001:db8::1`.
+- In the kept messages script, which also holds the checkout's page state: the account's id (`identityId`) and
+  Epic's payment and analytics client keys (`adyenClientKey`, `statsigClientKey`) become `removed`.
 
 ## What the capture build keeps
 
