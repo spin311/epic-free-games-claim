@@ -15,6 +15,7 @@ import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemption
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
 import { FAB_CLAIM_ATTEMPTS_KEY, FAB_GAMES_KEY } from "@/entrypoints/utils/fabGiveaway.ts";
 import { FAB_LICENSE_KEY, readFabLicense } from "@/entrypoints/utils/fabLicense.ts";
+import { EPIC_SIGN_OUTS_KEY, recentSignOuts } from "@/entrypoints/utils/epicSignOuts.ts";
 import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
 import { describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules } from "@/entrypoints/utils/skipRules.ts";
 import {
@@ -192,11 +193,13 @@ async function describeStoreExtras(platform: Platforms, granted: ReadonlySet<Acc
 
 // Defaults as the background applies them: -100% sales on, the mobile platforms off.
 async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<string> {
-    const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
+    const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck", EPIC_SIGN_OUTS_KEY]);
+    const signOuts = recentSignOuts(flags[EPIC_SIGN_OUTS_KEY], new Date());
     return [
         `-100% sales ${describeToggle("epicSalesCheck", flags.epicSalesCheck !== false, granted)}`,
         `Android ${describeToggle("epicAndroidCheck", flags.epicAndroidCheck === true, granted)}`,
         `iOS ${describeToggle("epicIosCheck", flags.epicIosCheck === true, granted)}`,
+        ...(signOuts > 0 ? [`signed out after a sign-in ${signOuts} ${signOuts === 1 ? "time" : "times"} in 14 days`] : []),
     ].join("; ");
 }
 

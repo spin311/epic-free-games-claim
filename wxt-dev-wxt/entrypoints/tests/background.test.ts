@@ -9466,6 +9466,35 @@ describe('claim warnings after an update, and a store switched off', () => {
     });
   });
 
+  describe('an Epic sign-in that turned into a sign-out', () => {
+    const changed = async (newValue: unknown, oldValue: unknown) => {
+      await Object.create(background).handleStorageChange({ epicLoggedIn: { newValue, oldValue } }, 'local');
+    };
+
+    it('is recorded with its time', async () => {
+      await setStorageItem('epicSignOuts', null);
+
+      await changed(false, true);
+
+      const record = await getStorageItem<string[]>('epicSignOuts');
+      expect(record).toHaveLength(1);
+      expect(Date.now() - Date.parse(record![0])).toBeLessThan(60_000);
+    });
+
+    // The 12-hour recheck clears the stored sign-out before its tab reads the header again: a sign-out
+    // found then was already recorded.
+    it('is not recorded from no answer, or from a sign-out stored again', async () => {
+      await setStorageItem('epicSignOuts', null);
+
+      await changed(false, null);
+      await changed(false, undefined);
+      await changed(false, false);
+      await changed(true, false);
+
+      expect(await getStorageItem('epicSignOuts')).toBeNull();
+    });
+  });
+
   describe('a store switched off', () => {
     const flags = [
       ['steamCheck', Platforms.Steam],

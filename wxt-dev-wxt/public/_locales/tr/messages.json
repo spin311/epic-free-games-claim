@@ -281,6 +281,12 @@
       }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic oturumunuzu sürekli kapatıyor. Şifrenizi girerken \"Beni hatırla\" kutusunu işaretleyin."
+  },
+  "epicSignOutHintLink": {
+    "message": "Neden?"
+  },
   "loginSignedOutTooltip": {
     "message": "Son alma denemesinde giriş yapılmamıştı: ücretsiz oyunlar alınamaz. Giriş yapmak için tıklayın."
   },

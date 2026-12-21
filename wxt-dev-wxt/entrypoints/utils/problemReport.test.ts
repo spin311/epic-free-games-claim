@@ -338,6 +338,21 @@ describe('collectDiagnostics', () => {
     );
   });
 
+  // Reports of Epic signed out at every browser start (#430, #444): how often a sign-in didn't last.
+  it("adds how often Epic's sign-in turned into a sign-out in the last 14 days", async () => {
+    await setStorageItem('epicCheck', true);
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    await setStorageItem('epicSignOuts', [new Date(Date.now() - 20 * 24 * 3_600_000).toISOString(), hoursAgo(30), hoursAgo(5)]);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('iOS off; signed out after a sign-in 2 times in 14 days');
+  });
+
+  it('says nothing about sign-outs while none was recorded', async () => {
+    await setStorageItem('epicCheck', true);
+
+    expect(await collectDiagnostics(grantedNothing)).not.toContain('signed out after a sign-in');
+  });
+
   // Epic keeps its claims apart from its list, by product key (epicClaimed), so a
   // report reading only the list shows every claimed game as "tried".
   it("lists a store's current free games with what happened to each", async () => {

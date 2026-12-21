@@ -281,6 +281,12 @@
       }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic から何度もサインアウトされています。パスワード入力時に「ログイン状態を保持する」にチェックを入れてください。"
+  },
+  "epicSignOutHintLink": {
+    "message": "なぜ？"
+  },
   "loginSignedOutTooltip": {
     "message": "前回の入手実行時にログインしていませんでした。無料ゲームを入手できません。クリックしてログインしてください。"
   },

@@ -332,6 +332,14 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic keeps signing you out. Tick \"Remember me\" when you enter your password.",
+    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out twice in 14 days after being signed in. \"Remember me\" is the checkbox Epic's sign-in page shows next to the password; use the name Epic gives it in your language if you know it. A \"Why?\" link to the website's FAQ follows."
+  },
+  "epicSignOutHintLink": {
+    "message": "Why?",
+    "description": "Popup, after the Epic sign-out hint: link to the website's FAQ answer on why Epic keeps signing the user out. Keep it short."
+  },
   "loginSignedOutTooltip": {
     "message": "Not signed in as of the last claim run, so free games can't be claimed. Click to log in.",
     "description": "Tooltip on \"Log in\" when the last check found the user signed out."

@@ -279,6 +279,12 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "epicSignOutHint": {
+    "message": "A Epic desconecta você o tempo todo. Marque \"Lembrar de mim\" ao digitar sua senha."
+  },
+  "epicSignOutHintLink": {
+    "message": "Por quê?"
+  },
   "loginSignedOutTooltip": {
     "message": "Não estava conectado na última verificação, então os jogos grátis não podem ser resgatados. Clique para entrar."
   },

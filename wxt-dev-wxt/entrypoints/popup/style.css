@@ -797,6 +797,12 @@ button.health-status:hover {
   white-space: nowrap;
 }
 
+.sign-in-notice__hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
 /* ---------- Prompt cards ---------- */
 
 .prompt-card {

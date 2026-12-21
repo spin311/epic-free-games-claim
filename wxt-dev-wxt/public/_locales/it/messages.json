@@ -279,6 +279,12 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic continua a disconnetterti. Spunta «Ricordami» quando inserisci la password."
+  },
+  "epicSignOutHintLink": {
+    "message": "Perché?"
+  },
   "loginSignedOutTooltip": {
     "message": "Accesso non rilevato all'ultimo controllo: i giochi gratuiti non si possono riscattare. Fai clic per accedere."
   },

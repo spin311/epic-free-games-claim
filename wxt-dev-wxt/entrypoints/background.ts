@@ -23,6 +23,7 @@ import {
 } from "@/entrypoints/utils/steamFreeLicense.ts";
 import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
 import {GOG_HOME_URL, fetchGiveaway, storeGogGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
+import {EPIC_SIGN_OUTS_KEY, withSignOut} from "@/entrypoints/utils/epicSignOuts.ts";
 
 type GogClaimAttempt = { title: string; at: string };
 import {markSteamOwned, parseSteamOwnedApps, STEAM_OWNERSHIP_RECHECK_MS, STEAM_USERDATA_URL, steamAppId, withLastSteamMarks, withShownSteamMarks} from "@/entrypoints/utils/steamOwnership.ts";
@@ -2020,11 +2021,21 @@ export const background = {
     if (changes.fabCheck?.newValue === true && changes.fabCheck.oldValue !== true) {
       void this.handleFabSwitchOn();
     }
+    const epicLogin = changes[LOGIN_STATE_KEYS[Platforms.Epic]];
+    if (epicLogin?.oldValue === true && epicLogin.newValue === false) await this.recordEpicSignOut();
     const switchedOff = PLATFORM_FLAG_KEYS.filter((key) => changes[key]?.newValue === false).map((key) => PLATFORM_BY_FLAG_KEY[key]);
     for (const platform of switchedOff) await this.handleStoreSwitchOff(platform);
     // Fab is a store under Epic, so Epic's switch going off turns Fab off too.
     if (switchedOff.includes(Platforms.Epic) && !switchedOff.includes(Platforms.Fab)) {
       await this.handleStoreSwitchOff(Platforms.Fab, "Epic's switch");
+    }
+  },
+
+  async recordEpicSignOut() {
+    try {
+      await updateStorageItem<string[]>(EPIC_SIGN_OUTS_KEY, (stored) => withSignOut(stored, new Date()));
+    } catch (e) {
+      await logError("recordEpicSignOut", e);
     }
   },
 

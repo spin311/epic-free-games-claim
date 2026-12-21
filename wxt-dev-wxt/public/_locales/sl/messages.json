@@ -335,6 +335,12 @@
       }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic vas vedno znova odjavi. Ko vpisujete geslo, označite »Zapomni si me«."
+  },
+  "epicSignOutHintLink": {
+    "message": "Zakaj?"
+  },
   "loginSignedOutTooltip": {
     "message": "Ob zadnjem prevzemanju niste bili prijavljeni, zato brezplačnih iger ni mogoče prevzeti. Kliknite za prijavo."
   },

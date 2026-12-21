@@ -279,6 +279,12 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic cierra tu sesión una y otra vez. Marca «Recordarme» al escribir tu contraseña."
+  },
+  "epicSignOutHintLink": {
+    "message": "¿Por qué?"
+  },
   "loginSignedOutTooltip": {
     "message": "No había sesión iniciada en la última revisión, así que no se pueden reclamar juegos gratis. Haz clic para entrar."
   },

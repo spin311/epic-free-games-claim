@@ -308,6 +308,12 @@
       }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic vás stále odhlasuje. Pri zadávaní hesla začiarknite „Zapamätať si ma“."
+  },
+  "epicSignOutHintLink": {
+    "message": "Prečo?"
+  },
   "loginSignedOutTooltip": {
     "message": "Pri poslednom získavaní chýbalo prihlásenie, takže hry zadarmo sa nedajú získať. Kliknutím sa prihlásite."
   },

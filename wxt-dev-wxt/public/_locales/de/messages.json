@@ -281,6 +281,12 @@
       }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic meldet Sie immer wieder ab. Setzen Sie bei der Passworteingabe das Häkchen bei „Angemeldet bleiben“."
+  },
+  "epicSignOutHintLink": {
+    "message": "Warum?"
+  },
   "loginSignedOutTooltip": {
     "message": "Zum Zeitpunkt des letzten Sicherungslaufs nicht angemeldet: Gratis-Spiele können nicht gesichert werden. Klicken Sie, um sich anzumelden."
   },

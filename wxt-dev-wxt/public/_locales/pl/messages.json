@@ -333,6 +333,12 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic ciągle Cię wylogowuje. Przy wpisywaniu hasła zaznacz „Zapamiętaj mnie”."
+  },
+  "epicSignOutHintLink": {
+    "message": "Dlaczego?"
+  },
   "loginSignedOutTooltip": {
     "message": "Podczas ostatniego sprawdzania konto nie było zalogowane, więc nie można odbierać darmowych gier. Kliknij, aby się zalogować."
   },

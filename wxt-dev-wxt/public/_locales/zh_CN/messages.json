@@ -279,6 +279,12 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "epicSignOutHint": {
+    "message": "Epic 总是让你退出登录。输入密码时请勾选“记住我”。"
+  },
+  "epicSignOutHintLink": {
+    "message": "为什么？"
+  },
   "loginSignedOutTooltip": {
     "message": "上次领取时未登录，无法领取免费游戏。点击登录。"
   },
