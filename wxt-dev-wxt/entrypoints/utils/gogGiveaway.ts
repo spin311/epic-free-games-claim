@@ -156,10 +156,12 @@ export async function fetchGiveaway(fetchImpl: typeof fetch = fetch): Promise<Gi
 }
 
 // The game carries `claimed` only when the status answered 200. A 401 (the worker's request may lack the
-// cookie) or a 404 tells nothing, so the listed giveaway keeps its mark, a confirmed claim's included.
+// cookie) or a 404 tells nothing, so the listed giveaway keeps its mark, a confirmed claim's included. The
+// title too, since a giveaway without a slug links to GOG's home page.
 export function withKnownGogMark(game: FreeGame | null, listed: unknown): FreeGame | null {
     if (!game || game.claimed !== undefined || !Array.isArray(listed)) return game;
-    const wasClaimed = listed.some((entry: FreeGame | null) => entry?.link === game.link && entry.claimed === true);
+    const wasClaimed = listed.some((entry: FreeGame | null) =>
+        entry?.link === game.link && entry.title === game.title && entry.claimed === true);
     return wasClaimed ? { ...game, claimed: true } : game;
 }
 

@@ -442,6 +442,14 @@ describe('withKnownGogMark', () => {
     expect(withKnownGogMark({ ...deadAge, claimed: false }, [{ ...deadAge, claimed: true }])).toEqual({ ...deadAge, claimed: false });
   });
 
+  // Without a slug every giveaway's link is GOG's home page.
+  it('carries no mark from one slugless giveaway to the next', () => {
+    const last = { title: 'Last Week', platform: Platforms.GOG, link: GOG_HOME_URL, img: '', claimed: true };
+    const next = { title: 'This Week', platform: Platforms.GOG, link: GOG_HOME_URL, img: '' };
+
+    expect(withKnownGogMark(next, [last])).toEqual(next);
+  });
+
   it('reads no mark from a stored value that is not a list', () => {
     expect(withKnownGogMark(deadAge, { claimed: true })).toEqual(deadAge);
     expect(withKnownGogMark(null, [{ ...deadAge, claimed: true }])).toBeNull();
