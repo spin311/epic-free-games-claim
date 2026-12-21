@@ -108,14 +108,16 @@ describe('loadEpicExtraGames', () => {
 describe('the games each source lists', () => {
   const android = { ...game('sticker-android'), mobilePlatform: 'android' as const };
   const ios = { ...game('sticker-ios'), mobilePlatform: 'ios' as const };
-  const sale = game('pinlody');
+  const sale = { ...game('pinlody'), epicSale: true };
+  const curated = game('home');
 
-  it('the store search lists the games without a mobile platform, each mobile store its own', () => {
+  // Last week's curated game must not stay on show behind a failed search.
+  it("the store search lists its own sales, each mobile store its own platform's games, none the curated ones", () => {
     const [search, androidStore, iosStore] = epicExtraSources({ searchSales: true, mobilePlatforms: ['android', 'ios'] }, NOW);
 
-    expect([sale, android, ios].filter(search.lists)).toEqual([sale]);
-    expect([sale, android, ios].filter(androidStore.lists)).toEqual([android]);
-    expect([sale, android, ios].filter(iosStore.lists)).toEqual([ios]);
+    expect([curated, sale, android, ios].filter(search.lists)).toEqual([sale]);
+    expect([curated, sale, android, ios].filter(androidStore.lists)).toEqual([android]);
+    expect([curated, sale, android, ios].filter(iosStore.lists)).toEqual([ios]);
   });
 
   it("keeps a failed source's games and only those", () => {
@@ -138,6 +140,10 @@ describe('storedGamesStillOn', () => {
   // Behind a source that keeps failing, an undated game would stay on show for good.
   it('drops a game without a readable end date', () => {
     expect(storedGamesStillOn([ending('undated'), ending('garbled', 'soon')], NOW)).toEqual([]);
+  });
+
+  it("drops an entry that isn't Epic's", () => {
+    expect(storedGamesStillOn([{ ...ending('steam', '2026-12-03T16:00:00.000Z'), platform: Platforms.Steam }], NOW)).toEqual([]);
   });
 
   it('reads nothing from a stored value that is not a game list', () => {

@@ -57,7 +57,7 @@ function priceRuleEnd(element: EpicElement): string | undefined {
 
 // A sale blocked in the visitor's country would only meet Epic's region gate in its claim tab.
 function formatEpicSale(element: EpicElement, country: string | null): FreeGame {
-  const game = formatEpicFreeGame(element, false);
+  const game = { ...formatEpicFreeGame(element, false), epicSale: true };
   const hasPromotion = (element.promotions?.promotionalOffers?.length ?? 0) > 0;
   const fallbackEnd = priceRuleEnd(element);
   const dated = hasPromotion || !fallbackEnd ? game : { ...game, endDate: new Date(fallbackEnd).toISOString() };

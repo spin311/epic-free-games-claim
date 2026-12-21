@@ -1,4 +1,5 @@
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
+import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {fetchEpicFreeSales} from "@/entrypoints/utils/epicStoreSearch.ts";
 import {fetchEpicVisitorCountry} from "@/entrypoints/utils/epicRegion.ts";
 import {
@@ -34,7 +35,7 @@ export function epicExtraSources(
   const sales: EpicExtraSource[] = extras.searchSales
       ? [{
         name: "Epic's store search",
-        lists: (game) => game.mobilePlatform === undefined,
+        lists: (game) => game.epicSale === true,
         load: (fetchImpl) => fetchEpicFreeSales(fetchImpl, fetchEpicVisitorCountry(fetchImpl)),
       }]
       : [];
@@ -89,9 +90,9 @@ export async function loadEpicExtraGames(
 // An undated game behind a source that keeps failing would stay on show for good.
 function isStillOn(game: unknown, now: Date): game is FreeGame {
   if (typeof game !== "object" || game === null) return false;
-  const { title, link, endDate } = game as Partial<FreeGame>;
+  const { title, link, endDate, platform } = game as Partial<FreeGame>;
   const end = typeof endDate === "string" ? Date.parse(endDate) : NaN;
-  return typeof title === "string" && typeof link === "string" && end > now.getTime();
+  return platform === Platforms.Epic && typeof title === "string" && typeof link === "string" && end > now.getTime();
 }
 
 export function storedGamesStillOn(stored: unknown, now: Date): FreeGame[] {

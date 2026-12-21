@@ -2234,7 +2234,8 @@ export const background = {
 
     // Both lists are written before claiming and before the extras, so a failed
     // claim or a worker stopped while the extras are slow still leaves them current. The last
-    // listing's extras that are still on stay meanwhile: saved alone, the curated list hid them.
+    // listing's games that are still on stay meanwhile: saved alone, the curated list hid the extras.
+    // One from a source switched off since shows until this check ends.
     const storedExtras = storedGamesStillOn(await getStorageItem<unknown>("epicGames"), new Date());
     await setStorageItem("epicGames", mergeEpicGames(curated, storedExtras));
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
@@ -2277,7 +2278,9 @@ export const background = {
       extras.failures.slice(1).forEach((failure) => console.error("Epic check failed:", failure));
       return extras;
     } catch (e) {
-      return { games: [], failures: [e], failedSources: [] };
+      // Which sources it would have asked is unknown, so each one's stored games stay.
+      const everySource = epicExtraSources({ searchSales: true, mobilePlatforms: ["android", "ios"] }, new Date());
+      return { games: [], failures: [e], failedSources: everySource };
     }
   },
 

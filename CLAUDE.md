@@ -418,7 +418,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   on its own, within 15 s, alongside the curated feed, which is stored first, with the last listing's games still on by
   their end date (`storedGamesStillOn`), since this week's list was mostly the search's and the curated list alone hid
   them during every check; a failed one never costs the curated list or the other sources, keeps its own last games on
-  show (`keptFromFailedSources`, never claimed on that run's word), and is thrown afterwards, named, so Epic's health shows it,
+  show (`keptFromFailedSources`: the search's carry `epicSale`, a mobile store's its `mobilePlatform`; never claimed on
+  that run's word, and every source's when its settings can't be read), and is thrown afterwards, named, so Epic's health shows it,
   `gogGiveaway.ts` (only the giveaway status's 200 decides the listed game's `claimed` mark: a 401, which the worker's
   request can get without the cookie, or a 404 keeps the mark the list had for the same link and title, a confirmed
   claim's included (`withKnownGogMark`; `getGogGamesList` and `gog.content.ts` both write the list through

@@ -4438,7 +4438,8 @@ describe("Epic's stored list while its extra sources are asked", () => {
 
   const tomorrow = () => new Date(Date.now() + 24 * 60 * 60_000).toISOString();
   const yesterday = () => new Date(Date.now() - 24 * 60 * 60_000).toISOString();
-  const sale = (slug: string, endDate: string) => ({ title: slug, platform: Platforms.Epic, link: epicLink(slug), img: '', endDate });
+  const curatedBefore = (slug: string, endDate: string) => ({ title: slug, platform: Platforms.Epic, link: epicLink(slug), img: '', endDate });
+  const sale = (slug: string, endDate: string) => ({ ...curatedBefore(slug, endDate), epicSale: true });
   const titles = async () => ((await getStorageItem<{ title: string }[]>('epicGames')) ?? []).map((game) => game.title);
   const answered = (games: EpicExtras['games'], failedSources: EpicExtras['failedSources'] = [], failures: unknown[] = []): EpicExtras =>
     ({ games, failures, failedSources });
@@ -4482,9 +4483,10 @@ describe("Epic's stored list while its extra sources are asked", () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a'));
     const [search] = epicExtraSources({ searchSales: true, mobilePlatforms: ['android'] }, new Date());
     const failure = new NetworkError("Epic's store search: Failed to fetch");
-    const sticker = (slug: string) => ({ ...sale(slug, tomorrow()), mobilePlatform: 'android' as const });
+    const sticker = (slug: string) => ({ ...curatedBefore(slug, tomorrow()), mobilePlatform: 'android' as const });
     await setStorageItem('epicGames', [
-      sale('pinlody-0befd9', tomorrow()), sale('ended-123abc', yesterday()), sticker('old-sticker-android-aaaaaa'),
+      curatedBefore('pulled-early-111aaa', tomorrow()), sale('pinlody-0befd9', tomorrow()), sale('ended-123abc', yesterday()),
+      sticker('old-sticker-android-aaaaaa'),
     ]);
     const { runner, claimedFrom } = listingRunner(Promise.resolve(answered([sticker('sticker-android-bbbbbb')], [search], [failure])));
 
@@ -4492,6 +4494,20 @@ describe("Epic's stored list while its extra sources are asked", () => {
 
     expect(await titles()).toEqual(['home-19212a', 'sticker-android-bbbbbb', 'pinlody-0befd9']);
     expect(claimedFrom).toEqual([['home-19212a', 'sticker-android-bbbbbb']]);
+  });
+
+  it('keeps every stored sale and giveaway still on when it could not tell which sources to ask', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unreadable = new Error('permissions unreadable');
+    await setStorageItem('epicGames', [sale('pinlody-0befd9', tomorrow()), { ...curatedBefore('sticker-ios-cccccc', tomorrow()), mobilePlatform: 'ios' }]);
+    const runner = Object.create(background);
+    runner.readGrantedAccess = async () => { throw unreadable; };
+    runner.tidyEpicListing = async () => {};
+
+    await expect(runner.getEpicGamesList(false, false, true)).rejects.toBe(unreadable);
+
+    expect(await titles()).toEqual(['home-19212a', 'pinlody-0befd9', 'sticker-ios-cccccc']);
   });
 });
 

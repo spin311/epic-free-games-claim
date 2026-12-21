@@ -33,5 +33,7 @@ export type FreeGame = {
     store?: string;
     // Epic's mobile giveaways only: the platform this copy is for.
     mobilePlatform?: "android" | "ios";
+    // Epic only: found by the store search's -100% sales, so a failed search keeps it on show.
+    epicSale?: boolean;
     traits?: GameTraits;
 }
