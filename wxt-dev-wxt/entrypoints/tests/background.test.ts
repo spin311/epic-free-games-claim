@@ -3708,6 +3708,8 @@ describe('a store with nothing free', () => {
 
 // A claimed GOG giveaway kept "Claim" in Free Games: its mark came only from the next run's status (#426).
 describe('GOG claimed marks', () => {
+  const DEAD_AGE = 'https://www.gog.com/en/game/dead_age_2';
+
   beforeEach(() => {
     fakeBrowser.reset();
   });
@@ -3735,6 +3737,52 @@ describe('GOG claimed marks', () => {
     await confirmingRunner().getGogGamesList(true);
 
     expect(await storedMark()).toEqual([true]);
+  });
+
+  // The worker's request may go without the session cookie.
+  it("keeps the mark through the worker's 401", async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
+
+    await expect(Object.create(background).getGogGamesList(false)).rejects.toThrow();
+
+    expect(await storedMark()).toEqual([true]);
+  });
+
+  // The status answers 404 while it knows no running giveaway, though the homepage lists one.
+  it('keeps the mark through a 404, and opens no claim tab for the game', async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}'));
+    const runner = Object.create(background);
+    let claimCalls = 0;
+    runner.claimGames = async () => { claimCalls++; };
+
+    await runner.getGogGamesList(true, true);
+
+    expect(await storedMark()).toEqual([true]);
+    expect(claimCalls).toBe(0);
+  });
+
+  it("follows the status's 200, which can take a mark away", async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getGogGamesList(true);
+
+    expect(await storedMark()).toEqual([false]);
+  });
+
+  it("doesn't carry the last giveaway's mark to a new one", async () => {
+    await setStorageItem('gogGames', [{ title: 'Old Game', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/old_game', img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}'));
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getGogGamesList(true);
+
+    expect(await storedMark()).toEqual([undefined]);
   });
 });
 

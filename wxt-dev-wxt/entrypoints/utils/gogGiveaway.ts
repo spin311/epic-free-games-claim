@@ -155,6 +155,14 @@ export async function fetchGiveaway(fetchImpl: typeof fetch = fetch): Promise<Gi
     return { unauthorized: false, game: game ? { ...game, claimed: isClaimed } : null, isClaimed };
 }
 
+// The game carries `claimed` only when the status answered 200. A 401 (the worker's request may lack the
+// cookie) or a 404 tells nothing, so the listed giveaway keeps its mark, a confirmed claim's included.
+export function withKnownGogMark(game: FreeGame | null, listed: unknown): FreeGame | null {
+    if (!game || game.claimed !== undefined || !Array.isArray(listed)) return game;
+    const wasClaimed = listed.some((entry: FreeGame | null) => entry?.link === game.link && entry.claimed === true);
+    return wasClaimed ? { ...game, claimed: true } : game;
+}
+
 // Asked from a gog.com page, where the status answers 401 only when signed out
 // (404 while no giveaway runs). Anything else tells nothing.
 export async function readGogSession(fetchImpl: typeof fetch = fetch): Promise<LoginState> {

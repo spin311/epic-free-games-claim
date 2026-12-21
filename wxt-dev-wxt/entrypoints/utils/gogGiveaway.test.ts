@@ -15,6 +15,7 @@ import {
   readGogSession,
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
+  withKnownGogMark,
 } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
@@ -427,5 +428,22 @@ describe('waitForRedeemConfirmation', () => {
 
     await expect(waitForRedeemConfirmation(null, fetchOwned, noSuccessScreen, vi.fn(async () => {}), 3000, 1000)).resolves.toBe(false);
     expect(fetchOwned).not.toHaveBeenCalled();
+  });
+});
+
+describe('withKnownGogMark', () => {
+  const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+
+  it('keeps the listed mark when the status said nothing', () => {
+    expect(withKnownGogMark(deadAge, [{ ...deadAge, claimed: true }])).toEqual({ ...deadAge, claimed: true });
+  });
+
+  it("lets the status's answer stand", () => {
+    expect(withKnownGogMark({ ...deadAge, claimed: false }, [{ ...deadAge, claimed: true }])).toEqual({ ...deadAge, claimed: false });
+  });
+
+  it('reads no mark from a stored value that is not a list', () => {
+    expect(withKnownGogMark(deadAge, { claimed: true })).toEqual(deadAge);
+    expect(withKnownGogMark(null, [{ ...deadAge, claimed: true }])).toBeNull();
   });
 });
