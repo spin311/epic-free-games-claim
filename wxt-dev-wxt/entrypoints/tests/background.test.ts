@@ -1172,6 +1172,18 @@ describe('checkPrimeGaming', () => {
     expect(await getStorageItem<boolean>('primeGamingHasPrime')).toBe(false);
   });
 
+  // The lookup carries no offers without Prime: last week's must not stay listed.
+  it('empties the Prime Gaming list for a signed-in account without Prime', async () => {
+    await setStorageItem('primeGamingGames', [{ title: 'Old offer', platform: Platforms.PrimeGaming, link: PRIME_GAMING_HOME_URL, img: '' }]);
+    const runner = Object.create(background);
+    runner.loadPrimeLookup = async () => ({ status: 'no-prime' });
+    runner.openTabAndSendActionToContent = async () => {};
+
+    await runner.checkPrimeGaming(true, false);
+
+    expect(await getStorageItem('primeGamingGames')).toEqual([]);
+  });
+
   // A different account may sign in next; its membership isn't known yet.
   it('forgets the Prime membership once signed out', async () => {
     await setStorageItem('primeGamingHasPrime', false);
@@ -2132,6 +2144,30 @@ describe('login state from the background checks', () => {
 
     expect(await getStorageItem('indieGalaLoggedIn')).toBe(true);
     expect(fetchMock.mock.calls[0]).toEqual([expect.any(String), expect.objectContaining({ credentials: 'include' })]);
+  });
+
+  // Each listing replaces its own list (Claim now no longer empties them first), so a freebie that ended must go.
+  it("empties IndieGala's list when its own page lists no freebie, and claims nothing", async () => {
+    await setStorageItem('indieGalaGames', [{ title: 'Leaper', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/leaper', img: '' }]);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, [])));
+    const runner = Object.create(background);
+    runner.claimIndieGalaFreebies = vi.fn(async () => {});
+
+    await runner.getIndieGalaGamesList(true);
+
+    expect(await getStorageItem('indieGalaGames')).toEqual([]);
+    expect(runner.claimIndieGalaFreebies).not.toHaveBeenCalled();
+  });
+
+  // A page without IndieGala's header isn't its freebies page, so it proves nothing about the freebies.
+  it("keeps IndieGala's list when the page has neither freebies nor IndieGala's header", async () => {
+    const listed = [{ title: 'Leaper', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/leaper', img: '' }];
+    await setStorageItem('indieGalaGames', listed);
+    vi.stubGlobal('fetch', respondWith(200, '<html><body>Just a moment...</body></html>'));
+
+    await Object.create(background).getIndieGalaGamesList(true);
+
+    expect(await getStorageItem('indieGalaGames')).toEqual(listed);
   });
 
   it('claims new IndieGala freebies in the same run that finds the session again', async () => {

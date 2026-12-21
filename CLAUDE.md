@@ -306,7 +306,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `SignInNotice`, above the tabs so it shows on either tab: one line per enabled store
   (`platformToggles.ts`' `enabledStores`, the switch and its site access) recorded signed out
   (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`. Under Epic's
-  line, once a recorded Epic sign-in turned into a sign-out twice in 14 days (`utils/epicSignOuts.ts`, storage
+  line, once a recorded Epic sign-in turned into a sign-out on two different days (UTC) within 14 days (`utils/epicSignOuts.ts`, storage
   `epicSignOuts`, written by the background's storage listener when `epicLoggedIn` goes from `true` to `false`; the
   12-hour recheck's `null` doesn't count), a hint to tick Epic's "Remember me" with a "Why?" link to the website's FAQ
   (`#epic-sign-in`). Most reports of Epic signed out after a browser start (#430, #444) show it on several days

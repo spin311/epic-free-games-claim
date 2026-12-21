@@ -2570,12 +2570,13 @@ export const background = {
     // Read before the claim gate: no claim tab opens once "signed out" is stored, so
     // only this can clear it. Only a signed-in header counts, as with Steam's.
     if (loginState === true) await recordLoginState(Platforms.IndieGala, true);
-    if (freebies.length === 0) return;
+    // Without its header the page isn't IndieGala's, so no freebies there proves nothing.
+    if (freebies.length === 0 && loginState === null) return;
 
     // The popup's list only: what's claimed is the claim tabs' record.
     const listed: FreeGame[] = freebies.map((f) => f.game);
     await this.storeIndieGalaList(listed);
-    if (shouldClaim) await this.claimIndieGalaFreebies(listed, force);
+    if (shouldClaim && listed.length > 0) await this.claimIndieGalaFreebies(listed, force);
   },
 
   // An empty period is stored too, so the last period's assets don't stay listed. A 403 is Cloudflare refusing the
@@ -2965,6 +2966,7 @@ export const background = {
       console.warn("Prime Gaming: signed in without a Prime membership; nothing to claim");
       await recordLoginState(Platforms.PrimeGaming, true);
       await recordPrimeMembership(false);
+      await setStorageItem("primeGamingGames", []);
       return;
     }
     // Outside the try on purpose: a failure here may come after claim tabs
