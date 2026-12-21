@@ -347,9 +347,24 @@ describe('fetchOwnedGameIds', () => {
   });
 
   it('returns null on a non-OK response', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
+    const fetchImpl = vi.fn().mockResolvedValue(response(500, { message: 'Server error' }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  // Signed out is no error for Chrome's Errors page, which lists every console.warn.
+  it('returns null without a warning when signed out', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    info.mockRestore();
   });
 
   it('returns null when the payload has no owned array', async () => {

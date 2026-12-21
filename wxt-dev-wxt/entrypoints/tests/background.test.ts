@@ -7526,6 +7526,37 @@ describe('a run left unfinished', () => {
     expect(runner.clearUnfinishedRun).toHaveBeenCalledOnce();
   });
 
+  // WXT warns, on Chrome's Errors page, at every worker start whose main() returns a promise.
+  it('starts the background synchronously', () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    expect(runner.main()).toBeUndefined();
+  });
+
+  it('logs the alarm setup failing at start as an error', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => { throw new Error('alarms unavailable'); };
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    runner.main();
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+
+    expect(errors).toHaveBeenCalledWith('initializeAlarms failed:', expect.any(Error));
+  });
+
   // A worker stopped during Epic's order-window wait leaves its end behind; no wait outlives it.
   it("clears Epic's next claim time when the background starts", async () => {
     await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, Date.now() + 3 * 60_000);
@@ -7726,6 +7757,33 @@ describe('store health', () => {
     await runner.checkGog();
 
     expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.GOG]))).toBeNull();
+  });
+
+  // Chrome lists console.warn and console.error on the extension's Errors page.
+  it('logs no error or warning for a signed-out GOG account', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.openTabAndSendActionToContent = async () => {};
+
+    await runner.checkGog();
+
+    // Earlier tests' runs may still be logging their own stores here.
+    const aboutGog = (calls: unknown[][]) => calls.filter((args) => args.some((arg) => String(arg).includes('GOG')));
+    expect(aboutGog(errors.mock.calls)).toEqual([]);
+    expect(aboutGog(warnings.mock.calls)).toEqual([]);
+  });
+
+  it('still logs a store check that failed as an error', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+
+    await runner.recordStoreFailure(Platforms.Steam, new StoreChangedError('no result list'));
+
+    expect(errors).toHaveBeenCalled();
   });
 
   it('shows "!" on the toolbar after a run where a store check failed and nothing was claimed', async () => {

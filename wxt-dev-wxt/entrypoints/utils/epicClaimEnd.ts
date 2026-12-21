@@ -56,7 +56,7 @@ export async function finishEpicClaim(
     } else if (end === "claimed") {
         await deps.recordClaimed();
     } else if (end === "captchaUnsolved") {
-        console.warn('[claimer] The captcha is still unsolved; closing the tab ("Try again" in the popup reopens it)');
+        console.info('[claimer] The captcha is still unsolved; closing the tab ("Try again" in the popup reopens it)');
     } else {
         await deps.reportUnfinished();
     }

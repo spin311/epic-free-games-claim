@@ -228,6 +228,10 @@ export async function fetchOwnedGameIds(fetchImpl: typeof fetch = fetch): Promis
             credentials: "include",
             headers: { Accept: "application/json" },
         });
+        if (response.status === 401 || response.status === 403) {
+            console.info("[gog] owned-games lookup: signed out");
+            return null;
+        }
         if (!response.ok) {
             console.warn(`[gog] owned-games lookup responded ${response.status}`);
             return null;

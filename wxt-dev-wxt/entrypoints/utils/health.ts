@@ -100,6 +100,17 @@ export function classifyFailure(error: unknown): HealthProblem | null {
     return "changed";
 }
 
+// Chrome lists console.warn and console.error on the extension's Errors page: a store that said
+// "signed out", or waits for the user, isn't an error there.
+export function logStoreFailure(label: string, error: unknown): void {
+    const problem = classifyFailure(error);
+    if (problem === null || problem === "action") {
+        console.info(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+        return;
+    }
+    console.error(`${label} failed:`, error);
+}
+
 // What a response whose body read died mid-way (TypeError), or a caller's
 // own timeout (AbortSignal.timeout), throws after fetchWithRetry returned.
 function isDroppedResponse(error: unknown): boolean {

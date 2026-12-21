@@ -72,12 +72,12 @@ export default defineContentScript({
             await waitForPageLoad();
             const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
             if (loginState === false) {
-                console.warn("[primegaming] not signed in; skipping");
+                console.info("[primegaming] not signed in; skipping");
                 await closeCurrentTab();
                 return;
             }
             if (!hasPrimeMembership(document)) {
-                console.warn("[primegaming] no Prime membership detected; skipping");
+                console.info("[primegaming] no Prime membership detected; skipping");
                 await recordPrimeMembership(false);
                 await closeCurrentTab();
                 return;
@@ -96,7 +96,7 @@ export default defineContentScript({
             const externalGames = parseExternalOffers(offerList, allowedExternalPlatforms, location.href);
             const gamesArr: FreeGame[] = [...internalGames, ...externalGames];
             if (gamesArr.length === 0) {
-                console.warn(
+                console.info(
                     `[primegaming] nothing to claim — internal: ${internalGames.length}, ` +
                     `external: ${externalGames.length}, allowed external platforms: ` +
                     `${[...allowedExternalPlatforms].join(', ') || 'none'}`
@@ -189,7 +189,7 @@ export default defineContentScript({
             // On a non-Prime account "Get game" leads to Prime sign-up, which would
             // otherwise be left open as if it were account linking.
             if (!hasPrimeMembership(document)) {
-                console.warn("[primegaming] no Prime membership detected; not claiming");
+                console.info("[primegaming] no Prime membership detected; not claiming");
                 await recordPrimeMembership(false);
                 await closeCurrentTab();
                 return;

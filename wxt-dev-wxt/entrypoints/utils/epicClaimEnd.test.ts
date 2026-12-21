@@ -34,13 +34,17 @@ describe('finishEpicClaim', () => {
 
   // Left open, nothing would finish the claim, and no other tab opens for a game
   // whose tab is open; the "captcha" warning stays, and its "Try again" opens a fresh tab.
+  // No warning either: a captcha the user left alone is no error for Chrome's Errors page.
   it('closes the tab when the captcha wait runs out, reporting nothing new', async () => {
     const { calls, deps: d } = deps();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
     expect(await finishEpicClaim({ kind: 'timeout' }, true, d)).toBe('captchaUnsolved');
     expect(calls).toEqual(['closeTab']);
+    expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+    info.mockRestore();
   });
 
   it('counts a claim as finished even if a captcha frame is still up', async () => {

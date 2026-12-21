@@ -692,6 +692,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   ships); new settings start with today's behavior; popup changes checked in Firefox too. A release that
   changes claiming goes to Chrome at 10% for a day first unless it fixes a critical bug; other fixes go to
   everyone at once; one with only new features goes to Chrome at 10% first (`RELEASING.md`, Rollout).
+- **Console levels:** Chrome lists every `console.warn` and `console.error` on the extension's Errors page
+  (chrome://extensions), so they are for real failures only: a store unreachable or changed, a script error, an
+  answer the extension doesn't know. A store answering as designed (signed out, no Prime, not sold here, a check
+  waiting for the user) logs `console.info`. A store check's error goes through `health.ts`' `logStoreFailure`,
+  which picks the level by `classifyFailure`.
 - **Browser APIs:** use the `browser` namespace from `wxt/browser` (not raw `chrome`).
 - Extension `permissions`/`host_permissions` live in `wxt.config.ts` — keep them minimal; new
   hosts are optional (see the `wxt.config.ts` bullet above).

@@ -192,6 +192,7 @@ import {
   HealthDetailKey,
   HealthError,
   healthKey,
+  logStoreFailure,
   HealthProblem,
   MAX_HEALTH_NOTE_LENGTH,
   parseHealthDetailKey,
@@ -417,7 +418,8 @@ export const background = {
   // Epic claim tabs of a run or a card's pick the user started, while open.
   userStartedClaimTabs: new Set<number>(),
 
-  async main() {
+  // Synchronous, as WXT asks: it warns at every worker start otherwise, and Chrome lists that on its Errors page.
+  main() {
     // First, so nothing below can fail unseen.
     this.watchErrors();
 
@@ -463,10 +465,11 @@ export const background = {
 
     // Runtime registrations don't outlive the browser session, so every start
     // re-syncs, before the alarm setup so a claim run can't get ahead of it.
-    const contentScriptsSynced = this.syncContentScripts();
-
-    await this.initializeAlarms();
-    await contentScriptsSynced;
+    void this.syncContentScripts();
+    this.initializeAlarms().catch(async (e: unknown) => {
+      console.error("initializeAlarms failed:", e);
+      await logError("initializeAlarms", e);
+    });
   },
 
   // A browser or worker stopped mid-run leaves isClaiming set, which keeps the
@@ -840,7 +843,7 @@ export const background = {
       if (isEnabled) await this.recordStoreOk(platform);
     } catch (e) {
       if (!isEnabled) {
-        console.error(`${platform} check failed:`, e);
+        logStoreFailure(`${platform} check`, e);
         return;
       }
       await this.recordStoreFailure(platform, e);
@@ -874,7 +877,7 @@ export const background = {
   },
 
   async recordStoreFailure(platform: Platforms, error: unknown) {
-    console.error(`${platform} check failed:`, error);
+    logStoreFailure(`${platform} check`, error);
     const problem = classifyFailure(error);
     // Signed out: the store answered, which is all health tracks.
     if (!problem) return this.recordStoreOk(platform, "signed out");
@@ -2932,7 +2935,7 @@ export const background = {
       // page would land on that regional site, where no script of ours runs.
       const regionalHost = await this.missingLunaRegionalHost(e);
       if (regionalHost) {
-        console.warn(`Prime Gaming: Amazon redirects to ${regionalHost}, which this extension has no access to`);
+        console.info(`Prime Gaming: Amazon redirects to ${regionalHost}, which this extension has no access to`);
         // Amazon answered (with the redirect), which is all health tracks; it
         // also clears an older "can't reach" that would contradict the notice.
         await this.recordStoreOk(Platforms.PrimeGaming);
@@ -2963,7 +2966,7 @@ export const background = {
       if (!force) return;
     }
     if (lookup?.status === "no-prime") {
-      console.warn("Prime Gaming: signed in without a Prime membership; nothing to claim");
+      console.info("Prime Gaming: signed in without a Prime membership; nothing to claim");
       await recordLoginState(Platforms.PrimeGaming, true);
       await recordPrimeMembership(false);
       await setStorageItem("primeGamingGames", []);

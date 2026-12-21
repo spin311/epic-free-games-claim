@@ -168,7 +168,7 @@ export default defineContentScript({
             if (page.kind === 'signedOut') {
                 // "Get" would only lead to Epic's sign-in page, which ends this script. Not marked
                 // claimed: the background claims it once Epic shows the session again.
-                console.warn('[claimer] Signed out of Epic; not claiming');
+                console.info('[claimer] Signed out of Epic; not claiming');
                 await reportSignedOut();
                 await closeCurrentTab();
                 return;
@@ -176,7 +176,7 @@ export default defineContentScript({
             if (page.kind === 'unavailable') {
                 // Epic's region gate: no one can pass it from this account,
                 // so no banner, no tab brought forward, no warning.
-                console.warn('[claimer] Not available in this region or platform; not claiming');
+                console.info('[claimer] Not available in this region or platform; not claiming');
                 await reportUnavailable();
                 await closeCurrentTab();
                 return;
@@ -185,14 +185,14 @@ export default defineContentScript({
                 // Epic's "content unavailable" page went away within minutes (#336, #386): reloaded once,
                 // then left to the game's next retry, with no warning, since no one can pass it.
                 if (!isReloadedForButton && resumedSince === null) await reloadForButton();
-                console.warn('[claimer] Epic showed its "content unavailable" page; not claiming');
+                console.info('[claimer] Epic showed its "content unavailable" page; not claiming');
                 await reportPageError(isReloadedForButton);
                 await closeCurrentTab();
                 return;
             }
             if (page.kind === 'notFound') {
                 // Neither claimed nor unavailable: the background tries it again tomorrow.
-                console.warn('[claimer] Epic showed no product page; not claiming');
+                console.info('[claimer] Epic showed no product page; not claiming');
                 await reportNoProductPage();
                 await closeCurrentTab();
                 return;
@@ -206,7 +206,7 @@ export default defineContentScript({
             }
             if (page.kind === 'priced') {
                 // No warning: nothing the user or the extension can do while Epic sells it.
-                console.warn(`[claimer] Epic sells this game (${page.label}); not claiming`);
+                console.info(`[claimer] Epic sells this game (${page.label}); not claiming`);
                 await reportPriced();
                 await closeCurrentTab();
                 return;
@@ -300,7 +300,7 @@ export default defineContentScript({
 
         async function waitForUserToPass(check: EpicUserCheck): Promise<EpicPageState> {
             const seen = describeEpicPage(check, document);
-            console.warn(`[claimer] Epic wants the user first: ${seen}`);
+            console.info(`[claimer] Epic wants the user first: ${seen}`);
             // A check reloading itself keeps its first announcement and wait, so it can't hold the tab for good.
             const isRepeat = check.kind === 'securityCheck' && securityCheckSince !== null;
             const since = isRepeat ? securityCheckSince! : Date.now();
@@ -361,7 +361,7 @@ export default defineContentScript({
         // Resolves only when no reload happened: with a note saying so, or null when none was tried.
         async function reloadForButton(): Promise<string | null> {
             if (!sessionStore || !markButtonReload(sessionStore, location.href, Date.now())) return null;
-            console.warn('[claimer] No buy button; reloading the page once');
+            console.info('[claimer] No buy button; reloading the page once');
             try {
                 location.reload();
                 await wait(RELOAD_TIMEOUT_MS);
@@ -376,11 +376,11 @@ export default defineContentScript({
         // A check the user left was reported when it showed, and an iOS giveaway has no "Get" outside the EU.
         async function reportNoGetButton(page: EpicPageState, reloadMissed: string | null) {
             if (isEpicUserCheck(page)) {
-                console.warn('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
+                console.info('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
                 return;
             }
             if (await isIosGiveawayPage()) {
-                console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
+                console.info('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
                 return;
             }
             const seen = [withReloadNote(describeEpicPage(page, document)), reloadMissed].filter(Boolean).join('; ');
@@ -627,7 +627,7 @@ export default defineContentScript({
 
         // Only the user can pass a captcha, so its tab comes forward and the popup says so.
         async function announceCaptcha() {
-            console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
+            console.info('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
             captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')}: `);
             await reportHealth('captcha', 'healthEpicCaptcha', withReloadNote('') || undefined);

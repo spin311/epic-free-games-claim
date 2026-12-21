@@ -7,6 +7,7 @@ import { NetworkError, SignedOutError, StoreChangedError, StoreNeedsUserError } 
 import {
   activeProblem,
   classifyFailure,
+  logStoreFailure,
   parseHealthDetailKey,
   parseHealthNote,
   parseHealthProblem,
@@ -48,6 +49,30 @@ describe('classifyFailure', () => {
   // The popup's login status already says so.
   it('is not a health problem when the store says signed out', () => {
     expect(classifyFailure(new SignedOutError('401'))).toBeNull();
+  });
+});
+
+// Chrome's Errors page lists every console.warn and console.error.
+describe('logStoreFailure', () => {
+  function logged(error: unknown) {
+    const spies = {
+      info: vi.spyOn(console, 'info').mockImplementation(() => {}),
+      error: vi.spyOn(console, 'error').mockImplementation(() => {}),
+    };
+    logStoreFailure('GOG check', error);
+    const result = { info: spies.info.mock.calls.length, error: spies.error.mock.calls.length };
+    vi.restoreAllMocks();
+    return result;
+  }
+
+  it('logs a signed-out store and a check waiting for the user as info', () => {
+    expect(logged(new SignedOutError('401'))).toEqual({ info: 1, error: 0 });
+    expect(logged(new StoreNeedsUserError('Cloudflare', 'healthFabSecurityCheck'))).toEqual({ info: 1, error: 0 });
+  });
+
+  it('logs an unreachable or changed store as an error', () => {
+    expect(logged(new NetworkError('Failed to fetch'))).toEqual({ info: 0, error: 1 });
+    expect(logged(new StoreChangedError('no result list'))).toEqual({ info: 0, error: 1 });
   });
 });
 
