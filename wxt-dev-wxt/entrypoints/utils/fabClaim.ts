@@ -1,7 +1,8 @@
 import { pickFreeOffer, readsAsFabListing, type FabLicenseSlug } from "./fabLicense";
 import type { FabPageRequest, FabPageResponse } from "./fabPageRequest";
 
-// "terms": the account hasn't accepted Fab's licence agreement, which Fab asks for before a first claim.
+// "terms": the account hasn't accepted Fab's licence agreement, which Fab asks for before a first claim, and accepting it
+// for the account didn't work.
 export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action" | "terms";
 
 export interface FabAsset {
@@ -12,14 +13,24 @@ export interface FabAsset {
 
 export interface FabAssetResult extends FabAsset {
   outcome: FabClaimOutcome;
-  step?: "states" | "listing" | "add" | "confirm";
+  step?: "states" | "listing" | "add" | "confirm" | "agreement" | "accept" | "account";
   status?: number;
 }
 
 export interface FabClaimRun {
   signedIn: boolean | null;
   results: FabAssetResult[];
+  // This run accepted Fab's licence agreement for the account.
+  acceptedAgreement?: boolean;
 }
+
+type Hold = "terms" | "action" | "signed-out";
+interface AgreementAnswer {
+  hold: Hold | null;
+  step?: FabAssetResult["step"];
+  status?: number;
+}
+type BeforeAdd = () => Promise<AgreementAnswer>;
 
 type Request = (request: FabPageRequest) => Promise<FabPageResponse>;
 type Pause = (ms: number) => Promise<void>;
@@ -65,14 +76,26 @@ export async function claimFabAssets(
   if (!owned) return { signedIn: null, results: all("failed", { step: "states", status: first.status }) };
 
   const toClaim = assets.filter((asset) => !owned.get(asset.uid.toLowerCase()));
-  const held = toClaim.length > 0 ? await accountHold(request, pause) : null;
-  if (held) {
-    const results = assets.map((asset): FabAssetResult => ({ ...asset, outcome: toClaim.includes(asset) ? held : "owned" }));
-    return { signedIn: held === "signed-out" ? false : held === "action" ? null : true, results };
+  const agreement = toClaim.length > 0 ? await readAgreement(request, pause) : null;
+  if (agreement === "action" || agreement === "signed-out") {
+    const results = assets.map((asset): FabAssetResult => ({ ...asset, outcome: toClaim.includes(asset) ? agreement : "owned" }));
+    return { signedIn: agreement === "signed-out" ? false : null, results };
   }
 
+  // Accepted once, right before the first add, so an account isn't signed up to it for an asset that turns out not free.
+  let accepting: Promise<AgreementAnswer> | null = null;
+  let acceptedAgreement = false;
+  const beforeAdd: BeforeAdd = () => {
+    if (agreement !== "needed") return Promise.resolve({ hold: null });
+    accepting ??= acceptAgreement(request, pause).then((answer) => {
+      acceptedAgreement = answer.hold === null;
+      return answer;
+    });
+    return accepting;
+  };
+
   const results: FabAssetResult[] = [];
-  let halted: "action" | "signed-out" | null = null;
+  let halted: Hold | null = null;
   for (const asset of assets) {
     if (owned.get(asset.uid.toLowerCase())) {
       results.push({ ...asset, outcome: "owned" });
@@ -82,26 +105,70 @@ export async function claimFabAssets(
       results.push({ ...asset, outcome: halted });
       continue;
     }
-    const result = await claimOne(asset, preferred, request, pause);
-    if (result.outcome === "signed-out" || result.outcome === "action") halted = result.outcome;
+    const result = await claimOne(asset, preferred, request, pause, beforeAdd);
+    if (result.outcome === "signed-out" || result.outcome === "action" || result.outcome === "terms") halted = result.outcome;
     results.push(result);
   }
-  return { signedIn: results.some((result) => result.outcome === "signed-out") ? false : true, results };
+  const signedIn = results.some((result) => result.outcome === "signed-out") ? false : true;
+  return acceptedAgreement ? { signedIn, results, acceptedAgreement } : { signedIn, results };
+}
+
+function agreementState(response: FabPageResponse): "accepted" | "needed" | null {
+  if (response.status !== 200 || !response.body || typeof response.body !== "object") return null;
+  const terms = (response.body as { hasAcceptedBuyerTos?: unknown }).hasAcceptedBuyerTos;
+  if (typeof terms !== "string") return null;
+  return terms === "accepted" ? "accepted" : "needed";
 }
 
 // Fab's own "Add to library" shows its licence agreement first while `hasAcceptedBuyerTos` isn't "accepted", and an add
 // sent without it answers 400. An answer without that field (Fab changed it, an outage) holds nothing back.
-async function accountHold(request: Request, pause: Pause): Promise<"terms" | "action" | "signed-out" | null> {
+async function readAgreement(request: Request, pause: Pause): Promise<"accepted" | "needed" | "action" | "signed-out" | null> {
   await pause(FAB_CALL_SPACING_MS);
   const account = await request({ kind: "account" });
-  const stop = stoppedBy(account);
-  if (stop) return stop;
-  if (account.status !== 200 || !account.body || typeof account.body !== "object") return null;
-  const terms = (account.body as { hasAcceptedBuyerTos?: unknown }).hasAcceptedBuyerTos;
-  return typeof terms === "string" && terms !== "accepted" ? "terms" : null;
+  return stoppedBy(account) ?? agreementState(account);
 }
 
-async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Request, pause: Pause): Promise<FabAssetResult> {
+// The calls Fab's agreement dialog makes once its box is ticked: the current version, then accepting it (its newsletter
+// box is left out). The account is read again and decides, so an accept Fab ignored ends here, not in an add that
+// answers 400.
+async function acceptAgreement(request: Request, pause: Pause): Promise<AgreementAnswer> {
+  await pause(FAB_CALL_SPACING_MS);
+  const agreement = await request({ kind: "agreement" });
+  const agreementStop = stoppedBy(agreement);
+  if (agreementStop) return { hold: agreementStop };
+  const version = agreement.status === 200 ? agreementVersion(agreement.body) : null;
+  if (version === null) return { hold: "terms", step: "agreement", status: agreement.status };
+
+  await pause(FAB_CALL_SPACING_MS);
+  const accepted = await request({ kind: "acceptAgreement", version });
+  const acceptStop = stoppedBy(accepted);
+  if (acceptStop) return { hold: acceptStop };
+  const isAcceptOk = accepted.status >= 200 && accepted.status <= 299;
+
+  // Read whatever the accept answered: the call is unverified live, and a redirect reads as status 0.
+  await pause(FAB_CALL_SPACING_MS);
+  const account = await request({ kind: "account" });
+  const accountStop = stoppedBy(account);
+  if (accountStop) return { hold: accountStop };
+  const state = agreementState(account);
+  if (state === "accepted" || (state === null && isAcceptOk)) return { hold: null };
+  return isAcceptOk ? { hold: "terms", step: "account", status: account.status } : { hold: "terms", step: "accept", status: accepted.status };
+}
+
+function agreementVersion(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const version = (body as { version?: unknown }).version;
+  const text = typeof version === "number" && Number.isInteger(version) && version >= 0 ? String(version) : version;
+  return typeof text === "string" && /^[0-9A-Za-z._-]{1,40}$/.test(text) ? text : null;
+}
+
+async function claimOne(
+  asset: FabAsset,
+  preferred: FabLicenseSlug,
+  request: Request,
+  pause: Pause,
+  beforeAdd: BeforeAdd,
+): Promise<FabAssetResult> {
   const fail = (step: NonNullable<FabAssetResult["step"]>, response: FabPageResponse): FabAssetResult => {
     const stop = stoppedBy(response);
     return stop ? { ...asset, outcome: stop } : { ...asset, outcome: "failed", step, status: response.status };
@@ -116,6 +183,9 @@ async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Req
   // The price is read from this fetch only: no zero, no POST.
   const offer = pickFreeOffer(listing.body, preferred);
   if (!offer) return { ...asset, outcome: "not-free" };
+
+  const agreement = await beforeAdd();
+  if (agreement.hold) return { ...asset, outcome: agreement.hold, step: agreement.step, status: agreement.status };
 
   await pause(FAB_CALL_SPACING_MS);
   const added = await request({ kind: "add", uid: asset.uid, offerId: offer.offerId });

@@ -1,6 +1,8 @@
 export type FabPageRequest =
   | { kind: "blade" }
   | { kind: "account" }
+  | { kind: "agreement" }
+  | { kind: "acceptAgreement"; version: string }
   | { kind: "states"; uids: string[] }
   | { kind: "listing"; uid: string }
   | { kind: "add"; uid: string; offerId: string };
@@ -20,6 +22,7 @@ export async function fabRequestInMainWorld(request: FabPageRequest): Promise<Fa
   if (location.origin !== "https://www.fab.com") return noAnswer;
   const uidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const offerPattern = /^[0-9a-f]{32}$/i;
+  const versionPattern = /^[0-9A-Za-z._-]{1,40}$/;
 
   let path: string;
   let init: RequestInit = { cache: "no-store" };
@@ -27,6 +30,12 @@ export async function fabRequestInMainWorld(request: FabPageRequest): Promise<Fa
     path = "/i/blades/free_content_blade";
   } else if (request.kind === "account") {
     path = "/i/users/me";
+  } else if (request.kind === "agreement") {
+    path = "/i/eula/fab_eula";
+  } else if (request.kind === "acceptAgreement") {
+    if (!versionPattern.test(request.version)) return noAnswer;
+    path = "/i/eula/fab_eula/accept";
+    init = { method: "POST", body: new URLSearchParams({ version: request.version }), redirect: "manual" };
   } else if (request.kind === "states") {
     if (request.uids.length === 0 || !request.uids.every((uid) => uidPattern.test(uid))) return noAnswer;
     path = `/i/users/me/listings-states?${request.uids.map((uid) => `listing_ids=${uid}`).join("&")}`;
@@ -57,11 +66,17 @@ export async function fabRequestInMainWorld(request: FabPageRequest): Promise<Fa
         body = null;
       }
     }
-    // The account answer names the user: only the one field the claim reads leaves the page.
+    // The account answer names the user, and the agreement's carries its whole text and the visitor's country: only
+    // the one field the claim reads leaves the page.
+    const isRecord = !!body && typeof body === "object" && !Array.isArray(body);
     if (request.kind === "account") {
-      const isRecord = !!body && typeof body === "object" && !Array.isArray(body);
       const terms = isRecord ? (body as { hasAcceptedBuyerTos?: unknown }).hasAcceptedBuyerTos : undefined;
       body = typeof terms === "string" ? { hasAcceptedBuyerTos: terms } : null;
+    } else if (request.kind === "agreement") {
+      const version = isRecord ? (body as { version?: unknown }).version : undefined;
+      body = typeof version === "string" || typeof version === "number" ? { version } : null;
+    } else if (request.kind === "acceptAgreement") {
+      body = null;
     }
     return { status: response.status, body, challenged };
   } catch {

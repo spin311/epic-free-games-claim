@@ -9492,15 +9492,18 @@ describe('claim warnings after an update, and a store switched off', () => {
   describe('the update', () => {
     const updateRunner = () => Object.create(background);
 
-    it('sets aside the Epic and Steam claim warnings, leaves check warnings, and logs it', async () => {
+    // Fab's too: a reload of the 4.4 test build kept a "Store changed" from before the licence-agreement fix (Dec 21 2026).
+    it('sets aside the Epic, Steam and Fab claim warnings, leaves check warnings, and logs it', async () => {
       await warnAt(Platforms.Epic, 'claim');
       await warnAt(Platforms.Steam, 'claim');
+      await warnAt(Platforms.Fab, 'claim');
       await warnAt(Platforms.Epic, 'check');
 
       await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
 
       expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('update');
       expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedWhy).toBe('update');
+      expect((await healthOf(Platforms.Fab, 'claim'))?.dismissedWhy).toBe('update');
       expect((await healthOf(Platforms.Epic, 'check'))?.dismissedAt).toBeUndefined();
       expect((await readActivityLog()).map((entry) => entry.text)).toContain('claim warnings from 4.3.3 set aside after the update');
     });
@@ -10410,11 +10413,18 @@ describe('Fab claims', () => {
   const answer = (status: number, body: unknown = null): FabPageResponse => ({ status, body, challenged: false });
 
   // fab.com signed in, as the probe saw it on Dec 20 2026: listings-states reads the library, add-to-library answers 204.
-  function signedInFab(owned: string[] = [], terms = 'accepted') {
+  // An account that hasn't accepted Fab's licence agreement accepts it when the accept call answers 2xx.
+  function signedInFab(owned: string[] = [], terms = 'accepted', acceptStatus = 200) {
     const library = new Set(owned);
+    let agreement = terms;
     return (request: FabPageRequest): FabPageResponse => {
       if (request.kind === 'blade') return answer(200, fabBlade);
-      if (request.kind === 'account') return answer(200, { hasAcceptedBuyerTos: terms });
+      if (request.kind === 'account') return answer(200, { hasAcceptedBuyerTos: agreement });
+      if (request.kind === 'agreement') return answer(200, { version: '1' });
+      if (request.kind === 'acceptAgreement') {
+        if (acceptStatus < 300) agreement = 'accepted';
+        return answer(acceptStatus);
+      }
       if (request.kind === 'states') return answer(200, request.uids.map((uid) => ({ uid, acquired: library.has(uid) })));
       if (request.kind === 'listing') return answer(200, listings.find((listing) => listing.uid === request.uid));
       library.add(request.uid);
@@ -10624,18 +10634,35 @@ describe('Fab claims', () => {
     expect(remove).toHaveBeenCalledWith(TAB_ID);
   });
 
-  it("asks for Fab's licence agreement and sends no add while it isn't accepted, then waits a day", async () => {
-    const { requests, create } = mockFabTab(signedInFab([], 'not_accepted'));
+  // Fab's own "Add to library" asks for its licence agreement first, and an add without it answered 400 (Dec 21 2026).
+  it("accepts Fab's licence agreement for an account that hasn't, once, then claims", async () => {
+    const { requests } = mockFabTab(signedInFab([], 'not_accepted'));
     const runner = fabRunner();
 
     await runner.getFabGamesList(true, false);
 
-    expect(requests.map((request) => request.kind)).toEqual(['states', 'account']);
+    expect(requests.filter((request) => request.kind === 'acceptAgreement')).toEqual([{ kind: 'acceptAgreement', version: '1' }]);
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(UIDS.length);
+    expect((await claimHealth())?.lastError ?? null).toBeNull();
+    expect(await logLines()).toContain("Fab: accepted Fab's licence agreement for the account, which Fab asks for before a first claim");
+    expect(await claimLines()).toEqual(linesFor('claimed'));
+  });
+
+  it("asks the user for Fab's licence agreement when accepting it fails, then waits a day", async () => {
+    const { requests, create } = mockFabTab(signedInFab([], 'not_accepted', 403));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests.map((request) => request.kind)).toEqual(['states', 'account', 'listing', 'agreement', 'acceptAgreement', 'account']);
     expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabTerms' });
     expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
     expect(Object.keys(await getStorageItem<Record<string, string>>('fabClaimAttempts') ?? {})).toEqual(UIDS.map(fabLink));
     expect(await getStorageItem('fabLoggedIn')).toBe(true);
-    expect(await claimLines()).toEqual(linesFor('licence agreement not accepted'));
+    expect(await claimLines()).toEqual([
+      `Fab claim www.fab.com/listings/${UIDS[0]}: licence agreement not accepted (accept 403)`,
+      ...linesFor('licence agreement not accepted').slice(1),
+    ]);
 
     await runner.getFabGamesList(true, false);
     expect(create).toHaveBeenCalledOnce();
@@ -10644,15 +10671,14 @@ describe('Fab claims', () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("asks for Fab's licence agreement on a card's pick too", async () => {
+  it("accepts Fab's licence agreement on a card's pick too", async () => {
     await setStorageItem('fabGames', listedAssets());
     const { requests } = mockFabTab(signedInFab([], 'not_accepted'));
     const runner = fabRunner();
 
     await runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(UIDS[0]) } });
-    await vi.waitFor(async () => expect((await claimHealth())?.lastError).toMatchObject({ detailKey: 'healthFabTerms' }));
 
-    expect(requests.map((request) => request.kind)).toEqual(['states', 'account']);
+    expect(requests.map((request) => request.kind)).toEqual(['states', 'account', 'listing', 'agreement', 'acceptAgreement', 'account', 'add', 'states']);
   });
 
   it('records "changed" with the step and status when no asset was claimed', async () => {

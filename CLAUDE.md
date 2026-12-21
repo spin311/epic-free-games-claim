@@ -170,12 +170,18 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     `x-requested-with: XMLHttpRequest`. A page not on `https://www.fab.com` gets no call (status 0).
     `parseFabPageResponse` checks what comes back from the tab; a failed `executeScript` (a closed tab, one that left
     fab.com) is no answer, logged with `logError`. `account` reads `/i/users/me` and hands back only
-    `hasAcceptedBuyerTos`, and only when it is text (the answer names the user).
+    `hasAcceptedBuyerTos`, and only when it is text (the answer names the user). `agreement` reads `/i/eula/fab_eula`
+    and hands back only its `version` (signed out on Dec 21 2026: `"1"`, beside the agreement's text, locale and the
+    visitor's country); `acceptAgreement` posts that version, form-encoded, to `/i/eula/fab_eula/accept`, the call Fab's
+    own agreement dialog makes (its newsletter box, a separate call, is never sent).
   - `utils/fabClaim.ts`: `claimFabAssets` calls `listings-states` for all assets, then, when one isn't owned, the
-    account: while its `hasAcceptedBuyerTos` is text other than `"accepted"`, no `add` is sent and those assets end
-    `terms`. Fab's own "Add to library" shows its licence agreement first in that state, and an `add` without it
-    answers 400 (a fresh Fab account, Dec 21 2026, read "changed" before). An account answer without that field
-    holds nothing back. Then per asset (one second apart)
+    account. Fab's own "Add to library" shows its licence agreement first while `hasAcceptedBuyerTos` is text other
+    than `"accepted"`, and an `add` without it answers 400 (a fresh Fab account, Dec 21 2026, read "changed" before).
+    In that state the claim accepts the agreement for the account, as the user asked (Dec 21 2026): once per run,
+    right before the first `add` of an asset that read free (`agreement`, `acceptAgreement`, then the account again),
+    and the run carries `acceptedAgreement`, logged as "accepted Fab's licence agreement for the account". When that
+    fails (no version, the accept not 2xx, the account still not accepted) no `add` is sent and the assets end `terms`.
+    An account answer without that field holds nothing back. Then per asset (one second apart)
     the listing, `add`, and `listings-states` again to confirm (read once more 3 s later when it doesn't say acquired
     yet, since the library read can lag). Outcomes: `claimed`, `owned` (already acquired, never
     sent again), `signed-out`, `not-free`, `failed` (with step and status, never the body), `action` and `terms`. A 401 or a
@@ -202,11 +208,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     keep Chrome's worker awake and a call may take 30 s.
   - `background.ts`, what a run records (`recordFabClaimRun`): the sign-in state, `fabClaimed`, the list's claimed
     marks, `recordConfirmedClaim` (so `claimHistory` and the counter) for `claimed` only, one log line per asset, and
-    the claim health. `signed-out` clears all attempts and shows the badge. `terms` keeps them, so a scheduled run asks
-    again once a day (a sign-out has its own gate; this has none), and records "action" with `healthFabTerms` and the
-    badge. Its dialog help (`healthFabTermsHelp`, `healthFabTermsHelpListOnly`) says to add one free asset on fab.com
-    and accept the agreement Fab shows, its main button opens the free page (`healthOpenFab`) and reporting is the
-    line under it. The extension never accepts the agreement for the user.
+    the claim health. `signed-out` clears all attempts and shows the badge. `terms` (accepting failed) keeps them, so a
+    scheduled run tries again once a day (a sign-out has its own gate; this has none), and records "action" with
+    `healthFabTerms` and the badge. Its dialog help (`healthFabTermsHelp`, `healthFabTermsHelpListOnly`) says to add
+    one free asset on fab.com and accept the agreement Fab shows, its main button opens the free page
+    (`healthOpenFab`) and reporting is the line under it. Its log line names the failed call (`accept 403`).
   - Sign-in: `recheckLogins` asks `listings-states` (`recheckFabSignIn`) for one listed asset, or with nothing listed
     one from `claimHistory`, and records only a 200 (`true`): the request skips the cache and doesn't follow a
     redirect (`opaqueredirect`, status 0), like the tab's calls. Fab's
@@ -451,7 +457,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   claimed, in `epicUnavailable` or marked `unavailable` by the search, `epicListingKeys`; Steam: claimed), only while
   the stored warning still names that game, and logs the game; it skips a game whose Epic tab is open, a warning without a
   `game`, and a listing where an Epic source failed, and a failure of its own is logged, never thrown. After an
-  update, `setAsideClaimWarningsAfterUpdate` sets aside Epic's and Steam's claim warnings. When a store's switch
+  update (a reload of an unpacked build too), `setAsideClaimWarningsAfterUpdate` sets aside Epic's, Steam's and Fab's
+  claim warnings. When a store's switch
   goes off, `handleStoreSwitchOff` sets aside both stages of that store. The dialog's "Dismiss" button
   (`dismissHealthWarning`) sets aside both stages of its store, up to the time of the warning it showed),
   `scheduling.ts` (the check rule: `isCheckDue` is true when `isScheduleDue` says so or an upcoming Epic game's start

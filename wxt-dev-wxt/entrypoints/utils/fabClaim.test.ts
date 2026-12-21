@@ -293,14 +293,115 @@ describe('claimFabAssets', () => {
 
   // Fab's own "Add to library" shows its licence agreement first while the account hasn't accepted it; the add
   // then answers 400 (a fresh Fab account, Dec 21 2026).
-  it("sends no add while the account hasn't accepted Fab's licence agreement", async () => {
-    const { promise, requests } = run([asset(A), asset(B)], (r) => (r.kind === 'states' ? states({ [A]: false, [B]: true }) : ok(listing)),
-      ok({ hasAcceptedBuyerTos: 'not_accepted' }));
+  describe("for an account that hasn't accepted Fab's licence agreement", () => {
+    // An account whose agreement turns "accepted" once the accept call answers 2xx.
+    function unaccepted(assets: FabAsset[], answers: Partial<Record<FabPageRequest['kind'], FabPageResponse>> = {}) {
+      let isAccepted = false;
+      let added = new Set<string>();
+      const requests: FabPageRequest[] = [];
+      const request = vi.fn(async (r: FabPageRequest) => {
+        requests.push(r);
+        if (answers[r.kind] && !(r.kind === 'account' && requests.filter((q) => q.kind === 'account').length === 1)) return answers[r.kind]!;
+        if (r.kind === 'account') return ok({ hasAcceptedBuyerTos: isAccepted ? 'accepted' : 'not_accepted' });
+        if (r.kind === 'agreement') return ok({ version: '1' });
+        if (r.kind === 'acceptAgreement') {
+          isAccepted = true;
+          return status(200);
+        }
+        if (r.kind === 'states') return states(Object.fromEntries(r.uids.map((uid) => [uid, added.has(uid)])));
+        if (r.kind === 'listing') return ok({ ...listing, uid: r.uid });
+        if (r.kind === 'add') {
+          if (!isAccepted) return status(400);
+          added = new Set([...added, r.uid]);
+          return status(204);
+        }
+        return status(500);
+      });
+      const pause = vi.fn(async (_ms: number) => {});
+      return { promise: claimFabAssets(assets, 'personal', request, pause), requests, pause };
+    }
 
-    const outcome = await promise;
+    it('accepts it once, right before the first add, then claims every asset', async () => {
+      const { promise, requests } = unaccepted([asset(A), asset(B)]);
 
-    expect(outcome).toEqual({ signedIn: true, results: [{ ...asset(A), outcome: 'terms' }, { ...asset(B), outcome: 'owned' }] });
-    expect(kinds(requests)).toEqual(['states', 'account']);
+      const outcome = await promise;
+
+      expect(outcome).toEqual({
+        signedIn: true,
+        acceptedAgreement: true,
+        results: [{ ...asset(A), outcome: 'claimed' }, { ...asset(B), outcome: 'claimed' }],
+      });
+      expect(kinds(requests)).toEqual([
+        'states', 'account', 'listing', 'agreement', 'acceptAgreement', 'account', 'add', 'states', 'listing', 'add', 'states',
+      ]);
+      expect(requests[4]).toEqual({ kind: 'acceptAgreement', version: '1' });
+    });
+
+    it('accepts nothing for an asset that turns out not free', async () => {
+      const { promise, requests } = unaccepted([asset(A)], { listing: ok(pricedListing(4.99)) });
+
+      expect(await promise).toEqual({ signedIn: true, results: [{ ...asset(A), outcome: 'not-free' }] });
+      expect(kinds(requests)).toEqual(['states', 'account', 'listing']);
+    });
+
+    it.each([
+      ['the agreement answers 500', { agreement: status(500) }, 'agreement', 500],
+      ['the agreement has no version', { agreement: ok({ body: 'text' }) }, 'agreement', 200],
+      ['the version does not read', { agreement: ok({ version: '1/../x' }) }, 'agreement', 200],
+      ['the accept answers 403', { acceptAgreement: status(403) }, 'accept', 403],
+      ['the accept gets no answer', { acceptAgreement: status(0) }, 'accept', 0],
+      ['the account still says not accepted', { account: ok({ hasAcceptedBuyerTos: 'not_accepted' }) }, 'account', 200],
+    ] as const)('sends no add when %s, and holds the rest back too', async (_name, answers, step, code) => {
+      const { promise, requests } = unaccepted([asset(A), asset(B)], answers);
+
+      const outcome = await promise;
+
+      expect(outcome.results).toEqual([{ ...asset(A), outcome: 'terms', step, status: code }, { ...asset(B), outcome: 'terms' }]);
+      expect(outcome.acceptedAgreement).toBeUndefined();
+      expect(kinds(requests)).not.toContain('add');
+    });
+
+    // The accept call is unverified live: the account read after it decides.
+    it('claims when the account says accepted after an accept that answered oddly (a redirect reads as 0)', async () => {
+      let isAccepted = false;
+      let isAdded = false;
+      const request = vi.fn(async (r: FabPageRequest) => {
+        if (r.kind === 'account') return ok({ hasAcceptedBuyerTos: isAccepted ? 'accepted' : 'not_accepted' });
+        if (r.kind === 'agreement') return ok({ version: '1' });
+        if (r.kind === 'acceptAgreement') {
+          isAccepted = true;
+          return status(0);
+        }
+        if (r.kind === 'states') return states({ [A]: isAdded });
+        if (r.kind === 'listing') return ok(listing);
+        isAdded = true;
+        return status(204);
+      });
+
+      const outcome = await claimFabAssets([asset(A)], 'personal', request, async () => {});
+
+      expect(outcome).toEqual({ signedIn: true, acceptedAgreement: true, results: [{ ...asset(A), outcome: 'claimed' }] });
+    });
+
+    it('claims when the accept answered 2xx and the account read after it says nothing', async () => {
+      const { promise } = unaccepted([asset(A)], { account: status(500) });
+
+      expect((await promise).results[0].outcome).toBe('claimed');
+    });
+
+    it('stops as signed out or at a challenge when the agreement calls answer so', async () => {
+      expect((await unaccepted([asset(A), asset(B)], { acceptAgreement: status(401) }).promise))
+        .toEqual({ signedIn: false, results: [{ ...asset(A), outcome: 'signed-out' }, { ...asset(B), outcome: 'signed-out' }] });
+      expect((await unaccepted([asset(A)], { agreement: status(403, true) }).promise).results[0].outcome).toBe('action');
+    });
+
+    it('spaces the agreement calls like the others', async () => {
+      const { promise, pause } = unaccepted([asset(A)]);
+
+      await promise;
+
+      expect(pause.mock.calls.map(([ms]) => ms)).toEqual([1000, 1000, 1000, 1000, 1000, 1000, 1000]);
+    });
   });
 
   it('asks nothing about the agreement when every asset is owned', async () => {

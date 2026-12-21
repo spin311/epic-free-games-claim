@@ -110,6 +110,52 @@ describe('fabRequestInMainWorld', () => {
     expect(await fabRequestInMainWorld({ kind: 'account' })).toEqual({ status: 200, body: null, challenged: false });
   });
 
+  // Signed out on Dec 21 2026 it answered body (the agreement's text), version "1", key, locale, country and
+  // displayGermanBanner.
+  it("reads the licence agreement's version and hands back nothing else of it", async () => {
+    const agreement = { body: '<p>Fab EULA</p>', version: '1', key: 'fab_eula', locale: 'en', country: 'SI', displayGermanBanner: false };
+    fetchMock.mockImplementation(async () => answer(200, JSON.stringify(agreement), { 'content-type': 'application/json' }));
+    const isolated = new Function(`return (${fabRequestInMainWorld.toString()})`)();
+
+    expect(await fabRequestInMainWorld({ kind: 'agreement' })).toEqual({ status: 200, body: { version: '1' }, challenged: false });
+    expect(await isolated({ kind: 'agreement' })).toEqual({ status: 200, body: { version: '1' }, challenged: false });
+    expect(fetchMock.mock.calls[0][0]).toBe('/i/eula/fab_eula');
+    expect(fetchMock.mock.calls[0][1].method ?? 'GET').toBe('GET');
+  });
+
+  it.each([
+    ['without a version', '{"body":"text"}'],
+    ['whose version is an object', '{"version":{"text":"1"}}'],
+  ])('hands back an agreement answer %s as body null', async (_name, text) => {
+    fetchMock.mockImplementation(async () => answer(200, text, { 'content-type': 'application/json' }));
+
+    expect(await fabRequestInMainWorld({ kind: 'agreement' })).toEqual({ status: 200, body: null, challenged: false });
+  });
+
+  it('accepts the licence agreement as Fab does: its version, with the CSRF header, and nothing else', async () => {
+    fetchMock.mockResolvedValue(answer(200, ''));
+    const isolated = new Function(`return (${fabRequestInMainWorld.toString()})`)();
+
+    expect(await isolated({ kind: 'acceptAgreement', version: '1' })).toEqual({ status: 200, body: null, challenged: false });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/i/eula/fab_eula/accept');
+    expect(init.method).toBe('POST');
+    expect(init.redirect).toBe('manual');
+    expect(init.headers['x-csrftoken']).toBe('test-token');
+    expect(init.body.toString()).toBe('version=1');
+  });
+
+  it("hands back none of the accept's answer", async () => {
+    fetchMock.mockImplementation(async () => answer(200, '{"email":"someone@example.com","hasAcceptedBuyerTos":"accepted"}', { 'content-type': 'application/json' }));
+
+    expect(await fabRequestInMainWorld({ kind: 'acceptAgreement', version: '1' })).toEqual({ status: 200, body: null, challenged: false });
+  });
+
+  it.each(['', '1&marketing=true', '../x', 'x'.repeat(41)])('refuses an agreement version %j without a request', async (version) => {
+    expect(await fabRequestInMainWorld({ kind: 'acceptAgreement', version })).toEqual({ status: 0, body: null, challenged: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('refuses a malformed uid or offer id without a request', async () => {
     const none = { status: 0, body: null, challenged: false };
 

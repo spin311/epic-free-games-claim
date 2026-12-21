@@ -356,7 +356,9 @@ function fabFailureDetail(result: FabAssetResult | undefined): string {
 }
 
 function describeFabResult(result: FabAssetResult): string {
-  if (result.outcome === "terms") return "licence agreement not accepted";
+  if (result.outcome === "terms") {
+    return result.step ? `licence agreement not accepted (${fabFailureDetail(result)})` : "licence agreement not accepted";
+  }
   return result.outcome === "failed" ? `failed (${fabFailureDetail(result)})` : result.outcome;
 }
 
@@ -2089,6 +2091,7 @@ export const background = {
       const results = await Promise.allSettled([
         setAsideHealth(Platforms.Epic, "claim", "update"),
         setAsideHealth(Platforms.Steam, "claim", "update"),
+        setAsideHealth(Platforms.Fab, "claim", "update"),
       ]);
       return (await this.countSetAside(results, "setAsideClaimWarningsAfterUpdate")) > 0;
     } catch (e) {
@@ -2780,6 +2783,7 @@ export const background = {
   // A failed asset's line names its step and status: a redirected add-to-library (status 0) shows only here.
   async recordFabClaimRun(run: FabClaimRun, now: Date = new Date()) {
     if (run.signedIn !== null) await recordLoginState(Platforms.Fab, run.signedIn);
+    if (run.acceptedAgreement) await logActivity(`${Platforms.Fab}: accepted Fab's licence agreement for the account, which Fab asks for before a first claim`);
     await this.markFabClaimed(run.results.filter((result) => result.outcome === "claimed" || result.outcome === "owned"));
     for (const result of run.results) {
       if (result.outcome === "claimed") await recordConfirmedClaim({ platform: Platforms.Fab, title: result.title }, result.link, now);
@@ -2796,8 +2800,8 @@ export const background = {
       await recordHealthOk(Platforms.Fab, now, "claim");
       return;
     }
-    // The attempts stay, unlike a sign-out's, which has its own gate: a scheduled run asks again once a day, and the
-    // dialog's "Claim now" or a card's Claim right after accepting skips that.
+    // Accepting it for the account failed. The attempts stay, unlike a sign-out's, which has its own gate: a scheduled
+    // run tries again once a day, and the dialog's "Claim now" or a card's Claim after the user accepts skips that.
     if (stage === "terms") {
       await recordHealthError(Platforms.Fab, "action", { key: "healthFabTerms" }, now, "claim");
       await this.showProblemBadge();
