@@ -25,7 +25,7 @@ import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld,
 import {GOG_HOME_URL, fetchGiveaway, withKnownGogMark} from "@/entrypoints/utils/gogGiveaway.ts";
 
 type GogClaimAttempt = { title: string; at: string };
-import {markSteamOwned, parseSteamOwnedApps, STEAM_OWNERSHIP_RECHECK_MS, STEAM_USERDATA_URL, steamAppId} from "@/entrypoints/utils/steamOwnership.ts";
+import {markSteamList, parseSteamOwnedApps, STEAM_OWNERSHIP_RECHECK_MS, STEAM_USERDATA_URL, steamAppId, withLastSteamMarks} from "@/entrypoints/utils/steamOwnership.ts";
 import {
   ClaimReport,
   fetchFreebiesPage,
@@ -1278,10 +1278,11 @@ export const background = {
     return result;
   },
 
-  // A Steam search tab's listing, when the background couldn't read the page itself.
+  // A Steam search tab's listing, when the background couldn't read the page itself. Its rows carry no
+  // ownership answer, so the last known marks stay.
   async storeSteamPageList(listed: FreeGame[], country: string | null): Promise<FreeGame[]> {
     const previous: FreeGame[] = await getStorageItem("steamGames") || [];
-    const games = await this.withSteamTraitsLogged(listed, previous, country);
+    const games = await this.withSteamTraitsLogged(withLastSteamMarks(listed, previous), previous, country);
     await setStorageItem("steamGames", games);
     await this.setAsideStaleSteamWarning(games);
     return games;
@@ -1482,7 +1483,7 @@ export const background = {
       // IndieGala's fallback listing tab sends every listed freebie: the same
       // records decide which still need a claim.
       const freebies = games.filter((game) => game.platform === Platforms.IndieGala);
-      const steam = await this.withoutSkipped(Platforms.Steam, steamGames, await this.readSkipRules());
+      const steam = await this.withoutSkipped(Platforms.Steam, steamGames.filter((game) => !game.claimed), await this.readSkipRules());
       const others = [...steam, ...games.filter((game) => game.platform !== Platforms.IndieGala)];
       if (freebies.length > 0) await this.claimIndieGalaFreebies(freebies);
       if (others.length > 0) await this.claimGames(others);
@@ -2450,12 +2451,7 @@ export const background = {
       return;
     }
     const currFreeGames: FreeGame[] = await getStorageItem("steamGames") || [];
-    const owned = await this.loadSteamOwnedApps();
-    // Without an answer the last known marks stand, rather than every game
-    // reading as not owned until the next run.
-    const marked = owned
-        ? markSteamOwned(parsed, owned)
-        : parsed.map((game) => currFreeGames.some((g) => g?.link === game.link && g.claimed) ? { ...game, claimed: true } : game);
+    const marked = markSteamList(parsed, await this.loadSteamOwnedApps(), currFreeGames);
     // Looked up in list-only mode too: the popup tags the games the rules skip.
     const gamesArr = await this.withSteamTraitsLogged(marked, currFreeGames, parseSteamCountry(html));
 

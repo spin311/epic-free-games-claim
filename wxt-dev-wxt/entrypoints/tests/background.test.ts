@@ -3205,6 +3205,87 @@ describe('Steam ownership', () => {
     const stored = await getStorageItem<{ claimed?: boolean }[]>('steamGames');
     expect(stored?.map((g) => g.claimed)).toEqual([true, true]);
   });
+
+  // #426: a claimed game showed "Claim" again after a run whose request went without the session.
+  describe('an empty ownership answer', () => {
+    const storedMarks = async () =>
+      (await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames'))?.map((g) => [g.title, g.claimed ?? false]);
+
+    it('is what Steam answers without the session, so the last known marks stay', async () => {
+      await setStorageItem('steamGames', [
+        { title: 'Owned Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Owned_Game/', img: '', claimed: true },
+        { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
+      ]);
+      stubSteam({ rgOwnedApps: [] });
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+      await runner.getSteamGamesList(true, true);
+
+      expect(await storedMarks()).toEqual([['Owned Game', true], ['New Game', true]]);
+      expect(claimed).toEqual([]);
+    });
+
+    // The same game's link comes with `?snr=` from a search tab and with another slug from Steam's search.
+    it('keeps a mark whose stored link differs from the listed one', async () => {
+      await setStorageItem('steamGames', [
+        { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/new_game/?snr=1_7_7_2300', img: '', claimed: true },
+      ]);
+      stubSteam({ rgOwnedApps: [] });
+      const runner = Object.create(background);
+      runner.claimGames = async () => {};
+
+      await runner.getSteamGamesList(true);
+
+      expect(await storedMarks()).toEqual([['Owned Game', false], ['New Game', true]]);
+    });
+  });
+
+  // A refund, or another account signed in.
+  it('takes a mark away when the answer lists apps without the game', async () => {
+    await setStorageItem('steamGames', [
+      { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
+    ]);
+    stubSteam({ rgOwnedApps: [10] });
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getSteamGamesList(true);
+
+    const stored = await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames');
+    expect(stored?.map((g) => [g.title, g.claimed ?? false])).toEqual([['Owned Game', true], ['New Game', false]]);
+  });
+
+  // A search tab's rows carry no ownership answer.
+  describe("a Steam search tab's listing", () => {
+    it('keeps the last known marks and opens no claim tab for a marked game', async () => {
+      await setStorageItem('steamGames', [
+        { title: 'Owned Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Owned_Game/', img: '', claimed: true },
+      ]);
+      const runner = Object.create(background);
+      withAccess(runner, []);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+      const tabRow = (title: string, link: string) => ({ title, platform: Platforms.Steam, link, img: '' });
+
+      await runner.handleMessage({
+        target: 'background',
+        action: 'claimFreeGames',
+        data: {
+          loggedIn: true,
+          freeGames: [
+            tabRow('Owned Game', 'https://store.steampowered.com/app/10/Owned_Game/?snr=1_7_7_230_150_1'),
+            tabRow('New Game', 'https://store.steampowered.com/app/30/New_Game/?snr=1_7_7_230_150_1'),
+          ],
+        },
+      });
+
+      const stored = await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames');
+      expect(stored?.map((g) => [g.title, g.claimed ?? false])).toEqual([['Owned Game', true], ['New Game', false]]);
+      expect(claimed).toEqual(['New Game']);
+    });
+  });
 });
 
 describe('adding a free Steam game', () => {
