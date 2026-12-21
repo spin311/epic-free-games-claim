@@ -1,0 +1,944 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Automaticky získává hry zdarma z Epic Games Store, Steam, GOG, IndieGala a Prime Gaming. Stačí zůstat přihlášený."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "cs"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ získaná hra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_few": {
+    "message": "$COUNT$ získané hry",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ získaných her",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Získávání…"
+  },
+  "headerClaimingProgress": {
+    "message": "Získávání $CURRENT$ z $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Zkontrolováno právě teď"
+  },
+  "lastCheckToday": {
+    "message": "Zkontrolováno v $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Zkontrolováno $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ nová hra",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_few": {
+    "message": "$COUNT$ nové hry",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ nových her",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "žádné nové hry"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "Nová"
+  },
+  "sponsorPill": {
+    "message": "Přispět"
+  },
+  "sponsorPillTooltip": {
+    "message": "Přispějte jednorázově nebo měsíčně. Od $$5 měsíčně bude vaše jméno v README."
+  },
+  "tabsLabel": {
+    "message": "Sekce"
+  },
+  "settingsTab": {
+    "message": "Nastavení"
+  },
+  "freeGamesTab": {
+    "message": "Hry zdarma"
+  },
+  "claimedTab": {
+    "message": "Získané"
+  },
+  "claimedEmpty": {
+    "message": "Tady se zobrazí hry, které rozšíření získá."
+  },
+  "claimedSearchLabel": {
+    "message": "Hledat v získaných hrách"
+  },
+  "claimedSearchEmpty": {
+    "message": "Hledání neodpovídá žádná získaná hra."
+  },
+  "claimedOlderNote": {
+    "message": "Hry získané před verzí 4.3 tu mohou chybět."
+  },
+  "claimedExport": {
+    "message": "Exportovat CSV"
+  },
+  "autoClaimSwitch": {
+    "message": "Automatické získávání"
+  },
+  "autoClaimPaused": {
+    "message": "pozastaveno"
+  },
+  "claimNowButton": {
+    "message": "Získat nyní"
+  },
+  "claimNowButtonBusy": {
+    "message": "Získávání…"
+  },
+  "checkNowButton": {
+    "message": "Zkontrolovat"
+  },
+  "checkNowButtonBusy": {
+    "message": "Kontrola…"
+  },
+  "listOnlySwitch": {
+    "message": "Jen zobrazovat, nezískávat"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Upozorňovat na nové hry"
+  },
+  "freeGamesPageLink": {
+    "message": "Všechny hry zdarma"
+  },
+  "notificationsRequestFailed": {
+    "message": "Prohlížeč tomuto rozšíření nedovolil zobrazovat oznámení. Povolte je v nastavení rozšíření prohlížeče a zkuste to znovu."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ nová hra zdarma",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_few": {
+    "message": "$COUNT$ nové hry zdarma",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ nových her zdarma",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "Kontrolovat"
+  },
+  "scheduleAtLabel": {
+    "message": "čas:"
+  },
+  "scheduleHourTooltip": {
+    "message": "Denní kontrola počká na tuto hodinu. Pokud je tehdy prohlížeč zavřený, proběhne po jeho otevření ve stejný den."
+  },
+  "scheduleAnyTime": {
+    "message": "libovolný"
+  },
+  "frequencyBrowserStart": {
+    "message": "Po spuštění prohlížeče"
+  },
+  "frequencyHourly": {
+    "message": "Každou hodinu"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Každých 6 hodin"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Každých 12 hodin"
+  },
+  "frequencyDaily": {
+    "message": "Jednou denně"
+  },
+  "storesLabel": {
+    "message": "Obchody"
+  },
+  "loginLoggedIn": {
+    "message": "Přihlášeno"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Při posledním získávání bylo přihlášení aktivní"
+  },
+  "loginLogIn": {
+    "message": "Přihlásit se"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: chybí přihlášení, takže hry zdarma nelze získat.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "Při posledním získávání chybělo přihlášení, takže hry zdarma nelze získat. Kliknutím se přihlásíte."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Zatím nezkontrolováno. Kliknutím se přihlásíte."
+  },
+  "primeNoMembership": {
+    "message": "Bez Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Přihlášení funguje, ale tento účet Amazon nemá členství Prime, takže nabídky Prime Gaming nelze získat."
+  },
+  "healthNetwork": {
+    "message": "Nedostupný"
+  },
+  "healthChanged": {
+    "message": "Web se změnil"
+  },
+  "healthCaptcha": {
+    "message": "Nutná captcha"
+  },
+  "healthAction": {
+    "message": "Čeká na vás"
+  },
+  "healthUnfinished": {
+    "message": "Nedokončeno"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Zobrazit, co se stalo"
+  },
+  "healthNetworkHelp": {
+    "message": "Rozšíření se nepodařilo připojit k obchodu $STORE$ ani po opakovaných pokusech. Často se to vyřeší samo. Pokud to přetrvává, zkontrolujte, jestli se stránka obchodu $STORE$ v tomto prohlížeči otevře a jestli ji neblokuje VPN, filtr DNS nebo blokovač reklam.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "Obchod $STORE$ odpověděl tak, že tomu rozšíření nerozumí, takže se v něm nejspíš něco změnilo. Rozšíření potřebuje aktualizaci: nahlaste to, prosím.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "Obchod $STORE$ vyžaduje v otevřené kartě vyřešení captchy. Vyřešte ji a získávání se dokončí samo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "Obchod $STORE$ po vás na stránce hry nejdřív něco chce, například potvrdit věk nebo projít bezpečnostní kontrolou. Udělejte to v otevřené kartě a získávání se dokončí samo, nebo potom stiskněte „Zkusit znovu“.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Získávání v obchodě $STORE$ se zastavilo dřív, než se hra přidala na účet. Stiskněte „Zkusit znovu“, jinak se to zkusí při další kontrole.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "Obchod $STORE$ po vás na stránce hry nejdřív něco chce, například potvrdit věk nebo projít bezpečnostní kontrolou. Udělejte to v otevřené kartě a získávání se dokončí samo, nebo potom stiskněte „Získat“ na dlaždici hry.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Získávání v obchodě $STORE$ se zastavilo dřív, než se hra přidala na účet. Chcete-li to zkusit znovu, stiskněte „Získat“ na dlaždici hry.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Nahlásit tento problém"
+  },
+  "reportProblemFooter": {
+    "message": "Nahlásit problém"
+  },
+  "dialogClose": {
+    "message": "Zavřít"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Na stránce hry zdarma se nenašlo tlačítko „Získat“"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Objednávka v Epic se nedokončila; zkusí se znovu zítra"
+  },
+  "healthNotFree": {
+    "message": "Pro vás placené"
+  },
+  "healthNotFreeHelp": {
+    "message": "Pokladna obchodu $STORE$ ukázala cenu u hry, kterou rozšíření uvádělo jako bezplatnou. Rozšíření proto nic neobjednalo. Tuto hru zkusí získat znovu později.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Pokladna Epic ukázala cenu, takže se nic neobjednalo"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Rozšíření nedokázalo zkontrolovat cenu v pokladně Epic, takže nic neobjednalo; zkusí to znovu zítra"
+  },
+  "healthEpicCaptcha": {
+    "message": "K dokončení získávání vyžaduje Epic vyřešení captchy v otevřené kartě"
+  },
+  "healthEpicGate": {
+    "message": "Epic žádá na stránce hry něco potvrdit, například datum narození"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic místo stránky hry zobrazil bezpečnostní kontrolu („Ověřte, že jste člověk“)"
+  },
+  "steamMinRatingLabel": {
+    "message": "Min. hodnocení"
+  },
+  "steamMinRatingTooltip": {
+    "message": "Hry zdarma ze Steamu, které mají horší hodnocení než zvolené, se přeskočí."
+  },
+  "steamMinRatingAny": {
+    "message": "Libovolné"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$ %+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$ %+ (vlastní)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Velmi kladné"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Spíše kladné"
+  },
+  "steamRatingMixed": {
+    "message": "Smíšené"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Spíše záporné"
+  },
+  "epicSales": {
+    "message": "100% slevy"
+  },
+  "epicAndroid": {
+    "message": "Hry pro Android"
+  },
+  "epicIos": {
+    "message": "Hry pro iOS (jen EU)"
+  },
+  "accessRequestFailed": {
+    "message": "Prohlížeč tomuto rozšíření nedovolil používat $SITE$. Povolte rozšíření na tomto webu v nastavení rozšíření prohlížeče a zkuste to znovu.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: vyřešte captchu a získávání se dokončí samo."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: udělejte, co tato stránka žádá, a získávání se dokončí samo."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Děje se to pořád?"
+  },
+  "healthReportIt": {
+    "message": "Nahlásit"
+  },
+  "healthRetry": {
+    "message": "Zkusit znovu"
+  },
+  "indieGalaWheel": {
+    "message": "Kolo štěstí"
+  },
+  "indieGalaLastPrize": {
+    "message": "Poslední výhra: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Aktivovaný klíč Steam: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Hru z klíče Steam už máte: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon vás přesměruje na $HOST$. $BUTTON$, aby tam bylo možné získávat hry z Prime Gaming.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Povolte přístup"
+  },
+  "primeClaimOffersFor": {
+    "message": "Získávat nabídky pro:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Vyberte alespoň jednu možnost, jinak se nic nezíská."
+  },
+  "legacyEmailLabel": {
+    "message": "E-mail pro Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "vas@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Neplatný e-mail: kódy se jen vyplní a dokončíte je sami."
+  },
+  "legacyEmailHint": {
+    "message": "Na tento e-mail přijdou kódy (bez newsletteru). Pokud chcete každé uplatnění dokončit sami, nechte pole prázdné."
+  },
+  "gamesEmpty": {
+    "message": "Momentálně nejsou žádné hry zdarma."
+  },
+  "gamesFilterEmpty": {
+    "message": "Tomuto filtru neodpovídá žádná hra."
+  },
+  "platformFilterLabel": {
+    "message": "Filtrovat podle platformy"
+  },
+  "comingNextTitle": {
+    "message": "Již brzy ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Skrýt"
+  },
+  "comingNextShow": {
+    "message": "Zobrazit"
+  },
+  "gameClaimedPrime": {
+    "message": "Získáno"
+  },
+  "gameInLibrary": {
+    "message": "V knihovně"
+  },
+  "gameUnavailableRegion": {
+    "message": "Nedostupné ve vašem regionu"
+  },
+  "gameOpenButton": {
+    "message": "Otevřít"
+  },
+  "gameClaimButton": {
+    "message": "Získat"
+  },
+  "gameClaimStarted": {
+    "message": "Spuštěno"
+  },
+  "gameFreeUntil": {
+    "message": "Zdarma do $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "Od $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Nutné uplatnit ručně"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Kopírovat"
+  },
+  "pendingCopied": {
+    "message": "Zkopírováno"
+  },
+  "pendingActivate": {
+    "message": "Aktivovat"
+  },
+  "pendingTryAgain": {
+    "message": "Zkusit znovu"
+  },
+  "pendingDismiss": {
+    "message": "Odstranit"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Podle Steamu klíč není platný"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Podle Steamu už tento klíč použil jiný účet"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Po příliš mnoha aktivacích chce Steam pauzu; zkuste to později"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Podle Steamu se tato hra ve vaší zemi neprodává"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Podle Steamu je nejdřív potřeba jiná hra"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Přihlaste se do Steamu a potom ho aktivujte"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam ho neaktivoval"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Aktivace na Steamu se nedokončila"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Výhra z kola; dárek se zatím neukázal v G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Stránka dárku se neotevřela"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "Na stránce dárku nebyl žádný klíč"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Není to klíč Steam; uplatněte ho tam, kde uvádí IndieGala"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "Stránka IndieGala neukázala klíč"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Klíč se nepodařilo načíst; najdete ho na IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Otevřít na IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Kód se nepodařilo načíst; je na stránce Amazonu."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Otevřít na Amazonu"
+  },
+  "reviewPromptTitle": {
+    "message": "Líbí se vám Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Rozšíření vám už získalo $COUNT$ hru. Krátké hodnocení pomůže ostatním hráčům ho najít.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_few": {
+    "message": "Rozšíření vám už získalo $COUNT$ hry. Krátké hodnocení pomůže ostatním hráčům ho najít.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Rozšíření vám už získalo $COUNT$ her. Krátké hodnocení pomůže ostatním hráčům ho najít.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Ohodnotit"
+  },
+  "promptNotNow": {
+    "message": "Teď ne"
+  },
+  "reviewPromptReport": {
+    "message": "Nefunguje? Nahlaste to"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Rozšíření vám získalo $COUNT$ hru",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_few": {
+    "message": "Rozšíření vám získalo $COUNT$ hry",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Rozšíření vám získalo $COUNT$ her",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Je zdarma a vzniká v mém volném čase. Díky příspěvkům funguje i po změnách v obchodech."
+  },
+  "sponsorCardButton": {
+    "message": "Přispět od $$2"
+  },
+  "footerContact": {
+    "message": "Kontakt"
+  },
+  "badgeUpdated": {
+    "message": "Nové"
+  },
+  "whatsNewTitle": {
+    "message": "Co je nového ve verzi $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "Přes „$GROUP$“ v Nastavení vypnete získávání her ze Steamu s obsahem vytvářeným AI, obsahem pro dospělé, nízkým hodnocením nebo vybranými štítky.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "Přeskočená hra zůstane v seznamu a stále ji můžete získat z její dlaždice."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "Kontrola se už nezasekne, když obchod neodpovídá."
+  },
+  "whatsNewGotIt": {
+    "message": "Rozumím"
+  },
+  "whatsNewReadMore": {
+    "message": "Číst více"
+  },
+  "welcomeTitle": {
+    "message": "Jak funguje Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Rozšíření získává hry zdarma na účty obchodů přihlášené v tomto prohlížeči. Pokud už přihlášení máte, není potřeba nic dělat."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "První získávání v $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "První získávání zítra v $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "První získávání se za chvíli spustí"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Probíhá první získávání…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Automatické získávání je vypnuté: hry získáte tlačítkem „Získat nyní“."
+  },
+  "welcomeGotIt": {
+    "message": "Rozumím"
+  },
+  "welcomeHowItWorks": {
+    "message": "Jak to funguje"
+  },
+  "skipRulesTitle": {
+    "message": "Přeskakovat hry"
+  },
+  "skipRulesOn": {
+    "message": "Zapnuto"
+  },
+  "skipRulesOff": {
+    "message": "Vypnuto"
+  },
+  "skipRulesHint": {
+    "message": "Jen hry ze Steamu."
+  },
+  "skipAiDisclosed": {
+    "message": "Obsah vytvářený AI"
+  },
+  "skipMature": {
+    "message": "Obsah pro dospělé"
+  },
+  "skipTagsLabel": {
+    "message": "Štítky:"
+  },
+  "skipTagHorror": {
+    "message": "Hororové"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Vizuální novely"
+  },
+  "skipTagDatingSim": {
+    "message": "Simulátory rande"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Předběžný přístup"
+  },
+  "skipTagCasual": {
+    "message": "Nenáročné"
+  },
+  "skipTagPuzzle": {
+    "message": "Logické"
+  },
+  "skipTagSimulation": {
+    "message": "Simulátory"
+  },
+  "skipTagStrategy": {
+    "message": "Strategické"
+  },
+  "skipTagSports": {
+    "message": "Sportovní"
+  },
+  "skipTagRacing": {
+    "message": "Závodní"
+  },
+  "skipTagShooter": {
+    "message": "Střílečky"
+  },
+  "skipTagSurvival": {
+    "message": "Survivalové"
+  },
+  "skipTagMmo": {
+    "message": "Masivně multiplayerové"
+  },
+  "gameSkipped": {
+    "message": "Přeskočeno: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "obsah od AI"
+  },
+  "skipReasonMature": {
+    "message": "obsah pro dospělé"
+  },
+  "skipReasonRating": {
+    "message": "nízké hodnocení"
+  }
+}

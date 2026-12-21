@@ -20,7 +20,7 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 - List-only mode: checks the stores and lists their free games without claiming any; claim the ones you want from their cards.
 - Keeps codes that could not be redeemed automatically in the popup, ready to copy.
 - Shows sign-in status for each store and explains store errors. Problems can be reported to GitHub from the popup.
-- Available in 17 languages.
+- Available in 18 languages.
 
 <p>
   <img src="docs/readme/screenshot-2-settings.png" width="49%" alt="Settings: stores and schedule">
