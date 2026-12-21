@@ -660,7 +660,7 @@
     "message": "Skrýt"
   },
   "gameUnhideButton": {
-    "message": "Zrušit skrytí"
+    "message": "Odkrýt"
   },
   "hiddenTitle": {
     "message": "Skryté ($COUNT$)",

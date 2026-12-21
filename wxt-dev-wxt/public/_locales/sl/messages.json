@@ -687,7 +687,7 @@
     "message": "Skrij"
   },
   "gameUnhideButton": {
-    "message": "Prikaži znova"
+    "message": "Razkrij"
   },
   "hiddenTitle": {
     "message": "Skrite ($COUNT$)",

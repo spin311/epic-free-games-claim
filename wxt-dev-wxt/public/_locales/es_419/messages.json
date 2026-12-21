@@ -631,7 +631,7 @@
     "message": "Ocultar"
   },
   "gameUnhideButton": {
-    "message": "Mostrar de nuevo"
+    "message": "Restaurar"
   },
   "hiddenTitle": {
     "message": "Ocultos ($COUNT$)",
