@@ -1,0 +1,22 @@
+{
+  "screenshot-1-games": {
+    "h": "รับเกมฟรีจากห้าร้านค้าให้อัตโนมัติ",
+    "s": "Epic Games, Steam, GOG, Prime Gaming และ IndieGala"
+  },
+  "screenshot-2-settings": {
+    "h": "เลือกร้านค้าและเวลาตรวจสอบ",
+    "s": "หรือให้ตรวจสอบบ่อยได้ถึงทุกชั่วโมง"
+  },
+  "screenshot-3-prime": {
+    "h": "เลือกได้ว่าเกม Prime Gaming ไปอยู่ที่ไหน",
+    "s": "Amazon Games, Epic, GOG, Microsoft Store หรือ Legacy Games"
+  },
+  "screenshot-4-library": {
+    "h": "ดูเกมที่ฟรีตอนนี้และที่กำลังจะฟรี",
+    "s": "และเกมที่อยู่ในไลบรารีของคุณแล้ว"
+  },
+  "screenshot-5-pending": {
+    "h": "เก็บโค้ดไว้จนกว่าคุณจะแลก",
+    "s": "หากร้านค้าขอ CAPTCHA โค้ดจะรออยู่ที่นี่"
+  }
+}
