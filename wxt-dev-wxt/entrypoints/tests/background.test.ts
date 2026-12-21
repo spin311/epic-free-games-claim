@@ -26,6 +26,7 @@ import { LAST_CHECK_AT_KEY } from '../utils/newGames';
 import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from '../utils/claimProgress';
 import { FAB_BLADE_URL, FAB_FREE_PAGE_URL, fabListingUid } from '../utils/fabGiveaway';
 import { FAB_CHECKOUT_FLAG } from '../utils/fabCheckout';
+import { epicExtraSources, type EpicExtras } from '../utils/epicExtras';
 import { fabRequestInMainWorld, type FabPageRequest, type FabPageResponse } from '../utils/fabPageRequest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -4423,6 +4424,77 @@ function recordClaimBatches(runner: typeof background): string[][] {
   return claimed;
 }
 
+// This week's Epic list was mostly the store search's -100% sales: saved alone, the curated list hid them for as long
+// as the search took (up to 15 s, on every run), and after a failed search until a later run's search answered.
+describe("Epic's stored list while its extra sources are asked", () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const tomorrow = () => new Date(Date.now() + 24 * 60 * 60_000).toISOString();
+  const yesterday = () => new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+  const sale = (slug: string, endDate: string) => ({ title: slug, platform: Platforms.Epic, link: epicLink(slug), img: '', endDate });
+  const titles = async () => ((await getStorageItem<{ title: string }[]>('epicGames')) ?? []).map((game) => game.title);
+  const answered = (games: EpicExtras['games'], failedSources: EpicExtras['failedSources'] = [], failures: unknown[] = []): EpicExtras =>
+    ({ games, failures, failedSources });
+
+  function listingRunner(extras: Promise<EpicExtras>) {
+    const runner = Object.create(background);
+    const claimedFrom: string[][] = [];
+    runner.loadEpicExtras = () => extras;
+    runner.claimEpicGames = async (listed: { title: string }[]) => { claimedFrom.push(listed.map((game) => game.title)); };
+    runner.tidyEpicListing = async () => {};
+    return { runner, claimedFrom };
+  }
+
+  it("keeps the last listing's sales on show while the store search is asked again", async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    const pinlody = sale('pinlody-0befd9', tomorrow());
+    await setStorageItem('epicGames', [pinlody]);
+    let answer: (extras: EpicExtras) => void = () => {};
+    const { runner } = listingRunner(new Promise((resolve) => { answer = resolve; }));
+
+    const listing = runner.getEpicGamesList(false, false, true);
+    await vi.waitFor(async () => expect(await titles()).toContain('home-19212a'));
+
+    expect(await titles()).toEqual(['home-19212a', 'pinlody-0befd9']);
+    answer(answered([pinlody]));
+    await listing;
+    expect(await titles()).toEqual(['home-19212a', 'pinlody-0befd9']);
+  });
+
+  it("drops a sale the search no longer lists once every source answered", async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicGames', [sale('pinlody-0befd9', tomorrow())]);
+    const { runner } = listingRunner(Promise.resolve(answered([])));
+
+    await runner.getEpicGamesList(false, false, true);
+
+    expect(await titles()).toEqual(['home-19212a']);
+  });
+
+  it("keeps a failed source's games that are still on until it answers again, and claims only what answered", async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    const [search] = epicExtraSources({ searchSales: true, mobilePlatforms: ['android'] }, new Date());
+    const failure = new NetworkError("Epic's store search: Failed to fetch");
+    const sticker = (slug: string) => ({ ...sale(slug, tomorrow()), mobilePlatform: 'android' as const });
+    await setStorageItem('epicGames', [
+      sale('pinlody-0befd9', tomorrow()), sale('ended-123abc', yesterday()), sticker('old-sticker-android-aaaaaa'),
+    ]);
+    const { runner, claimedFrom } = listingRunner(Promise.resolve(answered([sticker('sticker-android-bbbbbb')], [search], [failure])));
+
+    await expect(runner.getEpicGamesList(true)).rejects.toBe(failure);
+
+    expect(await titles()).toEqual(['home-19212a', 'sticker-android-bbbbbb', 'pinlody-0befd9']);
+    expect(claimedFrom).toEqual([['home-19212a', 'sticker-android-bbbbbb']]);
+  });
+});
+
 describe('getEpicGamesList claiming', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -8475,7 +8547,7 @@ describe('listing after install', () => {
     const runner = Object.create(background);
     runner.loadEpicExtras = async (isEpicOn: boolean) => {
       asked.push(isEpicOn);
-      return { games: [], failures: [] };
+      return { games: [], failures: [], failedSources: [] };
     };
     runner.fetchStore = async () => new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: [] } } } }));
     runner.claimEpicGames = async () => { throw new Error('must not claim'); };

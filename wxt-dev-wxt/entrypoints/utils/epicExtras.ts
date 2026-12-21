@@ -18,10 +18,12 @@ export const EPIC_EXTRA_TIMEOUT_MS = 15_000;
 export type EpicExtraSource = {
   // Names the source in a failure ("Epic's store search: Failed to fetch").
   name: string;
+  // Which stored games came from it, so they stay on show while it fails.
+  lists: (game: FreeGame) => boolean;
   load: (fetchImpl: typeof fetch) => Promise<FreeGame[]>;
 };
 
-export type EpicExtras = { games: FreeGame[]; failures: unknown[] };
+export type EpicExtras = { games: FreeGame[]; failures: unknown[]; failedSources: EpicExtraSource[] };
 
 // Each mobile platform is a source of its own, so one failing (iOS is the likelier) still
 // lists the other's.
@@ -30,10 +32,15 @@ export function epicExtraSources(
     now: Date
 ): EpicExtraSource[] {
   const sales: EpicExtraSource[] = extras.searchSales
-      ? [{ name: "Epic's store search", load: (fetchImpl) => fetchEpicFreeSales(fetchImpl, fetchEpicVisitorCountry(fetchImpl)) }]
+      ? [{
+        name: "Epic's store search",
+        lists: (game) => game.mobilePlatform === undefined,
+        load: (fetchImpl) => fetchEpicFreeSales(fetchImpl, fetchEpicVisitorCountry(fetchImpl)),
+      }]
       : [];
   const mobile: EpicExtraSource[] = extras.mobilePlatforms.map((platform) => ({
     name: epicMobileStoreName(platform),
+    lists: (game: FreeGame) => game.mobilePlatform === platform,
     load: (fetchImpl: typeof fetch) => fetchEpicMobileGiveaways(fetchImpl, platform, now),
   }));
   return [...sales, ...mobile];
@@ -75,5 +82,22 @@ export async function loadEpicExtraGames(
     games: results.flatMap((result) => result.status === "fulfilled" ? result.value : []),
     failures: results.flatMap((result, index) =>
         result.status === "rejected" ? [namedFailure(result.reason, sources[index].name)] : []),
+    failedSources: sources.filter((_, index) => results[index].status === "rejected"),
   };
+}
+
+// An undated game behind a source that keeps failing would stay on show for good.
+function isStillOn(game: unknown, now: Date): game is FreeGame {
+  if (typeof game !== "object" || game === null) return false;
+  const { title, link, endDate } = game as Partial<FreeGame>;
+  const end = typeof endDate === "string" ? Date.parse(endDate) : NaN;
+  return typeof title === "string" && typeof link === "string" && end > now.getTime();
+}
+
+export function storedGamesStillOn(stored: unknown, now: Date): FreeGame[] {
+  return Array.isArray(stored) ? stored.filter((game): game is FreeGame => isStillOn(game, now)) : [];
+}
+
+export function keptFromFailedSources(stored: readonly FreeGame[], failedSources: readonly EpicExtraSource[]): FreeGame[] {
+  return stored.filter((game) => failedSources.some((source) => source.lists(game)));
 }

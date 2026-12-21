@@ -138,7 +138,9 @@ import {
   EPIC_EXTRA_TIMEOUT_MS,
   epicExtraSources,
   EpicExtras,
+  keptFromFailedSources,
   loadEpicExtraGames,
+  storedGamesStillOn,
 } from "@/entrypoints/utils/epicExtras.ts";
 import {
   ALARM_NAME,
@@ -2231,13 +2233,15 @@ export const background = {
     const curated = freeGames.map(g => formatEpicFreeGame(g, false));
 
     // Both lists are written before claiming and before the extras, so a failed
-    // claim or a worker stopped while the extras are slow still leaves them current.
-    await setStorageItem("epicGames", curated);
+    // claim or a worker stopped while the extras are slow still leaves them current. The last
+    // listing's extras that are still on stay meanwhile: saved alone, the curated list hid them.
+    const storedExtras = storedGamesStillOn(await getStorageItem<unknown>("epicGames"), new Date());
+    await setStorageItem("epicGames", mergeEpicGames(curated, storedExtras));
     await setStorageItem("futureGames", futureFreeGames.map(g => formatEpicFreeGame(g, true)));
     const extras = await extrasLoading;
     const listed = mergeEpicGames(curated, extras.games);
-    // Also when they add no game: the search may mark a curated one not available here.
-    if (extras.games.length > 0) await setStorageItem("epicGames", listed);
+    // A failed source's games stay on show until it answers again; claims go only by what answered.
+    await setStorageItem("epicGames", mergeEpicGames(curated, [...extras.games, ...keptFromFailedSources(storedExtras, extras.failedSources)]));
 
     const isComplete = extras.failures.length === 0;
     if (shouldClaim) await this.claimEpicGames(listed, force, isComplete);
@@ -2273,7 +2277,7 @@ export const background = {
       extras.failures.slice(1).forEach((failure) => console.error("Epic check failed:", failure));
       return extras;
     } catch (e) {
-      return { games: [], failures: [e] };
+      return { games: [], failures: [e], failedSources: [] };
     }
   },
 
