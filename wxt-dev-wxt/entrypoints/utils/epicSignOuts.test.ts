@@ -51,7 +51,14 @@ describe('keepsSigningOut', () => {
     expect(keepsSigningOut([daysAgo(1)], NOW)).toBe(false);
   });
 
-  it('is true after two sign-outs within the window', () => {
+  it('is true after sign-outs on two days within the window', () => {
     expect(keepsSigningOut([daysAgo(6), daysAgo(1)], NOW)).toBe(true);
+  });
+
+  // A sign-out, a sign-in and a sign-out again on one day isn't a session that keeps ending.
+  it('is false for two sign-outs on the same day', () => {
+    const morning = '2026-12-21T07:00:00.000Z';
+    const noon = '2026-12-21T11:00:00.000Z';
+    expect(keepsSigningOut([morning, noon], NOW)).toBe(false);
   });
 });

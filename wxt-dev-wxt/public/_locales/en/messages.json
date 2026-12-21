@@ -334,7 +334,7 @@
   },
   "epicSignOutHint": {
     "message": "Epic keeps signing you out. Tick \"Remember me\" when you enter your password.",
-    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out twice in 14 days after being signed in. \"Remember me\" is the checkbox Epic's sign-in page shows next to the password; use the name Epic gives it in your language if you know it. A \"Why?\" link to the website's FAQ follows."
+    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out, after being signed in, on two different days within 14 days. \"Remember me\" is the checkbox Epic's sign-in page shows next to the password; use the name Epic gives it in your language if you know it. A \"Why?\" link to the website's FAQ follows."
   },
   "epicSignOutHintLink": {
     "message": "Why?",
