@@ -376,6 +376,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm \"Nhận ngay\", hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ cần bạn làm một bước trên trang game trước, ví dụ xác nhận tuổi hoặc vượt qua bước kiểm tra bảo mật. Hãy làm trong thẻ đang mở và việc nhận sẽ tự hoàn tất, hoặc bấm \"Nhận\" ở game đó trong mục Game miễn phí sau khi xong.",
     "placeholders": {

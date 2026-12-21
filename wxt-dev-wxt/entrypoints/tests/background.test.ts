@@ -24,7 +24,8 @@ import { storage } from '#imports';
 import { t } from '../utils/i18n';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
 import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from '../utils/claimProgress';
-import { FAB_BLADE_URL, FAB_FREE_PAGE_URL } from '../utils/fabGiveaway';
+import { FAB_BLADE_URL, FAB_FREE_PAGE_URL, fabListingUid } from '../utils/fabGiveaway';
+import { FAB_CHECKOUT_FLAG } from '../utils/fabCheckout';
 import { fabRequestInMainWorld, type FabPageRequest, type FabPageResponse } from '../utils/fabPageRequest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10433,10 +10434,16 @@ describe('Fab claims', () => {
   const listedAssets = () => listings.map((listing) => ({ title: listing.title, platform: Platforms.Fab, link: fabLink(listing.uid), img: '' }));
   const answer = (status: number, body: unknown = null): FabPageResponse => ({ status, body, challenged: false });
 
+  // The blade's listings are the week's batch: discounted to 0 from a list price, which Fab sells through its checkout.
+  // Most tests here answer them as listed at 0, which Fab adds to the library; the checkout tests answer the sale.
+  const listedAtZero = (listing: Listing | undefined) => listing && {
+    ...listing,
+    licenses: listing.licenses.map((licence) => ({ ...licence, priceTier: { ...(licence as { priceTier?: object }).priceTier, price: 0 } })),
+  };
+
   // fab.com signed in, as the probe saw it on Dec 20 2026: listings-states reads the library, add-to-library answers 204.
   // An account that hasn't accepted Fab's licence agreement accepts it when the accept call answers 2xx.
-  function signedInFab(owned: string[] = [], terms = 'accepted', acceptStatus = 200) {
-    const library = new Set(owned);
+  function signedInFab(owned: string[] = [], terms = 'accepted', acceptStatus = 200, { library = new Set(owned), isSale = false } = {}) {
     let agreement = terms;
     return (request: FabPageRequest): FabPageResponse => {
       if (request.kind === 'blade') return answer(200, fabBlade);
@@ -10447,7 +10454,11 @@ describe('Fab claims', () => {
         return answer(acceptStatus);
       }
       if (request.kind === 'states') return answer(200, request.uids.map((uid) => ({ uid, acquired: library.has(uid) })));
-      if (request.kind === 'listing') return answer(200, listings.find((listing) => listing.uid === request.uid));
+      if (request.kind === 'listing') {
+        const listing = listings.find((candidate) => candidate.uid === request.uid);
+        return answer(200, isSale ? listing : listedAtZero(listing));
+      }
+      if (isSale) return answer(400, { detail: { offerId: ['Not free.'] } });
       library.add(request.uid);
       return answer(204);
     };
@@ -11076,5 +11087,240 @@ describe('Fab claims', () => {
     expect((await getStorageItem<{ title: string }[]>('fabGames'))?.map((game) => game.title)).toEqual(listings.map((listing) => listing.title));
     expect(runner.claimTabsThisRun).toBe(0);
     expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  // The week's batch is a -100% sale: the tab opens each listing's page and its script (fabCheckoutTab.ts) checks out.
+  describe('a -100% sale', () => {
+    type ScriptEnd = { kind: string; note: string } | null;
+    type Script = (uid: string, send: (action: string, data?: unknown) => Promise<unknown>) => Promise<ScriptEnd>;
+    const ORDERED_NOTE = 'licence professional; Buy 0s > Add to library 4s > closed as done 7s';
+
+    // Plays the tab's script: it asks for its task, checks out and reports its end. `tabUrl` is where the tab is after
+    // the script; `lag` is how many reads still show the last page after the tab is sent to a listing; `pageGone` says the
+    // script's page was replaced (the background's check of its flag reads false).
+    type SaleTabOptions = { tabUrl?: (uid: string) => string; lag?: number; pageGone?: boolean };
+    function saleTab(script: Script, { tabUrl, lag = 0, pageGone = false }: SaleTabOptions = {}) {
+      const library = new Set<string>();
+      const { requests, executeScript, create, remove } = mockFabTab(signedInFab([], 'accepted', 200, { library, isSale: true }));
+      const runner = fabRunner();
+      let clock = 0;
+      runner.now = () => clock;
+      runner.wait = async (ms: number) => {
+        clock += ms;
+        if (clock > 60 * 60_000) throw new Error('the virtual clock ran past an hour');
+      };
+      const opened: string[] = [];
+      const tasks: unknown[] = [];
+      let current = FAB_FREE_PAGE_URL;
+      let next: string | null = null;
+      let lagLeft = 0;
+      vi.spyOn(fakeBrowser.tabs, 'update').mockImplementation((async (_id: number, change: { url?: string }) => {
+        if (change.url) {
+          opened.push(change.url);
+          next = change.url;
+          lagLeft = lag;
+        }
+        return { id: TAB_ID } as never;
+      }) as never);
+      vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation((async () => {
+        if (next !== null && lagLeft-- <= 0) {
+          current = next;
+          next = null;
+        }
+        return { id: TAB_ID, windowId: 1, active: false, status: 'complete', url: current };
+      }) as never);
+      const scriptFiles: unknown[] = [];
+      const pageRequests = executeScript.getMockImplementation()!;
+      executeScript.mockImplementation((async (injection: { files?: string[]; args?: unknown[] }) => {
+        if (injection.args?.[0] === FAB_CHECKOUT_FLAG) return [{ result: !pageGone }];
+        if (!injection.files) return pageRequests(injection as never);
+        scriptFiles.push(injection.files);
+        const sender = { tab: { id: TAB_ID, windowId: 1, url: current }, url: current, frameId: 0 };
+        const send = (action: string, data?: unknown) => runner.handleMessage({ target: 'background', action, data }, sender);
+        const task = await send('fabCheckoutTask');
+        tasks.push(task);
+        if (!task) return [];
+        const uid = fabListingUid(current)!;
+        const end = await script(uid, async (action, data) => {
+          if (action === 'epicOrderPlaced') library.add(uid);
+          return send(action, data);
+        });
+        if (tabUrl) current = tabUrl(uid);
+        if (end) await send('fabCheckoutEnd', end);
+        return [];
+      }) as never);
+      return { runner, requests, opened, tasks, scriptFiles, create, remove, library };
+    }
+
+    const orders: Script = async (_uid, send) => {
+      await send('fabCheckoutStarted');
+      await send('epicOrderPlaced');
+      return { kind: 'ordered', note: ORDERED_NOTE };
+    };
+
+    it("checks out each asset on its own page in the claim tab, as Epic orders, and records them claimed", async () => {
+      const { runner, requests, opened, tasks, scriptFiles, remove } = saleTab(orders);
+
+      await runner.getFabGamesList(true, false);
+
+      expect(opened).toEqual(UIDS.map(fabLink));
+      expect(scriptFiles).toEqual(UIDS.map(() => ['/fabCheckoutTab.js']));
+      expect(tasks).toEqual(UIDS.map((uid) => ({ uid, licence: { name: 'Professional', slug: 'professional' } })));
+      expect(requests.filter((request) => request.kind === 'add')).toEqual([]);
+      expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+      expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
+      expect(await claimLines()).toEqual(linesFor('claimed'));
+      expect(await getStorageItem<number[]>('epicRecentOrders')).toHaveLength(3);
+      expect(remove).toHaveBeenCalledWith(TAB_ID);
+    });
+
+    it("waits Epic's 15 s after a checkout before the next one, and frees Epic's checkout slot", async () => {
+      const startedAt: number[] = [];
+      const { runner } = saleTab(async (uid, send) => {
+        startedAt.push(runner.now());
+        return orders(uid, send);
+      });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(startedAt[1] - startedAt[0]).toBeGreaterThanOrEqual(15_000);
+      expect(runner.epicCheckoutHolder).toBeNull();
+      expect(runner.fabCheckouts.size).toBe(0);
+    });
+
+    it('answers a task only to the tab checking out', async () => {
+      const runner = fabRunner();
+      const sender = { tab: { id: 99, windowId: 1, url: fabLink(UIDS[0]) }, url: fabLink(UIDS[0]) };
+
+      expect(await runner.handleMessage({ target: 'background', action: 'fabCheckoutTask' }, sender)).toBeNull();
+    });
+
+    it("records Epic's checkout pricing an asset as notFree, with its note, and tries it again in a day", async () => {
+      const { runner } = saleTab(async () => ({ kind: 'notFree', note: 'licence professional; Buy 0s > paid total 120s' }));
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimHealth()).toMatchObject({
+        lastError: { problem: 'notFree', detailKey: 'healthEpicNotFree', detail: 'checkout: licence professional; Buy 0s > paid total 120s' },
+      });
+      expect(await getStorageItem('fabClaimed')).toBeNull();
+      expect(Object.keys((await getStorageItem<Record<string, string>>('fabClaimAttempts')) ?? {})).toHaveLength(3);
+      expect(await claimLines()).toEqual(linesFor('not-free (checkout: licence professional; Buy 0s > paid total 120s)'));
+    });
+
+    it('records a checkout that did not finish as unfinished', async () => {
+      const { runner } = saleTab(async () => ({ kind: 'unfinished', note: 'Buy 0s > no checkout after Buy 120s' }));
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimHealth()).toMatchObject({
+        lastError: { problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished', detail: 'checkout: Buy 0s > no checkout after Buy 120s' },
+      });
+    });
+
+    it('records "changed" when the page or checkout no longer reads as it did', async () => {
+      const { runner } = saleTab(async () => ({ kind: 'changed', note: 'no buy button' }));
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimHealth()).toMatchObject({ lastError: { problem: 'changed', detail: 'checkout: no buy button' } });
+    });
+
+    it("records a sign-out when the tab lands on Epic's sign-in page, and stops there", async () => {
+      const { runner, opened } = saleTab(async () => null, { tabUrl: () => 'https://www.epicgames.com/id/login?redirectUrl=x' });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(opened).toEqual([fabLink(UIDS[0])]);
+      expect(await getStorageItem('fabLoggedIn')).toBe(false);
+      expect(await getStorageItem('fabClaimAttempts')).toEqual({});
+    });
+
+    it('shows a captcha as a warning and brings the tab forward, and the claim it finishes clears it', async () => {
+      const shown: number[] = [];
+      const { runner } = saleTab(async (uid, send) => {
+        await send('fabCheckoutStarted');
+        await send('fabCheckoutCaptcha');
+        shown.push(runner.tabInFront);
+        expect((await claimHealth())?.lastError).toMatchObject({ problem: 'captcha', detailKey: 'healthEpicCaptcha' });
+        await send('epicOrderPlaced');
+        return { kind: 'ordered', note: ORDERED_NOTE };
+      });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(shown).toEqual([TAB_ID, TAB_ID, TAB_ID]);
+      expect(runner.tabInFront).toBeNull();
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('adds the script only once the tab shows the listing, not the page it was on', async () => {
+      const { runner, tasks } = saleTab(orders, { lag: 2 });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(tasks).toEqual(UIDS.map((uid) => ({ uid, licence: { name: 'Professional', slug: 'professional' } })));
+      expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+    });
+
+    it('gives no task to a frame or page other than the listing checking out', async () => {
+      const { runner } = saleTab(async () => null);
+      runner.fabCheckouts.set(TAB_ID, { task: { uid: UIDS[0], licence: null }, settle: () => undefined, isAsked: false });
+      const ask = (url: string, frameId: number) =>
+        runner.handleMessage({ target: 'background', action: 'fabCheckoutTask' }, { tab: { id: TAB_ID, windowId: 1, url }, url, frameId });
+
+      expect(await ask(FAB_FREE_PAGE_URL, 0)).toBeNull();
+      expect(await ask(fabLink(UIDS[1]), 0)).toBeNull();
+      expect(await ask(fabLink(UIDS[0]), 3)).toBeNull();
+      expect(await ask(fabLink(UIDS[0]), 0)).toEqual({ uid: UIDS[0], licence: null });
+    });
+
+    it('gives up on a script that never asks for its task, blanks the tab and frees the slot', async () => {
+      const { runner, tasks } = saleTab(async () => null);
+      runner.giveFabCheckoutTask = () => null;
+      const update = vi.mocked(fakeBrowser.tabs.update);
+
+      await runner.getFabGamesList(true, false);
+
+      expect(tasks).toEqual([null, null, null]);
+      expect(update).toHaveBeenCalledWith(TAB_ID, { url: 'about:blank' });
+      expect(await claimLines()).toEqual(linesFor('unfinished (checkout: checkout script did not start)'));
+      expect(runner.epicCheckoutHolder).toBeNull();
+      expect(runner.fabCheckouts.size).toBe(0);
+    });
+
+    it("ends the wait when the script's page is replaced, and lets the library say whether the order went through", async () => {
+      const { runner } = saleTab(async (_uid, send) => {
+        await send('fabCheckoutStarted');
+        await send('epicOrderPlaced');
+        return null;
+      }, { pageGone: true });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+      expect(await claimLines()).toEqual(linesFor('claimed'));
+      expect(runner.epicCheckoutHolder).toBeNull();
+    });
+
+    it('counts a checkout that read as changed after ordering as claimed when the library has it', async () => {
+      const { runner } = saleTab(async (_uid, send) => {
+        await send('epicOrderPlaced');
+        return { kind: 'changed', note: 'Buy 0s > Add to library 4s > paid order after Add to library 6s' };
+      });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimLines()).toEqual(linesFor('claimed'));
+    });
+
+    it('ignores a captcha message from a tab that is not checking out', async () => {
+      const runner = fabRunner();
+      const sender = { tab: { id: 99, windowId: 1, url: fabLink(UIDS[0]) }, url: fabLink(UIDS[0]) };
+
+      await runner.handleMessage({ target: 'background', action: 'fabCheckoutCaptcha' }, sender);
+
+      expect(await claimHealth()).toBeNull();
+    });
   });
 });

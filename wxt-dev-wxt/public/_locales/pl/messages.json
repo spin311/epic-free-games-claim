@@ -430,6 +430,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Odbieranie w sklepie $STORE$ przerwano, zanim gra trafiła do biblioteki. Kliknij „Odbierz teraz” albo poczekaj na kolejną próbę przy następnym sprawdzaniu.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ wymaga najpierw Twojego działania na stronie gry, np. potwierdzenia wieku lub przejścia kontroli bezpieczeństwa. Zrób to w otwartej karcie, a odbieranie zakończy się samo, albo potem kliknij „Odbierz” na kafelku gry.",
     "placeholders": {

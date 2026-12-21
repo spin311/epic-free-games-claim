@@ -201,6 +201,14 @@ describe('healthHelp', () => {
     expect(healthHelp('changed', Platforms.Fab)).toBe(healthHelp('changed', 'Fab'));
     expect(healthHelp('changed', Platforms.Fab)).toMatch(/^Fab answered/);
   });
+
+  // A -100% sale goes through Epic's checkout in Fab's claim tab, which is closed by the time the warning shows.
+  it('names "Claim now" for an unfinished Fab checkout, and the card in list-only mode', () => {
+    expect(healthHelp('unfinished', Platforms.Fab))
+      .toBe('A claim on Fab stopped before the game was added. Press "Claim now", or it\'s tried again on the next run.');
+    expect(healthHelp('unfinished', Platforms.Fab, true)).toContain("Claim on the game's card");
+    expect(healthHelp('unfinished', Platforms.Epic)).toContain('Try again');
+  });
 });
 
 describe('canRetryClaim', () => {

@@ -405,6 +405,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Získavanie v obchode $STORE$ sa zastavilo skôr, než sa hra pridala na účet. Stlačte „Získať teraz“, inak sa to skúsi pri ďalšej kontrole.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "Obchod $STORE$ chce, aby ste na stránke hry najprv niečo urobili, napríklad potvrdili vek alebo prešli bezpečnostnou kontrolou. Urobte to v otvorenej karte a získavanie sa dokončí samo, alebo potom stlačte „Získať“ na dlaždici hry.",
     "placeholders": {

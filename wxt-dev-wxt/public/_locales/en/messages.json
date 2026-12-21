@@ -427,6 +427,13 @@
       "store": { "content": "$1", "example": "Epic Games" }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "A claim on $STORE$ stopped before the game was added. Press \"Claim now\", or it's tried again on the next run.",
+    "description": "Explanation of Fab's \"Claim unfinished\" warning: Fab sells a -100% sale through Epic's checkout, which stopped before the asset was added. The dialog has no Try again for Fab, so it names \"Claim now\", the main button in Settings (claimNowButton): quote it exactly as that key reads in your language. $STORE$ is the store's name (Fab).",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ wants you to do something on a game's page first, such as confirm your age or pass a security check. Do it in the open tab and the claim finishes by itself, or press Claim on the game's card once you have.",
     "description": "Explanation of the \"Needs you\" warning while \"List only, don't claim\" is on; the dialog has no Try again then. \"Claim\" is the button on the game's card in the Free Games tab (gameClaimButton). $STORE$ is the store's name.",

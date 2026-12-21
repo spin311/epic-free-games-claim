@@ -376,6 +376,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$ 上的一次领取在游戏加入前中断了。点“立即领取”，或等下次检查时自动重试。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ 需要你先在游戏页面上完成一步操作，例如确认年龄或通过安全验证。在打开的标签页中完成后会自动继续领取，完成后也可以点游戏卡片上的“领取”。",
     "placeholders": {

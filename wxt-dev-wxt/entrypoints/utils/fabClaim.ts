@@ -1,9 +1,10 @@
-import { pickFreeOffer, readsAsFabListing, type FabLicenseSlug } from "./fabLicense";
+import { pickFreeOffer, readsAsFabListing, type FabLicenseSlug, type FabOffer } from "./fabLicense";
 import type { FabPageRequest, FabPageResponse } from "./fabPageRequest";
+import type { FabCheckoutEnd } from "./fabCheckout";
 
 // "terms": the account hasn't accepted Fab's licence agreement, which Fab asks for before a first claim, and accepting it
-// for the account didn't work.
-export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action" | "terms";
+// for the account didn't work. "changed" and "unfinished": the checkout of a -100% sale (fabCheckout.ts), with its note.
+export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action" | "terms" | "changed" | "unfinished";
 
 export interface FabAsset {
   uid: string;
@@ -13,8 +14,10 @@ export interface FabAsset {
 
 export interface FabAssetResult extends FabAsset {
   outcome: FabClaimOutcome;
-  step?: "states" | "listing" | "add" | "confirm" | "agreement" | "accept" | "account";
+  step?: "states" | "listing" | "add" | "confirm" | "agreement" | "accept" | "account" | "checkout";
   status?: number;
+  // The checkout's steps (fabCheckout.ts): Fab's and Epic's labels and seconds, never a price.
+  note?: string;
 }
 
 export interface FabClaimRun {
@@ -34,10 +37,16 @@ type BeforeAdd = () => Promise<AgreementAnswer>;
 
 type Request = (request: FabPageRequest) => Promise<FabPageResponse>;
 type Pause = (ms: number) => Promise<void>;
+// A -100% sale's checkout in the claim tab: the checkout's own end, Cloudflare's check on the listing's page
+// ("action"), or Epic's sign-in page where the tab landed ("signed-out").
+export type FabCheckoutAnswer = FabCheckoutEnd | { kind: "action" } | { kind: "signed-out" };
+export type FabCheckout = (asset: FabAsset, offer: FabOffer) => Promise<FabCheckoutAnswer>;
 
 const FAB_CALL_SPACING_MS = 1000;
 // Fab's library read can lag its add-to-library answer, so a confirm that doesn't say acquired is read once more.
 const CONFIRM_WAITS_MS = [FAB_CALL_SPACING_MS, 3000];
+// After a checkout Fab still has to finalize the order with Epic before its library says acquired.
+const ORDER_CONFIRM_WAITS_MS = [2000, 5000, 10_000];
 
 function acquiredByUid(body: unknown): Map<string, boolean> | null {
   let items: unknown = body;
@@ -63,6 +72,7 @@ export async function claimFabAssets(
   preferred: FabLicenseSlug,
   request: Request,
   pause: Pause,
+  checkout: FabCheckout,
 ): Promise<FabClaimRun> {
   if (assets.length === 0) return { signedIn: null, results: [] };
 
@@ -96,6 +106,14 @@ export async function claimFabAssets(
 
   const results: FabAssetResult[] = [];
   let halted: Hold | null = null;
+  // An unsolved captcha would only come back on the next checkout, which would wait for it as long.
+  let isCaptchaUnsolved = false;
+  const checkoutUnlessCaptcha: FabCheckout = (asset, offer) => isCaptchaUnsolved
+      ? Promise.resolve({ kind: "unfinished", note: "after an unsolved captcha" })
+      : checkout(asset, offer).then((answer) => {
+        isCaptchaUnsolved = answer.kind === "captcha";
+        return answer;
+      });
   for (const asset of assets) {
     if (owned.get(asset.uid.toLowerCase())) {
       results.push({ ...asset, outcome: "owned" });
@@ -105,7 +123,7 @@ export async function claimFabAssets(
       results.push({ ...asset, outcome: halted });
       continue;
     }
-    const result = await claimOne(asset, preferred, request, pause, beforeAdd);
+    const result = await claimOne(asset, preferred, { request, pause, beforeAdd, checkout: checkoutUnlessCaptcha });
     if (result.outcome === "signed-out" || result.outcome === "action" || result.outcome === "terms") halted = result.outcome;
     results.push(result);
   }
@@ -162,13 +180,15 @@ function agreementVersion(body: unknown): string | null {
   return typeof text === "string" && /^[0-9A-Za-z._-]{1,40}$/.test(text) ? text : null;
 }
 
-async function claimOne(
-  asset: FabAsset,
-  preferred: FabLicenseSlug,
-  request: Request,
-  pause: Pause,
-  beforeAdd: BeforeAdd,
-): Promise<FabAssetResult> {
+interface ClaimCalls {
+  request: Request;
+  pause: Pause;
+  beforeAdd: BeforeAdd;
+  checkout: FabCheckout;
+}
+
+async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, calls: ClaimCalls): Promise<FabAssetResult> {
+  const { request, pause, beforeAdd } = calls;
   const fail = (step: NonNullable<FabAssetResult["step"]>, response: FabPageResponse): FabAssetResult => {
     const stop = stoppedBy(response);
     return stop ? { ...asset, outcome: stop } : { ...asset, outcome: "failed", step, status: response.status };
@@ -186,30 +206,68 @@ async function claimOne(
 
   const agreement = await beforeAdd();
   if (agreement.hold) return { ...asset, outcome: agreement.hold, step: agreement.step, status: agreement.status };
+  if (!offer.isListedFree) return checkOut(asset, offer, calls);
 
   await pause(FAB_CALL_SPACING_MS);
   const added = await request({ kind: "add", uid: asset.uid, offerId: offer.offerId });
   if (added.status < 200 || added.status > 299) return fail("add", added);
 
-  for (const waitMs of CONFIRM_WAITS_MS) {
-    await pause(waitMs);
-    const confirm = await request({ kind: "states", uids: [asset.uid] });
-    if (confirm.status !== 200) return fail("confirm", confirm);
-    if (acquiredByUid(confirm.body)?.get(asset.uid.toLowerCase())) return { ...asset, outcome: "claimed" };
-  }
-  return { ...asset, outcome: "failed", step: "confirm", status: 200 };
+  const confirmed = await confirmAcquired(asset, CONFIRM_WAITS_MS, calls);
+  return confirmed ?? { ...asset, outcome: "failed", step: "confirm", status: 200 };
 }
 
+// Fab's own page sells a -100% sale through Epic's checkout, and its add-to-library answers 400 "Not free." for one.
+// An order may have gone through whatever the checkout's end, so Fab's library decides, except where nothing was
+// ordered.
+async function checkOut(asset: FabAsset, offer: FabOffer, calls: ClaimCalls): Promise<FabAssetResult> {
+  const end = await calls.checkout(asset, offer);
+  if (end.kind === "action" || end.kind === "signed-out") return { ...asset, outcome: end.kind };
+  const checkoutResult = (outcome: FabClaimOutcome): FabAssetResult => ({ ...asset, outcome, step: "checkout", note: end.note });
+  // Neither clicked the order.
+  if (end.kind === "notFree") return checkoutResult("not-free");
+  if (end.kind === "captured") return checkoutResult("unfinished");
+  // A checkout that read as changed may have ordered first (a paid label after "Add to library"): the library decides.
+  const confirmed = await confirmAcquired(asset, end.kind === "ordered" ? ORDER_CONFIRM_WAITS_MS : [FAB_CALL_SPACING_MS], calls);
+  if (confirmed) return confirmed.outcome === "claimed" ? confirmed : { ...confirmed, note: end.note };
+  if (end.kind === "changed") return checkoutResult("changed");
+  // An order Fab's library doesn't show yet is tried again, when an owned asset's checkout is never opened.
+  return end.kind === "ordered" ? { ...asset, outcome: "unfinished", step: "confirm", note: end.note } : checkoutResult("unfinished");
+}
+
+// "claimed", the stop or failure of a confirm call, or null while the library still doesn't say acquired.
+async function confirmAcquired(asset: FabAsset, waitsMs: readonly number[], calls: ClaimCalls): Promise<FabAssetResult | null> {
+  for (const waitMs of waitsMs) {
+    await calls.pause(waitMs);
+    const confirm = await calls.request({ kind: "states", uids: [asset.uid] });
+    if (confirm.status !== 200) {
+      const stop = stoppedBy(confirm);
+      return stop ? { ...asset, outcome: stop } : { ...asset, outcome: "failed", step: "confirm", status: confirm.status };
+    }
+    if (acquiredByUid(confirm.body)?.get(asset.uid.toLowerCase())) return { ...asset, outcome: "claimed" };
+  }
+  return null;
+}
+
+export type FabClaimStage = "ok" | "changed" | "action" | "terms" | "notFree" | "unfinished";
+
 // The agreement comes first: an asset owned from before would otherwise hide that the rest wait for the user.
-export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | "terms" | null {
+export function fabClaimStage(results: readonly FabAssetResult[]): FabClaimStage | null {
   if (results.some((result) => result.outcome === "terms")) return "terms";
   if (results.some((result) => result.outcome === "claimed" || result.outcome === "owned")) return "ok";
   if (results.some((result) => result.outcome === "action")) return "action";
-  return fabChangedResult(results) ? "changed" : null;
+  if (fabChangedResult(results)) return "changed";
+  if (fabCheckoutResult(results, "not-free")) return "notFree";
+  return fabCheckoutResult(results, "unfinished") ? "unfinished" : null;
 }
 
-// A failure Fab answered (not an outage or no answer at all): the claim path itself no longer works.
+// A failure Fab answered (not an outage or no answer at all), or a page or checkout that no longer reads as it did:
+// the claim path itself no longer works.
 export function fabChangedResult(results: readonly FabAssetResult[]): FabAssetResult | undefined {
   const answeredWrong = (status: number) => status > 0 && status !== 407 && status !== 429 && status < 500;
-  return results.find((result) => result.outcome === "failed" && answeredWrong(result.status ?? 0));
+  return results.find((result) => result.outcome === "changed" || (result.outcome === "failed" && answeredWrong(result.status ?? 0)));
+}
+
+// A listing's price that ended its sale is no warning; Epic's checkout pricing what Fab listed as free is.
+export function fabCheckoutResult(results: readonly FabAssetResult[], outcome: "not-free" | "unfinished"): FabAssetResult | undefined {
+  return results.find((result) => result.outcome === outcome && (outcome === "unfinished" || result.step === "checkout"));
 }

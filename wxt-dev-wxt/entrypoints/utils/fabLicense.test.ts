@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import listing from '../tests/fixtures/fab/listing.json';
 import { FAB_LICENSE_KEY, hasReadablePrice, pickFreeOffer, readFabLicense, readsAsFabListing } from './fabLicense';
 
-const PERSONAL = { offerId: '86cc7f1333974d3b8ce21c06ee9ca590', slug: 'personal' };
-const PROFESSIONAL = { offerId: 'f68ab0b6d7814ebcb9e2b8661c511f74', slug: 'professional' };
+const PERSONAL = { offerId: '86cc7f1333974d3b8ce21c06ee9ca590', slug: 'personal', isListedFree: false, name: 'Personal' };
+const PROFESSIONAL = { offerId: 'f68ab0b6d7814ebcb9e2b8661c511f74', slug: 'professional', isListedFree: false, name: 'Professional' };
 
 function withDiscounts(personal: unknown, professional: unknown) {
   const [first, second] = listing.licenses;
@@ -54,6 +54,22 @@ describe('pickFreeOffer', () => {
     const { priceTier: _priceTier, ...priceless } = professional;
     expect(pickFreeOffer({ ...listing, licenses: [priceless, personal] }, 'professional')).toEqual(PERSONAL);
     expect(pickFreeOffer({ ...listing, licenses: [{ ...professional, priceTier: null }, personal] }, 'professional')).toEqual(PERSONAL);
+  });
+
+  // The week's batch: discounted to 0 from a list price, which Fab sells through its checkout.
+  it('says whether the licence lists at 0, which Fab adds to the library without a checkout', () => {
+    const [personal, professional] = listing.licenses;
+    const listedFree = { ...personal, priceTier: { ...personal.priceTier, price: 0 } };
+    expect(pickFreeOffer({ ...listing, licenses: [listedFree, professional] }, 'personal')).toEqual({ ...PERSONAL, isListedFree: true });
+    const priceText = { ...personal, priceTier: { ...personal.priceTier, price: '0' } };
+    expect(pickFreeOffer({ ...listing, licenses: [priceText] }, 'personal')).toEqual(PERSONAL);
+  });
+
+  it("keeps the licence's name for Fab's licence menu, or none when it has none", () => {
+    const [personal] = listing.licenses;
+    expect(pickFreeOffer({ ...listing, licenses: [{ ...personal, name: '  Privat ' }] }, 'personal')?.name).toBe('Privat');
+    expect(pickFreeOffer({ ...listing, licenses: [{ ...personal, name: '' }] }, 'personal')?.name).toBeNull();
+    expect(pickFreeOffer({ ...listing, licenses: [{ ...personal, name: 7 }] }, 'personal')?.name).toBeNull();
   });
 
   it('gives nothing for a listing without licences or an offer id', () => {

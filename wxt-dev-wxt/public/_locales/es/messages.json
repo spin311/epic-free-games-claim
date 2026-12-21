@@ -376,6 +376,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Una reclamación en $STORE$ se detuvo antes de añadir el juego. Pulsa «Reclamar ahora», o se vuelve a intentar en la próxima comprobación.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ quiere que antes hagas algo en la página de un juego, como confirmar tu edad o pasar una comprobación de seguridad. Hazlo en su pestaña abierta y el juego se terminará de reclamar solo, o pulsa «Reclamar» en la tarjeta del juego cuando lo hayas hecho.",
     "placeholders": {

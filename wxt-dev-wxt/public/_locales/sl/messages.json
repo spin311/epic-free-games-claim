@@ -432,6 +432,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Prevzem v trgovini $STORE$ se je ustavil, preden je bila igra dodana. Pritisnite »Prevzemi zdaj« ali pa počakajte: ob naslednjem preverjanju bo razširitev poskusila znova.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "Trgovina $STORE$ želi, da na strani igre najprej nekaj naredite, na primer potrdite starost ali opravite varnostno preverjanje. Naredite to v odprtem zavihku in prevzem se bo končal sam, ali pa nato pritisnite »Prevzemi« na kartici igre.",
     "placeholders": {

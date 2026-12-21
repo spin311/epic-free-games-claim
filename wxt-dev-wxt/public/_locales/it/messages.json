@@ -376,6 +376,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Un riscatto su $STORE$ si è fermato prima che il gioco venisse aggiunto. Premi \"Riscatta ora\", oppure verrà ritentato al prossimo controllo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ ti chiede prima di fare qualcosa sulla pagina di un gioco, come confermare la tua età o superare un controllo di sicurezza. Fallo nella scheda aperta e il riscatto si completa da solo, oppure premi Riscatta nel riquadro del gioco quando hai finito.",
     "placeholders": {

@@ -43,15 +43,26 @@ import {
   FAB_CLAIMED_KEY,
   FAB_FREE_PAGE_URL,
   FAB_GAMES_KEY,
+  fabListingLink,
   fabListingsStatesUrl,
   fabListingUid,
   fetchFabFreeContent,
   parseFabFreeContent,
   withFabClaimStatus,
 } from "@/entrypoints/utils/fabGiveaway.ts";
-import {claimFabAssets, FabAsset, FabAssetResult, fabChangedResult, FabClaimRun, fabClaimStage} from "@/entrypoints/utils/fabClaim.ts";
+import {
+  claimFabAssets,
+  FabAsset,
+  FabAssetResult,
+  fabChangedResult,
+  FabCheckoutAnswer,
+  fabCheckoutResult,
+  FabClaimRun,
+  fabClaimStage,
+} from "@/entrypoints/utils/fabClaim.ts";
 import {FabPageRequest, FabPageResponse, fabRequestInMainWorld, parseFabPageResponse} from "@/entrypoints/utils/fabPageRequest.ts";
-import {FAB_LICENSE_KEY, readFabLicense} from "@/entrypoints/utils/fabLicense.ts";
+import {FAB_LICENSE_KEY, FabOffer, readFabLicense} from "@/entrypoints/utils/fabLicense.ts";
+import {FAB_CHECKOUT_FLAG, FabCheckoutEnd, FabCheckoutTask, parseFabCheckoutEnd} from "@/entrypoints/utils/fabCheckout.ts";
 import {registerKeyInMainWorld, STEAM_ACTIVATION_PAGE} from "@/entrypoints/utils/steamKeyActivation.ts";
 import {
   collectWonSteamKeys,
@@ -275,6 +286,12 @@ const STORE_REQUEST_TIMEOUT_MS = 60_000;
 const TAB_CALL_TIMEOUT_MS = 5000;
 // Cloudflare's check in a fab.com tab is given this long to pass by itself.
 const FAB_CHALLENGE_WAIT_MS = 60_000;
+// Above the script's own limits (fabCheckout.ts: 30 s for the page, 120 s and more after clicks, 10 minutes for each
+// captcha), for two captchas; past it the tab is blanked, so no checkout goes on without its slot.
+const FAB_CHECKOUT_MAX_WAIT_MS = 25 * 60_000;
+// The script asks for its task as it starts.
+const FAB_CHECKOUT_START_MS = 20_000;
+const FAB_CHECKOUT_SCRIPT = "/fabCheckoutTab.js";
 const CLOUDFLARE_CHECK_TITLE = /^just a moment/i;
 const HOURLY_CHECK_MINUTES = 60;
 const SKIP_LOG_REPEAT_MS = 24 * 60 * 60_000;
@@ -352,16 +369,18 @@ function firstFabListingUid(stored: unknown): string | null {
   return entries.map((entry) => fabListingUid((entry as { link?: string } | null)?.link)).find((uid) => uid !== null) ?? null;
 }
 
-// "listing 404": where a claim stopped, never what Fab answered.
+// "listing 404", "checkout: no buy button": where a claim stopped, never what Fab answered.
 function fabFailureDetail(result: FabAssetResult | undefined): string {
-  return [result?.step, result?.status].filter((part) => part !== undefined).join(" ");
+  const place = [result?.step, result?.status].filter((part) => part !== undefined).join(" ");
+  return result?.note ? `${place}: ${result.note}` : place;
 }
 
 function describeFabResult(result: FabAssetResult): string {
   if (result.outcome === "terms") {
     return result.step ? `licence agreement not accepted (${fabFailureDetail(result)})` : "licence agreement not accepted";
   }
-  return result.outcome === "failed" ? `failed (${fabFailureDetail(result)})` : result.outcome;
+  const hasDetail = result.outcome === "failed" || result.note !== undefined;
+  return hasDetail ? `${result.outcome} (${fabFailureDetail(result)})` : result.outcome;
 }
 
 function hostOf(url: string | undefined): string | null {
@@ -386,6 +405,8 @@ export const background = {
   claimProgressHolder: null as Platforms | null,
   // Epic tabs that clicked "Get": the 15 s before the next Epic claim run from their close.
   epicCheckoutTabs: new Set<number>(),
+  // Fab claim tabs checking out a -100% sale: the task their script asks for, and the call that ends the wait for it.
+  fabCheckouts: new Map<number, { task: FabCheckoutTask; settle: (end: FabCheckoutEnd) => void; isAsked: boolean }>(),
   // The one Epic claim tab that may check out ("opening" while it opens), so two checkouts never run at once.
   epicCheckoutHolder: null as number | "opening" | null,
   lastEpicCheckoutEndedAt: null as number | null,
@@ -1538,13 +1559,21 @@ export const background = {
       if (!problem) return;
       await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, sender?.url);
     } else if (request.action === "bringTabToFront") {
-      const tab = sender?.tab;
-      if (tab?.id == null) return;
-      this.tabsAtCheck = new Map(this.tabsAtCheck).set(tab.id, sender?.url ? pageAddress(sender.url) : null);
-      this.syncTabRemovalListener();
-      // Asked again (another captcha), the tab in front comes forward again.
-      if (this.tabInFront === tab.id) await this.bringTabToFront(tab.id, tab.windowId);
-      else await this.showToUser(tab.id, tab.windowId, true);
+      await this.showCheckTab(sender);
+    } else if (request.action === "fabCheckoutTask") {
+      return this.giveFabCheckoutTask(sender);
+    } else if (request.action === "fabCheckoutStarted") {
+      const tabId = this.fabCheckoutTabOf(sender);
+      if (tabId !== null) this.epicCheckoutTabs.add(tabId);
+    } else if (request.action === "fabCheckoutCaptcha") {
+      if (this.fabCheckoutTabOf(sender) === null) return;
+      await recordHealthError(Platforms.Fab, "captcha", { key: "healthEpicCaptcha" }, new Date(), "claim");
+      await this.showProblemBadge();
+      await this.showCheckTab(sender);
+    } else if (request.action === "fabCheckoutEnd") {
+      const tabId = this.fabCheckoutTabOf(sender);
+      const end = parseFabCheckoutEnd(request.data);
+      if (tabId !== null && end) this.fabCheckouts.get(tabId)?.settle(end);
     } else if (request.action === "epicGateWaiting") {
       const tab = sender?.tab;
       if (tab?.id == null) return;
@@ -1911,6 +1940,17 @@ export const background = {
     this.stalledCheckoutReturnTabs.delete(tabId);
     if (userTabId == null || !isClaimTabSelected) return;
     await browser.tabs.update(userTabId, { active: true }).catch((e: unknown) => console.warn("returnFromStalledCheckout failed:", e));
+  },
+
+  // A claim tab at a captcha or Cloudflare's check, with the page it asked from.
+  async showCheckTab(sender: Browser.runtime.MessageSender | undefined): Promise<void> {
+    const tab = sender?.tab;
+    if (tab?.id == null) return;
+    this.tabsAtCheck = new Map(this.tabsAtCheck).set(tab.id, sender?.url ? pageAddress(sender.url) : null);
+    this.syncTabRemovalListener();
+    // Asked again (another captcha), the tab in front comes forward again.
+    if (this.tabInFront === tab.id) await this.bringTabToFront(tab.id, tab.windowId);
+    else await this.showToUser(tab.id, tab.windowId, true);
   },
 
   // The window is flagged (dock bounce, taskbar flash), not raised over what the
@@ -2625,7 +2665,7 @@ export const background = {
         const assets = fabAssetsOf(await this.selectFabClaims(listed, force));
         if (assets.length > 0) {
           this.claimTabsThisRun++;
-          await this.claimFabInTab(tabId, assets, true);
+          await this.claimFabInTab(tabId, assets, { isPagePassed: true, isUserStarted: force });
         }
       }
       return listed;
@@ -2643,7 +2683,7 @@ export const background = {
       }
     }
     const toClaim = await this.selectFabClaims(listed, force);
-    if (toClaim.length > 0) await this.runFabClaimTab(toClaim, { pickedByUser: false });
+    if (toClaim.length > 0) await this.runFabClaimTab(toClaim, { pickedByUser: false, isUserStarted: force });
   },
 
   // As claimIndieGalaFreebies: not while Fab is recorded signed out (every call would answer 401), and `force`
@@ -2689,14 +2729,14 @@ export const background = {
     return toClaim;
   },
 
-  // One tab for every asset: the claim calls don't need an asset's own page. A pick runs inside pickQueue; a run's
-  // tab doesn't wait for it, since Fab never uses Epic's checkout slot.
-  async runFabClaimTab(games: FreeGame[], { pickedByUser }: { pickedByUser: boolean }) {
+  // One tab for every asset: the claim calls don't need an asset's own page, and a -100% sale's checkout opens its page
+  // in the same tab. A pick runs inside pickQueue; its checkout waits for Epic's checkout slot like any Epic claim.
+  async runFabClaimTab(games: FreeGame[], { pickedByUser, isUserStarted = pickedByUser }: { pickedByUser: boolean; isUserStarted?: boolean }) {
     const assets = fabAssetsOf(games);
     if (assets.length === 0) return;
     if (!pickedByUser) this.claimTabsThisRun++;
     try {
-      await this.withFabTab(async (tabId) => this.claimFabInTab(tabId, assets, await this.waitForFabPage(tabId)));
+      await this.withFabTab(async (tabId) => this.claimFabInTab(tabId, assets, { isPagePassed: await this.waitForFabPage(tabId), isUserStarted }));
     } catch (e) {
       if (!(e instanceof NetworkError)) throw e;
       // Each asset keeps its attempt, so it is tried again in a day.
@@ -2718,17 +2758,129 @@ export const background = {
       }
       return await use(tabId);
     } finally {
-      if (tabId !== undefined) await browser.tabs.remove(tabId).catch(() => undefined);
+      if (tabId !== undefined) {
+        // A checkout that stalled in a hidden tab was selected: the user's tab comes back first.
+        const isSelected = await browser.tabs.get(tabId).then((tab) => tab?.active === true, () => false);
+        await this.returnFromStalledCheckout(tabId, isSelected);
+        await browser.tabs.remove(tabId).catch(() => undefined);
+      }
     }
   },
 
   // A page still behind Cloudflare's check gets no claim call.
-  async claimFabInTab(tabId: number, assets: FabAsset[], isPagePassed: boolean) {
+  async claimFabInTab(tabId: number, assets: FabAsset[], { isPagePassed, isUserStarted }: { isPagePassed: boolean; isUserStarted: boolean }) {
     const run: FabClaimRun = isPagePassed
         ? await claimFabAssets(assets, readFabLicense(await getStorageItem<unknown>(FAB_LICENSE_KEY)),
-            (request) => this.fabPageRequest(tabId, request), async (ms) => { await this.wait(ms); })
+            (request) => this.fabPageRequest(tabId, request), async (ms) => { await this.wait(ms); },
+            (asset, offer) => this.checkoutFabAsset(tabId, asset, offer, isUserStarted))
         : { signedIn: null, results: assets.map((asset) => ({ ...asset, outcome: "action" })) };
     await this.recordFabClaimRun(run);
+  },
+
+  // Fab's checkout is Epic's, so it takes Epic's checkout slot and pacing (claimPacing.ts) like an Epic claim tab, and
+  // its order counts in Epic's order window. The listing's page opens in the claim tab, whose script asks for its task.
+  async checkoutFabAsset(tabId: number, asset: FabAsset, offer: FabOffer, isUserStarted: boolean): Promise<FabCheckoutAnswer> {
+    await this.waitForEpicTurn(async () => null);
+    this.epicCheckoutHolder = tabId;
+    if (isUserStarted) this.userStartedClaimTabs.add(tabId);
+    try {
+      const page = await this.openFabListingPage(tabId, asset.uid);
+      if (page !== "open") return page;
+      const task: FabCheckoutTask = { uid: asset.uid, licence: offer.name ? { name: offer.name, slug: offer.slug } : null };
+      const ended = new Promise<FabCheckoutEnd>((settle) => this.fabCheckouts.set(tabId, { task, settle, isAsked: false }));
+      try {
+        await browser.scripting.executeScript({ target: { tabId }, files: [FAB_CHECKOUT_SCRIPT] });
+      } catch (e) {
+        await logError("Fab checkout script", e);
+        return { kind: "unfinished", note: "checkout script not added" };
+      }
+      return await this.waitForFabCheckoutEnd(tabId, ended);
+    } finally {
+      this.fabCheckouts.delete(tabId);
+      this.userStartedClaimTabs.delete(tabId);
+      this.endEpicCheckout(tabId, "closed");
+      await this.stopNeedingUser(tabId);
+    }
+  },
+
+  // tabs.update can leave the last page "complete" for a moment, so only the listing's own page, loaded, counts.
+  async openFabListingPage(tabId: number, uid: string): Promise<"open" | FabCheckoutAnswer> {
+    try {
+      await browser.tabs.update(tabId, { url: fabListingLink(uid) });
+    } catch {
+      return { kind: "unfinished", note: "tab closed" };
+    }
+    const deadline = this.now() + TAB_LOAD_TIMEOUT_MS;
+    for (;;) {
+      const url = await browser.tabs.get(tabId).then((tab) => (tab?.status === "complete" ? tab.url ?? "" : ""), () => null);
+      if (url === null) return { kind: "unfinished", note: "tab closed" };
+      if (fabListingUid(url) === uid) break;
+      if (isEpicSignInPage(url)) return { kind: "signed-out" };
+      if (this.now() >= deadline) return { kind: "unfinished", note: `listing page did not load${url ? ` (${pageAddress(url)})` : ""}` };
+      await this.wait(TAB_LOAD_POLL_MS);
+    }
+    return (await this.waitForFabPage(tabId)) ? "open" : { kind: "action" };
+  },
+
+  // The script asks from the listing's page it was added to, in the tab's top frame.
+  giveFabCheckoutTask(sender: Browser.runtime.MessageSender | undefined): FabCheckoutTask | null {
+    const tabId = sender?.tab?.id;
+    const checkout = tabId == null || sender?.frameId !== 0 ? undefined : this.fabCheckouts.get(tabId);
+    if (tabId == null || !checkout || fabListingUid(sender?.url) !== checkout.task.uid) return null;
+    this.fabCheckouts.set(tabId, { ...checkout, isAsked: true });
+    return checkout.task;
+  },
+
+  // A tab whose script has its task. Not by address: Fab's page may change it without a new page.
+  fabCheckoutTabOf(sender: Browser.runtime.MessageSender | undefined): number | null {
+    const tabId = sender?.tab?.id;
+    if (tabId == null || sender?.frameId !== 0) return null;
+    return this.fabCheckouts.get(tabId)?.isAsked ? tabId : null;
+  },
+
+  // Polling the tab keeps Chrome's worker awake. Where the script can't answer any more, the wait ends: the tab left
+  // fab.com (Epic's sign-in page is a sign-out, as for an Epic claim tab) or its page was replaced. Past its limits the
+  // tab is blanked, which stops a script still going.
+  async waitForFabCheckoutEnd(tabId: number, ended: Promise<FabCheckoutEnd>): Promise<FabCheckoutAnswer> {
+    const answer: { end: FabCheckoutEnd | null } = { end: null };
+    void ended.then((end) => { answer.end = end; });
+    for (let waited = 0; ; waited += KEEP_ALIVE_INTERVAL_MS) {
+      const gone = await this.readFabCheckoutTab(tabId);
+      if (answer.end) return answer.end;
+      if (gone) return gone;
+      const isAsked = this.fabCheckouts.get(tabId)?.isAsked === true;
+      const isOver = isAsked ? waited >= FAB_CHECKOUT_MAX_WAIT_MS : waited >= FAB_CHECKOUT_START_MS;
+      if (isOver) {
+        await browser.tabs.update(tabId, { url: "about:blank" }).catch(() => undefined);
+        return { kind: "unfinished", note: isAsked ? "no answer from the checkout" : "checkout script did not start" };
+      }
+      await this.wait(KEEP_ALIVE_INTERVAL_MS);
+    }
+  },
+
+  // Null while the script may still answer.
+  async readFabCheckoutTab(tabId: number): Promise<FabCheckoutAnswer | null> {
+    const url = await browser.tabs.get(tabId).then((tab) => tab?.url ?? "", () => null);
+    if (url === null) return { kind: "unfinished", note: "tab closed" };
+    if (isEpicSignInPage(url)) return { kind: "signed-out" };
+    if (url && hostOf(url) !== "www.fab.com") return { kind: "unfinished", note: `landed on ${pageAddress(url)}` };
+    if (!this.fabCheckouts.get(tabId)?.isAsked) return null;
+    return (await this.isFabCheckoutPageGone(tabId)) ? { kind: "unfinished", note: `page replaced (${pageAddress(url)})` } : null;
+  },
+
+  // The page the script runs in carries its flag; a reloaded or new page doesn't. A tab that can't be read (mid-load)
+  // proves nothing.
+  async isFabCheckoutPageGone(tabId: number): Promise<boolean> {
+    try {
+      const [injection] = await browser.scripting.executeScript({
+        target: { tabId },
+        func: (flag: string) => (window as unknown as Record<string, unknown>)[flag] === true,
+        args: [FAB_CHECKOUT_FLAG],
+      });
+      return injection?.result === false;
+    } catch {
+      return false;
+    }
   },
 
   // Each poll is also the call that keeps Chrome's worker awake while the check runs. A passed check navigates,
@@ -2809,6 +2961,14 @@ export const background = {
     // run tries again once a day, and the dialog's "Claim now" or a card's Claim after the user accepts skips that.
     if (stage === "terms") {
       await recordHealthError(Platforms.Fab, "action", { key: "healthFabTerms" }, now, "claim");
+      await this.showProblemBadge();
+      return;
+    }
+    // Fab's checkout is Epic's, so these read as an Epic checkout's do. The asset is tried again in a day.
+    if (stage === "notFree" || stage === "unfinished") {
+      const result = fabCheckoutResult(run.results, stage === "notFree" ? "not-free" : "unfinished");
+      const key = stage === "notFree" ? "healthEpicNotFree" as const : "healthEpicCheckoutUnfinished" as const;
+      await recordHealthError(Platforms.Fab, stage, { key, note: fabFailureDetail(result) }, now, "claim");
       await this.showProblemBadge();
       return;
     }

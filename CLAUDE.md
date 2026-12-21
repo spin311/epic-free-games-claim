@@ -150,7 +150,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   Its own store (`Platforms.Fab`, chip, health, sign-in state, `fabGames` list) but only under Epic: it is effective
   while `epicCheck !== false && fabCheck === true` (`resolvePlatformToggles`' `claimFab`) and the `fab` access group
   (`https://www.fab.com/*`, optional only, requested when `fabCheck` goes on) is granted. No content script and no
-  install-time host. Verified signed in on 20 Dec 2026 in Chrome 159 and Firefox 162 with `release/fabProbe.js` (a
+  install-time host: the checkout's script (`fabCheckoutTab.ts`, a WXT unlisted script, `/fabCheckoutTab.js`) is added
+  with `scripting.executeScript` to the extension's own claim tab only. Verified signed in on 20 Dec 2026 in Chrome 159 and Firefox 162 with `release/fabProbe.js` (a
   probe pasted into DevTools on fab.com; it claims one permanently free asset into the account it runs in): the CSRF
   cookie is readable, `add-to-library` answers 204, `listings-states` answers 401 signed out, and a Cloudflare
   challenge (`cf-mitigated`) was never seen, so that header is Cloudflare's documented one, unverified here.
@@ -193,8 +194,36 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     hide it), ok when any asset ended claimed or owned, "action" for a challenge, "changed" only when a failure was Fab's own answer; 407, 429, 5xx and status 0
     are outage-like and give null, so a failed asset next to one that worked (a listing not sold in the account's
     region) only logs.
+  - **-100% sales go through Epic's checkout** (Dec 21 2026): Fab's own page shows "Add to library" only for a licence
+    whose list price (`priceTier.price`) is 0, and answers `add` for any other with 400 "Not free.". The weekly batch is
+    discounted to 0 from a list price, so `pickFreeOffer`'s `isListedFree` sends those to the `checkout` call
+    (`claimFabAssets`' fifth argument) instead of `add`. The background's `checkoutFabAsset` takes Epic's checkout slot
+    (`waitForEpicTurn`, the same 15 s spacing and order window: a Fab order is an Epic order and sends
+    `epicOrderPlaced`), opens the listing's page in the claim tab and waits until the tab shows that listing, loaded (`tabs.update` can
+    leave the last page "complete" for a moment), waits out Cloudflare's check (`action` otherwise), adds the script and
+    waits for its `fabCheckoutEnd` with the keep-alive tab poll. The wait also ends when the tab lands on Epic's sign-in
+    page (`signed-out`) or off fab.com, when the script hasn't asked for its task within 20 s, or when its page was
+    replaced (a reload or another page: the background reads the page's `FAB_CHECKOUT_FLAG` with `executeScript`), each
+    `unfinished`; past 25 minutes, or with no script, the tab goes to `about:blank` first, so no checkout goes on without
+    the slot. The script asks `fabCheckoutTask` for its uid and licence (answered only to the tab's top frame on that
+    listing; its later messages count only from a tab that asked) and runs `utils/fabCheckout.ts`' `runFabCheckout`:
+    it picks the licence in `#license-select`'s menu by the name the listing gave (the page's language), clicks the buy
+    box's main button (found by its place in `<aside>`, not its label), and drives Epic's checkout, a same-origin frame
+    at `/payment/web/purchase` (`epicOrderTotal.ts`' checkout path), with Epic's own guard: `readOrder`, `isStillFreeOrder`
+    before the click, `purchaseEndAtDeadline`, 120 s from Buy and 30 s more after each click, 10 minutes for a captcha
+    (`fabCheckoutCaptcha` records Fab's "captcha" with `healthEpicCaptcha` and brings the tab forward). Epic's
+    `epicPurchase.requestClose` message to the page (`readCloseReason`) ends it: `WasSuccessful` is ordered, any other
+    reason unfinished. An ordered asset is confirmed in `listings-states` like an added one, and so is every end but `notFree` and the
+    capture build's, which click no order: the library decides whether an order went through. Outcomes: `notFree` →
+    `not-free`, `changed`, and a captcha or unconfirmed order → `unfinished`; after an unsolved captcha the run's later
+    checkouts end `unfinished` without opening. `fabClaimStage` gives "notFree" (`healthEpicNotFree`) and "unfinished"
+    (`healthEpicCheckoutUnfinished`), with the checkout's note (steps and seconds, never a price) in the detail. Fab's
+    "unfinished" help (`healthFabUnfinishedHelp`) names "Claim now", since Fab has no "Try again". The capture build
+    saves the checkout where it reads free and orders nothing. The page's markup was read signed out on Dec 21 2026 (en,
+    de); a whole checkout has not been run yet.
   - **Price guard:** `add` is sent only for an offer whose licence's `priceTier.discountedPrice` read as the number 0
-    in the listing fetched just before, in the same tab. No price read means no POST.
+    in the listing fetched just before, in the same tab. No price read means no POST. A checkout clicks only Epic's
+    free order label, as an Epic claim does.
   - `background.ts`, the claim flow: `getFabGamesList` runs in `runOtherStores` right after Steam and stores the list
     (an empty period too). A 403 on the blade is Cloudflare refusing the worker, so `readFabPeriodInTab` reads it from
     a fab.com tab, claims in the same tab, and throws `StoreNeedsUserError` (health "action", detail

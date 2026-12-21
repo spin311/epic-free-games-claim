@@ -378,6 +378,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$ üzerindeki bir alma işlemi oyun eklenmeden durdu. \"Şimdi al\" düğmesine basın, ya da bir sonraki çalışmada tekrar denenir.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ mağazası önce bir oyun sayfasında bir şey yapmanızı istiyor, örneğin yaşınızı onaylamanızı veya güvenlik kontrolünü geçmenizi. Açık sekmede yapın, alım kendiliğinden tamamlanır, ya da yaptıktan sonra oyunun kartındaki \"Al\" düğmesine basın.",
     "placeholders": {

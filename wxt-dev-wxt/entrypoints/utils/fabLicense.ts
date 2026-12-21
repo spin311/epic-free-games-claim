@@ -9,17 +9,22 @@ export function readFabLicense(value: unknown): FabLicenseSlug {
 export interface FabOffer {
   offerId: string;
   slug: string;
+  // Fab's own page adds a licence whose list price is 0 to the library and sells any other, a -100% sale's too,
+  // through Epic's checkout (its client's `isFree` reads the list price, Dec 21 2026).
+  isListedFree: boolean;
+  // The licence's name in Fab's licence menu, which is in the page's language like the listing's own answer.
+  name: string | null;
 }
 
 const OFFER_ID = /^[0-9a-f]{32}$/i;
 
 function freeOffer(licence: unknown): FabOffer | null {
   if (!licence || typeof licence !== "object") return null;
-  const { slug, offerId, priceTier } = licence as { slug?: unknown; offerId?: unknown; priceTier?: unknown };
-  const discounted = priceTier && typeof priceTier === "object" ? (priceTier as { discountedPrice?: unknown }).discountedPrice : undefined;
+  const { slug, offerId, priceTier, name } = licence as { slug?: unknown; offerId?: unknown; priceTier?: unknown; name?: unknown };
+  const tier = priceTier && typeof priceTier === "object" ? (priceTier as { discountedPrice?: unknown; price?: unknown }) : {};
   // Only the number 0 passes: a string, null or a cent never counts as free.
-  if (discounted !== 0 || typeof slug !== "string" || typeof offerId !== "string" || !OFFER_ID.test(offerId)) return null;
-  return { offerId, slug };
+  if (tier.discountedPrice !== 0 || typeof slug !== "string" || typeof offerId !== "string" || !OFFER_ID.test(offerId)) return null;
+  return { offerId, slug, isListedFree: tier.price === 0, name: typeof name === "string" && name.trim() ? name.trim() : null };
 }
 
 export function pickFreeOffer(listing: unknown, preferred: FabLicenseSlug): FabOffer | null {

@@ -378,6 +378,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Eine Sicherung bei $STORE$ endete, bevor das Spiel hinzugefügt wurde. Drücken Sie \"Jetzt sichern\", oder es wird beim nächsten Lauf erneut versucht.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ möchte zuerst etwas auf einer Spielseite von Ihnen, zum Beispiel Ihr Alter bestätigen oder eine Sicherheitsprüfung bestehen. Erledigen Sie es im offenen Tab, dann beendet sich die Sicherung von selbst, oder drücken Sie danach \"Sichern\" auf der Spielkarte.",
     "placeholders": {

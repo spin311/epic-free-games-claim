@@ -378,6 +378,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$ での入手がゲームの追加前に止まりました。「今すぐ入手」を押すか、次回の実行をお待ちください。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ は先にゲームのページで何かを行うよう求めています。たとえば年齢の確認やセキュリティチェックです。開いているタブで行うと入手は自動で完了します。済んだらゲームのカードの「入手」を押してもかまいません。",
     "placeholders": {

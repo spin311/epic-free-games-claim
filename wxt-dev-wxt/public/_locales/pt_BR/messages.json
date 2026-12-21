@@ -376,6 +376,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Um resgate na loja $STORE$ parou antes de o jogo ser adicionado. Clique em \"Resgatar agora\", ou ele é tentado de novo na próxima verificação.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "A loja $STORE$ quer que você faça algo na página de um jogo antes, como confirmar sua idade ou passar por uma verificação de segurança. Faça isso na aba aberta e o resgate termina sozinho, ou clique em \"Resgatar\" no card do jogo depois.",
     "placeholders": {
