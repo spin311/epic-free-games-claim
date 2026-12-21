@@ -442,6 +442,18 @@
   "healthFabActionHelpListOnly": {
     "message": "O Fab verifica alguns navegadores antes de responder. Abra fab.com em uma aba, deixe a verificação terminar e clique em \"Verificar agora\"."
   },
+  "healthFabTerms": {
+    "message": "O contrato de licença do Fab ainda não foi aceito."
+  },
+  "healthFabTermsHelp": {
+    "message": "O Fab pede que você aceite primeiro o contrato de licença dele. Em fab.com, adicione um asset gratuito à sua biblioteca, aceite o contrato que o Fab mostrar e clique em \"Resgatar agora\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "O Fab pede que você aceite primeiro o contrato de licença dele. Em fab.com, adicione um asset gratuito à sua biblioteca, aceite o contrato que o Fab mostrar e clique em \"Resgatar\" no card do asset."
+  },
+  "healthOpenFab": {
+    "message": "Abrir fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Nota mín."
   },

@@ -354,6 +354,7 @@ function fabFailureDetail(result: FabAssetResult | undefined): string {
 }
 
 function describeFabResult(result: FabAssetResult): string {
+  if (result.outcome === "terms") return "licence agreement not accepted";
   return result.outcome === "failed" ? `failed (${fabFailureDetail(result)})` : result.outcome;
 }
 
@@ -2791,6 +2792,13 @@ export const background = {
     if (stage === null) return;
     if (stage === "ok") {
       await recordHealthOk(Platforms.Fab, now, "claim");
+      return;
+    }
+    // The attempts stay, unlike a sign-out's, which has its own gate: a scheduled run asks again once a day, and the
+    // dialog's "Claim now" or a card's Claim right after accepting skips that.
+    if (stage === "terms") {
+      await recordHealthError(Platforms.Fab, "action", { key: "healthFabTerms" }, now, "claim");
+      await this.showProblemBadge();
       return;
     }
     const detail = stage === "action" ? { key: "healthFabSecurityCheck" as const } : fabFailureDetail(fabChangedResult(run.results));

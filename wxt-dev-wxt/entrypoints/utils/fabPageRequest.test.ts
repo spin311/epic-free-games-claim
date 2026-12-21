@@ -88,6 +88,28 @@ describe('fabRequestInMainWorld', () => {
     }
   });
 
+  it("reads the account's licence agreement state and hands back nothing else of the account", async () => {
+    const account = { uid: 'u1', displayName: 'Someone', email: 'someone@example.com', hasAcceptedBuyerTos: 'not_accepted' };
+    fetchMock.mockImplementation(async () => answer(200, JSON.stringify(account), { 'content-type': 'application/json' }));
+    const isolated = new Function(`return (${fabRequestInMainWorld.toString()})`)();
+
+    expect(await fabRequestInMainWorld({ kind: 'account' })).toEqual({ status: 200, body: { hasAcceptedBuyerTos: 'not_accepted' }, challenged: false });
+    expect(await isolated({ kind: 'account' })).toEqual({ status: 200, body: { hasAcceptedBuyerTos: 'not_accepted' }, challenged: false });
+    expect(fetchMock.mock.calls[0][0]).toBe('/i/users/me');
+    expect(fetchMock.mock.calls[0][1].method ?? 'GET').toBe('GET');
+    expect(fetchMock.mock.calls[0][1].cache).toBe('no-store');
+  });
+
+  it.each([
+    ['that is not an object', '[]'],
+    ['without the field', '{"email":"someone@example.com"}'],
+    ['whose field is not text', '{"hasAcceptedBuyerTos":{"email":"someone@example.com"}}'],
+  ])('hands back an account answer %s as body null', async (_name, text) => {
+    fetchMock.mockImplementation(async () => answer(200, text, { 'content-type': 'application/json' }));
+
+    expect(await fabRequestInMainWorld({ kind: 'account' })).toEqual({ status: 200, body: null, challenged: false });
+  });
+
   it('refuses a malformed uid or offer id without a request', async () => {
     const none = { status: 0, body: null, challenged: false };
 

@@ -169,13 +169,18 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     status 0), `cache: "no-store"`; the `x-csrftoken` header comes from the `fab_csrftoken` cookie, with
     `x-requested-with: XMLHttpRequest`. A page not on `https://www.fab.com` gets no call (status 0).
     `parseFabPageResponse` checks what comes back from the tab; a failed `executeScript` (a closed tab, one that left
-    fab.com) is no answer, logged with `logError`.
-  - `utils/fabClaim.ts`: `claimFabAssets` calls `listings-states` for all assets, then per asset (one second apart)
+    fab.com) is no answer, logged with `logError`. `account` reads `/i/users/me` and hands back only
+    `hasAcceptedBuyerTos`, and only when it is text (the answer names the user).
+  - `utils/fabClaim.ts`: `claimFabAssets` calls `listings-states` for all assets, then, when one isn't owned, the
+    account: while its `hasAcceptedBuyerTos` is text other than `"accepted"`, no `add` is sent and those assets end
+    `terms`. Fab's own "Add to library" shows its licence agreement first in that state, and an `add` without it
+    answers 400 (a fresh Fab account, Dec 21 2026, read "changed" before). An account answer without that field
+    holds nothing back. Then per asset (one second apart)
     the listing, `add`, and `listings-states` again to confirm (read once more 3 s later when it doesn't say acquired
     yet, since the library read can lag). Outcomes: `claimed`, `owned` (already acquired, never
-    sent again), `signed-out`, `not-free`, `failed` (with step and status, never the body) and `action`. A 401 or a
-    challenge stops the rest of the run. `fabClaimStage` gives the claim health: ok when any asset ended claimed or
-    owned, "action" for a challenge, "changed" only when a failure was Fab's own answer; 407, 429, 5xx and status 0
+    sent again), `signed-out`, `not-free`, `failed` (with step and status, never the body), `action` and `terms`. A 401 or a
+    challenge stops the rest of the run. `fabClaimStage` gives the claim health: `terms` first (an owned asset would
+    hide it), ok when any asset ended claimed or owned, "action" for a challenge, "changed" only when a failure was Fab's own answer; 407, 429, 5xx and status 0
     are outage-like and give null, so a failed asset next to one that worked (a listing not sold in the account's
     region) only logs.
   - **Price guard:** `add` is sent only for an offer whose licence's `priceTier.discountedPrice` read as the number 0
@@ -197,7 +202,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     keep Chrome's worker awake and a call may take 30 s.
   - `background.ts`, what a run records (`recordFabClaimRun`): the sign-in state, `fabClaimed`, the list's claimed
     marks, `recordConfirmedClaim` (so `claimHistory` and the counter) for `claimed` only, one log line per asset, and
-    the claim health. `signed-out` clears all attempts and shows the badge.
+    the claim health. `signed-out` clears all attempts and shows the badge. `terms` keeps them, so a scheduled run asks
+    again once a day (a sign-out has its own gate; this has none), and records "action" with `healthFabTerms` and the
+    badge. Its dialog help (`healthFabTermsHelp`, `healthFabTermsHelpListOnly`) says to add one free asset on fab.com
+    and accept the agreement Fab shows, its main button opens the free page (`healthOpenFab`) and reporting is the
+    line under it. The extension never accepts the agreement for the user.
   - Sign-in: `recheckLogins` asks `listings-states` (`recheckFabSignIn`) for one listed asset, or with nothing listed
     one from `claimHistory`, and records only a 200 (`true`): the request skips the cache and doesn't follow a
     redirect (`opaqueredirect`, status 0), like the tab's calls. Fab's
@@ -422,7 +431,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   "captcha" dialog offers "Try again", the background's forced Epic-only `retryEpicClaim`; so does
   "unfinished", a claim tab that did not get to the end: `popupText.ts`'s `canRetryClaim` covers
   captcha, action and unfinished, and the dialog adds a "Keeps happening? Report it" line under
-  the buttons; other warnings lead with "Report a problem". A claim-stage warning clears when a later
+  the buttons; other warnings lead with "Report a problem". The dialog closes from a × beside its title, and its two
+  buttons share one row in equal halves (a third, "Close", wrapped onto a row of its own at 360 px). A claim-stage warning clears when a later
   claim tab reports OK, is set aside (below), or (`clearSettledEpicClaimWarning`, #99) when an Epic run whose sources all
   answered finds every listed game in `epicClaimed` or `epicUnavailable` and no Epic product tab open: then no tab will
   ever report, so it records the claim stage OK and logs it; only a warning that is up is cleared, and never

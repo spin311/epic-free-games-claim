@@ -729,10 +729,46 @@ button.health-status:hover {
   background: rgba(0, 0, 0, 0.55);
 }
 
-.health-dialog__title {
+.health-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0 0 8px;
+}
+
+.health-dialog__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   color: var(--text);
   font-size: 14px;
+}
+
+/* Pulled into the body's padding, so the icon lines up with the title's first line and the dialog's edge. */
+.health-dialog__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px -8px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.health-dialog__close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.health-dialog__close svg {
+  width: 14px;
+  height: 14px;
 }
 
 .health-dialog__help {
@@ -756,11 +792,30 @@ button.health-status:hover {
   font-size: 12px;
 }
 
+/* Two equal halves: a long label wraps inside its button instead of pushing the other onto a row of its own. */
 .health-dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.health-dialog__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: auto;
+  min-height: 30px;
+  padding: 5px 8px;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.health-dialog__actions a.btn-primary,
+.health-dialog__actions a.btn-primary:hover {
+  color: var(--on-brand);
 }
 
 /* ---------- Sign-in notice ---------- */

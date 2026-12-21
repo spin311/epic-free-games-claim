@@ -1,5 +1,6 @@
 export type FabPageRequest =
   | { kind: "blade" }
+  | { kind: "account" }
   | { kind: "states"; uids: string[] }
   | { kind: "listing"; uid: string }
   | { kind: "add"; uid: string; offerId: string };
@@ -24,6 +25,8 @@ export async function fabRequestInMainWorld(request: FabPageRequest): Promise<Fa
   let init: RequestInit = { cache: "no-store" };
   if (request.kind === "blade") {
     path = "/i/blades/free_content_blade";
+  } else if (request.kind === "account") {
+    path = "/i/users/me";
   } else if (request.kind === "states") {
     if (request.uids.length === 0 || !request.uids.every((uid) => uidPattern.test(uid))) return noAnswer;
     path = `/i/users/me/listings-states?${request.uids.map((uid) => `listing_ids=${uid}`).join("&")}`;
@@ -53,6 +56,12 @@ export async function fabRequestInMainWorld(request: FabPageRequest): Promise<Fa
       } catch {
         body = null;
       }
+    }
+    // The account answer names the user: only the one field the claim reads leaves the page.
+    if (request.kind === "account") {
+      const isRecord = !!body && typeof body === "object" && !Array.isArray(body);
+      const terms = isRecord ? (body as { hasAcceptedBuyerTos?: unknown }).hasAcceptedBuyerTos : undefined;
+      body = typeof terms === "string" ? { hasAcceptedBuyerTos: terms } : null;
     }
     return { status: response.status, body, challenged };
   } catch {

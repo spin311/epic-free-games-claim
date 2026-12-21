@@ -442,6 +442,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab vérifie certains navigateurs avant de répondre. Ouvrez fab.com dans un onglet, laissez la vérification se terminer, puis appuyez sur « Vérifier »."
   },
+  "healthFabTerms": {
+    "message": "Le contrat de licence de Fab n'est pas encore accepté."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab vous demande d'abord d'accepter son contrat de licence. Sur fab.com, ajoutez un asset gratuit à votre bibliothèque, acceptez le contrat que Fab affiche, puis appuyez sur « Récupérer »."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab vous demande d'abord d'accepter son contrat de licence. Sur fab.com, ajoutez un asset gratuit à votre bibliothèque, acceptez le contrat que Fab affiche, puis appuyez sur « Récupérer » dans la carte de l'asset."
+  },
+  "healthOpenFab": {
+    "message": "Ouvrir fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Note min."
   },

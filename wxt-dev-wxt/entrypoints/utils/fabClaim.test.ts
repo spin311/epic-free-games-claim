@@ -17,11 +17,14 @@ const pricedListing = (discounted: unknown) => ({
 
 type Handler = (r: FabPageRequest) => FabPageResponse;
 
-function run(assets: FabAsset[], handler: Handler) {
+const TERMS_ACCEPTED = ok({ hasAcceptedBuyerTos: 'accepted' });
+
+// The account read answers "accepted" unless a test gives its own answer.
+function run(assets: FabAsset[], handler: Handler, account: FabPageResponse = TERMS_ACCEPTED) {
   const requests: FabPageRequest[] = [];
   const request = vi.fn(async (r: FabPageRequest) => {
     requests.push(r);
-    return handler(r);
+    return r.kind === 'account' ? account : handler(r);
   });
   const pause = vi.fn(async (_ms: number) => {});
   const promise = claimFabAssets(assets, 'personal', request, pause);
@@ -43,8 +46,8 @@ describe('claimFabAssets', () => {
     const outcome = await promise;
 
     expect(outcome).toEqual({ signedIn: true, results: [{ ...asset(A), outcome: 'claimed' }] });
-    expect(kinds(requests)).toEqual(['states', 'listing', 'add', 'states']);
-    expect(requests[2]).toEqual({ kind: 'add', uid: A, offerId: '86cc7f1333974d3b8ce21c06ee9ca590' });
+    expect(kinds(requests)).toEqual(['states', 'account', 'listing', 'add', 'states']);
+    expect(requests[3]).toEqual({ kind: 'add', uid: A, offerId: '86cc7f1333974d3b8ce21c06ee9ca590' });
     expect(pause).toHaveBeenCalled();
   });
 
@@ -81,7 +84,7 @@ describe('claimFabAssets', () => {
     const outcome = await promise;
 
     expect(outcome.results.map((r) => r.outcome)).toEqual(['signed-out', 'signed-out']);
-    expect(kinds(requests)).toEqual(['states', 'listing', 'add']);
+    expect(kinds(requests)).toEqual(['states', 'account', 'listing', 'add']);
   });
 
   it('never posts when the price is no longer 0', async () => {
@@ -129,7 +132,7 @@ describe('claimFabAssets', () => {
     });
 
     expect((await promise).results[0]).toMatchObject({ outcome: 'failed', step: 'confirm', status: 200 });
-    expect(kinds(requests)).toEqual(['states', 'listing', 'add', 'states', 'states']);
+    expect(kinds(requests)).toEqual(['states', 'account', 'listing', 'add', 'states', 'states']);
     expect(pause).toHaveBeenLastCalledWith(3000);
   });
 
@@ -144,8 +147,8 @@ describe('claimFabAssets', () => {
     });
 
     expect((await promise).results[0].outcome).toBe('claimed');
-    expect(kinds(requests)).toEqual(['states', 'listing', 'add', 'states', 'states']);
-    expect(pause.mock.calls.map(([ms]) => ms)).toEqual([1000, 1000, 1000, 3000]);
+    expect(kinds(requests)).toEqual(['states', 'account', 'listing', 'add', 'states', 'states']);
+    expect(pause.mock.calls.map(([ms]) => ms)).toEqual([1000, 1000, 1000, 1000, 3000]);
   });
 
   it('stops at a second confirm that answers 401', async () => {
@@ -288,6 +291,53 @@ describe('claimFabAssets', () => {
     expect(outcome.signedIn).toBe(false);
   });
 
+  // Fab's own "Add to library" shows its licence agreement first while the account hasn't accepted it; the add
+  // then answers 400 (a fresh Fab account, Dec 21 2026).
+  it("sends no add while the account hasn't accepted Fab's licence agreement", async () => {
+    const { promise, requests } = run([asset(A), asset(B)], (r) => (r.kind === 'states' ? states({ [A]: false, [B]: true }) : ok(listing)),
+      ok({ hasAcceptedBuyerTos: 'not_accepted' }));
+
+    const outcome = await promise;
+
+    expect(outcome).toEqual({ signedIn: true, results: [{ ...asset(A), outcome: 'terms' }, { ...asset(B), outcome: 'owned' }] });
+    expect(kinds(requests)).toEqual(['states', 'account']);
+  });
+
+  it('asks nothing about the agreement when every asset is owned', async () => {
+    const { promise, requests } = run([asset(A)], () => states({ [A]: true }), ok({ hasAcceptedBuyerTos: 'not_accepted' }));
+
+    expect((await promise).results[0].outcome).toBe('owned');
+    expect(kinds(requests)).toEqual(['states']);
+  });
+
+  it.each([
+    ['answers 500', status(500)],
+    ['gets no answer', status(0)],
+    ['has no agreement field', ok({})],
+    ['has an agreement field that is not text', ok({ hasAcceptedBuyerTos: true })],
+    ['is not an object', ok(null)],
+  ])('claims as before when the account read %s', async (_, account) => {
+    let added = false;
+    const { promise } = run([asset(A)], (r) => {
+      if (r.kind === 'states') return states({ [A]: added });
+      if (r.kind === 'listing') return ok(listing);
+      added = true;
+      return status(204);
+    }, account);
+
+    expect((await promise).results[0].outcome).toBe('claimed');
+  });
+
+  it('stops as signed out or at a challenge when the account read answers so', async () => {
+    const handler: Handler = (r) => (r.kind === 'states' ? states({ [A]: false }) : ok(listing));
+
+    const signedOut = await run([asset(A)], handler, status(401)).promise;
+    expect(signedOut).toEqual({ signedIn: false, results: [{ ...asset(A), outcome: 'signed-out' }] });
+
+    const challenged = await run([asset(A)], handler, status(403, true)).promise;
+    expect(challenged.results[0].outcome).toBe('action');
+  });
+
   it('does nothing for no assets', async () => {
     const { promise, requests } = run([], () => status(500));
 
@@ -307,4 +357,7 @@ describe('fabClaimStage', () => {
     expect(fabClaimStage([r('failed', code)])).toBeNull();
   });
   it('is nothing for signed out or not free', () => expect(fabClaimStage([r('signed-out'), r('not-free')])).toBeNull());
+  it('is terms when the agreement held an asset back, even beside an owned one', () => {
+    expect(fabClaimStage([r('owned'), r('terms')])).toBe('terms');
+  });
 });

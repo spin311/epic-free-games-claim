@@ -447,7 +447,7 @@
   },
   "dialogClose": {
     "message": "Close",
-    "description": "Button that closes a store warning's explanation."
+    "description": "Name of the × button beside the title of a store warning's explanation, which closes it. Screen readers read it, and it shows on hover."
   },
   "healthEpicGetButtonMissing": {
     "message": "Couldn't find the \"Get\" button on a free game's page",
@@ -499,6 +499,22 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press \"Check now\".",
     "description": "The same explanation as healthFabActionHelp, while \"List only, don't claim\" is on. \"Check now\" is then the main button in Settings (checkNowButton): quote it exactly as that key reads in your language. Keep Fab and fab.com as they are."
+  },
+  "healthFabTerms": {
+    "message": "Fab's license agreement is not accepted yet.",
+    "description": "Detail line in Fab's \"Needs you\" dialog, under its explanation (healthFabTermsHelp, which gives the steps): the user's Fab account has not accepted Fab's license agreement, which Fab asks for before a first claim. A short fact, no steps. Keep Fab as it is."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab wants you to accept its license agreement first. On fab.com, add one free asset to your library, accept the agreement Fab shows, then press \"Claim now\".",
+    "description": "Explanation in Fab's \"Needs you\" dialog when the account has not accepted Fab's license agreement: the extension claims nothing until the user accepts it on fab.com (Fab shows it when you add a free asset to your library). \"Claim now\" is the main button in Settings (claimNowButton): quote it exactly as that key reads in your language. Use your catalog's word for an asset (as in fabAssets). Keep Fab and fab.com as they are."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab wants you to accept its license agreement first. On fab.com, add one free asset to your library, accept the agreement Fab shows, then press Claim on the asset's card.",
+    "description": "The same explanation as healthFabTermsHelp, while \"List only, don't claim\" is on: then the Claim button on the asset's card in Free Games claims it. Write Claim as the card's button reads in your language, as healthUnfinishedHelpListOnly does. Keep Fab and fab.com as they are."
+  },
+  "healthOpenFab": {
+    "message": "Open fab.com",
+    "description": "Main button in the dialog of Fab's license agreement warning (beside Dismiss): opens Fab's free assets page, where the user adds one and accepts the agreement. Keep fab.com as it is; short, it shares a row with Dismiss."
   },
   "steamMinRatingLabel": {
     "message": "Min. rating",

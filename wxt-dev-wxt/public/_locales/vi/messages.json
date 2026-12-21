@@ -442,6 +442,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab kiểm tra một số trình duyệt trước khi phản hồi. Hãy mở fab.com trong một thẻ, đợi bước kiểm tra xong, rồi bấm \"Kiểm tra ngay\"."
   },
+  "healthFabTerms": {
+    "message": "Bạn chưa chấp nhận thỏa thuận giấy phép của Fab."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab yêu cầu bạn chấp nhận thỏa thuận giấy phép của họ trước. Trên fab.com, hãy thêm một tài nguyên miễn phí vào thư viện, chấp nhận thỏa thuận mà Fab hiển thị, rồi bấm \"Nhận ngay\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab yêu cầu bạn chấp nhận thỏa thuận giấy phép của họ trước. Trên fab.com, hãy thêm một tài nguyên miễn phí vào thư viện, chấp nhận thỏa thuận mà Fab hiển thị, rồi bấm \"Nhận\" ở tài nguyên đó trong mục Game miễn phí."
+  },
+  "healthOpenFab": {
+    "message": "Mở fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Đánh giá tối thiểu"
   },

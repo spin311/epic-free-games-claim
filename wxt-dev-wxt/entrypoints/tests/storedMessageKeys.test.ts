@@ -30,6 +30,7 @@ const STORED_HEALTH_DETAIL_KEYS = [
   'healthEpicOrderUnchecked',
   'healthEpicSecurityCheck',
   'healthFabSecurityCheck',
+  'healthFabTerms',
 ];
 
 describe('message keys written to storage', () => {

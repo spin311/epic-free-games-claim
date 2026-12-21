@@ -442,6 +442,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab verifica algunos navegadores antes de responder. Abre fab.com en una pestaña, deja que termine la verificación y luego presiona «Revisar ahora»."
   },
+  "healthFabTerms": {
+    "message": "Todavía no aceptaste el acuerdo de licencia de Fab."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab te pide que aceptes primero su acuerdo de licencia. En fab.com, agrega un asset gratuito a tu biblioteca, acepta el acuerdo que muestra Fab y luego presiona «Reclamar ahora»."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab te pide que aceptes primero su acuerdo de licencia. En fab.com, agrega un asset gratuito a tu biblioteca, acepta el acuerdo que muestra Fab y luego presiona «Reclamar» en la tarjeta del asset."
+  },
+  "healthOpenFab": {
+    "message": "Abrir fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Valoración mín."
   },

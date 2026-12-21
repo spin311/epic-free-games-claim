@@ -442,6 +442,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab 會在回應前驗證部分瀏覽器。請在分頁中開啟 fab.com，等待驗證完成，然後按「立即檢查」。"
   },
+  "healthFabTerms": {
+    "message": "尚未接受 Fab 的授權協議。"
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab 要求你先接受它的授權協議。請在 fab.com 上將一個免費資源加入收藏庫，接受 Fab 顯示的協議，然後按「立即領取」。"
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab 要求你先接受它的授權協議。請在 fab.com 上將一個免費資源加入收藏庫，接受 Fab 顯示的協議，然後按資源卡片上的「領取」。"
+  },
+  "healthOpenFab": {
+    "message": "開啟 fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "最低評價"
   },

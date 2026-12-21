@@ -442,6 +442,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab controlla alcuni browser prima di rispondere. Apri fab.com in una scheda, lascia finire il controllo, poi premi \"Controlla ora\"."
   },
+  "healthFabTerms": {
+    "message": "Il contratto di licenza di Fab non è ancora stato accettato."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab ti chiede prima di accettare il suo contratto di licenza. Su fab.com aggiungi un asset gratuito alla tua libreria, accetta il contratto che Fab mostra, poi premi \"Riscatta ora\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab ti chiede prima di accettare il suo contratto di licenza. Su fab.com aggiungi un asset gratuito alla tua libreria, accetta il contratto che Fab mostra, poi premi Riscatta nel riquadro dell'asset."
+  },
+  "healthOpenFab": {
+    "message": "Apri fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Voto minimo"
   },

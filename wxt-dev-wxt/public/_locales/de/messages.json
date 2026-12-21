@@ -444,6 +444,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab prüft manche Browser, bevor es antwortet. Öffnen Sie fab.com in einem Tab, warten Sie, bis die Prüfung fertig ist, und drücken Sie dann \"Jetzt prüfen\"."
   },
+  "healthFabTerms": {
+    "message": "Die Lizenzvereinbarung von Fab ist noch nicht akzeptiert."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab möchte, dass Sie zuerst seine Lizenzvereinbarung akzeptieren. Fügen Sie auf fab.com ein kostenloses Asset zu Ihrer Bibliothek hinzu, akzeptieren Sie die Vereinbarung, die Fab anzeigt, und drücken Sie dann \"Jetzt sichern\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab möchte, dass Sie zuerst seine Lizenzvereinbarung akzeptieren. Fügen Sie auf fab.com ein kostenloses Asset zu Ihrer Bibliothek hinzu, akzeptieren Sie die Vereinbarung, die Fab anzeigt, und drücken Sie dann \"Sichern\" auf der Karte des Assets."
+  },
+  "healthOpenFab": {
+    "message": "fab.com öffnen"
+  },
   "steamMinRatingLabel": {
     "message": "Min. Bewertung"
   },

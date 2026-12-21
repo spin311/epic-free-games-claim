@@ -1,7 +1,8 @@
 import { pickFreeOffer, readsAsFabListing, type FabLicenseSlug } from "./fabLicense";
 import type { FabPageRequest, FabPageResponse } from "./fabPageRequest";
 
-export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action";
+// "terms": the account hasn't accepted Fab's licence agreement, which Fab asks for before a first claim.
+export type FabClaimOutcome = "claimed" | "owned" | "signed-out" | "not-free" | "failed" | "action" | "terms";
 
 export interface FabAsset {
   uid: string;
@@ -63,6 +64,13 @@ export async function claimFabAssets(
   const owned = first.status === 200 ? acquiredByUid(first.body) : null;
   if (!owned) return { signedIn: null, results: all("failed", { step: "states", status: first.status }) };
 
+  const toClaim = assets.filter((asset) => !owned.get(asset.uid.toLowerCase()));
+  const held = toClaim.length > 0 ? await accountHold(request, pause) : null;
+  if (held) {
+    const results = assets.map((asset): FabAssetResult => ({ ...asset, outcome: toClaim.includes(asset) ? held : "owned" }));
+    return { signedIn: held === "signed-out" ? false : held === "action" ? null : true, results };
+  }
+
   const results: FabAssetResult[] = [];
   let halted: "action" | "signed-out" | null = null;
   for (const asset of assets) {
@@ -79,6 +87,18 @@ export async function claimFabAssets(
     results.push(result);
   }
   return { signedIn: results.some((result) => result.outcome === "signed-out") ? false : true, results };
+}
+
+// Fab's own "Add to library" shows its licence agreement first while `hasAcceptedBuyerTos` isn't "accepted", and an add
+// sent without it answers 400. An answer without that field (Fab changed it, an outage) holds nothing back.
+async function accountHold(request: Request, pause: Pause): Promise<"terms" | "action" | "signed-out" | null> {
+  await pause(FAB_CALL_SPACING_MS);
+  const account = await request({ kind: "account" });
+  const stop = stoppedBy(account);
+  if (stop) return stop;
+  if (account.status !== 200 || !account.body || typeof account.body !== "object") return null;
+  const terms = (account.body as { hasAcceptedBuyerTos?: unknown }).hasAcceptedBuyerTos;
+  return typeof terms === "string" && terms !== "accepted" ? "terms" : null;
 }
 
 async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Request, pause: Pause): Promise<FabAssetResult> {
@@ -110,7 +130,9 @@ async function claimOne(asset: FabAsset, preferred: FabLicenseSlug, request: Req
   return { ...asset, outcome: "failed", step: "confirm", status: 200 };
 }
 
-export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | null {
+// The agreement comes first: an asset owned from before would otherwise hide that the rest wait for the user.
+export function fabClaimStage(results: readonly FabAssetResult[]): "ok" | "changed" | "action" | "terms" | null {
+  if (results.some((result) => result.outcome === "terms")) return "terms";
   if (results.some((result) => result.outcome === "claimed" || result.outcome === "owned")) return "ok";
   if (results.some((result) => result.outcome === "action")) return "action";
   return fabChangedResult(results) ? "changed" : null;

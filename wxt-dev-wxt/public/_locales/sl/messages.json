@@ -498,6 +498,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab nekatere brskalnike preveri, preden odgovori. Odprite fab.com v zavihku, počakajte, da se preverjanje konča, nato pritisnite »Preveri zdaj«."
   },
+  "healthFabTerms": {
+    "message": "Licenčna pogodba za Fab še ni sprejeta."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab najprej zahteva, da sprejmete njegovo licenčno pogodbo. Na fab.com v knjižnico dodajte eno brezplačno vsebino, sprejmite pogodbo, ki jo pokaže Fab, nato pritisnite »Prevzemi zdaj«."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab najprej zahteva, da sprejmete njegovo licenčno pogodbo. Na fab.com v knjižnico dodajte eno brezplačno vsebino, sprejmite pogodbo, ki jo pokaže Fab, nato pritisnite »Prevzemi« na kartici vsebine."
+  },
+  "healthOpenFab": {
+    "message": "Odpri fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Min. ocena"
   },

@@ -1,7 +1,7 @@
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { parseGameDate } from "@/entrypoints/utils/gameDates.ts";
 import { formatLocale, MessageKey, t, tPlural } from "@/entrypoints/utils/i18n.ts";
-import { HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
+import { HealthDetailKey, HealthError, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { PendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -148,8 +148,11 @@ const LIST_ONLY_HELP_KEYS: Partial<Record<HealthProblem, MessageKey>> = {
     unfinished: "healthUnfinishedHelpListOnly",
 };
 
-export function healthHelp(problem: HealthProblem, store: string, listOnly: boolean = false): string {
-    // Fab's "action" is its browser check: its tab is already closed and no Try again reruns it.
+export function healthHelp(problem: HealthProblem, store: string, listOnly: boolean = false, detailKey?: HealthDetailKey): string {
+    // Fab's "action" is its licence agreement or its browser check: its tab is already closed and no Try again reruns it.
+    if (store === Platforms.Fab && problem === "action" && detailKey === "healthFabTerms") {
+        return t(listOnly ? "healthFabTermsHelpListOnly" : "healthFabTermsHelp");
+    }
     if (store === Platforms.Fab && problem === "action") return t(listOnly ? "healthFabActionHelpListOnly" : "healthFabActionHelp");
     const key = (listOnly && LIST_ONLY_HELP_KEYS[problem]) || HEALTH_HELP_KEYS[problem];
     return t(key, store);

@@ -444,6 +444,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab bazı tarayıcıları yanıt vermeden önce doğrular. fab.com'u bir sekmede açın, doğrulamanın bitmesini bekleyin, sonra \"Kontrol et\" düğmesine basın."
   },
+  "healthFabTerms": {
+    "message": "Fab'in lisans sözleşmesi henüz kabul edilmedi."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab önce lisans sözleşmesini kabul etmenizi istiyor. fab.com'da kitaplığınıza ücretsiz bir varlık ekleyin, Fab'in gösterdiği sözleşmeyi kabul edin, sonra \"Şimdi al\" düğmesine basın."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab önce lisans sözleşmesini kabul etmenizi istiyor. fab.com'da kitaplığınıza ücretsiz bir varlık ekleyin, Fab'in gösterdiği sözleşmeyi kabul edin, sonra varlığın kartındaki \"Al\" düğmesine basın."
+  },
+  "healthOpenFab": {
+    "message": "fab.com'u aç"
+  },
   "steamMinRatingLabel": {
     "message": "Min. puan"
   },

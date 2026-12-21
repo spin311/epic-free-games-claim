@@ -444,6 +444,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab は応答する前に一部のブラウザをチェックします。タブで fab.com を開いてチェックが終わるのを待ち、「今すぐ確認」を押してください。"
   },
+  "healthFabTerms": {
+    "message": "Fab のライセンス契約にまだ同意していません。"
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab では最初にライセンス契約への同意が必要です。fab.com で無料アセットを 1 つライブラリに追加し、Fab が表示する契約に同意してから、「今すぐ入手」を押してください。"
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab では最初にライセンス契約への同意が必要です。fab.com で無料アセットを 1 つライブラリに追加し、Fab が表示する契約に同意してから、アセットのカードの「入手」を押してください。"
+  },
+  "healthOpenFab": {
+    "message": "fab.com を開く"
+  },
   "steamMinRatingLabel": {
     "message": "最低評価"
   },

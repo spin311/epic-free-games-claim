@@ -10365,10 +10365,11 @@ describe('Fab claims', () => {
   const answer = (status: number, body: unknown = null): FabPageResponse => ({ status, body, challenged: false });
 
   // fab.com signed in, as the probe saw it on Dec 20 2026: listings-states reads the library, add-to-library answers 204.
-  function signedInFab(owned: string[] = []) {
+  function signedInFab(owned: string[] = [], terms = 'accepted') {
     const library = new Set(owned);
     return (request: FabPageRequest): FabPageResponse => {
       if (request.kind === 'blade') return answer(200, fabBlade);
+      if (request.kind === 'account') return answer(200, { hasAcceptedBuyerTos: terms });
       if (request.kind === 'states') return answer(200, request.uids.map((uid) => ({ uid, acquired: library.has(uid) })));
       if (request.kind === 'listing') return answer(200, listings.find((listing) => listing.uid === request.uid));
       library.add(request.uid);
@@ -10576,6 +10577,37 @@ describe('Fab claims', () => {
     expect(await claimHealth()).toBeNull();
     expect(await claimLines()).toEqual(linesFor('signed-out'));
     expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it("asks for Fab's licence agreement and sends no add while it isn't accepted, then waits a day", async () => {
+    const { requests, create } = mockFabTab(signedInFab([], 'not_accepted'));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests.map((request) => request.kind)).toEqual(['states', 'account']);
+    expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabTerms' });
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(Object.keys(await getStorageItem<Record<string, string>>('fabClaimAttempts') ?? {})).toEqual(UIDS.map(fabLink));
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(await claimLines()).toEqual(linesFor('licence agreement not accepted'));
+
+    await runner.getFabGamesList(true, false);
+    expect(create).toHaveBeenCalledOnce();
+
+    await runner.getFabGamesList(true, true);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks for Fab's licence agreement on a card's pick too", async () => {
+    await setStorageItem('fabGames', listedAssets());
+    const { requests } = mockFabTab(signedInFab([], 'not_accepted'));
+    const runner = fabRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(UIDS[0]) } });
+    await vi.waitFor(async () => expect((await claimHealth())?.lastError).toMatchObject({ detailKey: 'healthFabTerms' }));
+
+    expect(requests.map((request) => request.kind)).toEqual(['states', 'account']);
   });
 
   it('records "changed" with the step and status when no asset was claimed', async () => {

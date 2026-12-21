@@ -496,6 +496,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab sprawdza niektóre przeglądarki, zanim odpowie. Otwórz fab.com w karcie, poczekaj na koniec sprawdzania, a potem kliknij „Sprawdź teraz”."
   },
+  "healthFabTerms": {
+    "message": "Umowa licencyjna Fab nie jest jeszcze zaakceptowana."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab najpierw prosi o zaakceptowanie swojej umowy licencyjnej. Na fab.com dodaj do biblioteki jeden darmowy zasób, zaakceptuj umowę wyświetloną przez Fab, a potem kliknij „Odbierz teraz”."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab najpierw prosi o zaakceptowanie swojej umowy licencyjnej. Na fab.com dodaj do biblioteki jeden darmowy zasób, zaakceptuj umowę wyświetloną przez Fab, a potem kliknij „Odbierz” na kafelku zasobu."
+  },
+  "healthOpenFab": {
+    "message": "Otwórz fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Min. ocena"
   },

@@ -471,6 +471,18 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab některé prohlížeče před odpovědí ověřuje. Otevřete fab.com v kartě, nechte ověření dokončit a potom stiskněte „Zkontrolovat“."
   },
+  "healthFabTerms": {
+    "message": "Licenční smlouva Fab zatím není přijatá."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab po vás nejprve chce přijetí své licenční smlouvy. Na fab.com přidejte do knihovny jeden bezplatný asset, přijměte smlouvu, kterou Fab zobrazí, a potom stiskněte „Získat nyní“."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab po vás nejprve chce přijetí své licenční smlouvy. Na fab.com přidejte do knihovny jeden bezplatný asset, přijměte smlouvu, kterou Fab zobrazí, a potom stiskněte „Získat“ na dlaždici assetu."
+  },
+  "healthOpenFab": {
+    "message": "Otevřít fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Min. hodnocení"
   },
