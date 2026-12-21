@@ -33,9 +33,10 @@ export function markSteamOwned(games: FreeGame[], owned: ReadonlySet<number> | n
   });
 }
 
-// An empty list is what Steam answers without the session, so like no answer it keeps the last known marks
-// (#426). A list with apps decides: a refund or another account takes a mark away.
-export function markSteamList(games: FreeGame[], owned: ReadonlySet<number> | null, previous: readonly FreeGame[]): FreeGame[] {
+// The marks the popup shows. An empty list is what Steam answers without the session, so the last known marks
+// stay on show (#426); never for claims, since an account that owns nothing answers the same. A list with apps
+// decides: a refund or another account takes a mark away.
+export function withShownSteamMarks(games: FreeGame[], owned: ReadonlySet<number> | null, previous: readonly FreeGame[]): FreeGame[] {
   return owned && owned.size > 0 ? markSteamOwned(games, owned) : withLastSteamMarks(games, previous);
 }
 

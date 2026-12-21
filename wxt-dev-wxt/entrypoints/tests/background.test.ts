@@ -3211,7 +3211,7 @@ describe('Steam ownership', () => {
     const storedMarks = async () =>
       (await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames'))?.map((g) => [g.title, g.claimed ?? false]);
 
-    it('is what Steam answers without the session, so the last known marks stay', async () => {
+    it('is what Steam answers without the session, so the last known marks stay on show', async () => {
       await setStorageItem('steamGames', [
         { title: 'Owned Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Owned_Game/', img: '', claimed: true },
         { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
@@ -3224,7 +3224,24 @@ describe('Steam ownership', () => {
       await runner.getSteamGamesList(true, true);
 
       expect(await storedMarks()).toEqual([['Owned Game', true], ['New Game', true]]);
-      expect(claimed).toEqual([]);
+      expect(claimed).toEqual(['Owned Game', 'New Game']);
+    });
+
+    // An account that owns nothing answers the same: marks stored for another account must not cost it a free game.
+    it("still claims a game marked for another account, once a day", async () => {
+      await setStorageItem('steamGames', [
+        { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
+      ]);
+      stubSteam({ rgOwnedApps: [] });
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+      await runner.getSteamGamesList(true);
+      await runner.getSteamGamesList(true);
+
+      expect(await storedMarks()).toEqual([['Owned Game', false], ['New Game', true]]);
+      expect(claimed).toEqual(['Owned Game', 'New Game']);
     });
 
     // The same game's link comes with `?snr=` from a search tab and with another slug from Steam's search.
@@ -3259,7 +3276,7 @@ describe('Steam ownership', () => {
 
   // A search tab's rows carry no ownership answer.
   describe("a Steam search tab's listing", () => {
-    it('keeps the last known marks and opens no claim tab for a marked game', async () => {
+    it('keeps the last known marks on show and claims as before', async () => {
       await setStorageItem('steamGames', [
         { title: 'Owned Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Owned_Game/', img: '', claimed: true },
       ]);
@@ -3283,7 +3300,7 @@ describe('Steam ownership', () => {
 
       const stored = await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames');
       expect(stored?.map((g) => [g.title, g.claimed ?? false])).toEqual([['Owned Game', true], ['New Game', false]]);
-      expect(claimed).toEqual(['New Game']);
+      expect(claimed).toEqual(['Owned Game', 'New Game']);
     });
   });
 });
