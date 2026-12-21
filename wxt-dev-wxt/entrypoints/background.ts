@@ -22,7 +22,7 @@ import {
   SteamFreeLicenseOutcome,
 } from "@/entrypoints/utils/steamFreeLicense.ts";
 import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
-import {GOG_HOME_URL, fetchGiveaway, withKnownGogMark} from "@/entrypoints/utils/gogGiveaway.ts";
+import {GOG_HOME_URL, fetchGiveaway, storeGogGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 
 type GogClaimAttempt = { title: string; at: string };
 import {markSteamOwned, parseSteamOwnedApps, STEAM_OWNERSHIP_RECHECK_MS, STEAM_USERDATA_URL, steamAppId, withLastSteamMarks, withShownSteamMarks} from "@/entrypoints/utils/steamOwnership.ts";
@@ -2515,8 +2515,7 @@ export const background = {
   // thrown, not recorded as signed out, and checkGog retries from a real gog.com tab.
   async getGogGamesList(shouldClaim: boolean = true, force: boolean = false) {
     const lookup = await fetchGiveaway((input, init) => this.fetchStore(input, init));
-    const game = withKnownGogMark(lookup.game, await getStorageItem<unknown>("gogGames"));
-    await setStorageItem("gogGames", game ? [game] : []);
+    const game = await storeGogGiveaway(lookup.game);
     if (lookup.unauthorized) {
       throw new SignedOutError("GOG giveaway status requires a signed-in session");
     }

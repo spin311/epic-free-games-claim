@@ -3,10 +3,9 @@ import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {browser} from "wxt/browser";
 import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
-import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, waitForRedeemConfirmation, withKnownGogMark} from "@/entrypoints/utils/gogGiveaway.ts";
+import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
 import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
@@ -119,10 +118,8 @@ export default defineContentScript({
             // Here a 401 is authoritative: the request went out from gog.com
             // itself, so a rejected session really is a signed-out user.
             await recordLoginState(Platforms.GOG, !lookup.unauthorized);
-            // The game comes from the public homepage, so it's listed either
-            // way; no giveaway running clears the last one.
-            const game = withKnownGogMark(lookup.game, await getStorageItem<unknown>("gogGames"));
-            await setStorageItem("gogGames", game ? [game] : []);
+            // The game comes from the public homepage, so it's listed either way.
+            const game = await storeGogGiveaway(lookup.game);
             if (lookup.unauthorized || !game || game.claimed === true) {
                 await closeCurrentTab();
                 return;

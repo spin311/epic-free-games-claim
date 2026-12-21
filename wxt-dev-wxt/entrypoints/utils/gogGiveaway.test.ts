@@ -15,10 +15,13 @@ import {
   readGogSession,
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
+  storeGogGiveaway,
   withKnownGogMark,
 } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
+import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
+import { fakeBrowser } from 'wxt/testing';
 
 describe('buildRedeemUrl', () => {
   it('builds a gog.com/redeem URL carrying the code as a query param', () => {
@@ -453,5 +456,20 @@ describe('withKnownGogMark', () => {
   it('reads no mark from a stored value that is not a list', () => {
     expect(withKnownGogMark(deadAge, { claimed: true })).toEqual(deadAge);
     expect(withKnownGogMark(null, [{ ...deadAge, claimed: true }])).toBeNull();
+  });
+});
+
+describe('storeGogGiveaway', () => {
+  const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+
+  it('stores the giveaway with its kept mark, and none when no giveaway runs', async () => {
+    fakeBrowser.reset();
+    await setStorageItem('gogGames', [{ ...deadAge, claimed: true }]);
+
+    await expect(storeGogGiveaway(deadAge)).resolves.toEqual({ ...deadAge, claimed: true });
+    expect(await getStorageItem('gogGames')).toEqual([{ ...deadAge, claimed: true }]);
+
+    await expect(storeGogGiveaway(null)).resolves.toBeNull();
+    expect(await getStorageItem('gogGames')).toEqual([]);
   });
 });

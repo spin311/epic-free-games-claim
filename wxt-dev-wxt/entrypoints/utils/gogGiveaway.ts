@@ -3,10 +3,12 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
 import type { LoginState } from "@/entrypoints/utils/loginState.ts";
+import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
 
 // GOG's store client calls these two for its giveaway button: the status
 // (whether this account has claimed it) and the claim itself.
 export const GOG_HOME_URL = "https://www.gog.com/";
+export const GOG_GAMES_KEY = "gogGames";
 export const GOG_STATUS_URL = "https://www.gog.com/giveaway/status";
 export const GOG_CLAIM_URL = "https://www.gog.com/giveaway/claim";
 // English for gog.content.ts, which finds the form's buttons by label: a bare /redeem follows
@@ -163,6 +165,15 @@ export function withKnownGogMark(game: FreeGame | null, listed: unknown): FreeGa
     const wasClaimed = listed.some((entry: FreeGame | null) =>
         entry?.link === game.link && entry.title === game.title && entry.claimed === true);
     return wasClaimed ? { ...game, claimed: true } : game;
+}
+
+// The giveaway the homepage lists, with its kept mark; none running clears the last one.
+export async function storeGogGiveaway(game: FreeGame | null): Promise<FreeGame | null> {
+    const stored = await updateStorageItem<FreeGame[]>(GOG_GAMES_KEY, (listed) => {
+        const kept = withKnownGogMark(game, listed);
+        return kept ? [kept] : [];
+    });
+    return stored?.[0] ?? null;
 }
 
 // Asked from a gog.com page, where the status answers 401 only when signed out

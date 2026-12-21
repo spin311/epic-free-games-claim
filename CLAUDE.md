@@ -365,7 +365,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   the curated list or the other sources, and is thrown afterwards, named, so Epic's health shows it,
   `gogGiveaway.ts` (only the giveaway status's 200 decides the listed game's `claimed` mark: a 401, which the worker's
   request can get without the cookie, or a 404 keeps the mark the list had for the same link and title, a confirmed
-  claim's included (`withKnownGogMark`, in `getGogGamesList` and `gog.content.ts`); a game marked claimed gets no claim tab),
+  claim's included (`withKnownGogMark`; `getGogGamesList` and `gog.content.ts` both write the list through
+  `storeGogGiveaway`, an `updateStorageItem`); a game marked claimed gets no claim tab),
   `indieGalaGiveaway.ts` (IndieGala claims like Epic's: `indieGalaGames` is only the
   popup's list. A freebie is done once its claim tab reports `ok` or `added` (`indieGalaClaimResult` →
   `indieGalaClaimed`, by slug, pruned to what's listed), which also marks it `claimed` ("In Library") in
