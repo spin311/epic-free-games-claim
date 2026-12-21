@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "Auto-reclamar"
   },
+  "autoCheckSwitch": {
+    "message": "Auto-revisar"
+  },
   "autoClaimPaused": {
     "message": "en pausa"
   },

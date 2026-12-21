@@ -94,6 +94,11 @@ describe('storeNeedsYou', () => {
     expect(storeNeedsYou(null, null, true)).toBe(false);
     expect(storeNeedsYou(null, null, null)).toBe(false);
   });
+
+  it('is false for a sign-out list-only mode leaves out, but true for a problem', () => {
+    expect(storeNeedsYou(null, null, false, false)).toBe(false);
+    expect(storeNeedsYou(changed, null, false, false)).toBe(true);
+  });
 });
 
 describe('markBadgeSeen', () => {

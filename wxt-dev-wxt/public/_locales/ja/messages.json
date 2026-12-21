@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "自動入手"
   },
+  "autoCheckSwitch": {
+    "message": "自動確認"
+  },
   "autoClaimPaused": {
     "message": "一時停止中"
   },

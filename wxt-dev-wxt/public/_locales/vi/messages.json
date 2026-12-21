@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "Tự động nhận"
   },
+  "autoCheckSwitch": {
+    "message": "Tự động kiểm tra"
+  },
   "autoClaimPaused": {
     "message": "đã tạm dừng"
   },

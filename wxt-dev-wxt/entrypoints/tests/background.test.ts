@@ -9457,6 +9457,27 @@ describe('skip rules', () => {
   });
 });
 
+describe('a sign-out in list-only mode', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it("needs the user only for a day after that store's card was claimed", async () => {
+    const runner = Object.create(background);
+    withAccess(runner, []);
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('steamLoggedIn', false);
+
+    expect((await runner.readRunResult()).needsYou).toBe(true);
+
+    await setStorageItem('listOnly', true);
+    expect((await runner.readRunResult()).needsYou).toBe(false);
+
+    await setStorageItem('cardClaimAt', { [Platforms.Steam]: new Date().toISOString() });
+    expect((await runner.readRunResult()).needsYou).toBe(true);
+  });
+});
+
 describe('a code that waits to be redeemed', () => {
   const waiting = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://example.com/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
 
@@ -10642,6 +10663,7 @@ describe('Fab claims', () => {
     await runner.getFabGamesList(true, false);
 
     expect(requests.filter((request) => request.kind === 'acceptAgreement')).toEqual([{ kind: 'acceptAgreement', version: '1' }]);
+    expect(await getStorageItem('cardClaimAt')).toBeNull();
     expect(requests.filter((request) => request.kind === 'add')).toHaveLength(UIDS.length);
     expect((await claimHealth())?.lastError ?? null).toBeNull();
     expect(await logLines()).toContain("Fab: accepted Fab's licence agreement for the account, which Fab asks for before a first claim");
@@ -10679,6 +10701,7 @@ describe('Fab claims', () => {
     await runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(UIDS[0]) } });
 
     expect(requests.map((request) => request.kind)).toEqual(['states', 'account', 'listing', 'agreement', 'acceptAgreement', 'account', 'add', 'states']);
+    expect(Object.keys(await getStorageItem<Record<string, string>>('cardClaimAt') ?? {})).toEqual([Platforms.Fab]);
   });
 
   it('records "changed" with the step and status when no asset was claimed', async () => {

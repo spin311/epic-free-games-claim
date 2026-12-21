@@ -68,3 +68,47 @@ describe('a Log in link', () => {
     expect(await getStorageItem(LOGIN_LINK_OPENED_KEY)).toEqual({ platform: Platforms.Epic, at: '2026-12-21T15:00:00.000Z' });
   });
 });
+
+// List-only mode lists without signing in: a recorded sign-out is no warning there (Dec 21 2026).
+describe('in list-only mode', () => {
+  it('shows no sign-in notice above the tabs', async () => {
+    await setStorageItem('epicLoggedIn', false);
+    await setStorageItem('listOnly', true);
+
+    const container = await render(createElement(SignInNotice));
+
+    expect(container.querySelector('.sign-in-notice')).toBeNull();
+  });
+
+  it("keeps a store's Log in link in Settings, without the warning colour", async () => {
+    await setStorageItem('listOnly', true);
+
+    const container = await render(createElement(LoginStatus, { state: false, loginUrl: 'https://www.fab.com/', platform: Platforms.Fab }));
+
+    const link = container.querySelector('a.login-status')!;
+    expect(link.classList.contains('logged-out')).toBe(false);
+    expect(link.classList.contains('unchecked')).toBe(true);
+  });
+
+  it("shows both for a store whose card was claimed in the last day, since that claim needs the sign-in", async () => {
+    await setStorageItem('fabLoggedIn', false);
+    await setStorageItem('fabCheck', true);
+    await setStorageItem('listOnly', true);
+    await setStorageItem('cardClaimAt', { [Platforms.Fab]: new Date().toISOString() });
+
+    const notice = await render(createElement(SignInNotice));
+    expect(notice.querySelector('.sign-in-notice')?.textContent).toContain('Fab');
+    act(() => root?.unmount());
+
+    const status = await render(createElement(LoginStatus, { state: false, loginUrl: 'https://www.fab.com/', platform: Platforms.Fab }));
+    expect(status.querySelector('a.login-status')!.classList.contains('logged-out')).toBe(true);
+  });
+
+  it('shows the notice as before with list-only mode off', async () => {
+    await setStorageItem('epicLoggedIn', false);
+
+    const notice = await render(createElement(SignInNotice));
+    expect(notice.querySelector('.sign-in-notice')).not.toBeNull();
+  });
+});
+

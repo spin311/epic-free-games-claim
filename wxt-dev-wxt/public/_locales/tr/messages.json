@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "Otomatik alım"
   },
+  "autoCheckSwitch": {
+    "message": "Otomatik kontrol"
+  },
   "autoClaimPaused": {
     "message": "duraklatıldı"
   },

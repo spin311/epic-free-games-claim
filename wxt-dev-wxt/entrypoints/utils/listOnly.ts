@@ -10,6 +10,19 @@ export function isListOnly(value: unknown): boolean {
     return value === true;
 }
 
+// When a card's Claim was last sent, per store. List-only mode lists without signing in, so a sign-out warns there
+// only for a day after that store's card was claimed: that claim needs the sign-in.
+export const CARD_CLAIM_AT_KEY = "cardClaimAt";
+export const CARD_CLAIM_SIGN_IN_WINDOW_MS = 24 * 60 * 60_000;
+
+export function isSignOutShown(listOnly: boolean, cardClaimAt: unknown, platform: Platforms, now: Date): boolean {
+    if (!listOnly) return true;
+    if (!cardClaimAt || typeof cardClaimAt !== "object") return false;
+    const at = (cardClaimAt as Record<string, unknown>)[platform];
+    const elapsed = now.getTime() - (typeof at === "string" ? Date.parse(at) : NaN);
+    return elapsed >= 0 && elapsed <= CARD_CLAIM_SIGN_IN_WINDOW_MS;
+}
+
 // The background claims only a game it finds in the store's list. Not Prime Gaming: its claims page
 // claims every unclaimed offer in one visit.
 export const PICKABLE_GAME_LISTS = {

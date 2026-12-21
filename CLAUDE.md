@@ -124,7 +124,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   default off): `runFreeGamesChecks` still lists every store that's on (Epic with its effective
   extras) but passes `shouldClaim` false to each, so no claim tab, wheel spin or Prime Gaming claim;
   "Try again" (`retryEpicClaim`) only lists, and a store page's `claimFreeGames` (fallback tabs) is
-  logged, not claimed; the run's log line says `list only`. Switched on during a run (an Epic claim run can take
+  logged, not claimed; the run's log line says `list only`. Listing needs no sign-in, so a recorded sign-out is no
+  warning there (`listOnly.ts`' `isSignOutShown`): no `SignInNotice` line, no "!" (`storeNeedsYou`), and Settings'
+  "Log in" link keeps its place without the warning colour. A card's Claim needs the sign-in, so for a day after one
+  (`cardClaimAt`, per store, stamped by `claimPick`) that store's sign-out warns as outside the mode. The schedule switch reads "Auto-check"
+  (`autoCheckSwitch`), as "Claim now" reads "Check now". Switched on during a run (an Epic claim run can take
   minutes), it stops the claims still to come: `claimGames` opens no more claim tabs (logged "stopped because
   list-only mode was switched on"; the first game of a list asks only about list-only, as "Claim now" always has)
   and the stores after it only list; a card's pick is still claimed. The popup's card "Claim" sends

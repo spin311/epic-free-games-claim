@@ -8,11 +8,16 @@ import { t } from "@/entrypoints/utils/i18n.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { EPIC_SIGN_IN_FAQ_URL, EPIC_SIGN_OUTS_KEY, keepsSigningOut } from "@/entrypoints/utils/epicSignOuts.ts";
 import { withSiteLanguage } from "@/entrypoints/utils/siteLanguage.ts";
+import { CARD_CLAIM_AT_KEY, isListOnly, isSignOutShown, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 
 // Above the tabs, so it shows on whichever tab the popup opens: the toolbar's
-// "!" after a run often means a store that's switched on is signed out.
+// "!" after a run often means a store that's switched on is signed out. List-only
+// mode lists without signing in: there it names only a store whose card was claimed lately.
 function SignInNotice() {
-    const stores = useSignedOutStores();
+    const listOnly = isListOnly(useStorageValue<boolean>(LIST_ONLY_KEY));
+    const cardClaimAt = useStorageValue<unknown>(CARD_CLAIM_AT_KEY);
+    const now = new Date();
+    const stores = useSignedOutStores().filter((platform) => isSignOutShown(listOnly, cardClaimAt, platform, now));
     const primeRegionalHost = useStorageValue<string>(PRIME_REGIONAL_HOST_KEY);
     const epicSignOuts = useStorageValue<unknown>(EPIC_SIGN_OUTS_KEY);
     if (stores.length === 0) return null;

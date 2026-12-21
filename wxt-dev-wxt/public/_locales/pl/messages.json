@@ -224,6 +224,9 @@
   "autoClaimSwitch": {
     "message": "Automatyczne odbieranie"
   },
+  "autoCheckSwitch": {
+    "message": "Automatyczne sprawdzanie"
+  },
   "autoClaimPaused": {
     "message": "wstrzymane"
   },

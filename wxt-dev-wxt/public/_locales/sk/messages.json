@@ -206,6 +206,9 @@
   "autoClaimSwitch": {
     "message": "Automatické získavanie"
   },
+  "autoCheckSwitch": {
+    "message": "Automatická kontrola"
+  },
   "autoClaimPaused": {
     "message": "pozastavené"
   },

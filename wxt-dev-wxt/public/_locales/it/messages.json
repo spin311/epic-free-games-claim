@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "Riscatto automatico"
   },
+  "autoCheckSwitch": {
+    "message": "Controllo automatico"
+  },
   "autoClaimPaused": {
     "message": "in pausa"
   },

@@ -224,6 +224,9 @@
   "autoClaimSwitch": {
     "message": "Samodejni prevzem"
   },
+  "autoCheckSwitch": {
+    "message": "Samodejno preverjanje"
+  },
   "autoClaimPaused": {
     "message": "zaustavljeno"
   },

@@ -224,6 +224,9 @@
   "autoClaimSwitch": {
     "message": "Автозбір"
   },
+  "autoCheckSwitch": {
+    "message": "Автоперевірка"
+  },
   "autoClaimPaused": {
     "message": "на паузі"
   },

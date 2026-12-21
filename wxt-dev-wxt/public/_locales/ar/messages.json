@@ -260,6 +260,9 @@
   "autoClaimSwitch": {
     "message": "الحصول التلقائي"
   },
+  "autoCheckSwitch": {
+    "message": "الفحص التلقائي"
+  },
   "autoClaimPaused": {
     "message": "متوقف"
   },

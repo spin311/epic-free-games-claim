@@ -217,6 +217,10 @@
     "message": "Auto-claim",
     "description": "Settings: label of the on/off switch for scheduled checks. Shares a row with the Claim now button."
   },
+  "autoCheckSwitch": {
+    "message": "Auto-check",
+    "description": "Settings: label of the switch for scheduled checks while \"List only, don't claim\" is on, in place of Auto-claim: the checks then only list games. Shares a row with the Check now button; keep it as short as Auto-claim."
+  },
   "autoClaimPaused": {
     "message": "paused",
     "description": "Settings: shown after the Auto-claim switch, in grey, while it is off."

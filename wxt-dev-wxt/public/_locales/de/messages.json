@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "Automatisch sichern"
   },
+  "autoCheckSwitch": {
+    "message": "Automatisch prüfen"
+  },
   "autoClaimPaused": {
     "message": "pausiert"
   },

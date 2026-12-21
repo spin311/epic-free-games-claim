@@ -245,7 +245,9 @@ import {
   withWaitNote,
 } from "@/entrypoints/utils/claimPacing.ts";
 import {
+  CARD_CLAIM_AT_KEY,
   isListOnly,
+  isSignOutShown,
   LIST_ONLY_KEY,
   GamePick,
   parseGamePick,
@@ -919,15 +921,17 @@ export const background = {
     const stored = await getStorageItems([
       ...enabled.flatMap((platform) => [healthKey(platform, "check"), healthKey(platform, "claim"), LOGIN_STATE_KEYS[platform]]),
       "counter", BADGE_SEEN_COUNTER_KEY, LIST_ONLY_KEY, PRIME_REGIONAL_HOST_KEY,
-      PENDING_REDEMPTIONS_STORAGE_KEY,
+      PENDING_REDEMPTIONS_STORAGE_KEY, CARD_CLAIM_AT_KEY,
     ]);
+    const listOnly = isListOnly(stored[LIST_ONLY_KEY]);
+    const now = new Date();
     const needsYou = enabled.some((platform) => storeNeedsYou(
         stored[healthKey(platform, "check")] ?? null,
         stored[healthKey(platform, "claim")] ?? null,
         stored[LOGIN_STATE_KEYS[platform]] ?? null,
+        isSignOutShown(listOnly, stored[CARD_CLAIM_AT_KEY], platform, now),
     )) || (enabled.includes(Platforms.PrimeGaming) && lacksRegionalAccess(stored[PRIME_REGIONAL_HOST_KEY], granted))
         || hasPendingRedemptions(stored[PENDING_REDEMPTIONS_STORAGE_KEY]);
-    const listOnly = isListOnly(stored[LIST_ONLY_KEY]);
     return {
       needsYou,
       claimedSinceSeen: claimedSince(stored.counter, stored[BADGE_SEEN_COUNTER_KEY]),
@@ -2378,6 +2382,7 @@ export const background = {
       return;
     }
     if (!(await this.recordListedClaim(pick.platform, game))) return;
+    await updateStorageItem<Record<string, string>>(CARD_CLAIM_AT_KEY, (stored) => ({ ...(stored ?? {}), [pick.platform]: new Date().toISOString() }));
     await logActivity(`${pick.platform}: claiming ${pageAddress(game.link)}, picked in the popup`);
     if (pick.platform === Platforms.Fab) await this.runFabClaimTab([game], { pickedByUser: true });
     else await this.claimGames([game], undefined, { pickedByUser: true });

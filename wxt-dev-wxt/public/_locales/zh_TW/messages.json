@@ -188,6 +188,9 @@
   "autoClaimSwitch": {
     "message": "自動領取"
   },
+  "autoCheckSwitch": {
+    "message": "自動檢查"
+  },
   "autoClaimPaused": {
     "message": "已暫停"
   },
