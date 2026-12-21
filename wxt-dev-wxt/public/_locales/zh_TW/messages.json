@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Free Game Claimer：自動領取 Epic、Steam、GOG 免費遊戲"
+    "message": "Free Game Claimer：Epic、Steam、GOG、Prime"
   },
   "extDescription": {
     "message": "自動領取 Epic Games Store、Steam、GOG、IndieGala 和 Prime Gaming 的免費遊戲。保持登入即可。"
@@ -280,10 +280,10 @@
     }
   },
   "loginSignedOutTooltip": {
-    "message": "上次領取時未登入，無法領取免費遊戲。點擊登入。"
+    "message": "上次領取時未登入，無法領取免費遊戲。按一下即可登入。"
   },
   "loginUncheckedTooltip": {
-    "message": "尚未檢查，點擊登入。"
+    "message": "尚未檢查，按一下即可登入。"
   },
   "primeNoMembership": {
     "message": "無 Prime"
@@ -350,7 +350,7 @@
     }
   },
   "healthActionHelp": {
-    "message": "$STORE$ 需要你先在遊戲頁面上完成一個步驟，例如確認年齡或通過安全驗證。在開啟的分頁中完成後會自動繼續領取，完成後也可以點「重試」。",
+    "message": "$STORE$ 需要你先在遊戲頁面上完成一個步驟，例如確認年齡或通過安全驗證。在開啟的分頁中完成後會自動繼續領取，完成後也可以按「重試」。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -359,7 +359,7 @@
     }
   },
   "healthUnfinishedHelp": {
-    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點「重試」，或等下次檢查時自動重試。",
+    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。按「重試」，或等下次檢查時自動重試。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -368,7 +368,7 @@
     }
   },
   "healthActionHelpListOnly": {
-    "message": "$STORE$ 需要你先在遊戲頁面上完成一個步驟，例如確認年齡或通過安全驗證。在開啟的分頁中完成後會自動繼續領取，完成後也可以點遊戲卡片上的「領取」。",
+    "message": "$STORE$ 需要你先在遊戲頁面上完成一個步驟，例如確認年齡或通過安全驗證。在開啟的分頁中完成後會自動繼續領取，完成後也可以按遊戲卡片上的「領取」。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -377,7 +377,7 @@
     }
   },
   "healthUnfinishedHelpListOnly": {
-    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。點遊戲卡片上的「領取」重試。",
+    "message": "$STORE$ 上的一次領取在遊戲加入前中斷了。按遊戲卡片上的「領取」重試。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -401,7 +401,7 @@
     "message": "Epic 結帳未完成，明天會重試"
   },
   "healthNotFree": {
-    "message": "需要付費"
+    "message": "此帳號需付費"
   },
   "healthNotFreeHelp": {
     "message": "$STORE$ 結帳頁面顯示這款遊戲需要付費（擴充功能原本將其列為免費），因此擴充功能沒有下單，稍後會再嘗試領取這款遊戲。",
@@ -431,10 +431,10 @@
     "message": "Fab 的瀏覽器驗證未完成。"
   },
   "healthFabActionHelp": {
-    "message": "Fab 會在回應前驗證部分瀏覽器。請在分頁中開啟 fab.com，等待驗證完成，然後點「立即領取」。"
+    "message": "Fab 會在回應前驗證部分瀏覽器。請在分頁中開啟 fab.com，等待驗證完成，然後按「立即領取」。"
   },
   "healthFabActionHelpListOnly": {
-    "message": "Fab 會在回應前驗證部分瀏覽器。請在分頁中開啟 fab.com，等待驗證完成，然後點「立即檢查」。"
+    "message": "Fab 會在回應前驗證部分瀏覽器。請在分頁中開啟 fab.com，等待驗證完成，然後按「立即檢查」。"
   },
   "steamMinRatingLabel": {
     "message": "最低評價"
@@ -516,7 +516,7 @@
     "message": "Free Game Claimer：依此頁面的要求完成後，領取會自動完成。"
   },
   "epicTurnNotice": {
-    "message": "Free Game Claimer：領取會自動繼續，無需點擊任何按鈕。"
+    "message": "Free Game Claimer：領取會自動繼續，不需要按任何按鈕。"
   },
   "captchaTabTitle": {
     "message": "驗證碼"
@@ -619,7 +619,7 @@
     "message": "依平台篩選"
   },
   "comingNextTitle": {
-    "message": "即將免費 ($COUNT$)",
+    "message": "即將免費（$COUNT$）",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -634,7 +634,7 @@
     "message": "取消隱藏"
   },
   "hiddenTitle": {
-    "message": "已隱藏 ($COUNT$)",
+    "message": "已隱藏（$COUNT$）",
     "placeholders": {
       "count": { "content": "$1", "example": "2" }
     }
