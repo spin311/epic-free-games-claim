@@ -20,9 +20,11 @@ const IPV6_ADDRESS = new RegExp(
 );
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 export const REMOVED_VALUE = "removed";
-// The messages script also holds the checkout's page state: the account's id, and Epic's payment and analytics
-// client keys, which secret scanners flag (Fab's checkout, Dec 21 2026). Quotes may come escaped.
-const PAGE_STATE_SECRET = /(\\?"(?:identityId|adyenClientKey|statsigClientKey)\\?"\s*:\s*\\?")[^"\\]*/g;
+// The messages script also sets the checkout's page state: the account's id, the purchase token, and Epic's payment
+// and analytics client keys, which secret scanners flag; Cloudflare's beacon attribute has a token too (Dec 21 2026).
+// A JSON key, quoted or escaped, or an assignment; a key that only ends in one of these names stays.
+const PAGE_STATE_SECRET =
+    /((?<!\w)\\?"?(?:identityId|adyenClientKey|statsigClientKey|purchaseToken|token)\\?"?\s*[:=]\s*\\?")[^"\\]*/g;
 const HIDDEN_INPUT = 'input[type="hidden"]';
 const INITIAL_PLACEHOLDER = "P";
 // The account's display name and its initial sit in `.purchase-avatar` (Dec 14 2026).
