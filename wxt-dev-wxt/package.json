@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "canary": "vitest run --config vitest.canary.config.ts",
     "release-check": "vitest run --config vitest.release.config.ts",
+    "offline-claims": "vitest run --config vitest.offline.config.ts",
     "live-claim": "node release/liveClaim.mjs",
     "store-images": "node ../store-assets/tools/make-images.mjs",
     "postinstall": "wxt prepare"

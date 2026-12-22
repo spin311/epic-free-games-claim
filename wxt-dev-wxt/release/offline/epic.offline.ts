@@ -1,0 +1,86 @@
+import { describe, expect, it, type TestContext } from 'vitest';
+import { EPIC_GAME, type EpicMode, epicStore } from './epicStore';
+import { openWith, waitUntil } from './offlineChrome';
+
+// A paid order is held for epic.content.ts's CHECKOUT_TIMEOUT_MS (120 s) before the claim gives up.
+const PAID_ORDER_TIMEOUT_MS = 170_000;
+const EPIC_KEY = `p/${EPIC_GAME.slug}`;
+
+async function claimWith(test: TestContext, mode: EpicMode) {
+  const store = epicStore(mode);
+  const chrome = await openWith(test, store, 'epicCheck');
+  await chrome.claimNow();
+  const waitForWarning = (problem: string) =>
+    waitUntil(`the "${problem}" warning`, async () => (await chrome.stored()).epicClaimHealth?.lastError?.problem === problem);
+  return { store, chrome, waitForWarning };
+}
+
+describe.concurrent('Epic', () => {
+  it('orders a free game once and records it', async (test) => {
+    const { store, chrome } = await claimWith(test, 'free');
+    const stored = await chrome.runEnd();
+    expect(store.orders).toEqual(['Add to library']);
+    expect(stored.epicClaimed).toEqual([EPIC_KEY]);
+    expect(await chrome.claims()).toEqual({ count: 1, titles: [EPIC_GAME.title] });
+
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(store.orders).toHaveLength(1);
+  });
+
+  it('never places a paid order', async (test) => {
+    const { store, chrome } = await claimWith(test, 'paid');
+    const stored = await chrome.runEnd(PAID_ORDER_TIMEOUT_MS);
+    expect(store.orders).toEqual([]);
+    expect(stored.epicClaimed ?? []).toEqual([]);
+    expect(stored.epicClaimHealth.lastError.problem).toBe('notFree');
+    expect((await chrome.claims()).count).toBe(0);
+  });
+
+  it('stops when the order asks for payment after "Add to library"', async (test) => {
+    const { store, chrome } = await claimWith(test, 'repriced');
+    const stored = await chrome.runEnd();
+    expect(store.orders).toEqual([]);
+    expect(stored.epicClaimHealth.lastError.problem).toBe('changed');
+    expect((await chrome.claims()).count).toBe(0);
+  });
+
+  it('leaves a captcha to the user and finishes the claim after it', async (test) => {
+    const { store, chrome, waitForWarning } = await claimWith(test, 'captcha');
+    await waitForWarning('captcha');
+    expect(await chrome.storeTab(EPIC_GAME.slug)?.title()).toContain('⚠');
+    expect(store.orders).toEqual([]);
+
+    store.solveCaptcha();
+    const stored = await chrome.runEnd();
+    expect(store.orders).toHaveLength(1);
+    expect(stored.epicClaimed).toEqual([EPIC_KEY]);
+  });
+
+  it("goes on with the claim after Cloudflare's check", async (test) => {
+    const { store, chrome, waitForWarning } = await claimWith(test, 'securityCheck');
+    await waitForWarning('action');
+    expect(store.orders).toEqual([]);
+
+    store.passSecurityCheck();
+    await chrome.storeTab(EPIC_GAME.slug)?.reload();
+    await chrome.runEnd();
+    expect(store.orders).toHaveLength(1);
+  });
+
+  it('orders nothing signed out, and says so', async (test) => {
+    const { store, chrome } = await claimWith(test, 'signedOut');
+    const stored = await chrome.runEnd();
+    expect(store.orders).toEqual([]);
+    expect(stored.epicLoggedIn).toBe(false);
+    expect(stored.epicClaimed ?? []).toEqual([]);
+  });
+
+  it('counts nothing for a game already in the library', async (test) => {
+    const { store, chrome } = await claimWith(test, 'owned');
+    const stored = await chrome.runEnd();
+    expect(store.orders).toEqual([]);
+    expect(stored.epicClaimed).toEqual([EPIC_KEY]);
+    expect((await chrome.claims()).count).toBe(0);
+  });
+});

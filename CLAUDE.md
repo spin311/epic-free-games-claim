@@ -40,6 +40,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
+| Offline claims | `npm run offline-claims` (after `npm run build`; needs `npx playwright install chromium`; add `epic`, `steam`, `gog` or `indieGala` for one store; Epic's paid order takes 2 minutes) |
 | Live claim | `npm run live-claim` (after `npm run build`; plain Google Chrome on the test profile `~/.fgc-test/chrome-profile`, no debugging connection: you load the build, sign in and press Claim now, it reads the result from disk; see `RELEASING.md`). On a pass it prints a `live-claim: PASS <version> build <hash>` line; a pull request that changes the version fails `release-gate.yml` until its description has that line for its own build (`release/buildHash.mjs`) |
 | Capture build | `npm run build:capture` (`dist/chrome-mv3-capture`; saves a checkout it reads free, just before the click, and stops without ordering; also a checkout still held at the deadline; for `entrypoints/tests/fixtures/epic-checkout/`, see its README; the production build has none of it) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
@@ -57,6 +58,20 @@ language gives whole numbers, which `localeParity.test.ts` asks for and `tPlural
 Tests use WXT's Vitest integration (`WxtVitest`), which mocks `#imports`/`browser`/`storage`.
 DOM-dependent suites run under `jsdom`; storage suites use `// @vitest-environment node` to
 avoid an esbuild/jsdom `TextEncoder` clash. Test files live next to sources as `*.test.ts`.
+
+**Offline claims:** `release/offline/` runs whole claims, from the popup's "Claim now" to the order, with the built
+extension in Chromium. Every address resolves to a local server with a stand-in for each store (`epicStore.ts`,
+`steamStore.ts`, `gogStore.ts`, `indieGalaStore.ts`), so no store is contacted and no captcha comes up. Epic's
+checkout is a page captured live; the other pages are written by hand with what the extension reads. A request a
+stand-in doesn't know fails the test. Prime Gaming and Firefox aren't covered. When claim code or a store's page
+changes, change the stand-in and its scenarios too.
+
+**Testing claims, in this order:**
+1. `npm run offline-claims` for every change to claiming.
+2. `npm run canary` for whether the live stores still look as expected.
+3. A live claim only for a release, once per build. Don't open store pages for claims in a browser driven over a
+   debugging connection (chrome-devtools, playwright-cli): Epic's checks catch it. When a captcha or a security
+   check shows, stop and ask the user to pass it. Don't retry, and don't use a solver.
 
 **Store canary:** `canary/stores.canary.ts` checks, signed out and against the live stores, what
 the extension depends on (Epic's API and product-page "Get" button, Epic's store search and mobile
