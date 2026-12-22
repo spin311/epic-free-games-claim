@@ -36,8 +36,11 @@ an update from breaking what already works for them.
     and updates to the build. It fails when a stored key changed or went missing (other than those
     `MAY_CHANGE_ON_UPDATE` names, each with its reason), or when the popup doesn't show the stored games.
     Chrome can't run an update under automation; the update code is the same.
+  - Claims: `npm run offline-claims` runs whole Epic, Steam, GOG and IndieGala claims in Chromium against local
+    stand-ins for the stores. It shows that the claim code works on the pages it knows, not that the stores
+    still serve them: the canary and the live claim do that.
 
-To run them locally, from `wxt-dev-wxt/`: `npm run build && npm run build:firefox && npm run release-check`.
+To run them locally, from `wxt-dev-wxt/`: `npm run build && npm run build:firefox && npm run release-check && npm run offline-claims`.
 They need Firefox installed and `npx playwright install chromium`.
 
 ## Before a release
@@ -58,6 +61,15 @@ They need Firefox installed and `npx playwright install chromium`.
    pull request merged with main, hashes the Chrome build (`release/buildHash.mjs`) and fails unless the
    description has that line with the same hash. So rebase onto main first and run the live claim on the last
    commit.
+   `npm run unattended-claim -- --profile <test profile> --loaded <folder it loads the build from>` runs a claim
+   with nobody at the keyboard, for a profile that is already signed in: while Chrome is closed it writes what the
+   test needs into the extension's storage (`--seed <json>`: a check that is due, a recorded sign-out), starts plain
+   Chrome in the background and lets the extension's own scheduled run claim, then quits that Chrome. When the profile
+   runs an older background it first starts Chrome with a debugging port and only chrome://extensions open, reloads
+   the extension and quits. It prints no release-gate line: that comes from `npm run live-claim`.
+   A run starts only when a check is due, so seed `{"active": true, "lastOpened": "2026-01-01T00:00:00.000Z"}`.
+   The `--loaded` folder is deleted and replaced with the build: give each test profile a folder of its own, never one
+   the user's own Chrome loads.
    A release that changes Epic's claim code runs the capture build first (`npm run build:capture`, then
    `npm run live-claim -- dist/chrome-mv3-capture`): its claim tabs save each checkout page and stop before
    ordering, so the production build's live claim still has the games to claim. Add the checked captures to
