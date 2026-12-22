@@ -60,6 +60,9 @@
     },
     "ja": {
       "tag": "ja"
+    },
+    "th": {
+      "tag": "th"
     }
   },
   "skipReasons": {

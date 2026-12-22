@@ -1,0 +1,899 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "รับเกมฟรีจาก Epic Games Store, Steam, GOG, IndieGala และ Prime Gaming ให้อัตโนมัติ เพียงล็อกอินค้างไว้"
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "th"
+  },
+  "headerClaimedCount_one": {
+    "message": "รับแล้ว $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "รับแล้ว $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "กำลังรับ…"
+  },
+  "headerClaimingProgress": {
+    "message": "กำลังรับ $CURRENT$ จาก $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "เพิ่งตรวจสอบเมื่อสักครู่"
+  },
+  "lastCheckToday": {
+    "message": "ตรวจสอบเมื่อ $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "ตรวจสอบเมื่อ $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "เกมใหม่ $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "เกมใหม่ $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "ไม่มีเกมใหม่"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "ใหม่"
+  },
+  "sponsorPill": {
+    "message": "บริจาค"
+  },
+  "sponsorPillTooltip": {
+    "message": "บริจาคครั้งเดียวหรือรายเดือน ตั้งแต่ $$5 ต่อเดือน ชื่อของคุณจะอยู่ใน README"
+  },
+  "tabsLabel": {
+    "message": "ส่วนต่าง ๆ"
+  },
+  "settingsTab": {
+    "message": "ตั้งค่า"
+  },
+  "freeGamesTab": {
+    "message": "เกมฟรี"
+  },
+  "claimedTab": {
+    "message": "รับแล้ว"
+  },
+  "claimedEmpty": {
+    "message": "เกมที่ส่วนขยายรับให้จะแสดงที่นี่"
+  },
+  "claimedSearchLabel": {
+    "message": "ค้นหาเกมที่รับแล้ว"
+  },
+  "claimedSearchEmpty": {
+    "message": "ไม่พบเกมที่ตรงกัน"
+  },
+  "claimedOlderNote": {
+    "message": "เกมที่รับก่อนเวอร์ชัน 4.3 อาจไม่อยู่ในรายการ"
+  },
+  "claimedExport": {
+    "message": "ส่งออก CSV"
+  },
+  "autoClaimSwitch": {
+    "message": "รับอัตโนมัติ"
+  },
+  "autoClaimPaused": {
+    "message": "หยุดชั่วคราว"
+  },
+  "claimNowButton": {
+    "message": "รับเลย"
+  },
+  "claimNowButtonBusy": {
+    "message": "กำลังรับ…"
+  },
+  "checkNowButton": {
+    "message": "ตรวจสอบเลย"
+  },
+  "checkNowButtonBusy": {
+    "message": "กำลังตรวจสอบ…"
+  },
+  "listOnlySwitch": {
+    "message": "แสดงรายการอย่างเดียว ไม่รับ"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "แจ้งเตือนเมื่อมีเกมใหม่"
+  },
+  "freeGamesPageLink": {
+    "message": "ดูเกมฟรีทั้งหมด"
+  },
+  "notificationsRequestFailed": {
+    "message": "เบราว์เซอร์ไม่อนุญาตให้ส่วนขยายนี้แสดงการแจ้งเตือน อนุญาตได้ในการตั้งค่าส่วนขยายของเบราว์เซอร์ แล้วลองอีกครั้ง"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "เกมฟรีใหม่ $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "เกมฟรีใหม่ $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "ตรวจสอบ"
+  },
+  "scheduleAtLabel": {
+    "message": "เวลา"
+  },
+  "scheduleHourTooltip": {
+    "message": "การตรวจสอบประจำวันจะรอถึงชั่วโมงนี้ ถ้าตอนนั้นปิดเบราว์เซอร์อยู่ จะตรวจสอบเมื่อเปิดเบราว์เซอร์ครั้งถัดไปในวันนั้น"
+  },
+  "scheduleAnyTime": {
+    "message": "เมื่อใดก็ได้"
+  },
+  "frequencyBrowserStart": {
+    "message": "เมื่อเปิดเบราว์เซอร์"
+  },
+  "frequencyHourly": {
+    "message": "ทุกชั่วโมง"
+  },
+  "frequencyEvery6Hours": {
+    "message": "ทุก 6 ชั่วโมง"
+  },
+  "frequencyEvery12Hours": {
+    "message": "ทุก 12 ชั่วโมง"
+  },
+  "frequencyDaily": {
+    "message": "วันละครั้ง"
+  },
+  "storesLabel": {
+    "message": "ร้านค้า"
+  },
+  "loginLoggedIn": {
+    "message": "เข้าสู่ระบบแล้ว"
+  },
+  "loginLoggedInTooltip": {
+    "message": "เข้าสู่ระบบอยู่ ณ การรับเกมครั้งล่าสุด"
+  },
+  "loginLogIn": {
+    "message": "เข้าสู่ระบบ"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: ยังไม่ได้เข้าสู่ระบบ จึงรับเกมฟรีของร้านนี้ไม่ได้",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "ไม่ได้เข้าสู่ระบบ ณ การรับเกมครั้งล่าสุด จึงรับเกมฟรีไม่ได้ คลิกเพื่อเข้าสู่ระบบ"
+  },
+  "loginUncheckedTooltip": {
+    "message": "ยังไม่ได้ตรวจสอบ คลิกเพื่อเข้าสู่ระบบ"
+  },
+  "primeNoMembership": {
+    "message": "ไม่มี Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "เข้าสู่ระบบแล้ว แต่บัญชี Amazon นี้ไม่มีสมาชิก Prime จึงรับข้อเสนอของ Prime Gaming ไม่ได้"
+  },
+  "healthNetwork": {
+    "message": "เชื่อมต่อร้านไม่ได้"
+  },
+  "healthChanged": {
+    "message": "ร้านเปลี่ยนแปลง"
+  },
+  "healthCaptcha": {
+    "message": "ต้องทำ CAPTCHA"
+  },
+  "healthAction": {
+    "message": "ต้องดำเนินการ"
+  },
+  "healthUnfinished": {
+    "message": "รับยังไม่เสร็จ"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "ดูว่าเกิดอะไรขึ้น"
+  },
+  "healthNetworkHelp": {
+    "message": "ส่วนขยายเชื่อมต่อกับ $STORE$ ไม่ได้ แม้จะลองใหม่แล้ว ปัญหานี้มักหายไปเอง หากยังเกิดซ้ำ ให้ตรวจสอบว่าเปิด $STORE$ ในเบราว์เซอร์นี้ได้หรือไม่ และมี VPN, ตัวกรอง DNS หรือตัวบล็อกโฆษณาที่ปิดกั้นอยู่หรือไม่",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ ตอบกลับในรูปแบบที่ส่วนขยายไม่รู้จัก ร้านน่าจะมีการเปลี่ยนแปลง ส่วนขยายต้องได้รับการอัปเดต โปรดแจ้งปัญหานี้",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ ต้องการให้แก้ CAPTCHA ในแท็บที่เปิดอยู่ แก้ที่นั่นแล้วการรับเกมจะเสร็จเอง",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ ต้องการให้คุณทำบางอย่างในหน้าของเกมก่อน เช่น ยืนยันอายุหรือผ่านการตรวจสอบความปลอดภัย ทำในแท็บที่เปิดอยู่แล้วการรับเกมจะเสร็จเอง หรือกด \"ลองอีกครั้ง\" เมื่อทำเสร็จแล้ว",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "การรับเกมที่ $STORE$ หยุดก่อนที่เกมจะถูกเพิ่ม กด \"ลองอีกครั้ง\" หรือรอให้ลองอีกครั้งในการรันครั้งถัดไป",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ ต้องการให้คุณทำบางอย่างในหน้าของเกมก่อน เช่น ยืนยันอายุหรือผ่านการตรวจสอบความปลอดภัย ทำในแท็บที่เปิดอยู่แล้วการรับเกมจะเสร็จเอง หรือกด \"รับ\" ที่การ์ดของเกมเมื่อทำเสร็จแล้ว",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "การรับเกมที่ $STORE$ หยุดก่อนที่เกมจะถูกเพิ่ม กด \"รับ\" ที่การ์ดของเกมเพื่อลองอีกครั้ง",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "รายงานปัญหานี้"
+  },
+  "reportProblemFooter": {
+    "message": "รายงานปัญหา"
+  },
+  "dialogClose": {
+    "message": "ปิด"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "ไม่พบปุ่ม \"ดาวน์โหลด\" ในหน้าของเกมฟรี"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "ขั้นตอนชำระเงินของ Epic ไม่เสร็จสิ้น จะลองอีกครั้งพรุ่งนี้"
+  },
+  "healthNotFree": {
+    "message": "ไม่ฟรีสำหรับคุณ"
+  },
+  "healthNotFreeHelp": {
+    "message": "หน้าชำระเงินของ $STORE$ แสดงราคาของเกมที่ส่วนขยายระบุว่าฟรี ส่วนขยายจึงไม่ได้สั่งซื้อ และจะลองเกมนั้นอีกครั้งภายหลัง",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "หน้าชำระเงินของ Epic แสดงราคา จึงไม่ได้สั่งซื้อ"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "ส่วนขยายตรวจสอบราคาในหน้าชำระเงินของ Epic ไม่ได้ จึงไม่ได้สั่งซื้อ จะลองอีกครั้งพรุ่งนี้"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic ต้องการให้แก้ CAPTCHA ในแท็บที่เปิดอยู่เพื่อรับเกมให้เสร็จ"
+  },
+  "healthEpicGate": {
+    "message": "Epic ขอให้ยืนยันบางอย่างในหน้าของเกม เช่น วันเกิดของคุณ"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic แสดงการตรวจสอบความปลอดภัย (\"ยืนยันว่าคุณเป็นมนุษย์\") แทนหน้าของเกม"
+  },
+  "steamMinRatingLabel": {
+    "message": "คะแนนขั้นต่ำ"
+  },
+  "steamMinRatingTooltip": {
+    "message": "ข้ามเกมฟรีบน Steam ที่บทวิจารณ์เป็นแง่บวกน้อยกว่านี้"
+  },
+  "steamMinRatingAny": {
+    "message": "ไม่จำกัด"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (กำหนดเอง)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "แง่บวกเป็นอย่างมาก"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "แง่บวกเป็นส่วนมาก"
+  },
+  "steamRatingMixed": {
+    "message": "ผสมกัน"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "แง่ลบเป็นส่วนมาก"
+  },
+  "epicSales": {
+    "message": "ลดราคา 100%"
+  },
+  "epicAndroid": {
+    "message": "เกม Android"
+  },
+  "epicIos": {
+    "message": "เกม iOS (เฉพาะ EU)"
+  },
+  "accessRequestFailed": {
+    "message": "เบราว์เซอร์ไม่อนุญาตให้ส่วนขยายนี้ใช้ $SITE$ อนุญาตส่วนขยายบนไซต์นั้นในการตั้งค่าส่วนขยายของเบราว์เซอร์ แล้วลองอีกครั้ง",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: แก้ CAPTCHA แล้วการรับเกมจะเสร็จเอง"
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: ทำตามที่หน้านี้ขอ แล้วการรับเกมจะเสร็จเอง"
+  },
+  "captchaTabTitle": {
+    "message": "CAPTCHA"
+  },
+  "healthReportIfRepeats": {
+    "message": "ยังเกิดซ้ำอยู่?"
+  },
+  "healthReportIt": {
+    "message": "แจ้งปัญหา"
+  },
+  "healthRetry": {
+    "message": "ลองอีกครั้ง"
+  },
+  "indieGalaWheel": {
+    "message": "Wheel of Fortune"
+  },
+  "indieGalaLastPrize": {
+    "message": "รางวัลล่าสุด: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "เปิดใช้งานคีย์ Steam แล้ว: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "มีคีย์ Steam นี้อยู่แล้ว: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon ส่งคุณไปที่ $HOST$ $BUTTON$ เพื่อให้รับเกม Prime Gaming ที่นั่นได้",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "อนุญาตการเข้าถึง"
+  },
+  "primeClaimOffersFor": {
+    "message": "รับข้อเสนอสำหรับ:"
+  },
+  "primePickAtLeastOne": {
+    "message": "เลือกอย่างน้อยหนึ่งรายการ ไม่เช่นนั้นจะไม่รับอะไรเลย"
+  },
+  "legacyEmailLabel": {
+    "message": "อีเมล Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "อีเมลไม่ถูกต้อง: โค้ดจะถูกกรอกให้ แล้วคุณทำให้เสร็จเอง"
+  },
+  "legacyEmailHint": {
+    "message": "โค้ดจะส่งไปที่อีเมลนี้ (ไม่มีจดหมายข่าว) เว้นว่างไว้หากต้องการทำแต่ละรายการให้เสร็จเอง"
+  },
+  "gamesEmpty": {
+    "message": "ขณะนี้ไม่มีเกมฟรี"
+  },
+  "gamesFilterEmpty": {
+    "message": "ไม่มีเกมที่ตรงกับตัวกรองนี้"
+  },
+  "platformFilterLabel": {
+    "message": "กรองตามแพลตฟอร์ม"
+  },
+  "comingNextTitle": {
+    "message": "เร็ว ๆ นี้ ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "ซ่อน"
+  },
+  "comingNextShow": {
+    "message": "แสดง"
+  },
+  "gameClaimedPrime": {
+    "message": "รับแล้ว"
+  },
+  "gameInLibrary": {
+    "message": "ในไลบรารี"
+  },
+  "gameUnavailableRegion": {
+    "message": "ไม่พร้อมให้บริการในภูมิภาคของคุณ"
+  },
+  "gameOpenButton": {
+    "message": "เปิด"
+  },
+  "gameClaimButton": {
+    "message": "รับ"
+  },
+  "gameClaimStarted": {
+    "message": "เริ่มแล้ว"
+  },
+  "gameFreeUntil": {
+    "message": "ฟรีถึง $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "ตั้งแต่ $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "ต้องแลกด้วยตนเอง"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "คัดลอก"
+  },
+  "pendingCopied": {
+    "message": "คัดลอกแล้ว"
+  },
+  "pendingActivate": {
+    "message": "เปิดใช้งาน"
+  },
+  "pendingTryAgain": {
+    "message": "ลองอีกครั้ง"
+  },
+  "pendingDismiss": {
+    "message": "ลบออกจากรายการ"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam แจ้งว่าคีย์ไม่ถูกต้อง"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam แจ้งว่าบัญชีอื่นใช้คีย์นี้ไปแล้ว"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Steam ขอให้พักหลังเปิดใช้งานมากเกินไป ลองอีกครั้งภายหลัง"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam แจ้งว่าเกมนี้ไม่ได้จำหน่ายในประเทศของคุณ"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam แจ้งว่าต้องมีเกมอื่นก่อน"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "เข้าสู่ระบบ Steam แล้วเปิดใช้งาน"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam ไม่ได้เปิดใช้งานให้"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "การเปิดใช้งานบน Steam ไม่เสร็จสิ้น"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "ได้จากวงล้อ แต่ของขวัญยังไม่ปรากฏใน G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "หน้าของขวัญไม่เปิด"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "หน้าของขวัญไม่แสดงคีย์"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "ไม่ใช่คีย์ Steam ให้แลกตามที่ IndieGala ระบุ"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala ไม่แสดงคีย์"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "อ่านคีย์ไม่ได้ คีย์อยู่บน IndieGala"
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "เปิดบน IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "อ่านโค้ดไม่ได้ โค้ดอยู่ในหน้าของ Amazon"
+  },
+  "pendingOpenOnAmazon": {
+    "message": "เปิดบน Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "ชอบ Free Game Claimer ไหม"
+  },
+  "reviewPromptBody_one": {
+    "message": "รับเกมให้คุณแล้ว $COUNT$ เกม ช่วยให้คะแนนสั้น ๆ เพื่อให้ผู้เล่นคนอื่นหาเจอได้ง่ายขึ้น",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "รับเกมให้คุณแล้ว $COUNT$ เกม ช่วยให้คะแนนสั้น ๆ เพื่อให้ผู้เล่นคนอื่นหาเจอได้ง่ายขึ้น",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "ให้คะแนน"
+  },
+  "promptNotNow": {
+    "message": "ไว้ทีหลัง"
+  },
+  "reviewPromptReport": {
+    "message": "ใช้ไม่ได้? แจ้งปัญหา"
+  },
+  "sponsorCardTitle_one": {
+    "message": "รับเกมให้คุณแล้ว $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "รับเกมให้คุณแล้ว $COUNT$ เกม",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "ใช้ฟรีและพัฒนาในเวลาว่างของผู้พัฒนา การบริจาคช่วยให้ใช้งานได้ต่อไปเมื่อร้านค้าเปลี่ยนแปลง"
+  },
+  "sponsorCardButton": {
+    "message": "บริจาคตั้งแต่ $$2"
+  },
+  "footerContact": {
+    "message": "ติดต่อ"
+  },
+  "badgeUpdated": {
+    "message": "ใหม่"
+  },
+  "whatsNewTitle": {
+    "message": "มีอะไรใหม่ใน $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "ใช้ \"$GROUP$\" ในการตั้งค่าเพื่อไม่รับเกม Steam ที่มีการเปิดเผยการใช้ Generative AI, เนื้อหาสำหรับผู้ใหญ่, คะแนนต่ำกว่าขั้นต่ำ หรือแท็กที่คุณเลือก",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "เกมที่ข้ามจะยังอยู่ในรายการของคุณ และคุณยังรับได้จากการ์ดของเกม"
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "การตรวจสอบจะไม่ค้างอีกต่อไปเมื่อร้านค้าไม่ตอบสนอง"
+  },
+  "whatsNewGotIt": {
+    "message": "รับทราบ"
+  },
+  "whatsNewReadMore": {
+    "message": "อ่านเพิ่มเติม"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer ทำงานอย่างไร"
+  },
+  "welcomeText": {
+    "message": "รับเกมฟรีด้วยบัญชีร้านค้าที่คุณเข้าสู่ระบบไว้ในเบราว์เซอร์นี้ หากเข้าสู่ระบบอยู่แล้ว ก็ไม่ต้องทำอะไร"
+  },
+  "welcomeFirstClaimAt": {
+    "message": "รับครั้งแรกเวลา $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "รับครั้งแรกพรุ่งนี้เวลา $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "การรับครั้งแรกจะเริ่มในอีกสักครู่"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "กำลังรับครั้งแรก…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "รับอัตโนมัติปิดอยู่ กด \"รับเลย\" เพื่อรับ"
+  },
+  "welcomeGotIt": {
+    "message": "รับทราบ"
+  },
+  "welcomeHowItWorks": {
+    "message": "วิธีการทำงาน"
+  },
+  "skipRulesTitle": {
+    "message": "ข้ามเกม"
+  },
+  "skipRulesOn": {
+    "message": "เปิด"
+  },
+  "skipRulesOff": {
+    "message": "ปิด"
+  },
+  "skipRulesHint": {
+    "message": "เฉพาะเกม Steam"
+  },
+  "skipAiDisclosed": {
+    "message": "การเปิดเผยการใช้ Generative AI"
+  },
+  "skipMature": {
+    "message": "เนื้อหาสำหรับผู้ใหญ่"
+  },
+  "skipTagsLabel": {
+    "message": "แท็ก:"
+  },
+  "skipTagHorror": {
+    "message": "สยองขวัญ"
+  },
+  "skipTagAnime": {
+    "message": "อนิเมะ"
+  },
+  "skipTagVisualNovel": {
+    "message": "วิชวลโนเวล"
+  },
+  "skipTagDatingSim": {
+    "message": "จำลองสถานการณ์การออกเดท"
+  },
+  "skipTagEarlyAccess": {
+    "message": "เล่นระหว่างการพัฒนา"
+  },
+  "skipTagCasual": {
+    "message": "แคชชวล"
+  },
+  "skipTagPuzzle": {
+    "message": "ปริศนา"
+  },
+  "skipTagSimulation": {
+    "message": "จำลองสถานการณ์"
+  },
+  "skipTagStrategy": {
+    "message": "กลยุทธ์"
+  },
+  "skipTagSports": {
+    "message": "กีฬา"
+  },
+  "skipTagRacing": {
+    "message": "แข่งความเร็ว"
+  },
+  "skipTagShooter": {
+    "message": "ยิง"
+  },
+  "skipTagSurvival": {
+    "message": "เอาชีวิตรอด"
+  },
+  "skipTagMmo": {
+    "message": "ผู้เล่นหลายคนจำนวนมาก"
+  },
+  "gameSkipped": {
+    "message": "ข้าม: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "การเปิดเผยการใช้ AI"
+  },
+  "skipReasonMature": {
+    "message": "เนื้อหาสำหรับผู้ใหญ่"
+  },
+  "skipReasonRating": {
+    "message": "คะแนน"
+  }
+}
