@@ -61,6 +61,15 @@ They need Firefox installed and `npx playwright install chromium`.
    pull request merged with main, hashes the Chrome build (`release/buildHash.mjs`) and fails unless the
    description has that line with the same hash. So rebase onto main first and run the live claim on the last
    commit.
+   `npm run unattended-claim -- --profile <test profile> --loaded <folder it loads the build from>` runs a claim
+   with nobody at the keyboard, for a profile that is already signed in: while Chrome is closed it writes what the
+   test needs into the extension's storage (`--seed <json>`: a check that is due, a recorded sign-out), starts plain
+   Chrome in the background and lets the extension's own scheduled run claim, then quits that Chrome. When the profile
+   runs an older background it first starts Chrome with a debugging port and only chrome://extensions open, reloads
+   the extension and quits. It prints no release-gate line: that comes from `npm run live-claim`.
+   A run starts only when a check is due, so seed `{"active": true, "lastOpened": "2026-01-01T00:00:00.000Z"}`.
+   The `--loaded` folder is deleted and replaced with the build: give each test profile a folder of its own, never one
+   the user's own Chrome loads.
    A release that changes Epic's claim code runs the capture build first (`npm run build:capture`, then
    `npm run live-claim -- dist/chrome-mv3-capture`): its claim tabs save each checkout page and stop before
    ordering, so the production build's live claim still has the games to claim. Add the checked captures to

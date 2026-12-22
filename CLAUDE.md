@@ -42,6 +42,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Release checks | `npm run release-check` (after both builds; needs network, Chromium and Firefox; see `RELEASING.md`) |
 | Offline claims | `npm run offline-claims` (after `npm run build`; needs `npx playwright install chromium`; add `epic`, `steam`, `gog` or `indieGala` for one store; Epic's paid order takes 2 minutes) |
 | Live claim | `npm run live-claim` (after `npm run build`; plain Google Chrome on the test profile `~/.fgc-test/chrome-profile`, no debugging connection: you load the build, sign in and press Claim now, it reads the result from disk; see `RELEASING.md`). On a pass it prints a `live-claim: PASS <version> build <hash>` line; a pull request that changes the version fails `release-gate.yml` until its description has that line for its own build (`release/buildHash.mjs`) |
+| Unattended claim | `npm run unattended-claim -- --profile <dir> --loaded <dir>` (after `npm run build`; a live claim in plain Google Chrome on a signed-in test profile, with nobody at the keyboard; replaces the `--loaded` folder with the build; see `RELEASING.md`) |
 | Capture build | `npm run build:capture` (`dist/chrome-mv3-capture`; saves a checkout it reads free, just before the click, and stops without ordering; also a checkout still held at the deadline; for `entrypoints/tests/fixtures/epic-checkout/`, see its README; the production build has none of it) |
 | Package zip | `npm run zip` / `npm run zip:firefox` |
 | Store images | `npm run store-images` (every language; `-- pl it` for some), see `store-assets/README.md` |
@@ -66,12 +67,25 @@ checkout is a page captured live; the other pages are written by hand with what 
 stand-in doesn't know fails the test. Prime Gaming and Firefox aren't covered. When claim code or a store's page
 changes, change the stand-in and its scenarios too.
 
-**Testing claims, in this order:**
-1. `npm run offline-claims` for every change to claiming.
-2. `npm run canary` for whether the live stores still look as expected.
-3. A live claim only for a release, once per build. Don't open store pages for claims in a browser driven over a
-   debugging connection (chrome-devtools, playwright-cli): Epic's checks catch it. When a captcha or a security
-   check shows, stop and ask the user to pass it. Don't retry, and don't use a solver.
+**Testing claims, in this order.** Claude runs steps 1 to 3 itself, without asking the user to open a browser, load a
+build or confirm each command, and reports what passed:
+1. `npm run offline-claims` for every change to claiming (one store while working, all of them before the pull request).
+2. `npm run release-check` for the popup, the manifest and updates.
+3. `npm run canary` for whether the live stores still look as expected.
+4. A live claim only for a release, once per build. It orders with a test account, so ask once before the first one of a
+   release, then run it to the end: `npm run unattended-claim`, on a Chrome test profile that is already signed in,
+   never on the user's own (see `RELEASING.md`). `npm run live-claim`, where the user presses Claim now, is only for
+   the release gate's PASS line. In Firefox the user does the live claim.
+
+Run the browser suites (steps 1 to 3) one after another: together they open so many browsers that claims time out.
+
+Stop and ask the user only when a captcha or security check shows, when a store wants a sign-in or an e-mailed code, or
+when a test needs an account or a purchase nobody has set up. Don't retry past a check, and don't use a solver.
+
+**Which browser tool:** the scripts above first. For anything else in the popup or on stand-in pages, `playwright-cli`
+or `chrome-devtools` on a throwaway profile. Neither may have a live store open during a claim: Epic's checks catch the
+debugging connection. Claude in Chrome isn't for testing this extension: it works in the user's own Chrome, with their
+own store accounts, and can't open another extension's popup or `chrome://extensions`.
 
 **Store canary:** `canary/stores.canary.ts` checks, signed out and against the live stores, what
 the extension depends on (Epic's API and product-page "Get" button, Epic's store search and mobile

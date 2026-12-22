@@ -19,6 +19,7 @@
     "release-check": "vitest run --config vitest.release.config.ts",
     "offline-claims": "vitest run --config vitest.offline.config.ts",
     "live-claim": "node release/liveClaim.mjs",
+    "unattended-claim": "node release/unattendedClaim.mjs",
     "store-images": "node ../store-assets/tools/make-images.mjs",
     "postinstall": "wxt prepare"
   },
