@@ -1,0 +1,23 @@
+{
+  "policies": {
+    "ExtensionSettings": {
+      "{116f2aed-395e-42cd-8bf1-1b221519911d}": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/free-game-claime-steam-epic/latest.xpi",
+        "default_area": "navbar"
+      }
+    },
+    "Homepage": { "StartPage": "previous-session" },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "DontCheckDefaultBrowser": true,
+    "DisableTelemetry": true,
+    "Preferences": {
+      "browser.pagethumbnails.capturing_disabled": { "Value": true, "Status": "default" },
+      "browser.sessionstore.max_resumed_crashes": { "Value": -1, "Status": "default" },
+      "dom.min_background_timeout_value": { "Value": 100, "Status": "default" },
+      "dom.min_background_timeout_value_without_budget_throttling": { "Value": 100, "Status": "default" },
+      "dom.timeout.enable_budget_timer_throttling": { "Value": false, "Status": "default" }
+    }
+  }
+}

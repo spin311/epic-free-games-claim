@@ -1,0 +1,48 @@
+name: Docker image
+
+# Builds docker/ and starts it (docker/smokeTest.sh). From main it is then published to
+# ghcr.io/spin311/free-game-claimer, weekly too, so the image gets Firefox's updates.
+on:
+  pull_request:
+    paths: ['docker/**', '.github/workflows/docker.yml']
+  push:
+    branches: [main]
+    paths: ['docker/**', '.github/workflows/docker.yml']
+  schedule:
+    - cron: '20 4 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/spin311/free-game-claimer
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --pull -t fgc-smoke docker
+      - run: docker/smokeTest.sh fgc-smoke
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in to ghcr.io
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker buildx create --use
+      # The date tag is there to go back to when a new Firefox breaks something.
+      - run: |
+          docker buildx build --pull --push --platform linux/amd64,linux/arm64 \
+            -t "$IMAGE:latest" -t "$IMAGE:$(date -u +%Y-%m-%d)" docker

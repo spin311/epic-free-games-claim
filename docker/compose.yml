@@ -1,0 +1,23 @@
+services:
+  free-game-claimer:
+    image: ghcr.io/spin311/free-game-claimer
+    container_name: free-game-claimer
+    ports:
+      # Whoever opens this page is in your signed-in store accounts, so only this machine can.
+      # To open it from other devices, use "5800:5800" and set the password below.
+      - "127.0.0.1:5800:5800"
+    environment:
+      # Your time zone, for "once a day at a set hour".
+      TZ: Etc/UTC
+      # SECURE_CONNECTION: 1
+      # WEB_AUTHENTICATION: 1
+      # WEB_AUTHENTICATION_USERNAME: me
+      # WEB_AUTHENTICATION_PASSWORD: change-me
+    volumes:
+      - fgc:/config
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+volumes:
+  fgc:
+    name: fgc

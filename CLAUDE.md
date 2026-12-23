@@ -24,7 +24,14 @@ Run all commands from there:
 cd wxt-dev-wxt
 ```
 
-The repo root only holds the README, images, and `store-assets/` (the
+`docker/` is the server image (`ghcr.io/spin311/free-game-claimer`): `jlesage/firefox` plus a Firefox policy file that
+installs the released extension from AMO, so an extension release needs no new image. `docker/smokeTest.sh <image>`
+checks it; `.github/workflows/docker.yml` runs that on pull requests and publishes from main, and weekly for Firefox's
+updates. Its Firefox always reports focus, so `showStalledCheckout` never brings a scheduled claim's tab forward there;
+the policy turns off background timer throttling instead (measured Dec 23 2026: about 9 timer runs a second in a hidden
+tab, against 1 or fewer).
+
+The rest of the repo root only holds the README, images, and `store-assets/` (the
 Chrome Web Store and Firefox Add-ons listing images and the scripts that build them; see its README).
 
 ## Commands (run inside `wxt-dev-wxt/`)
