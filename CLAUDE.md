@@ -440,6 +440,14 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   fallback tab opens; a 404 anywhere else stays "changed". Before
   4.1.4 the popup's list also decided claims and was written before claiming, so a freebie listed while
   signed out, or whose claim failed, was never claimed),
+  `primeClaimChecks.ts` (Prime Gaming's claim warnings. A claim tab reports its own end (`primegaming.content.ts`'
+  `reportHealth`, with the offer's address, since Amazon moves the tab): OK, "unfinished", or "action" with
+  `healthPrimeLinkAccount` on Amazon's linking page. The run reports what a tab can't: an offer still unclaimed
+  5 minutes or more after its try, and one whose lookup says `missingRequiredAccountLink`, which a scheduled run then
+  leaves alone; "Claim now" opens it, since the user links the account on that page. A GOG offer waits while GOG is on
+  and recorded signed out, unless it ends within 3 days or has no end date: then its code goes to the pending list.
+  A warning's `game` is `<slug>/dp/<item>` (`primeOfferKey`); one the user dismissed comes back only for another game.
+  Only `false` was ever seen live for `missingRequiredAccountLink`),
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
   checked without opening a tab, signed-out / no-Prime accounts included; the claims-page tab
   is only a fallback. A signed-out answer still carries the offers, without claim state, and they are
@@ -553,7 +561,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   a site is stored, in a run's check or this recheck, records no sign-out and runs the same daily tab
   (`dropLunaSiteIfNotRedirected`, the shared `primeGamingRegionCheckedAt` stamp): when it stays on `luna.amazon.com`
   after a 5 s settle (`findLunaLandingHost`, `LUNA_LANDING_SETTLE_MS`), Amazon no longer sends this browser there, so
-  the site goes, with its "Allow access" prompt and "!", and the activity log says so; switching Prime
+  the site goes, with its "Allow access" prompt and "!", and the activity log says so; a Luna site of a country the user has
+  open in a tab answers it first (`recheckOnOpenLunaSite`, from a signed-out or failed `luna.amazon.com` lookup: after
+  "Log in" the session is there, #454, #459, #470); switching Prime
   Gaming on runs it at once (`handlePrimeSwitchOn`, from `storage.onChanged`, outside the throttle), and so does
   allowing the stored country's site (`handleLunaSiteGranted`, from `permissions.onAdded`, after a recheck still
   going; #405). `primegaming.content.ts` records a sign-in its page shows on any visit (`recordSignInFromPage`,
