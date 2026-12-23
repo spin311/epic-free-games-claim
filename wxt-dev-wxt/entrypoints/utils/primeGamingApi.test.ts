@@ -89,7 +89,7 @@ describe('parsePrimeOffers', () => {
       },
       isClaimed: true,
       isLive: true,
-      canClaim: null,
+      canClaim: null, needsAccountLink: false,
       externalPlatform: 'GOG',
     });
   });
@@ -97,6 +97,12 @@ describe('parsePrimeOffers', () => {
   it("reads Amazon's own per-user canClaim from the live offer", () => {
     const [offer] = parsePrimeOffers(payload([item({ eligibility: [{ offerState: 'LIVE', isClaimed: false, canClaim: true }] })]));
     expect(offer.canClaim).toBe(true);
+  });
+
+  it('needs an account link only when Amazon says so', () => {
+    const needsLink = (missingRequiredAccountLink?: unknown) =>
+      parsePrimeOffers(payload([item({ eligibility: [{ offerState: 'LIVE', isClaimed: false, missingRequiredAccountLink }] })]))[0].needsAccountLink;
+    expect([true, false, null, undefined].map(needsLink)).toEqual([true, false, false, false]);
   });
 
   it('reports isClaimed null when Amazon returned no per-user eligibility', () => {
@@ -190,7 +196,7 @@ describe('selectClaimableOffers', () => {
     game: { title, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${title}/dp/x`, img: '' },
     isClaimed,
     isLive,
-    canClaim: null,
+    canClaim: null, needsAccountLink: false,
     externalPlatform,
   });
 

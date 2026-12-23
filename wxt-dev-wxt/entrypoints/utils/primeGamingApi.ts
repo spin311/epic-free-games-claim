@@ -37,7 +37,7 @@ const FREE_GAMES_QUERY = `query PrimeFreeGames($pageSize: Int) {
     items {
       id isFGWP isDirectEntitlement
       assets { title externalClaimLink cardMedia { defaultMedia { src1x } } }
-      offers { id endTime offerSelfConnection { eligibility { offerState isClaimed canClaim } } }
+      offers { id endTime offerSelfConnection { eligibility { offerState isClaimed canClaim missingRequiredAccountLink } } }
     }
   }
 }`;
@@ -49,6 +49,8 @@ export type PrimeOffer = {
   isLive: boolean;
   // Amazon's "this user may claim this now": false once claimed (maxOrdersExceeded); null when not reported.
   canClaim: boolean | null;
+  // Amazon wants the store's account linked first. False unless Amazon says so.
+  needsAccountLink: boolean;
   externalPlatform: ExternalPlatform | null;
 };
 
@@ -68,7 +70,7 @@ export function extractCsrfToken(html: string): string | null {
 
 // Only an eligibility with a real boolean isClaimed counts as known: a
 // partial schema change must read as "unknown", never as "unclaimed".
-type KnownEligibility = { isLive: boolean; isClaimed: boolean; canClaim: boolean | null; endTime: string | null };
+type KnownEligibility = { isLive: boolean; isClaimed: boolean; canClaim: boolean | null; needsAccountLink: boolean; endTime: string | null };
 
 function asObject(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : null;
@@ -85,6 +87,7 @@ function readKnownEligibilities(item: Record<string, unknown>): KnownEligibility
       isLive: eligibility.offerState === "LIVE",
       isClaimed: eligibility.isClaimed,
       canClaim: typeof eligibility.canClaim === "boolean" ? eligibility.canClaim : null,
+      needsAccountLink: eligibility.missingRequiredAccountLink === true,
       endTime: typeof endTime === "string" ? endTime : null,
     });
   }
@@ -100,6 +103,11 @@ function toLunaClaimLink(externalClaimLink: string): string | null {
   } catch {
     return null;
   }
+}
+
+// From a warning's stored offer key (primeOfferKey). Amazon sends the link on to the user's own Luna site.
+export function primeOfferUrl(offerKey: string | undefined): string {
+  return offerKey ? `${LUNA_CLAIM_BASE}/${offerKey}` : LUNA_CLAIMS_URL;
 }
 
 // For the popup only: an unparseable or missing endTime just shows no date.
@@ -147,6 +155,7 @@ function parseItem(raw: unknown): PrimeOffer | null {
     isClaimed,
     isLive: live.length > 0,
     canClaim: readCanClaim(relevant),
+    needsAccountLink: relevant.some((e) => e.needsAccountLink),
     externalPlatform,
   };
 }
@@ -199,7 +208,7 @@ export function selectClaimableOffers(
       .map((offer) => offer.game);
 }
 
-// An offer whose claim can't finish (an unlinked Epic account leaves the tab on Amazon's linking page)
+// An offer whose claim can't finish
 // would otherwise reopen on every scheduled run, hourly at the shortest setting.
 export const CLAIM_RETRY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 

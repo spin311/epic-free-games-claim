@@ -38,6 +38,8 @@ describe.concurrent('Prime Gaming', () => {
     await expectClaimed(chrome, [`${amazon.title} (Amazon Games App)`, `${epic.title} (Epic Games Store)`]);
     await chrome.tabClosed('luna.amazon.com');
     expect(await chrome.stored()).toMatchObject({ primeGamingLoggedIn: true, primeGamingHasPrime: true });
+    const { lastOkAt, lastError } = (await chrome.stored()).primeGamingClaimHealth;
+    expect({ hasOk: !!lastOkAt, lastError }).toEqual({ hasOk: true, lastError: null });
 
     await chrome.claimNow();
     await chrome.runEnd();
@@ -118,6 +120,18 @@ describe.concurrent('Prime Gaming', () => {
     await new Promise((done) => setTimeout(done, TAB_SETTLE_MS));
     expect(chrome.storeTab('/offline/link-account')).toBeDefined();
     expect(luna.claims).toEqual([]);
+    expect((await chrome.claims()).count).toBe(0);
+    expect((await chrome.stored()).primeGamingClaimHealth.lastError)
+      .toMatchObject({ problem: 'action', detailKey: 'healthPrimeLinkAccount', game: `${epic.slug}/dp/offline-item-${epic.slug}` });
+  });
+
+  it('reports a claim Amazon does not answer, and closes its tab', async (test) => {
+    const luna = primeStore(['amazon'], 'claimIgnored');
+    const chrome = await run(test, [luna]);
+    await waitUntil('the report', async () => (await chrome.stored()).primeGamingClaimHealth?.lastError);
+    await chrome.tabClosed('luna.amazon.com');
+    expect((await chrome.stored()).primeGamingClaimHealth.lastError)
+      .toMatchObject({ problem: 'unfinished', detail: 'Get game had no effect', game: `${amazon.slug}/dp/offline-item-${amazon.slug}` });
     expect((await chrome.claims()).count).toBe(0);
   });
 

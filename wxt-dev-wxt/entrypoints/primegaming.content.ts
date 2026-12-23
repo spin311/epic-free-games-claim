@@ -33,6 +33,8 @@ import { buildRedeemUrl } from "@/entrypoints/utils/gogGiveaway.ts";
 import { buildMicrosoftRedeemUrl } from "@/entrypoints/utils/microsoftRedeem.ts";
 import { buildLegacyRedeemUrl, findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { getRndInteger, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
+import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
+import type { HealthDetailKey, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('primegaming');
@@ -171,16 +173,18 @@ export default defineContentScript({
         }
 
         async function claimCurrentExternalOffer() {
+            const offerUrl = location.href;
             try {
-                await claimCurrentExternalOfferUnsafe();
+                await claimCurrentExternalOfferUnsafe(offerUrl);
             } catch (error: unknown) {
                 // Whatever broke, the tab is a dead end with nothing for the user to act on.
                 console.error("[primegaming] claiming an external offer failed:", error);
+                await reportHealth(offerUrl, "unfinished", { note: describeError(error) });
                 await closeCurrentTab();
             }
         }
 
-        async function claimCurrentExternalOfferUnsafe() {
+        async function claimCurrentExternalOfferUnsafe(offerUrl: string) {
             const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
             if (loginState === false) {
                 await closeCurrentTab();
@@ -214,20 +218,27 @@ export default defineContentScript({
 
             // Never thrown, so one unlinked platform can't block the rest of the claim run.
             if (outcome === "failed" || outcome === "already-claimed") {
+                if (outcome === "already-claimed") await reportHealth(offerUrl);
+                else await reportHealth(offerUrl, "unfinished", { note: findGetGameButton(document) ? "Get game had no effect" : "no Get game button" });
                 await closeCurrentTab();
                 return;
             }
             if (outcome === "link-required") {
                 // Left open: the tab is now Amazon's account-linking page, which the user
                 // needs to finish linking.
+                await reportHealth(offerUrl, "action", { detailKey: "healthPrimeLinkAccount", note: platform ? EXTERNAL_PLATFORM_STORE_NAMES[platform] : undefined });
                 return;
             }
 
             if (platform === "Epic" || platform === "AmazonGames") {
                 await reportClaimConfirmed({platform: Platforms.PrimeGaming, ...(title ? {title} : {}), store: EXTERNAL_PLATFORM_STORE_NAMES[platform]});
+                await reportHealth(offerUrl);
                 await closeCurrentTab();
                 return;
             }
+
+            // Amazon's part is done: a code that isn't redeemed has its own place in the popup.
+            await reportHealth(offerUrl);
 
             // The platform's redeem page finishes the redemption itself and falls back to the
             // pending list if it doesn't go through.
@@ -247,6 +258,19 @@ export default defineContentScript({
                     return;
                 }
                 location.href = redeemUrl;
+            }
+        }
+
+        // Never throws: the tab must still close, or go on to the redeem page, after it.
+        async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string } = {}) {
+            try {
+                await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "reportHealth",
+                    data: { platform: Platforms.PrimeGaming, problem, offerUrl, ...detail },
+                });
+            } catch (error: unknown) {
+                console.error("[primegaming] couldn't report the claim outcome:", error);
             }
         }
 

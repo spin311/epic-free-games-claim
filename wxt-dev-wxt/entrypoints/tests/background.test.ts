@@ -15,7 +15,8 @@ import { fetchFreebiesPage, INDIEGALA_FREEBIES_URL } from '../utils/indieGalaGiv
 import { AccessGroup } from '../utils/optionalAccess';
 import { fetchWithRetry } from '../utils/network';
 import * as health from '../utils/health';
-import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk } from '../utils/health';
+import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk, setAsideHealth } from '../utils/health';
+import type { FreeGame } from '../types/freeGame';
 import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
@@ -1042,6 +1043,7 @@ function primeOffer(title: string, isClaimed: boolean | null, externalPlatform: 
     isClaimed,
     isLive: true,
     canClaim: null,
+    needsAccountLink: false,
     externalPlatform,
   };
 }
@@ -1133,7 +1135,7 @@ describe('checkPrimeGaming', () => {
     const runner = Object.create(background);
     const offer = (id: string) => ({
       game: { title: `Offer ${id}`, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${id}/dp/x`, img: '' },
-      isClaimed: null, isLive: true, canClaim: null, externalPlatform: null,
+      isClaimed: null, isLive: true, canClaim: null, needsAccountLink: false, externalPlatform: null,
     });
     runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [offer('a'), offer('b')] });
     const opened: string[] = [];
@@ -1291,7 +1293,10 @@ describe('claimPrimeOffers', () => {
     await setStorageItem('primeGamingClaimGog', true);
     const runner = Object.create(background);
     const claimed: string[][] = [];
-    runner.claimGames = async (games: { title: string }[]) => { claimed.push(games.map((g) => g.title)); };
+    runner.claimGames = async (games: FreeGame[], _continue: unknown, { beforeOpen }: { beforeOpen: (game: FreeGame) => Promise<void> }) => {
+      claimed.push(games.map((g) => g.title));
+      for (const game of games) await beforeOpen(game);
+    };
     const offers = [primeOffer('Zoria', false, 'GOG')];
 
     await runner.claimPrimeOffers(offers);
@@ -1311,6 +1316,125 @@ describe('claimPrimeOffers', () => {
     await runner.claimPrimeOffers(offers, true);
 
     expect(claimed).toEqual([['Zoria'], ['Zoria']]);
+  });
+
+  describe('problems a claim tab cannot report itself', () => {
+    const DAY = 24 * 60 * 60_000;
+    const claimHealth = () => getStorageItem<PlatformHealth>('primeGamingClaimHealth');
+
+    async function primeRunner() {
+      await setStorageItem('primeGamingClaimEpic', true);
+      await setStorageItem('primeGamingClaimGog', true);
+      const runner = Object.create(background);
+      runner.showProblemBadge = async () => {};
+      const claimed: string[] = [];
+      runner.claimGames = async (games: FreeGame[]) => { claimed.push(...games.map((g) => g.title)); };
+      return { runner, claimed };
+    }
+
+    const unlinked = (title: string) => ({ ...primeOffer(title, false, 'Epic'), needsAccountLink: true });
+    const endingIn = (title: string, days: number) => {
+      const offer = primeOffer(title, false, 'GOG');
+      return { ...offer, game: { ...offer.game, endDate: new Date(Date.now() + days * DAY).toISOString() } };
+    };
+
+    it('holds an offer whose store is not linked, warns, and claims the others', async () => {
+      const { runner, claimed } = await primeRunner();
+
+      await runner.claimPrimeOffers([unlinked('Hue'), primeOffer('Zoria', false, 'GOG')]);
+
+      expect(claimed).toEqual(['Zoria']);
+      expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthPrimeLinkAccount', game: 'Hue/dp/x' });
+      expect(await getStorageItem('primeGamingClaimAttempts')).toEqual({});
+    });
+
+    it('opens it on "Claim now", since Amazon\'s page is where the account gets linked', async () => {
+      const { runner, claimed } = await primeRunner();
+
+      await runner.claimPrimeOffers([unlinked('Hue')], true);
+
+      expect(claimed).toEqual(['Hue']);
+    });
+
+    it('does not bring back a link warning the user dismissed, until another game needs it', async () => {
+      const { runner } = await primeRunner();
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+      expect(activeProblem(await claimHealth())).toBeNull();
+
+      await runner.claimPrimeOffers([unlinked('Weakless')]);
+      expect(activeProblem(await claimHealth())?.game).toBe('Weakless/dp/x');
+    });
+
+    it('shows a link warning again after another claim\'s OK cleared it', async () => {
+      const { runner } = await primeRunner();
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+      await recordHealthOk(Platforms.PrimeGaming, new Date(Date.now() + 1), 'claim');
+      await new Promise((done) => setTimeout(done, 5));
+
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+
+      expect(activeProblem(await claimHealth())?.detailKey).toBe('healthPrimeLinkAccount');
+    });
+
+    it('clears a warning once Amazon lists its offer as claimed', async () => {
+      const { runner } = await primeRunner();
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+
+      const claimedOffer = primeOffer('Hue', true, 'Epic');
+      await runner.claimPrimeOffers([{ ...claimedOffer, game: { ...claimedOffer.game, claimed: true } }], false, undefined, false);
+
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('waits for a GOG sign-in while the offer has days left, and claims it near its end', async () => {
+      const { runner, claimed } = await primeRunner();
+      await setStorageItem('gogCheck', true);
+      await setStorageItem('gogLoggedIn', false);
+
+      await runner.claimPrimeOffers([endingIn('Later', 10), endingIn('Soon', 2), primeOffer('No end date', false, 'GOG')]);
+
+      expect(claimed).toEqual(['Soon', 'No end date']);
+    });
+
+    it.each([
+      ['GOG signed in', { gogCheck: true, gogLoggedIn: true }],
+      ['GOG not checked yet', { gogCheck: true }],
+      ['GOG switched off, whose sign-out shows nowhere', { gogLoggedIn: false, gogCheck: false }],
+    ])('holds no GOG offer with %s', async (_name, stored) => {
+      const { runner, claimed } = await primeRunner();
+      for (const [key, value] of Object.entries(stored)) await setStorageItem(key, value);
+
+      await runner.claimPrimeOffers([endingIn('Later', 10)]);
+
+      expect(claimed).toEqual(['Later']);
+    });
+
+    const triedAgo = (ms: number, title = 'Zoria') =>
+      setStorageItem('primeGamingClaimAttempts', { [primeOffer(title, false, 'GOG').game.link]: new Date(Date.now() - ms).toISOString() });
+
+    it('reports a tried offer Amazon still lists unclaimed when its tab said nothing', async () => {
+      const { runner } = await primeRunner();
+      await triedAgo(DAY / 2);
+
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+
+      expect((await claimHealth())?.lastError).toMatchObject({ problem: 'unfinished', game: 'Zoria/dp/x' });
+    });
+
+    it('leaves a claim that may still be going, and one its tab already reported', async () => {
+      const { runner } = await primeRunner();
+      await triedAgo(60_000);
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+      expect(await claimHealth()).toBeNull();
+
+      await triedAgo(DAY / 2);
+      await recordHealthError(Platforms.PrimeGaming, 'unfinished', 'no Get game button', new Date(Date.now() - DAY / 3), 'claim', 'Zoria/dp/x');
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+      expect((await claimHealth())?.lastError?.detail).toBe('no Get game button');
+    });
   });
 });
 
@@ -1413,7 +1537,7 @@ describe('a stored Luna site without access', () => {
 
   async function storedSiteRunner(
     landing: () => Promise<string | null>,
-    opts: { checkedHoursAgo?: number; granted?: AccessGroup[]; site?: string | null; lookup?: () => Promise<unknown> } = {},
+    opts: { checkedHoursAgo?: number; granted?: AccessGroup[]; site?: string | null; lookup?: (origin?: string) => Promise<unknown> } = {},
   ) {
     if (opts.site !== null) await setStorageItem(PRIME_REGIONAL_HOST_KEY, opts.site ?? 'luna.amazon.de');
     if (opts.checkedHoursAgo !== undefined) await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, hoursAgo(opts.checkedHoursAgo));
@@ -1565,6 +1689,56 @@ describe('a stored Luna site without access', () => {
       await runner.recheckPrimeLogin();
 
       expect(tabs).toHaveLength(1);
+    });
+  });
+
+  // After "Log in" the user is on their country's site, while the lookup asked luna.amazon.com (#454, #470).
+  describe('when the user has their Luna site open', () => {
+    const openTabs = (...hosts: string[]) => vi.spyOn(fakeBrowser.tabs, 'query').mockResolvedValue(
+      hosts.map((host, i) => ({ url: `https://${host}/claims/home`, lastAccessed: i })) as never);
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it.each([
+      ['a signed-out answer', undefined],
+      ['a failed lookup', async () => { throw new NetworkError('Failed to fetch'); }],
+    ])('asks for that site after %s, even inside the daily interval', async (_name, lookup) => {
+      const { runner, tabs } = await storedSiteRunner(async () => null, { site: null, checkedHoursAgo: 2, ...(lookup && { lookup }) });
+      openTabs('luna.amazon.fr', 'luna.amazon.it');
+
+      await runner.recheckPrimeLogin();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.it');
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem('primeGamingLoggedIn')).toBeNull();
+    });
+
+    it('reads the sign-in there when the site is already granted', async () => {
+      const asked: string[] = [];
+      const { runner } = await storedSiteRunner(async () => null, {
+        site: null, granted: ['primeGaming', 'luna.amazon.it'],
+        lookup: async (origin?: string) => {
+          asked.push(origin!);
+          return origin === 'https://luna.amazon.it' ? { status: 'ok', offers: [] } : { status: 'signed-out', offers: [] };
+        },
+      });
+      openTabs('luna.amazon.it');
+
+      await runner.recheckPrimeLogin();
+
+      expect(asked).toEqual(['https://luna.amazon.com', 'https://luna.amazon.it']);
+      expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+    });
+
+    it('changes nothing when luna.amazon.com is signed in, or no such tab is open', async () => {
+      const { runner } = await storedSiteRunner(async () => null, { site: null, lookup: async () => ({ status: 'ok', offers: [] }) });
+      openTabs('luna.amazon.it');
+      await runner.recheckPrimeLogin();
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+
+      const signedOut = await storedSiteRunner(async () => null, { site: null });
+      openTabs();
+      await signedOut.runner.recheckPrimeLogin();
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
     });
   });
 

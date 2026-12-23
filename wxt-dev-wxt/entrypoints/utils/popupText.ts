@@ -154,7 +154,8 @@ export function healthHelp(problem: HealthProblem, store: string, listOnly: bool
         return t(listOnly ? "healthFabTermsHelpListOnly" : "healthFabTermsHelp");
     }
     if (store === Platforms.Fab && problem === "action") return t(listOnly ? "healthFabActionHelpListOnly" : "healthFabActionHelp");
-    if (store === Platforms.Fab && problem === "unfinished" && !listOnly) return t("healthFabUnfinishedHelp", store);
+    if (store === Platforms.PrimeGaming && problem === "action" && detailKey === "healthPrimeLinkAccount") return t("healthPrimeLinkHelp");
+    if ((store === Platforms.Fab || store === Platforms.PrimeGaming) && problem === "unfinished" && !listOnly) return t("healthFabUnfinishedHelp", store);
     const key = (listOnly && LIST_ONLY_HELP_KEYS[problem]) || HEALTH_HELP_KEYS[problem];
     return t(key, store);
 }

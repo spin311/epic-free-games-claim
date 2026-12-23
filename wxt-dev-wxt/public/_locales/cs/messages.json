@@ -483,6 +483,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab některé prohlížeče před odpovědí ověřuje. Otevřete fab.com v kartě, nechte ověření dokončit a potom stiskněte „Zkontrolovat“."
   },
+  "healthPrimeLinkAccount": {
+    "message": "Účet tohoto obchodu zatím není propojený s Amazonem."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon chce nejprve propojit účet obchodu, do kterého hra patří. Otevřete stránku hry na Amazonu, účet tam propojte a potom stiskněte „Získat nyní“."
+  },
   "healthFabTerms": {
     "message": "Licenční smlouva Fab zatím není přijatá."
   },

@@ -454,6 +454,12 @@
   "healthFabActionHelpListOnly": {
     "message": "O Fab verifica alguns navegadores antes de responder. Abra fab.com em uma aba, deixe a verificação terminar e clique em \"Verificar agora\"."
   },
+  "healthPrimeLinkAccount": {
+    "message": "A conta desta loja ainda não está vinculada à Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "A Amazon pede que você vincule primeiro a conta da loja do jogo. Abra a página do jogo na Amazon, vincule a conta lá e clique em \"Resgatar agora\"."
+  },
   "healthFabTerms": {
     "message": "O contrato de licença do Fab ainda não foi aceito."
   },

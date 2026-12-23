@@ -12,7 +12,7 @@ export type PrimeOfferName = keyof typeof PRIME_OFFERS;
 
 // "noClaimState": Luna's API answers without what this account may claim, so the claims page is read instead.
 // "regional": luna.amazon.com sends the visitor to luna.amazon.de.
-export type PrimeMode = 'prime' | 'signedOut' | 'noPrime' | 'storeNotLinked' | 'codeMissing' | 'noClaimState' | 'regional';
+export type PrimeMode = 'prime' | 'signedOut' | 'noPrime' | 'storeNotLinked' | 'codeMissing' | 'claimIgnored' | 'noClaimState' | 'regional';
 
 export interface PrimeStore extends FakeStore {
   claims: string[];
@@ -34,6 +34,7 @@ function offerPage(slug: string, title: string, isClaimed: boolean, header: stri
     <script>
       document.querySelector('main button').addEventListener('click', async () => {
         const answer = await (await fetch('/offline/claim/${slug}', { method: 'POST' })).json();
+        if (answer.ignored) return;
         if (answer.linkAccount) { history.pushState({}, '', '/offline/link-account'); return; }
         history.pushState({}, '', location.pathname + '/details');
         document.querySelector('main').innerHTML = '<h1>Success</h1>'
@@ -65,7 +66,7 @@ export function primeStore(offerNames: readonly PrimeOfferName[], mode: PrimeMod
   // The answer for an account without Prime is assumed: none was ever captured.
   function eligibility(slug: string) {
     if (!isSignedIn || mode === 'noClaimState') return null;
-    return { offerState: 'LIVE', isClaimed: isClaimed(slug), canClaim: hasPrime && !isClaimed(slug) };
+    return { offerState: 'LIVE', isClaimed: isClaimed(slug), canClaim: hasPrime && !isClaimed(slug), missingRequiredAccountLink: mode === 'storeNotLinked' };
   }
 
   function graphql({ host, headers }: StoreRequest): StoreReply {
@@ -84,6 +85,7 @@ export function primeStore(offerNames: readonly PrimeOfferName[], mode: PrimeMod
     const offer = offers.find((candidate) => candidate.slug === slug);
     if (!offer || !hasPrime || isClaimed(slug)) return null;
     if (mode === 'storeNotLinked') return json({ linkAccount: true });
+    if (mode === 'claimIgnored') return json({ ignored: true });
     claims.push(slug);
     return json({
       code: mode === 'codeMissing' ? null : offer.code,

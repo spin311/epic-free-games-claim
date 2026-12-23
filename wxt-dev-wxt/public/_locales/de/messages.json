@@ -456,6 +456,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab prüft manche Browser, bevor es antwortet. Öffnen Sie fab.com in einem Tab, warten Sie, bis die Prüfung fertig ist, und drücken Sie dann \"Jetzt prüfen\"."
   },
+  "healthPrimeLinkAccount": {
+    "message": "Das Konto dieses Stores ist noch nicht mit Amazon verknüpft."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon möchte, dass zuerst das Konto des Stores verknüpft wird. Öffnen Sie die Seite des Spiels bei Amazon, verknüpfen Sie dort das Konto und drücken Sie dann \"Jetzt sichern\"."
+  },
   "healthFabTerms": {
     "message": "Die Lizenzvereinbarung von Fab ist noch nicht akzeptiert."
   },

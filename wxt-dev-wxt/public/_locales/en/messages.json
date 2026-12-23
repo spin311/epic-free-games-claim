@@ -429,7 +429,7 @@
   },
   "healthFabUnfinishedHelp": {
     "message": "A claim on $STORE$ stopped before the game was added. Press \"Claim now\", or it's tried again on the next run.",
-    "description": "Explanation of Fab's \"Claim unfinished\" warning: Fab sells a -100% sale through Epic's checkout, which stopped before the asset was added. The dialog has no Try again for Fab, so it names \"Claim now\", the main button in Settings (claimNowButton): quote it exactly as that key reads in your language. $STORE$ is the store's name (Fab).",
+    "description": "Explanation of the \"Claim unfinished\" warning of Fab and Prime Gaming: a claim stopped before the asset or game was added. The dialog has no Try again for them, so it names \"Claim now\", the main button in Settings (claimNowButton): quote it exactly as that key reads in your language. $STORE$ is the store's name (Fab or Prime Gaming).",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
@@ -510,6 +510,14 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press \"Check now\".",
     "description": "The same explanation as healthFabActionHelp, while \"List only, don't claim\" is on. \"Check now\" is then the main button in Settings (checkNowButton): quote it exactly as that key reads in your language. Keep Fab and fab.com as they are."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "This store's account isn't linked to Amazon yet.",
+    "description": "Detail line in Prime Gaming's \"Needs you\" dialog: the game goes to another store (Epic Games, for example), and the user's account there is not linked to their Amazon account. The store's name follows in brackets or after it. A short fact, no steps. Keep Amazon as it is."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon wants the game's store account linked first. Open the game's page on Amazon and link the account there, then press \"Claim now\".",
+    "description": "Explanation in Prime Gaming's \"Needs you\" dialog, above a button \"Open\" (gameOpenButton) that opens the game's page on Amazon: Amazon gives this game out through another store and first wants that store's account linked. \"Claim now\" is the main button in Settings (claimNowButton): quote it exactly as that key reads in your language. Keep Amazon as it is."
   },
   "healthFabTerms": {
     "message": "Fab's license agreement is not accepted yet.",

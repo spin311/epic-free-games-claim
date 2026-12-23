@@ -12,6 +12,12 @@ describe('claimGameKey', () => {
     expect(claimGameKey(Platforms.Steam, 'https://store.steampowered.com/agecheck/app/620/')).toBe('620');
   });
 
+  it("names a Prime Gaming offer the same on every Luna site and on its success page", () => {
+    expect(claimGameKey(Platforms.PrimeGaming, 'https://luna.amazon.com/claims/hue-epic/dp/a1?ref_=x')).toBe('hue-epic/dp/a1');
+    expect(claimGameKey(Platforms.PrimeGaming, 'https://luna.amazon.it/claims/hue-epic/dp/a1/details')).toBe('hue-epic/dp/a1');
+    expect(claimGameKey(Platforms.PrimeGaming, 'https://luna.amazon.com/claims/home')).toBeUndefined();
+  });
+
   it('gives no key for another platform', () => {
     expect(claimGameKey(Platforms.GOG, 'https://www.gog.com/en/game/x')).toBeUndefined();
   });

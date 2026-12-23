@@ -454,6 +454,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab kiểm tra một số trình duyệt trước khi phản hồi. Hãy mở fab.com trong một thẻ, đợi bước kiểm tra xong, rồi bấm \"Kiểm tra ngay\"."
   },
+  "healthPrimeLinkAccount": {
+    "message": "Tài khoản của cửa hàng này chưa được liên kết với Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon yêu cầu liên kết tài khoản của cửa hàng có trò chơi trước. Mở trang trò chơi trên Amazon, liên kết tài khoản ở đó, rồi bấm \"Nhận ngay\"."
+  },
   "healthFabTerms": {
     "message": "Bạn chưa chấp nhận thỏa thuận giấy phép của Fab."
   },

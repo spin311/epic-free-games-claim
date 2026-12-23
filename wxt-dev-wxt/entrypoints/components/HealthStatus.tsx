@@ -8,6 +8,7 @@ import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
 import { t } from "@/entrypoints/utils/i18n.ts";
 import { FAB_FREE_PAGE_URL } from "@/entrypoints/utils/fabGiveaway.ts";
+import { primeOfferUrl } from "@/entrypoints/utils/primeGamingApi.ts";
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 
 interface HealthStatusProps {
@@ -32,6 +33,8 @@ function HealthStatus({ platform }: HealthStatusProps) {
     const isRetryable = canRetryClaim(platform, problem.problem, listOnly);
     // Only the user can accept Fab's agreement, so the dialog takes them there rather than to a bug report.
     const isFabTerms = problem.detailKey === "healthFabTerms";
+    // The offer's page on Amazon is where its store's account gets linked.
+    const linkUrl = problem.detailKey === "healthPrimeLinkAccount" ? primeOfferUrl(problem.game) : null;
 
     const close = () => dialogRef.current?.close();
     // The dialog element has no padding of its own (its content wrapper has),
@@ -85,6 +88,10 @@ function HealthStatus({ platform }: HealthStatusProps) {
                             <a className="btn btn-primary" href={FAB_FREE_PAGE_URL} target="_blank" rel="noopener noreferrer">
                                 {t("healthOpenFab")}
                             </a>
+                        ) : linkUrl ? (
+                            <a className="btn btn-primary" href={linkUrl} target="_blank" rel="noopener noreferrer">
+                                {t("gameOpenButton")}
+                            </a>
                         ) : (
                             <button type="button" className="btn btn-primary" onClick={report}>
                                 {t("reportProblem")}
@@ -92,7 +99,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
                         )}
                         <button type="button" className="btn btn-secondary" onClick={dismiss}>{t("healthDismiss")}</button>
                     </div>
-                    {(isRetryable || isFabTerms) && (
+                    {(isRetryable || isFabTerms || linkUrl) && (
                         <p className="health-dialog__report">
                             {t("healthReportIfRepeats")}{" "}
                             <button type="button" className="link-button" onClick={report}>{t("healthReportIt")}</button>

@@ -454,6 +454,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab vérifie certains navigateurs avant de répondre. Ouvrez fab.com dans un onglet, laissez la vérification se terminer, puis appuyez sur « Vérifier »."
   },
+  "healthPrimeLinkAccount": {
+    "message": "Le compte de cette boutique n'est pas encore associé à Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon demande d'abord d'associer le compte de la boutique du jeu. Ouvrez la page du jeu sur Amazon, associez-y le compte, puis appuyez sur « Récupérer »."
+  },
   "healthFabTerms": {
     "message": "Le contrat de licence de Fab n'est pas encore accepté."
   },

@@ -510,6 +510,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab nekatere brskalnike preveri, preden odgovori. Odprite fab.com v zavihku, počakajte, da se preverjanje konča, nato pritisnite »Preveri zdaj«."
   },
+  "healthPrimeLinkAccount": {
+    "message": "Račun te trgovine še ni povezan z Amazonom."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon zahteva, da najprej povežete račun trgovine, ki ji igra pripada. Odprite stran igre na Amazonu, tam povežite račun, nato pritisnite »Prevzemi zdaj«."
+  },
   "healthFabTerms": {
     "message": "Licenčna pogodba za Fab še ni sprejeta."
   },

@@ -564,6 +564,12 @@
   "healthFabActionHelpListOnly": {
     "message": "يتحقق Fab من بعض المتصفحات قبل أن يجيب. افتح fab.com في تبويب، ودع التحقق ينتهي، ثم اضغط \"افحص الآن\"."
   },
+  "healthPrimeLinkAccount": {
+    "message": "لم يتم ربط حساب هذا المتجر بـ Amazon بعد."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "تطلب Amazon ربط حساب متجر اللعبة أولًا. افتح صفحة اللعبة على Amazon واربط الحساب هناك، ثم اضغط \"احصل الآن\"."
+  },
   "healthFabTerms": {
     "message": "لم تتم الموافقة على اتفاقية ترخيص Fab بعد."
   },

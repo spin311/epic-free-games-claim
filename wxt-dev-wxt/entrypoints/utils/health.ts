@@ -32,6 +32,7 @@ export const HEALTH_DETAIL_KEYS = [
     "healthEpicOrderUnchecked",
     "healthFabSecurityCheck",
     "healthFabTerms",
+    "healthPrimeLinkAccount",
 ] as const satisfies readonly MessageKey[];
 
 export type HealthDetailKey = (typeof HEALTH_DETAIL_KEYS)[number];
@@ -58,7 +59,7 @@ export interface HealthError {
     // "network" and a missing buy button only: when this streak of them began. Older records lack it:
     // the streak then starts at `at`.
     since?: string;
-    // The game a claim tab was about: Epic's product key ("p/slug") or a Steam app id.
+    // The game a claim tab was about: Epic's product key ("p/slug"), a Steam app id or Prime Gaming's "<slug>/dp/<item>".
     game?: string;
 }
 

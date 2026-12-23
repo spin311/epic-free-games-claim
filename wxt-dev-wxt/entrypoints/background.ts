@@ -74,6 +74,7 @@ import {
   recordSteamKeyResult,
   snapshotGifts,
 } from "@/entrypoints/utils/steamKeyFlow.ts";
+import {EMPTY_PRIME_HOLD, holdPrimeOffers, isClaimUnreported, isWarnedAboutLink, PrimeHold} from "@/entrypoints/utils/primeClaimChecks.ts";
 import {
   EXTERNAL_PLATFORM_STORAGE_KEYS,
   PRIME_GAMING_HOME_URL,
@@ -188,6 +189,7 @@ import {
   hasAccessFor,
   PENDING_ACCESS_REQUEST_KEY,
   isLunaRegionalHost,
+  LUNA_REGIONAL_HOSTS,
   LunaRegionalHost,
   readGrantedAccessGroups,
   toggleToCompleteAfterGrant,
@@ -1560,7 +1562,9 @@ export const background = {
       }
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
-      await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, sender?.url);
+      // Amazon moves a claim tab to other addresses, so Prime Gaming's says which offer it opened for.
+      const offerUrl = platform === Platforms.PrimeGaming && typeof request.data.offerUrl === "string" ? request.data.offerUrl : undefined;
+      await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, offerUrl ?? sender?.url);
     } else if (request.action === "bringTabToFront") {
       await this.showCheckTab(sender);
     } else if (request.action === "fabCheckoutTask") {
@@ -2139,6 +2143,7 @@ export const background = {
         setAsideHealth(Platforms.Epic, "claim", "update"),
         setAsideHealth(Platforms.Steam, "claim", "update"),
         setAsideHealth(Platforms.Fab, "claim", "update"),
+        setAsideHealth(Platforms.PrimeGaming, "claim", "update"),
       ]);
       return (await this.countSetAside(results, "setAsideClaimWarningsAfterUpdate")) > 0;
     } catch (e) {
@@ -3296,12 +3301,13 @@ export const background = {
 
   // Not checkPrimeGaming, which records health and can open a claims page. Storing the country's Luna
   // site here lets the popup ask for it before any run (#164); finding it may open a hidden tab, once a day.
-  async runPrimeRecheck() {
-    const lunaOrigin = await this.lunaSiteOrigin();
+  async runPrimeRecheck(lunaOrigin?: string) {
+    if (lunaOrigin === undefined) lunaOrigin = await this.lunaSiteOrigin();
     let lookup: PrimeLookup;
     try {
       lookup = await this.loadPrimeLookup(lunaOrigin);
     } catch (e) {
+      if (await this.recheckOnOpenLunaSite(lunaOrigin)) return;
       const regionalHost = await this.missingLunaRegionalHost(e);
       if (!regionalHost) throw e;
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, regionalHost);
@@ -3313,9 +3319,34 @@ export const background = {
     } else if (lookup.status === "no-prime") {
       await recordLoginState(Platforms.PrimeGaming, true);
       await recordPrimeMembership(false);
-    } else if (lookup.status === "signed-out" && lunaOrigin === LUNA_ORIGIN) {
+    } else if (await this.recheckOnOpenLunaSite(lunaOrigin)) {
+      return;
+    } else if (lunaOrigin === LUNA_ORIGIN) {
       const site = await this.ungrantedLunaSite();
       if (site) await this.dropLunaSiteIfNotRedirected(site);
+    }
+  },
+
+  // The country's Luna site the user has open says where their session is, when the site just asked doesn't know
+  // it: Amazon's redirect is inconsistent, and the hidden tab that follows it opens only once a day.
+  async recheckOnOpenLunaSite(askedOrigin: string): Promise<boolean> {
+    const site = await this.openLunaSite();
+    // Only from luna.amazon.com, so two open sites can't send the check back and forth.
+    if (!site || askedOrigin !== LUNA_ORIGIN) return false;
+    await setStorageItem(PRIME_REGIONAL_HOST_KEY, site);
+    // Without access the popup now asks for it.
+    if ((await this.readGrantedAccess()).has(site)) await this.runPrimeRecheck(`https://${site}`);
+    return true;
+  },
+
+  async openLunaSite(): Promise<LunaRegionalHost | null> {
+    try {
+      const tabs = await browser.tabs.query({ url: LUNA_REGIONAL_HOSTS.map((host) => `https://${host}/*`) });
+      const [latest] = [...tabs].sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0));
+      return lunaRegionalHostOf(latest?.url);
+    } catch (e) {
+      console.warn("Prime Gaming: reading the open Luna tabs failed:", e);
+      return null;
     }
   },
 
@@ -3393,6 +3424,7 @@ export const background = {
     // never a no-Prime one.
     await recordLoginState(Platforms.PrimeGaming, true);
     await recordPrimeMembership(true);
+    await this.setAsideStalePrimeWarning(listed);
     if (!shouldClaim) return;
 
     const stored = await getStorageItems(Object.values(EXTERNAL_PLATFORM_STORAGE_KEYS));
@@ -3401,14 +3433,58 @@ export const background = {
     const granted = await this.readGrantedAccess();
     const accessible = [...readAllowedExternalPlatforms(stored)]
         .filter((platform) => hasAccessFor(EXTERNAL_PLATFORM_STORAGE_KEYS[platform], granted));
-    const unclaimed = selectClaimableOffers(offers, new Set(accessible));
+    const claimable = selectClaimableOffers(offers, new Set(accessible));
     const now = new Date();
-    const attempts = (await getStorageItem<ClaimAttempts>("primeGamingClaimAttempts")) ?? {};
+    const attempts = (await updateStorageItem<ClaimAttempts>("primeGamingClaimAttempts",
+        (current) => updateClaimAttempts(current ?? {}, [], listed, now))) ?? {};
+    // "Claim now" opens held offers too: Amazon's page is where the user links the account.
+    const hold = force ? EMPTY_PRIME_HOLD : holdPrimeOffers(offers, claimable, await this.isGogSignedOut(), now);
+    const unclaimed = claimable.filter((game) => !hold.unlinked.includes(game) && !hold.waitingForGog.includes(game));
+    await this.reportPrimeProblems(hold, unclaimed, attempts, now);
+
     const toClaim = force ? unclaimed : excludeRecentlyAttempted(unclaimed, attempts, now);
-    // Recorded before claiming, so even a run that dies mid-claim still
-    // counts as an attempt and can't turn into a reopen-every-run loop.
-    await setStorageItem("primeGamingClaimAttempts", updateClaimAttempts(attempts, toClaim, listed, now));
-    if (toClaim.length > 0) await this.claimGames(toClaim);
+    // Recorded as each tab opens, so even a run that dies mid-claim counts as an attempt and can't turn into
+    // a reopen-every-run loop, and an offer whose tab never opened isn't held for a day.
+    const beforeOpen = async (game: FreeGame) => {
+      await updateStorageItem<ClaimAttempts>("primeGamingClaimAttempts",
+          (current) => updateClaimAttempts(current ?? {}, [game], listed, new Date()));
+    };
+    if (toClaim.length > 0) await this.claimGames(toClaim, undefined, { beforeOpen });
+  },
+
+  // Only while GOG is on, whose "not logged in" line and Log in link then say why the offer waits.
+  async isGogSignedOut(): Promise<boolean> {
+    const { gogCheck, [LOGIN_STATE_KEYS[Platforms.GOG]]: loginState } = await getStorageItems(["gogCheck", LOGIN_STATE_KEYS[Platforms.GOG]]);
+    return resolvePlatformToggles({ gogCheck }).claimGog && loginState === false;
+  },
+
+  async setAsideStalePrimeWarning(listed: readonly FreeGame[]) {
+    const keys = (games: readonly FreeGame[]) => new Set(games.map((game) => claimGameKey(Platforms.PrimeGaming, game.link) ?? ""));
+    await this.setAsideStaleClaimWarning(Platforms.PrimeGaming, keys(listed), keys(listed.filter((game) => game.claimed === true)));
+  },
+
+  // What a claim tab can't report itself: an offer it wasn't opened for, or a tab that ended before its script did
+  // (a page that never drew, #167; Amazon's linking page). Never throws: it must not stop the claims.
+  async reportPrimeProblems(hold: PrimeHold, unclaimed: readonly FreeGame[], attempts: Readonly<ClaimAttempts>, now: Date) {
+    try {
+      if (hold.waitingForGog.length > 0) {
+        await logActivityUnlessRecent(`${Platforms.PrimeGaming}: waiting for the GOG sign-in: ${hold.waitingForGog.length} GOG`, SKIP_LOG_REPEAT_MS);
+      }
+      const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.PrimeGaming, "claim"));
+      const [unlinked] = hold.unlinked;
+      if (unlinked) {
+        if (!isWarnedAboutLink(health, claimGameKey(Platforms.PrimeGaming, unlinked.link))) {
+          await this.recordClaimProblem(Platforms.PrimeGaming, "action", "healthPrimeLinkAccount", unlinked.store, unlinked.link);
+        }
+        return;
+      }
+      const failed = unclaimed.find((game) => isClaimUnreported(health, claimGameKey(Platforms.PrimeGaming, game.link), attempts[game.link], now));
+      if (failed) {
+        await this.recordClaimProblem(Platforms.PrimeGaming, "unfinished", undefined, `Amazon still lists it unclaimed after the try at ${attempts[failed.link]}`, failed.link);
+      }
+    } catch (e) {
+      await logError("reportPrimeProblems", e);
+    }
   },
 
   // The claim tab's first call, for one asset: only a 200 proves the worker's request carried the session.

@@ -454,6 +454,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab comprueba algunos navegadores antes de responder. Abre fab.com en una pestaña, deja que termine la comprobación y luego pulsa «Revisar ahora»."
   },
+  "healthPrimeLinkAccount": {
+    "message": "La cuenta de esta tienda aún no está vinculada con Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon pide vincular primero la cuenta de la tienda del juego. Abre la página del juego en Amazon, vincula allí la cuenta y luego pulsa «Reclamar ahora»."
+  },
   "healthFabTerms": {
     "message": "Todavía no has aceptado el acuerdo de licencia de Fab."
   },

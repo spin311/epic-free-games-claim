@@ -454,6 +454,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab controlla alcuni browser prima di rispondere. Apri fab.com in una scheda, lascia finire il controllo, poi premi \"Controlla ora\"."
   },
+  "healthPrimeLinkAccount": {
+    "message": "L'account di questo store non è ancora collegato ad Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon chiede prima di collegare l'account dello store del gioco. Apri la pagina del gioco su Amazon, collega lì l'account, poi premi \"Riscatta ora\"."
+  },
   "healthFabTerms": {
     "message": "Il contratto di licenza di Fab non è ancora stato accettato."
   },

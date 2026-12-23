@@ -456,6 +456,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab ตรวจสอบเบราว์เซอร์บางตัวก่อนตอบกลับ เปิด fab.com ในแท็บ รอให้ตรวจสอบเสร็จ แล้วกด \"ตรวจสอบเลย\""
   },
+  "healthPrimeLinkAccount": {
+    "message": "บัญชีของร้านค้านี้ยังไม่ได้เชื่อมกับ Amazon"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon ต้องการให้เชื่อมบัญชีของร้านค้าของเกมนี้ก่อน เปิดหน้าเกมบน Amazon เชื่อมบัญชีที่นั่น แล้วกด \"รับเลย\""
+  },
   "healthFabTerms": {
     "message": "ยังไม่ได้ยอมรับข้อตกลงสิทธิ์การใช้งานของ Fab"
   },

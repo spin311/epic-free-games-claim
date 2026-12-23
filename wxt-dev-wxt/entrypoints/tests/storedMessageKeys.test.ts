@@ -31,6 +31,7 @@ const STORED_HEALTH_DETAIL_KEYS = [
   'healthEpicSecurityCheck',
   'healthFabSecurityCheck',
   'healthFabTerms',
+  'healthPrimeLinkAccount',
 ];
 
 describe('message keys written to storage', () => {

@@ -456,6 +456,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab bazı tarayıcıları yanıt vermeden önce doğrular. fab.com'u bir sekmede açın, doğrulamanın bitmesini bekleyin, sonra \"Kontrol et\" düğmesine basın."
   },
+  "healthPrimeLinkAccount": {
+    "message": "Bu mağazanın hesabı henüz Amazon'a bağlı değil."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon önce oyunun mağaza hesabının bağlanmasını istiyor. Oyunun Amazon'daki sayfasını açın, hesabı orada bağlayın, sonra \"Şimdi al\" düğmesine basın."
+  },
   "healthFabTerms": {
     "message": "Fab'in lisans sözleşmesi henüz kabul edilmedi."
   },

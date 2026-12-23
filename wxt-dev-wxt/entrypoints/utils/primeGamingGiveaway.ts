@@ -158,6 +158,15 @@ export function isOfferDetailsPage(pathname: string): boolean {
   return /\/claims\/[^/]+\/dp\//.test(pathname);
 }
 
+// "<slug>/dp/<item>", the same on every country's Luna site and on the /details success page.
+export function primeOfferKey(url: string): string | null {
+  try {
+    return new URL(url).pathname.match(/^\/claims\/([^/]+\/dp\/[^/]+)/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // Without Prime an empty offer list means "never", not "nothing right now". The "Try Prime"
 // label is translated, its data-a-target isn't; the English label is only a fallback.
 export function hasPrimeMembership(doc: Document): boolean {

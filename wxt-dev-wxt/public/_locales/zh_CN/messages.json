@@ -454,6 +454,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab 会在响应前验证部分浏览器。请在标签页中打开 fab.com，等待验证完成，然后点“立即检查”。"
   },
+  "healthPrimeLinkAccount": {
+    "message": "此商店的账户尚未与 Amazon 关联。"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon 要求先关联该游戏所属商店的账户。请在 Amazon 上打开游戏页面并关联账户，然后点“立即领取”。"
+  },
   "healthFabTerms": {
     "message": "尚未接受 Fab 的许可协议。"
   },

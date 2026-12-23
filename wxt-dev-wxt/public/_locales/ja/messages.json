@@ -456,6 +456,12 @@
   "healthFabActionHelpListOnly": {
     "message": "Fab は応答する前に一部のブラウザをチェックします。タブで fab.com を開いてチェックが終わるのを待ち、「今すぐ確認」を押してください。"
   },
+  "healthPrimeLinkAccount": {
+    "message": "このストアのアカウントはまだ Amazon とリンクされていません。"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon では、先にゲームのストアのアカウントをリンクする必要があります。Amazon でゲームのページを開いてアカウントをリンクしてから、「今すぐ入手」を押してください。"
+  },
   "healthFabTerms": {
     "message": "Fab のライセンス契約にまだ同意していません。"
   },
