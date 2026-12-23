@@ -36,8 +36,8 @@ an update from breaking what already works for them.
     and updates to the build. It fails when a stored key changed or went missing (other than those
     `MAY_CHANGE_ON_UPDATE` names, each with its reason), or when the popup doesn't show the stored games.
     Chrome can't run an update under automation; the update code is the same.
-  - Claims: `npm run offline-claims` runs whole Epic, Steam, GOG and IndieGala claims in Chromium against local
-    stand-ins for the stores. It shows that the claim code works on the pages it knows, not that the stores
+  - Claims: `npm run offline-claims` runs whole Epic, Steam, GOG, IndieGala and Prime Gaming claims in Chromium against
+    local stand-ins for the stores. It shows that the claim code works on the pages it knows, not that the stores
     still serve them: the canary and the live claim do that.
 
 To run them locally, from `wxt-dev-wxt/`: `npm run build && npm run build:firefox && npm run release-check && npm run offline-claims`.
