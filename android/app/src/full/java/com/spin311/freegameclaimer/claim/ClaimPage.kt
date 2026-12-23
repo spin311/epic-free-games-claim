@@ -23,6 +23,7 @@ sealed interface PageEvent {
     data class Ready(val url: String) : PageEvent
     data class Message(val id: Long, val action: String, val data: JsonObject) : PageEvent
     data class LoginState(val platform: String, val isSignedIn: Boolean) : PageEvent
+    data class PrimeMembership(val hasPrime: Boolean) : PageEvent
     data class CodeFound(val code: RedeemCode) : PageEvent
     /** The page can't go on: no connection, a script error, a crashed renderer. */
     data class Broken(val note: String) : PageEvent

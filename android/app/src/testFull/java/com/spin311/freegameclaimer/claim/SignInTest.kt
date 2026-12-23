@@ -36,7 +36,12 @@ class SignInTest {
         val store = testConfig.store(Platforms.PRIME).copy(signInCheck = SignInCheck("https://luna.example/claims/home", "getFreeGames"))
         val page = page { url, _ -> ready(url) }
         page.onSend = { login(Platforms.PRIME, true) }
-        SignIn(store, page).run()
+        val job = launch { SignIn(store, page).run() }
+        runCurrent()
+        assertFalse("the membership comes after the session", job.isCompleted)
+        page.events.trySend(PageEvent.PrimeMembership(true))
+        runCurrent()
+        assertTrue(job.isCompleted)
         assertEquals("getFreeGames", page.sent.single()["action"]?.jsonPrimitive?.content)
     }
 
@@ -65,6 +70,9 @@ class SignInTest {
         assertEquals(SignIn.Status.CHECKING, signIn.status.value)
         advanceTimeBy(31_000)
         assertEquals(SignIn.Status.NOT_SEEN, signIn.status.value)
+        signIn.check()
+        advanceTimeBy(31_000)
+        assertEquals("a page that says nothing at all", SignIn.Status.NOT_SEEN, signIn.status.value)
         job.cancel()
     }
 }

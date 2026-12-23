@@ -10,7 +10,7 @@ import { claimInApp, installApp, removeApp } from './emulatorApp';
 const listed = (platform: Platforms, title: string, link: string) => toListedGame({ platform, title, link, img: '' });
 const epicGame = listed(Platforms.Epic, EPIC_GAME.title, `https://store.epicgames.com/en-US/p/${EPIC_GAME.slug}`);
 const steamGame = listed(Platforms.Steam, STEAM_GAME.title, `https://store.steampowered.com/app/${STEAM_GAME.appId}/`);
-const gogGame = listed(Platforms.GOG, GOG_GAME.title, 'https://www.gog.com/en');
+const gogGame = listed(Platforms.GOG, GOG_GAME.title, `https://www.gog.com/en/game/${GOG_GAME.slug}`);
 const indieGalaGame = listed(Platforms.IndieGala, INDIEGALA_GAME.title, `https://freebies.indiegala.com/${INDIEGALA_GAME.slug}`);
 
 // Epic's script holds an order that reads paid for two minutes before it gives up.
@@ -112,6 +112,12 @@ describe('Steam', () => {
     const { store, app } = await claimWith(test, 'offerGone');
     expect(await app.results()).toContain('Not free now');
     expect(store.licenses).toEqual([]);
+  });
+
+  it("says so when the store's page answers with an error", async (test) => {
+    const down = { ...steamStore('free'), answer: () => ({ status: 503 }) };
+    const app = await claimInApp(test, [down], [steamGame]);
+    expect(await app.results()).toContain("Didn't work");
   });
 
   it('claims nothing signed out, and says so', async (test) => {

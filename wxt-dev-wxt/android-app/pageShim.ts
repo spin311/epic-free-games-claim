@@ -52,7 +52,10 @@ function createApis(bridge: AppBridge, catalog: Catalog) {
     const listeners = new Set<Listener>();
     let nextId = 1;
 
-    const post = (message: object) => bridge.postMessage(JSON.stringify(message));
+    // Taken before the page's own scripts can replace them, so they don't read or change what goes to the app.
+    const { stringify, parse } = JSON;
+    const send = bridge.postMessage.bind(bridge);
+    const post = (message: object) => send(stringify(message));
     const ask = (kind: string, payload: object) => new Promise<unknown>((resolve, reject) => {
         const id = nextId++;
         pending.set(id, { resolve, reject });
@@ -60,7 +63,7 @@ function createApis(bridge: AppBridge, catalog: Catalog) {
     });
 
     bridge.onmessage = ({ data }) => {
-        const message = JSON.parse(data) as { kind: string; id: number; response?: unknown; message?: unknown };
+        const message = parse(data) as { kind: string; id: number; response?: unknown; message?: unknown };
         if (message.kind === "reply") {
             // null stands for "no answer", which the extension's own messaging gives as undefined.
             pending.get(message.id)?.resolve(message.response ?? undefined);
@@ -114,7 +117,7 @@ function createApis(bridge: AppBridge, catalog: Catalog) {
 export function startPage(settings: PageSettings, script: PageScript): void {
     const holder = window as unknown as { fgcBridge?: AppBridge };
     const bridge = holder.fgcBridge;
-    // The page itself must not reach the app.
+    // Out of reach for the page's own scripts. They share this script's world, so the app still trusts no message.
     Reflect.deleteProperty(holder, "fgcBridge");
     if (!bridge || window.top !== window || !matchesPage(location.href, settings.matches)) return;
 

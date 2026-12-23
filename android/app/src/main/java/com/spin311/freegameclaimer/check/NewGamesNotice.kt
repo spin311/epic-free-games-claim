@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.claim.ClaimFeature
+import com.spin311.freegameclaimer.claim.Claiming
 import com.spin311.freegameclaimer.ui.MainActivity
 
 object NewGamesNotice {
@@ -38,10 +39,11 @@ object NewGamesNotice {
 
     // The claim screen isn't exported, so no other app can start a claim this way.
     private fun onTap(context: Context, game: NewGame): PendingIntent {
-        val home = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val claim = ClaimFeature.claimIntent(context, listOf(game.id))
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return PendingIntent.getActivities(context, ID, listOfNotNull(home, claim).toTypedArray(), flags)
+        // Straight to the claim screen: the app's first screen under it would end a claim still going on there.
+        val claiming: Claiming = ClaimFeature
+        val target = claiming.claimIntent(context, listOf(game.id)) ?: Intent(context, MainActivity::class.java)
+        target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(context, ID, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)

@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.spin311.freegameclaimer.fgc
 import com.spin311.freegameclaimer.ui.FgcTheme
 import com.spin311.freegameclaimer.ui.Header
+import com.spin311.freegameclaimer.ui.MainActivity
 import com.spin311.freegameclaimer.ui.openInBrowser
 import com.spin311.freegameclaimer.ui.reportUrl
 import kotlinx.coroutines.Job
@@ -46,7 +47,7 @@ class ClaimActivity : ComponentActivity() {
             .filter { it.id in ids && state.isClaimable(it) && ClaimFeature.claimsOn(it.platform) }
         // Restored after Android ended the app: a claim starts from a tap only, never by itself.
         if (savedInstanceState != null || games.isEmpty() || !ClaimFeature.isSupported()) {
-            finish()
+            leave()
             return
         }
 
@@ -90,8 +91,14 @@ class ClaimActivity : ComponentActivity() {
         retry = { ids -> restart(ClaimFeature.claimIntent(this, ids)) },
         signIn = { platform -> startActivity(ClaimFeature.signInIntent(this, platform)) },
         report = { outcome -> openInBrowser(this, reportUrl(outcome.game.platform, outcome.note ?: outcome.result.name)) },
-        close = ::finish,
+        close = ::leave,
     )
+
+    // Opened from a notification, there is no list under this screen.
+    private fun leave() {
+        if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
 
     private fun restart(intent: Intent) {
         finish()

@@ -10,7 +10,7 @@ import java.io.File
 
 class NavigationRulesTest {
     private val rules = NavigationRules(testConfig) { 7 }
-    private fun decide(url: String) = rules.decide(url, testConfig.store(Platforms.EPIC))
+    private fun decide(url: String, platform: String = Platforms.EPIC) = rules.decide(url, testConfig.store(platform))
 
     @Test fun `stays on the store's sites only`() {
         assertEquals(Navigation.Stay, decide("https://www.epic.example/id/login"))
@@ -25,10 +25,12 @@ class NavigationRulesTest {
     }
 
     @Test fun `reads a code on its way to a redeem page`() {
+        val redeemUrl = "https://account.microsoft.com/billing/redeem?extCode=TEST-1&extTitle=A+%26+B"
         val expected = RedeemCode("A & B", "Microsoft Store", "TEST-1", "https://account.microsoft.com/billing/redeem", 7)
-        assertEquals(Navigation.Redeem(expected), decide("https://account.microsoft.com/billing/redeem?extCode=TEST-1&extTitle=A+%26+B"))
-        assertEquals(Navigation.Elsewhere, decide("https://account.microsoft.com/billing/redeem"))
-        assertEquals(Navigation.Elsewhere, decide("https://evil.example/?extCode=TEST-1"))
+        assertEquals(Navigation.Redeem(expected), decide(redeemUrl, Platforms.PRIME))
+        assertEquals("only Prime Gaming gives codes", Navigation.Elsewhere, decide(redeemUrl))
+        assertEquals(Navigation.Elsewhere, decide("https://account.microsoft.com/billing/redeem", Platforms.PRIME))
+        assertEquals(Navigation.Elsewhere, decide("https://evil.example/?extCode=TEST-1", Platforms.PRIME))
     }
 
     @Test fun `the built config covers every store`() {

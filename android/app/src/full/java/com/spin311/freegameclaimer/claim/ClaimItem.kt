@@ -15,7 +15,7 @@ fun claimItems(games: List<Game>, primeClaimsUrl: String): List<ClaimItem> =
         sharedItem + single.map { ClaimItem(platform, it.claimLink, listOf(it)) }
     }
 
-enum class ClaimResult { CLAIMED, CODE_SAVED, SIGNED_OUT, UNAVAILABLE, NOT_FREE, UNCONFIRMED, FAILED, STOPPED }
+enum class ClaimResult { CLAIMED, CODE_SAVED, SIGNED_OUT, NO_PRIME, UNAVAILABLE, NOT_FREE, UNCONFIRMED, FAILED, STOPPED }
 
 /** [note] is the page script's own account of what it saw, for a problem report. */
 data class GameOutcome(val game: Game, val result: ClaimResult, val note: String? = null)

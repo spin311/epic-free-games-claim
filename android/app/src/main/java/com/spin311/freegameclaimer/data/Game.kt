@@ -19,6 +19,8 @@ data class Game(
     val endDate: String? = null,
     val future: Boolean = false,
     val unavailable: Boolean = false,
+    /** Which of Epic's extra sources listed it (listing.ts). */
+    val source: String? = null,
 ) {
     // Epic writes the year 1970 when a giveaway has no end.
     val startsAt: Instant? get() = realInstant(startDate)

@@ -17,6 +17,8 @@ import java.net.URI
 
 private const val PAGE_LIMIT_MS = 3 * 60_000L
 private const val USER_LIMIT_MS = 10 * 60_000L
+// The script reports before its page has finished loading. One that hasn't by then is an error page.
+private const val SILENT_PAGE_MS = 10_000L
 private const val AFTER_RETURN_MS = 60_000L
 // For a page that reloads itself for ever.
 private const val HARD_LIMIT_MS = 30 * 60_000L
@@ -26,6 +28,9 @@ interface Presence {
     val lastReturnAt: Long
     suspend fun awaitForeground()
 }
+
+// A store's page may only say what its own script does: any script on the page can use the bridge.
+private val STORE_OF_ACTION = mapOf("epic" to Platforms.EPIC, "steam" to Platforms.STEAM, "indieGala" to Platforms.INDIEGALA, "pendingRedemption" to Platforms.PRIME, "prime" to Platforms.PRIME)
 
 /** One item's claim, from opening its page to the script's last word. Answers the script as the extension's background does. */
 class PageClaim(
@@ -46,6 +51,7 @@ class PageClaim(
     private var startedCheckout = false
     private var sentToHost: String? = null
     private var isDetour = false
+    private var isLinking = false
     private var deadline = 0L
     private var isOver = false
     private var startedAt = 0L
@@ -73,6 +79,7 @@ class PageClaim(
     // Time spent off the screen isn't the page's fault.
     private suspend fun canGoOn(): Boolean {
         presence.awaitForeground()
+        if (presence.lastReturnAt <= startedAt) return false
         val until = presence.lastReturnAt + AFTER_RETURN_MS
         if (until <= clock()) return false
         deadline = until
@@ -91,6 +98,7 @@ class PageClaim(
             is PageEvent.Ready -> onReady(event)
             is PageEvent.Message -> onMessage(event)
             is PageEvent.LoginState -> if (event.platform == item.platform) onLoginState(event.isSignedIn)
+            is PageEvent.PrimeMembership -> if (!event.hasPrime) settle(ClaimResult.NO_PRIME)
             is PageEvent.CodeFound -> onCode(event.code)
             is PageEvent.Broken -> end(ClaimResult.FAILED, event.note)
             PageEvent.SkipPressed -> end(ClaimResult.STOPPED)
@@ -103,7 +111,10 @@ class PageClaim(
     }
 
     private fun onLoaded(event: PageEvent.Loaded) {
-        if (event.hasScript) return
+        if (event.hasScript) {
+            if (sentToHost == null) deadline = minOf(deadline, clock() + SILENT_PAGE_MS)
+            return
+        }
         isDetour = true
         onUserTurn(true)
         extend(USER_LIMIT_MS)
@@ -112,6 +123,8 @@ class PageClaim(
     // The scripts carry a claim over their own reloads (Epic's button, Steam's age check). They need the message
     // again only on a new site (Luna's move to a country's own) or back from a page the user had to act on.
     private fun onReady(event: PageEvent.Ready) {
+        if (isLinking && pathOf(event.url) != pathOf(item.url)) return
+        isLinking = false
         val host = hostOf(event.url)
         val shouldSend = sentToHost == null || isDetour || host != sentToHost
         onUserTurn(false)
@@ -132,6 +145,8 @@ class PageClaim(
 
     private suspend fun onMessage(message: PageEvent.Message) {
         var response: JsonElement = JsonNull
+        val owner = STORE_OF_ACTION.entries.firstOrNull { message.action.startsWith(it.key) }?.value
+        if (owner != null && owner != item.platform) return page.reply(message.id, response)
         when (message.action) {
             "closeTab" -> isOver = true
             "epicClaimed" -> onClaimed(item.games)
@@ -154,6 +169,12 @@ class PageClaim(
             "epicClaimPageError" -> settle(ClaimResult.FAILED, "Epic's error page")
             "epicCheckoutStarted" -> startedCheckout = true
             "bringTabToFront" -> {
+                onUserTurn(true)
+                extend(USER_LIMIT_MS)
+            }
+            "primeLinkRequired" -> {
+                isLinking = true
+                isDetour = true
                 onUserTurn(true)
                 extend(USER_LIMIT_MS)
             }
@@ -206,8 +227,9 @@ class PageClaim(
     private suspend fun onPendingRedemption(data: JsonObject) {
         data.text("remove")?.let { records.removeCode(it) }
         val entry = data["add"] as? JsonObject ?: return
-        val redeemUrl = entry.text("redeemUrl")?.takeIf { it.startsWith("https://") } ?: return
-        onCode(RedeemCode(entry.text("title").orEmpty(), entry.text("platform").orEmpty(), entry.text("code").orEmpty(), redeemUrl, clock()))
+        val redeemUrl = entry.text("redeemUrl")?.takeIf { isRedeemPage(it, config) } ?: return
+        val platform = REDEEM_STORE_NAMES[entry.text("platform")] ?: return
+        onCode(RedeemCode(entry.text("title").orEmpty(), platform, entry.text("code").orEmpty(), redeemUrl, clock()))
     }
 
     // A confirmed claim stays one whatever the page says after it.
@@ -227,6 +249,9 @@ class PageClaim(
         deadline = maxOf(deadline, minOf(clock() + ms, startedAt + HARD_LIMIT_MS))
     }
 
+    /** The games already claimed, for a claim stopped halfway. */
+    fun confirmed(): List<GameOutcome> = outcome().games.filter { it.game.id in claimedIds }
+
     private fun outcome(): Outcome {
         val last = result ?: ClaimResult.UNCONFIRMED
         val games = item.games.map { game ->
@@ -238,3 +263,4 @@ class PageClaim(
 }
 
 private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
+private fun pathOf(url: String): String? = runCatching { URI(url).path }.getOrNull()

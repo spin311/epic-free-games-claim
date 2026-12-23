@@ -39,6 +39,8 @@ export interface ListedGame {
     endDate?: string;
     future: boolean;
     unavailable: boolean;
+    // Which of Epic's extra sources listed it: kept only while that one is on and doesn't answer.
+    source?: string;
 }
 
 export interface CheckInput {
@@ -58,7 +60,12 @@ export interface CheckOutput {
     notified: string[];
 }
 
-type StoreCheck = { games: FreeGame[]; failure?: unknown };
+type StoreCheck = {
+    games: FreeGame[];
+    failure?: unknown;
+    sourceOf?: ReadonlyMap<string, string>;
+    failedSources?: ReadonlySet<string>;
+};
 
 function storeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     return fetchWithRetry(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
@@ -69,19 +76,27 @@ async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<Store
         ...(extras.android ? ["android" as const] : []),
         ...(extras.ios ? ["ios" as const] : []),
     ];
-    const extrasLoading = loadEpicExtraGames(epicExtraSources({ searchSales: extras.sales, mobilePlatforms }, now), storeFetch);
+    const sources = epicExtraSources({ searchSales: extras.sales, mobilePlatforms }, now);
+    const extrasLoading = Promise.all(sources.map(async (source) =>
+        ({ name: source.name, ...await loadEpicExtraGames([source], storeFetch) })));
     const response = assertStoreOk(await storeFetch(EPIC_API_URL), "Epic's free-games API");
     const elements = ((await response.json()) as EpicSearchResponse)?.data?.Catalog?.searchStore?.elements;
     if (!Array.isArray(elements)) throw new StoreChangedError("Epic's free-games API answered without a game list");
 
     const { current, future } = partitionEpicPromotions(elements);
-    const { games, failures } = await extrasLoading;
+    const loaded = await extrasLoading;
+    const curated = current.map((game) => formatEpicFreeGame(game, false));
+    const curatedIds = new Set(curated.map(gameId));
+    const failed = loaded.filter(({ failures }) => failures.length > 0);
     return {
         games: [
-            ...mergeEpicGames(current.map((game) => formatEpicFreeGame(game, false)), games),
+            ...mergeEpicGames(curated, loaded.flatMap(({ games }) => games)),
             ...future.map((game) => formatEpicFreeGame(game, true)),
         ],
-        failure: failures[0],
+        failure: failed[0]?.failures[0],
+        sourceOf: new Map(loaded.flatMap(({ name, games }) => games.map((game) => [gameId(game), name] as const))
+            .filter(([id]) => !curatedIds.has(id))),
+        failedSources: new Set(failed.map(({ name }) => name)),
     };
 }
 
@@ -150,10 +165,13 @@ function describeFailure(error: unknown): { problem: HealthProblem; detail: stri
     return { problem: classifyFailure(error) ?? "changed", detail: error instanceof Error ? error.message : String(error) };
 }
 
-// Epic's extra sources fail on their own: the games they listed before stay until they end.
-function keptFromLastCheck(previous: readonly ListedGame[], listed: readonly ListedGame[], now: Date): ListedGame[] {
+// Epic's extra sources fail on their own: the games a failed one listed before stay until they end.
+function keptFromLastCheck(
+    previous: readonly ListedGame[], listed: readonly ListedGame[], failedSources: ReadonlySet<string>, now: Date,
+): ListedGame[] {
     const ids = new Set(listed.map((game) => game.id));
-    return previous.filter((game) => !game.future && !ids.has(game.id) && !hasEnded(game as unknown as FreeGame, now));
+    return previous.filter((game) => game.source !== undefined && failedSources.has(game.source)
+        && !ids.has(game.id) && !hasEnded(game as unknown as FreeGame, now));
 }
 
 export async function check(input: CheckInput, now: Date = new Date()): Promise<CheckOutput> {
@@ -171,10 +189,13 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
             problems[platform] = describeFailure(result.reason);
             return;
         }
-        const { games, failure } = result.value;
+        const { games, failure, sourceOf, failedSources = new Set() } = result.value;
         found.push(...games);
-        const listed = games.map(toListedGame);
-        lists[platform] = failure === undefined ? listed : [...listed, ...keptFromLastCheck(previous, listed, now)];
+        const listed = games.map(toListedGame).map((game) => {
+            const source = sourceOf?.get(game.id);
+            return source ? { ...game, source } : game;
+        });
+        lists[platform] = [...listed, ...keptFromLastCheck(previous, listed, failedSources, now)];
         if (failure !== undefined) problems[platform] = describeFailure(failure);
     });
 

@@ -31,11 +31,16 @@ class CheckRunner(
         if (!lock.tryLock()) return Result.AlreadyRunning
         running.value = true
         try {
-            val input = checkInput(repository.state.value)
-            if (input.stores.isEmpty()) return Result.Done(emptyList(), reachedAStore = true)
-            val output = withTimeout(CHECK_TIMEOUT_MS) { check(input) }
-            repository.update { it.withCheck(output, input.stores, clock()) }
-            return Result.Done(output.newGames, output.reachedAStore())
+            var newGames = emptyList<NewGame>()
+            while (true) {
+                val input = checkInput(repository.state.value)
+                if (input.stores.isEmpty()) return Result.Done(newGames, reachedAStore = true)
+                val output = withTimeout(CHECK_TIMEOUT_MS) { check(input) }
+                repository.update { it.withCheck(output, input, clock()) }
+                newGames = newGames + output.newGames
+                // Stores switched while it ran: this check didn't cover them.
+                if (repository.state.value.hasSettingsOf(input)) return Result.Done(newGames, output.reachedAStore())
+            }
         } catch (error: Exception) {
             val isTimeout = error is kotlinx.coroutines.TimeoutCancellationException
             if (error is CancellationException && !isTimeout) throw error

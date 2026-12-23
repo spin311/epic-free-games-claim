@@ -22,7 +22,7 @@ fun openInBrowser(context: Context, url: String) {
     }
 }
 
-/** The repo's problem form, filled in. Nothing is sent until the user submits it on GitHub. */
+/** The repo's problem form, filled in. GitHub gets the text when the page opens; it is public once the user submits it. */
 fun reportUrl(store: String? = null, note: String? = null): String {
     val lines = listOfNotNull(
         "Android app: ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})",

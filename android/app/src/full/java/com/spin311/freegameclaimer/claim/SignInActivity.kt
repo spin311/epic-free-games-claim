@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
@@ -86,7 +87,7 @@ class SignInActivity : ComponentActivity() {
                     Text(stringResource(R.string.login_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (store.platform == Platforms.EPIC) Text(stringResource(R.string.login_hint_epic), color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
-                AndroidView({ page.view }, Modifier.weight(1f).fillMaxWidth())
+                key(page.view) { AndroidView({ page.view }, Modifier.weight(1f).fillMaxWidth()) }
             }
         }
     }

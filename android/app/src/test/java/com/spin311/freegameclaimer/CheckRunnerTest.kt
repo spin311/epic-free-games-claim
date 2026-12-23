@@ -8,6 +8,7 @@ import com.spin311.freegameclaimer.data.AppRepository
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.StoreProblem
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -26,7 +27,7 @@ import java.io.File
 class CheckRunnerTest {
     @get:Rule val folder = TemporaryFolder()
     private var time = 1_000_000L
-    private val repository by lazy { AppRepository(File(folder.root, "state.json"), { _, error -> throw error }) }
+    private val repository by lazy { AppRepository(File(folder.root, "state.json"), { _, error -> throw error }, Dispatchers.Unconfined) }
     private fun runner(check: suspend (CheckInput) -> CheckOutput) = CheckRunner(repository, check, { time }, { _, _ -> })
 
     @Test fun `saves the lists, the problems and the notice record`() = runTest {
@@ -75,6 +76,28 @@ class CheckRunnerTest {
         gate.complete(CheckOutput())
         first.await()
         assertFalse(runner.isRunning.value)
+    }
+
+    @Test fun `checks again when a store is switched on meanwhile`() = runTest {
+        repository.update { it.copy(storesOff = setOf(Platforms.GOG)) }
+        val asked = mutableListOf<Set<String>>()
+        val runner = runner { input ->
+            asked += input.stores.toSet()
+            repository.update { it.copy(storesOff = emptySet(), lastCheckAt = null) }
+            CheckOutput(lists = input.stores.associateWith { emptyList() })
+        }
+        runner.run()
+        assertEquals(listOf(false, true), asked.map { Platforms.GOG in it })
+        assertFalse(runner.isDue())
+    }
+
+    @Test fun `forgets a region block once the store drops the game, not while it can't be asked`() = runTest {
+        repository.update { it.copy(unavailable = setOf("${Platforms.EPIC}|gone", "${Platforms.EPIC}|listed", "${Platforms.GOG}|down")) }
+        val listed = game("listed").copy(id = "${Platforms.EPIC}|listed")
+        runner {
+            CheckOutput(lists = mapOf(Platforms.EPIC to listOf(listed), Platforms.GOG to emptyList()), problems = mapOf(Platforms.GOG to StoreProblem("network")))
+        }.run()
+        assertEquals(setOf("${Platforms.EPIC}|listed", "${Platforms.GOG}|down"), repository.state.value.unavailable)
     }
 
     @Test fun `a check that throws or hangs fails and leaves the lists`() = runTest {

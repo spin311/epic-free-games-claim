@@ -30,6 +30,7 @@ class ClaimQueue(
 ) {
     private val state = MutableStateFlow(ClaimProgress(total = items.size))
     val progress: StateFlow<ClaimProgress> = state.asStateFlow()
+    private var running: PageClaim? = null
 
     suspend fun run() {
         val signedOut = mutableSetOf<String>()
@@ -43,7 +44,9 @@ class ClaimQueue(
             pause(pauseMs)
             presence.awaitForeground()
             val claim = PageClaim(item, page, config, records, presence, clock) { isUserTurn -> state.update { it.copy(isUserTurn = isUserTurn) } }
+            running = claim
             val outcome = claim.run()
+            running = null
             add(outcome.games)
             if (outcome.isSignedOut) signedOut += item.platform
             pauseMs = pauseAfter(item, items.getOrNull(index + 1), outcome.startedCheckout)
@@ -51,9 +54,11 @@ class ClaimQueue(
         state.update { it.copy(current = null, isDone = true) }
     }
 
-    /** After the run was cancelled: whatever has no outcome yet wasn't claimed. */
+    /** After the run was cancelled: whatever has no outcome yet wasn't claimed, save what the last page confirmed. */
     fun stop() {
         page.close()
+        running?.let { add(it.confirmed()) }
+        running = null
         val known = state.value.outcomes.mapTo(mutableSetOf()) { it.game.id }
         add(items.flatMap(ClaimItem::games).filterNot { it.id in known }.map { GameOutcome(it, ClaimResult.STOPPED) })
         state.update { it.copy(current = null, isUserTurn = false, pauseLeft = null, isDone = true) }

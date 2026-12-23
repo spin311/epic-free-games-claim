@@ -75,10 +75,14 @@ describe('check', () => {
   });
 
   it("keeps Epic's sales when only the store search fails, and drops one that ended", async () => {
-    const sale = (id: string, endDate: string): ListedGame => toListedGame({
+    const sale = (id: string, endDate: string, source?: string): ListedGame => ({ ...toListedGame({
       title: id, platform: Platforms.Epic, link: `https://store.epicgames.com/en-US/p/${id}`, img: '', endDate,
-    });
-    const lists = { [Platforms.Epic]: [sale('running', '2999-01-01T00:00:00Z'), sale('over', '2020-01-01T00:00:00Z')] };
+    }), source });
+    const search = "Epic's store search";
+    const lists = { [Platforms.Epic]: [
+      sale('running', '2999-01-01T00:00:00Z', search), sale('over', '2020-01-01T00:00:00Z', search),
+      sale('pulled-giveaway', '2999-01-01T00:00:00Z'), sale('mobile-switched-off', '2999-01-01T00:00:00Z', "Epic's Android store"),
+    ] };
     serve(without('store.epicgames.com', allStores()));
     const output = await check(input({ stores: [Platforms.Epic], extras: { sales: true, android: false, ios: false }, lists }));
     expect(titles(output)).toEqual([EPIC_GAME.title, 'running']);
@@ -149,6 +153,29 @@ describe('the listing bundle', () => {
     const output = await runBundle(allStores(), input());
     expect(titles(output).sort()).toEqual([...allTitles].sort());
     expect(output.problems).toEqual({});
+  });
+
+  it('survives a store whose page changed', async () => {
+    const answer: Answer = (request) => request.url.includes('store.steampowered.com') ? { body: '<html></html>' } : allStores()(request);
+    const output = await runBundle(answer, input());
+    expect(output.problems).toEqual({ [Platforms.Steam]: { problem: 'changed', detail: "Steam's search page has no result list" } });
+    expect(titles(output)).toHaveLength(3);
+  });
+
+  it('spreads one time limit over a request and its retries', async () => {
+    const context = createContext({ __log: () => undefined, __host: async (_kind: string, payload: string) => {
+      const { timeoutMs } = JSON.parse(payload);
+      await new Promise((done) => { setTimeout(done, 30); });
+      return JSON.stringify({ status: 200, headers: {}, body: String(timeoutMs), url: 'https://a.example/' });
+    } });
+    runInContext(await listingScript(), context);
+    const [first, second, late] = await runInContext(`(async () => {
+      const signal = AbortSignal.timeout(50);
+      const ask = () => fetch('https://a.example/', { signal }).then((answer) => answer.text());
+      return [await ask(), await ask(), await ask().catch((error) => error instanceof DOMException && error.name)];
+    })()`, context) as string[];
+    expect(Number(first)).toBeGreaterThan(Number(second));
+    expect(late).toBe('TimeoutError');
   });
 
   it('survives a store without a connection', async () => {

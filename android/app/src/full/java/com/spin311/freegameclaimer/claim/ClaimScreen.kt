@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,7 +72,7 @@ private fun RunningScreen(state: ClaimProgress, page: View, actions: ClaimScreen
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             ClaimStatus(state, actions.skip)
-            AndroidView({ page }, Modifier.weight(1f).fillMaxWidth())
+            key(page) { AndroidView({ page }, Modifier.weight(1f).fillMaxWidth()) }
         }
     }
     if (isAskingToStop) StopDialog(onKeep = { isAskingToStop = false }, onStop = actions.stop)
@@ -150,6 +151,7 @@ private fun ClaimResult.label(): Int = when (this) {
     ClaimResult.CLAIMED -> R.string.claimed
     ClaimResult.CODE_SAVED -> R.string.result_code_saved
     ClaimResult.SIGNED_OUT -> R.string.result_signed_out
+    ClaimResult.NO_PRIME -> R.string.no_prime
     ClaimResult.UNAVAILABLE -> R.string.unavailable_region
     ClaimResult.NOT_FREE -> R.string.result_not_free
     ClaimResult.UNCONFIRMED -> R.string.result_unconfirmed

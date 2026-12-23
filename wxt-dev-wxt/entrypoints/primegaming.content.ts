@@ -150,7 +150,9 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
-            if (!hasPrimeMembership(document)) {
+            const hasPrime = hasPrimeMembership(document);
+            await recordPrimeMembership(hasPrime);
+            if (!hasPrime) {
                 await closeCurrentTab();
                 return;
             }
@@ -203,6 +205,7 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            await recordPrimeMembership(true);
 
             // "Get game" going away is a library claim only for Epic and the Amazon Games App.
             // GOG, Windows and Legacy show a code, counted once that site's redeem page takes it.

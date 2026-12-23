@@ -127,28 +127,42 @@
   }
   g.URL = URL;
 
-  const namedError = (name, message) => Object.assign(new Error(message), { name });
+  g.DOMException = class DOMException extends Error {
+    constructor(message = "", name = "Error") {
+      super(message);
+      this.name = name;
+    }
+  };
+  const timedOut = () => new g.DOMException("The operation timed out.", "TimeoutError");
 
   class AbortSignal {
-    aborted = false;
-    reason = undefined;
+    #reason = undefined;
+    #isFired = false;
+    #deadline = Infinity;
     #listeners = [];
+    get aborted() { return this.#isFired || Date.now() >= this.#deadline; }
+    get reason() { return this.#isFired ? this.#reason : this.aborted ? timedOut() : undefined; }
+    get remainingMs() { return this.#deadline === Infinity ? null : Math.max(1, this.#deadline - Date.now()); }
     addEventListener(type, listener) { if (type === "abort") this.#listeners.push(listener); }
     removeEventListener(_type, listener) { this.#listeners = this.#listeners.filter((known) => known !== listener); }
     throwIfAborted() { if (this.aborted) throw this.reason; }
     fire(reason) {
       if (this.aborted) return;
-      this.aborted = true;
-      this.reason = reason;
+      this.#isFired = true;
+      this.#reason = reason;
       this.#listeners.forEach((listener) => listener({ type: "abort" }));
     }
-    // Not a timer: the engine would wait out its 60 seconds. The app gives each request this limit instead.
-    static timeout(ms) { return Object.assign(new AbortSignal(), { timeoutMs: ms }); }
+    // Not a timer: the engine would wait out its 60 seconds. The app gives each request what is left of it instead.
+    static timeout(ms) {
+      const signal = new AbortSignal();
+      signal.#deadline = Date.now() + ms;
+      return signal;
+    }
   }
   g.AbortSignal = AbortSignal;
   g.AbortController = class AbortController {
     signal = new AbortSignal();
-    abort(reason = namedError("AbortError", "This operation was aborted")) { this.signal.fire(reason); }
+    abort(reason = new g.DOMException("This operation was aborted", "AbortError")) { this.signal.fire(reason); }
   };
 
   class Headers {
@@ -170,10 +184,10 @@
       method: init.method ?? "GET",
       headers: Object.fromEntries(new Headers(init.headers)),
       body: init.body == null ? null : String(init.body),
-      timeoutMs: signal?.timeoutMs ?? null,
+      timeoutMs: signal?.remainingMs ?? null,
     })).then((raw) => {
       const answer = JSON.parse(raw);
-      if (answer.timedOut) throw namedError("TimeoutError", "The operation timed out.");
+      if (answer.timedOut) throw timedOut();
       if (answer.error) throw new TypeError(answer.error);
       return {
         status: answer.status,

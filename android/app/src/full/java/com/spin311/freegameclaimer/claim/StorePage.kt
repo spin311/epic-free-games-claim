@@ -2,6 +2,7 @@ package com.spin311.freegameclaimer.claim
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import android.webkit.CookieManager
@@ -10,6 +11,9 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
@@ -30,7 +34,7 @@ private const val BLANK = "about:blank"
 /** A WebView with one store's page script in it. Main thread only. */
 @SuppressLint("SetJavaScriptEnabled")
 class StorePage(
-    context: Context,
+    private val context: Context,
     private val scope: CoroutineScope,
     private val scripts: PageScripts,
     private val storage: PageStorage,
@@ -38,7 +42,9 @@ class StorePage(
     private val openInBrowser: (String) -> Unit,
 ) : ClaimPage {
     override val events = Channel<PageEvent>(Channel.UNLIMITED)
-    val view = WebView(context)
+    /** Another one after the page's process ended. */
+    var view by mutableStateOf(createView())
+        private set
 
     private var store: StoreConfig? = null
     private var script: ScriptHandler? = null
@@ -47,8 +53,8 @@ class StorePage(
     private var past = emptySet<JavaScriptReplyProxy>()
     private var isBroken = false
 
-    init {
-        view.settings.apply {
+    private fun createView() = WebView(context).also { created ->
+        created.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = false
@@ -56,16 +62,22 @@ class StorePage(
             setGeolocationEnabled(false)
         }
         // Epic's checkout and the captcha are frames from other hosts, with the sign-in in their cookies.
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
-        view.webViewClient = Client()
+        CookieManager.getInstance().setAcceptThirdPartyCookies(created, true)
+        created.webViewClient = Client()
+    }
+
+    private fun replaceBrokenView() {
+        val broken = view
+        view = createView()
+        broken.destroy()
+        store = null
+        script = null
+        isBroken = false
     }
 
     override fun open(store: StoreConfig, url: String) {
         leavePage()
-        if (isBroken) {
-            events.trySend(PageEvent.Broken("the page's process ended"))
-            return
-        }
+        if (isBroken) replaceBrokenView()
         install(store)
         view.loadUrl(url)
     }
@@ -114,7 +126,8 @@ class StorePage(
     }
 
     private fun onMessage(text: String?, origin: Uri, isMainFrame: Boolean, proxy: JavaScriptReplyProxy) {
-        if (!isMainFrame || proxy in past || origin.toString().removeSuffix("/") !in store?.origins.orEmpty()) return
+        val current = store ?: return
+        if (!isMainFrame || proxy in past || origin.toString().removeSuffix("/") !in current.origins) return
         when (val message = PageMessage.parse(text)) {
             is PageMessage.Ready -> {
                 if (reply != null && reply != proxy) past = past + reply!!
@@ -129,7 +142,7 @@ class StorePage(
             }
             is PageMessage.StorageGet -> proxy.answer(message.id, storage.get(message.keys))
             is PageMessage.StorageSet -> scope.launch {
-                storage.set(message.items).forEach { (platform, isSignedIn) -> events.trySend(PageEvent.LoginState(platform, isSignedIn)) }
+                storage.set(current, message.items).forEach(events::trySend)
                 proxy.answer(message.id, JsonNull)
             }
             is PageMessage.StorageRemove -> {
@@ -153,6 +166,15 @@ class StorePage(
                 Navigation.Elsewhere -> true.also { if (request.hasGesture()) openInBrowser(url) }
                 is Navigation.Redeem -> true.also { events.trySend(PageEvent.CodeFound(decision.code)) }
             }
+        }
+
+        // A form sent to another site passes shouldOverrideUrlLoading by, and this screen shows no address.
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            val current = store ?: return
+            if (url == BLANK || rules.decide(url, current) == Navigation.Stay) return
+            view.stopLoading()
+            view.loadUrl(BLANK)
+            events.trySend(PageEvent.Broken("the page left the store's site"))
         }
 
         override fun onPageFinished(view: WebView, url: String) {

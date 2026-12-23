@@ -41,7 +41,7 @@ class ClaimQueueTest {
         val page = page { url, visit ->
             ready(url)
             if (visit == 1) say("epicCheckoutStarted")
-            say("epicClaimed")
+            say("claimConfirmed")
             say("closeTab")
         }
         val queue = queue(page, steam, a, b, gameOn(Platforms.EPIC, "c"))
@@ -51,6 +51,14 @@ class ClaimQueueTest {
         assertEquals(setOf(ClaimResult.CLAIMED), queue.results().values.toSet())
         assertEquals(4, page.closes)
         assertTrue(queue.progress.value.isDone)
+    }
+
+    @Test fun `gives up soon on a store's error page, where no script runs`() = runTest {
+        presence.lastReturnAt = 0
+        val queue = queue(page { url, _ -> events.trySend(PageEvent.Loaded(url, hasScript = true)) }, a)
+        queue.run()
+        assertEquals(ClaimResult.FAILED, queue.results()["a"])
+        assertEquals(10_000L, currentTime)
     }
 
     @Test fun `sends the claim once a page, though the store reloads it`() = runTest {
@@ -257,6 +265,59 @@ class ClaimQueueTest {
         assertEquals(listOf("test-code", ""), records.codes.map { it.code })
         assertEquals("Offer", records.codes[1].title)
         assertEquals(listOf(offer.id, offer.id), records.claimed)
+    }
+
+    @Test fun `a page can't speak for another store or save a code for an unknown page`() = runTest {
+        fun code(url: String, platform: String = "GOG") = mapOf("add" to JsonObject(mapOf("code" to JsonPrimitive("X"), "platform" to JsonPrimitive(platform), "redeemUrl" to JsonPrimitive(url))))
+        val offer = gameOn(Platforms.PRIME, "Offer")
+        val queue = queue(page { url, _ ->
+            ready(url)
+            if (url == offer.claimLink) {
+                say("epicClaimed")
+                say("pendingRedemption", code("https://evil.example/redeem"))
+                say("pendingRedemption", code("https://gog.com.evil.example/redeem"))
+                say("pendingRedemption", code("https://www.gog.com/redeem", "Prize"))
+            } else {
+                say("pendingRedemption", code("https://www.gog.com/redeem"))
+                say("indieGalaClaimResult", "outcome" to "claimed")
+            }
+            say("closeTab")
+        }, steam, offer)
+        queue.run()
+        assertTrue(records.codes.isEmpty() && records.claimed.isEmpty())
+    }
+
+    @Test fun `stopping keeps what the page already confirmed`() = runTest {
+        val shared = testConfig.primeClaimsUrl
+        val one = gameOn(Platforms.PRIME, "One", shared)
+        val two = gameOn(Platforms.PRIME, "Two", shared)
+        val queue = queue(page { url, _ -> ready(url); say("claimConfirmed", "title" to "One") }, one, two)
+        val job = launch { queue.run() }
+        advanceTimeBy(5_000)
+        job.cancel()
+        queue.stop()
+        assertEquals(mapOf("One" to ClaimResult.CLAIMED, "Two" to ClaimResult.STOPPED), queue.results())
+    }
+
+    @Test fun `an account without Prime reads so, and linking an account waits for the user`() = runTest {
+        val offer = gameOn(Platforms.PRIME, "Offer")
+        val none = queue(page { url, _ -> ready(url); events.trySend(PageEvent.PrimeMembership(false)); say("closeTab") }, offer)
+        none.run()
+        assertEquals(ClaimResult.NO_PRIME, none.results()["Offer"])
+
+        val page = page { url, _ -> ready(url); say("primeLinkRequired") }
+        val linking = queue(page, offer)
+        val job = launch { linking.run() }
+        advanceTimeBy(4 * 60_000)
+        assertTrue(linking.progress.value.isUserTurn)
+        page.ready("https://luna.example/link")
+        runCurrent()
+        assertEquals("the linking page gets no claim", 1, page.sent.size)
+        page.ready(offer.claimLink)
+        runCurrent()
+        assertEquals(2, page.sent.size)
+        assertFalse(linking.progress.value.isUserTurn)
+        job.cancel()
     }
 
     @Test fun `messages that make no sense are ignored`() = runTest {

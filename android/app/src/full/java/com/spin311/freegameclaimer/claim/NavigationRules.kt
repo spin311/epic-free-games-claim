@@ -1,5 +1,6 @@
 package com.spin311.freegameclaimer.claim
 
+import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.RedeemCode
 import java.net.URI
 import java.net.URISyntaxException
@@ -14,13 +15,16 @@ sealed interface Navigation {
     data class Redeem(val code: RedeemCode) : Navigation
 }
 
+/** The extension's names for the stores a Prime Gaming code is for (pendingRedemptions.ts), as the user reads them. */
+val REDEEM_STORE_NAMES = mapOf("GOG" to "GOG", "Windows" to "Microsoft Store", "Legacy" to "Legacy Games", "Steam" to "Steam", "IndieGala" to "IndieGala")
+
 private val REDEEM_PLATFORMS = mapOf("gog.com" to "GOG", "microsoft.com" to "Microsoft Store", "legacygames.com" to "Legacy Games")
 
 class NavigationRules(private val config: ClaimConfig, private val clock: () -> Long) {
     fun decide(url: String, store: StoreConfig): Navigation {
         val uri = parse(url) ?: return Navigation.Refuse
-        readCode(uri)?.let { return Navigation.Redeem(it) }
         if (uri.scheme != "https") return Navigation.Refuse
+        if (store.platform == Platforms.PRIME) readCode(uri)?.let { return Navigation.Redeem(it) }
         return if (store.sites.any { isOn(uri, it) }) Navigation.Stay else Navigation.Elsewhere
     }
 
@@ -42,11 +46,18 @@ class NavigationRules(private val config: ClaimConfig, private val clock: () -> 
         text
     }
 
-    private fun isOn(uri: URI, site: String): Boolean = uri.host.equals(site, ignoreCase = true) || uri.host.endsWith(".$site", ignoreCase = true)
+}
 
-    private fun parse(url: String): URI? = try {
-        URI(url.replace("|", "%7C").replace(" ", "%20")).takeIf { it.host != null }
-    } catch (_: URISyntaxException) {
-        null
-    }
+/** A page of a store the app knows, or of one Prime Gaming gives codes for. */
+fun isRedeemPage(url: String, config: ClaimConfig): Boolean {
+    val uri = parse(url)?.takeIf { it.scheme == "https" } ?: return false
+    return (REDEEM_PLATFORMS.keys + config.stores.flatMap(StoreConfig::sites)).any { isOn(uri, it) }
+}
+
+private fun isOn(uri: URI, site: String): Boolean = uri.host.equals(site, ignoreCase = true) || uri.host.endsWith(".$site", ignoreCase = true)
+
+private fun parse(url: String): URI? = try {
+    URI(url.replace("|", "%7C").replace(" ", "%20")).takeIf { it.host != null }
+} catch (_: URISyntaxException) {
+    null
 }
