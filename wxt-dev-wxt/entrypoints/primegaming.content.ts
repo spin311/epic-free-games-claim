@@ -8,6 +8,7 @@ import { getStorageItem, getStorageItems, setStorageItem } from "@/entrypoints/h
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
 import { detectAndRecordLoginState, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
 import {
+    cardsToClaim,
     claimExternalOfferPage,
     claimOfferCard,
     detectExternalPlatform,
@@ -17,7 +18,6 @@ import {
     extractRedeemCode,
     findGetGameButton,
     hasPrimeMembership,
-    isInternalOfferCard,
     markPrimeGameClaimed,
     isOfferDetailsPage,
     parseExternalOffers,
@@ -26,6 +26,7 @@ import {
     readAllowedExternalPlatforms,
     readOfferTitle,
     readOfferCardTitle,
+    readPickedTitles,
     EXTERNAL_PLATFORM_STORE_NAMES,
 } from "@/entrypoints/utils/primeGamingGiveaway.ts";
 import { recordMissingCode, recordRedeemFallback } from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -134,8 +135,8 @@ export default defineContentScript({
             await closeCurrentTab();
         }
 
-        // Internal offers share one claim page, so one visit claims every unclaimed internal card.
-        async function claimCurrentGames() {
+        // Internal offers share one claim page, so one visit claims every unclaimed internal card, or the picked ones.
+        async function claimCurrentGames(data?: unknown) {
             await waitForPageLoad();
 
             // Each external offer has a page of its own, so the background opens one tab per offer.
@@ -160,9 +161,9 @@ export default defineContentScript({
                 return;
             }
 
-            const cards = Array.from(
-                offerList.querySelectorAll<HTMLElement>('.item-card__action')
-            ).filter(isInternalOfferCard);
+            const cards = cardsToClaim(
+                Array.from(offerList.querySelectorAll<HTMLElement>('.item-card__action')), readPickedTitles(data),
+            );
 
             for (const card of cards) {
                 await wait(getRndInteger(300, 700));
