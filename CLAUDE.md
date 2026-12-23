@@ -199,7 +199,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   confirming at once no longer lose a count. Without the background's `true` the tab counts the claim itself. The
   update to 4.3 seeds the list once from the games the lists mark claimed (`startClaimHistory`); older claims
   aren't there, which the tab says when the count is higher.
-  `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
+  `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). It and "Coming next" show only
+  stores that are on (`hooks/useEnabledStores.ts`): runs also list some that are off (#476). `hooks/useNewGames.ts`
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
   with no record yet nothing is tagged; upcoming games never are). The tag is plain text after the title, and on
