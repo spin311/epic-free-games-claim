@@ -4,6 +4,7 @@ import {
   EPIC_FREE_GAMES_URL,
   EPIC_SOON_RETRY_MS,
   epicRetryIntervalMs,
+  shouldRecheckEpicClaims,
   shouldResetEpicUnavailable,
   epicProductKey,
   forgetEpicClaimAttempt,
@@ -354,6 +355,18 @@ describe('epicRetryIntervalMs', () => {
   it('retries in a day a game with no end date or an unreadable one', () => {
     expect(epicRetryIntervalMs({}, last)).toBe(24 * 60 * 60 * 1000);
     expect(epicRetryIntervalMs({ endDate: 'soon' }, last)).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe('shouldRecheckEpicClaims', () => {
+  it('is for Firefox users coming from before 4.3.4', () => {
+    expect(['4.1.1', '4.2.0', '4.3.3'].map((version) => shouldRecheckEpicClaims(version, true))).toEqual([true, true, true]);
+    expect(['4.3.4', '4.3.10', '4.4.0', '5.0.0'].map((version) => shouldRecheckEpicClaims(version, true))).toEqual([false, false, false, false]);
+  });
+
+  it('is not for Chrome, or an unknown version', () => {
+    expect(shouldRecheckEpicClaims('4.3.3', false)).toBe(false);
+    expect(shouldRecheckEpicClaims(undefined, true)).toBe(false);
   });
 });
 

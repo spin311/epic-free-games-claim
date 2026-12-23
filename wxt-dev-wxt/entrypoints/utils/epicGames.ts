@@ -32,6 +32,14 @@ export function shouldResetEpicUnavailable(previousVersion: string | undefined):
   return previousVersion === "4.3.0" || previousVersion === "4.3.1";
 }
 
+// Before 4.3.4 Firefox could take a checkout that was still loading for a finished order (see epicPurchaseDone.ts).
+// Which marks are wrong isn't known, so all are checked again: an owned game's tab only reads "In Library".
+export function shouldRecheckEpicClaims(previousVersion: string | undefined, isFirefox: boolean): boolean {
+  if (!isFirefox || !previousVersion) return false;
+  const [major = 0, minor = 0, patch = 0] = previousVersion.split(".").map(Number);
+  return major < 4 || (major === 4 && (minor < 3 || (minor === 3 && patch < 4)));
+}
+
 // What the link the background builds and the page the claim tab lands on (locale dropped, ?lang
 // added) have in common. Null for anything else, e.g. the free-games hub fallback.
 export function epicProductKey(url: string): string | null {

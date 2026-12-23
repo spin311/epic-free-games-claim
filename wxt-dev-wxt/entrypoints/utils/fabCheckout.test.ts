@@ -97,6 +97,21 @@ describe('runFabCheckout', () => {
     expect(h.deps.onOrderClicked).toHaveBeenCalledTimes(1);
   });
 
+  it("reads no confirmation from a checkout without layout, whose innerText holds its scripts too", async () => {
+    const loading = checkoutFrame(FREE_CHECKOUT);
+    Object.defineProperty(loading.body, 'innerText', { value: `Add to library {"all.yours":"It's all yours"}` });
+    loading.body.getClientRects = () => [] as unknown as DOMRectList;
+    const h = harness(listingPage(), {
+      onClick: (el, hh) => {
+        const label = (el.textContent ?? '').trim();
+        if (label === 'Buy now') hh.setCheckout(loading);
+        if (label === 'Add to library') hh.setClose('WasSuccessful');
+      },
+    });
+    await runFabCheckout({ uid: PROFESSIONAL.uid, licence: null }, h.deps);
+    expect(h.clicks).toEqual(['Buy now', 'Add to library']);
+  });
+
   // Fab's checkout is Epic's purchase page; a free one Epic's checkout saved (fixtures/epic-checkout).
   it("orders on a checkout Epic's own store showed, served in Fab's frame", async () => {
     const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'tests', 'fixtures', 'epic-checkout', 'ar-usd-weekly-free-security-check-free.html');

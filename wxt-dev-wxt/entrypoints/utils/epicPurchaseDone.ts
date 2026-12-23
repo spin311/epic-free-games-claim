@@ -34,8 +34,9 @@ export function checkoutDeadlineAfterClick(deadline: number, now: number): numbe
     return Math.max(deadline, now + AFTER_CHECKOUT_CLICK_MS);
 }
 
-// innerText, not textContent: the store page embeds its translations, "Thanks for your order"
-// among them, in a <script>, which innerText leaves out.
-function renderedText(doc: Document): string {
-    return doc.body?.innerText ?? "";
+// innerText, not textContent: the page embeds its translations, "Thanks for your order" among them, in a
+// <script>. In a page without layout innerText includes scripts, as in Firefox while a stylesheet loads.
+export function renderedText(doc: Document): string {
+    const { body } = doc;
+    return body && body.getClientRects().length > 0 ? body.innerText : "";
 }

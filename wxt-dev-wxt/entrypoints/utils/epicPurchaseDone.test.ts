@@ -47,6 +47,13 @@ describe('readEpicPurchaseDone', () => {
     expect(readEpicPurchaseDone(doc, [doc], 0, labels)).toBeNull();
   });
 
+  it('counts no confirmation in a page without layout, whose innerText holds its scripts too', () => {
+    const frame = page('<button>Add to library</button>');
+    Object.defineProperty(frame.body, 'innerText', { value: `Add to library {"all.yours":"It's all yours"}` });
+    frame.body.getClientRects = () => [] as unknown as DOMRectList;
+    expect(readEpicPurchaseDone(page(buyButton('Get') + checkoutFrame), [frame], 0, labels)).toBeNull();
+  });
+
   it("counts Epic's launcher prompt, which a free quick purchase ends on", () => {
     const doc = page(buyButton('Get') + launcherPrompt);
     expect(readEpicPurchaseDone(doc, [doc], 0, labels)).toBe('launcher prompt');

@@ -1,7 +1,7 @@
 import { containsPhrase, EpicLabels, hasLabel } from "@/entrypoints/utils/epicLabels.ts";
 import { checkoutDocuments, isCheckoutDrawn, isStillFreeOrder, OrderReading, readOrder } from "@/entrypoints/utils/epicOrderTotal.ts";
 import { orderAfterClick, purchaseEndAtDeadline } from "@/entrypoints/utils/epicClaimEnd.ts";
-import { checkoutDeadlineAfterClick } from "@/entrypoints/utils/epicPurchaseDone.ts";
+import { checkoutDeadlineAfterClick, renderedText } from "@/entrypoints/utils/epicPurchaseDone.ts";
 import { addCheckoutStep, CheckoutTrace, describeCheckoutSteps, startCheckoutTrace, withoutPrice } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import type { CaptureReading } from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import { scrubText } from "@/entrypoints/utils/diagnosticText.ts";
@@ -222,7 +222,7 @@ class CheckoutRun {
             this.lastCheckout = checkout[0];
         }
         this.hasCheckoutDrawn ||= isCheckoutDrawn(checkout);
-        if (checkout.some((doc) => containsPhrase(deps.labels.done, doc.body?.innerText ?? ""))) return this.end("ordered", "confirmed");
+        if (checkout.some((doc) => containsPhrase(deps.labels.done, renderedText(doc)))) return this.end("ordered", "confirmed");
         if (await this.holdForCaptcha(checkout)) return null;
         if (this.isOrderClicked && orderAfterClick(checkout, deps.labels) === "stop") return this.end("changed", "paid order after Add to library");
         const step = await this.orderStep(checkout);

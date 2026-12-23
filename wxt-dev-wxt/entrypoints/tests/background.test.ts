@@ -4944,6 +4944,35 @@ describe('getEpicGamesList claiming', () => {
     });
   });
 
+  describe('the update to 4.3.4', () => {
+    const claimedLink = 'https://store.epicgames.com/en-US/p/a-111111';
+    const otherLink = 'https://store.epicgames.com/en-US/p/b-222222';
+    const now = new Date().toISOString();
+
+    beforeEach(async () => {
+      vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      await setStorageItem('epicClaimed', ['p/a-111111']);
+      await setStorageItem('epicClaimAttempts', { [claimedLink]: now, [otherLink]: now });
+    });
+
+    it('lets the next run check the games marked claimed again, and leaves the others waiting', async () => {
+      await Object.create(background).recheckEpicClaims();
+
+      expect(await getStorageItem('epicClaimed')).toEqual([]);
+      expect(await getStorageItem('epicClaimAttempts')).toEqual({ [otherLink]: now });
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('Epic Games: 1 game marked claimed is checked again');
+    });
+
+    it('changes nothing in Chrome', async () => {
+      await Object.create(background).handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(await getStorageItem('epicClaimed')).toEqual(['p/a-111111']);
+      expect(await getStorageItem('epicClaimAttempts')).toEqual({ [claimedLink]: now, [otherLink]: now });
+    });
+  });
+
   it('records no priced checkout for a page that is no product page', async () => {
     const { runner } = epicRunner();
 
