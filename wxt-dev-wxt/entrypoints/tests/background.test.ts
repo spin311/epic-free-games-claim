@@ -8210,9 +8210,15 @@ describe('store health', () => {
       expect(await badgeAfterRun(new NetworkError('Failed to fetch'))).toBe('!');
     });
 
-    it('is shown at once for a store that changed, however recently it worked', async () => {
+    it('is hidden for one odd answer from a store that worked', async () => {
       await recordHealthOk(Platforms.Epic, new Date(Date.now() - 2 * HOUR_MS));
 
+      expect(await badgeAfterRun(new StoreChangedError('no game list'))).not.toBe('!');
+    });
+
+    it('is shown once a store\'s odd answer has repeated for 2 hours', async () => {
+      await recordHealthOk(Platforms.Epic, new Date(Date.now() - 4 * HOUR_MS));
+      await recordHealthError(Platforms.Epic, 'changed', 'no game list', new Date(Date.now() - 3 * HOUR_MS));
       expect(await badgeAfterRun(new StoreChangedError('no game list'))).toBe('!');
     });
   });

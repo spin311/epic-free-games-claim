@@ -476,7 +476,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   missing buy button ("changed", `healthEpicGetButtonMissing`, sent for no buy button or one with an unknown
   label), shown only once its streak has lasted `MISSING_BUTTON_GRACE_MS` (2 h), whether or not the store ever
   had an OK (a fresh install's first claims, minutes after a first sign-in, found no buy button and claimed fine
-  half an hour later, #209, #227). Such an error's `since` is when its streak began (its `at` for records saved
+  half an hour later, #209, #227), and a list check's "changed" from a store that worked before, shown only once it has
+  lasted `ODD_ANSWER_GRACE_MS` (2 h): GOG and Steam served one odd page minutes after a good one (#474, #475, #485).
+  A claim tab's "changed" still shows at once. Such an error's `since` is when its streak began (its `at` for records saved
   without `since`, as 4.3.1's were). For "network", `recordHealthError` keeps the stored one while the last error
   is an unresolved "network", and starts over after an OK or another problem. A missing buy button keeps it at any
   age while the last error is an unresolved missing buy button (if Epic's markup changes for good, every claim fails

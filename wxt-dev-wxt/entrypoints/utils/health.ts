@@ -56,8 +56,8 @@ export interface HealthError {
     detail: string;
     detailKey?: HealthDetailKey;
     at: string;
-    // "network" and a missing buy button only: when this streak of them began. Older records lack it:
-    // the streak then starts at `at`.
+    // "network", a missing buy button and a list check's odd answer only: when this streak of them began.
+    // Older records lack it: the streak then starts at `at`, and an odd answer shows at once.
     since?: string;
     // The game a claim tab was about: Epic's product key ("p/slug"), a Steam app id or Prime Gaming's "<slug>/dp/<item>".
     game?: string;
@@ -130,8 +130,11 @@ export const MISSING_BUTTON_GRACE_MS = 2 * 60 * 60 * 1000;
 // button's streak only once that button is this old. With no OK since, the streak goes on at any age.
 export const MISSING_BUTTON_STREAK_MS = 72 * 60 * 60 * 1000;
 
+// A store that worked before sometimes serves one odd page and is fine minutes later (#475, #485).
+export const ODD_ANSWER_GRACE_MS = 2 * 60 * 60 * 1000;
+
 // The problems shown only once their streak has lasted a while.
-type Streak = "network" | "missingButton";
+type Streak = "network" | "missingButton" | "oddAnswer";
 
 // Shown yet or not: a problem report also lists one that isn't.
 export function unresolvedProblem(health: PlatformHealth | null | undefined): HealthError | null {
@@ -162,19 +165,27 @@ export function setAsideProblem(health: PlatformHealth | null | undefined): Heal
     return error && isSetAside(error, health) ? error : null;
 }
 
-function streakOf(error: Pick<HealthError, "problem" | "detailKey">): Streak | null {
+// Only a list check's odd answer is stored with a `since`: a claim tab's "changed" always shows at once.
+function streakOf(error: Pick<HealthError, "problem" | "detailKey" | "since">): Streak | null {
     if (error.problem === "network") return "network";
-    return error.problem === "changed" && error.detailKey === "healthEpicGetButtonMissing" ? "missingButton" : null;
+    if (error.problem !== "changed") return null;
+    if (error.detailKey === "healthEpicGetButtonMissing") return "missingButton";
+    return !error.detailKey && error.since ? "oddAnswer" : null;
+}
+
+function newStreakOf(error: Pick<HealthError, "problem" | "detailKey">, stage: HealthStage): Streak | null {
+    const isOddAnswer = stage === "check" && error.problem === "changed" && !error.detailKey;
+    return isOddAnswer ? "oddAnswer" : streakOf(error);
 }
 
 function isStreakTooRecent(error: HealthError, lastOkAt: string | null): boolean {
     const streak = streakOf(error);
-    if (streak === null || (streak === "network" && !lastOkAt)) return false;
+    if (streak === null || (streak !== "missingButton" && !lastOkAt)) return false;
     // An unreadable date is NaN, never within the grace: shown.
     const span = Date.parse(error.at) - Date.parse(error.since ?? error.at);
     if (streak === "network") return span < NETWORK_PROBLEM_GRACE_MS;
     // A start after its time (the clock set back) would hide it for good: shown.
-    return span >= 0 && span < MISSING_BUTTON_GRACE_MS;
+    return span >= 0 && span < (streak === "oddAnswer" ? ODD_ANSWER_GRACE_MS : MISSING_BUTTON_GRACE_MS);
 }
 
 function streakStart(previous: PlatformHealth, streak: Streak, now: string): string {
@@ -226,7 +237,7 @@ export async function recordHealthError(
 ): Promise<PlatformHealth> {
     const described = typeof detail === "string" ? { detail } : { detail: detail.note ?? "", detailKey: detail.key };
     const at = now.toISOString();
-    const streak = streakOf({ problem, ...described });
+    const streak = newStreakOf({ problem, ...described }, stage);
     return updateHealth(healthKey(platform, stage), (previous) => {
         const lastError: HealthError = { problem, ...described, at, ...(streak && { since: streakStart(previous, streak, at) }), ...(game && { game }) };
         // A new error is never set aside, even when the clock was set back behind an earlier set-aside.

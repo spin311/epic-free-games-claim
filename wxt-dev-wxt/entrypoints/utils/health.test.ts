@@ -17,6 +17,7 @@ import {
   MISSING_BUTTON_GRACE_MS,
   MISSING_BUTTON_STREAK_MS,
   NETWORK_PROBLEM_GRACE_MS,
+  ODD_ANSWER_GRACE_MS,
   PlatformHealth,
   recordHealthError,
   recordHealthOk,
@@ -348,6 +349,63 @@ describe('activeProblem for a missing buy button', () => {
 });
 
 // What a problem report still lists when the popup shows nothing yet.
+// GOG and Steam each served one odd page minutes after a good one (#474, #475, #485).
+describe('activeProblem for a list check that answered in an unexpected shape', () => {
+  const HOUR = 60 * 60 * 1000;
+  const START = Date.parse('2026-12-22T19:38:00.000Z');
+  const at = (hours: number) => new Date(START + hours * HOUR);
+  const fail = (hours: number) =>
+    recordHealthError(Platforms.GOG, 'changed', "GOG's homepage lists no page sections", at(hours));
+
+  beforeEach(() => fakeBrowser.reset());
+
+  it('waits for 2 hours of them', () => {
+    expect(ODD_ANSWER_GRACE_MS).toBe(2 * HOUR);
+  });
+
+  it('is hidden for one odd answer after an OK, and still unresolved for a problem report', async () => {
+    await recordHealthOk(Platforms.GOG, at(0));
+    const health = await fail(0.03);
+    expect(activeProblem(health)).toBeNull();
+    expect(unresolvedProblem(health)?.problem).toBe('changed');
+  });
+
+  it('is shown once it repeats 2 hours later', async () => {
+    await recordHealthOk(Platforms.GOG, at(0));
+    await fail(1);
+    expect(activeProblem(await fail(2.9))).toBeNull();
+    expect(activeProblem(await fail(3))?.problem).toBe('changed');
+  });
+
+  it('is shown to a daily user on the second day', async () => {
+    await recordHealthOk(Platforms.GOG, at(0));
+    await fail(24);
+    expect(activeProblem(await fail(48))?.problem).toBe('changed');
+  });
+
+  it('starts over after an OK', async () => {
+    await recordHealthOk(Platforms.GOG, at(0));
+    await fail(1);
+    await recordHealthOk(Platforms.GOG, at(2));
+    expect(activeProblem(await fail(5))).toBeNull();
+  });
+
+  it('is shown at once for a store that never worked', async () => {
+    expect(activeProblem(await fail(0))?.problem).toBe('changed');
+  });
+
+  it('is shown at once for a record saved without a start', () => {
+    const lastError = { problem: 'changed' as const, detail: 'no sections', at: at(1).toISOString() };
+    expect(activeProblem({ lastOkAt: at(0).toISOString(), lastError })?.problem).toBe('changed');
+  });
+
+  it('never delays a claim tab\'s report', async () => {
+    await recordHealthOk(Platforms.GOG, at(0), 'claim');
+    const health = await recordHealthError(Platforms.GOG, 'changed', 'no claim button', at(1), 'claim');
+    expect(activeProblem(health)?.problem).toBe('changed');
+  });
+});
+
 describe('unresolvedProblem', () => {
   const lastOkAt = '2026-12-09T07:00:00.000Z';
 
@@ -377,7 +435,7 @@ describe('recording health', () => {
     const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Epic]);
     expect(health).toEqual({
       lastOkAt: '2026-10-29T11:00:00.000Z',
-      lastError: { problem: 'changed', detail: 'no Get button', at: '2026-10-29T10:00:00.000Z' },
+      lastError: { problem: 'changed', detail: 'no Get button', at: '2026-10-29T10:00:00.000Z', since: '2026-10-29T10:00:00.000Z' },
     });
     expect(activeProblem(health)).toBeNull();
   });
