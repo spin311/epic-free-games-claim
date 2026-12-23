@@ -59,6 +59,7 @@ android {
     productFlavors {
         create("full") {
             dimension = "claiming"
+            buildConfigField("String", "CLAIM_STORES", "\"Epic Games\"")
         }
         // Lists and notifies only: no claiming, no store sign-in, no WebView.
         create("listing") {
@@ -91,6 +92,12 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    // A release claims only on stores where a real claim has worked in the app. Debug builds try them all.
+    androidComponents.onVariants(androidComponents.selector().withBuildType("debug").withFlavor("claiming" to "full")) { variant ->
+        val all = com.android.build.api.variant.BuildConfigField("String", "\"Epic Games,Prime Gaming,Steam,GOG,IndieGala\"", null)
+        variant.buildConfigFields?.put("CLAIM_STORES", all)
     }
 
     buildFeatures {

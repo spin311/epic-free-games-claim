@@ -1,0 +1,174 @@
+package com.spin311.freegameclaimer.claim
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.util.Log
+import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.ScriptHandler
+import androidx.webkit.WebViewCompat
+import com.spin311.freegameclaimer.LOG_TAG
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+private const val BRIDGE = "fgcBridge"
+private const val BLANK = "about:blank"
+
+/** A WebView with one store's page script in it. Main thread only. */
+@SuppressLint("SetJavaScriptEnabled")
+class StorePage(
+    context: Context,
+    private val scope: CoroutineScope,
+    private val scripts: PageScripts,
+    private val storage: PageStorage,
+    private val rules: NavigationRules,
+    private val openInBrowser: (String) -> Unit,
+) : ClaimPage {
+    override val events = Channel<PageEvent>(Channel.UNLIMITED)
+    val view = WebView(context)
+
+    private var store: StoreConfig? = null
+    private var script: ScriptHandler? = null
+    private var reply: JavaScriptReplyProxy? = null
+    // Pages from before the last open() or close(): what they still say isn't about the current game.
+    private var past = emptySet<JavaScriptReplyProxy>()
+    private var isBroken = false
+
+    init {
+        view.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            setGeolocationEnabled(false)
+        }
+        // Epic's checkout and the captcha are frames from other hosts, with the sign-in in their cookies.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
+        view.webViewClient = Client()
+    }
+
+    override fun open(store: StoreConfig, url: String) {
+        leavePage()
+        if (isBroken) {
+            events.trySend(PageEvent.Broken("the page's process ended"))
+            return
+        }
+        install(store)
+        view.loadUrl(url)
+    }
+
+    override fun close() {
+        leavePage()
+        if (!isBroken) view.loadUrl(BLANK)
+    }
+
+    fun destroy() {
+        leavePage()
+        view.stopLoading()
+        view.destroy()
+    }
+
+    override fun send(message: JsonObject) = post(buildJsonObject {
+        put("kind", "message")
+        put("message", message)
+    })
+
+    override fun reply(id: Long, response: JsonElement) = post(buildJsonObject {
+        put("kind", "reply")
+        put("id", id)
+        put("response", response)
+    })
+
+    private fun post(message: JsonObject) {
+        reply?.postMessage(message.toString())
+    }
+
+    private fun leavePage() {
+        reply?.let { past = past + it }
+        reply = null
+        while (events.tryReceive().isSuccess) Unit
+    }
+
+    private fun install(next: StoreConfig) {
+        if (store == next) return
+        script?.remove()
+        if (store != null) WebViewCompat.removeWebMessageListener(view, BRIDGE)
+        WebViewCompat.addWebMessageListener(view, BRIDGE, next.origins) { _, message, origin, isMainFrame, proxy ->
+            onMessage(message.data, origin, isMainFrame, proxy)
+        }
+        script = WebViewCompat.addDocumentStartJavaScript(view, scripts.of(next), next.origins)
+        store = next
+    }
+
+    private fun onMessage(text: String?, origin: Uri, isMainFrame: Boolean, proxy: JavaScriptReplyProxy) {
+        if (!isMainFrame || proxy in past || origin.toString().removeSuffix("/") !in store?.origins.orEmpty()) return
+        when (val message = PageMessage.parse(text)) {
+            is PageMessage.Ready -> {
+                if (reply != null && reply != proxy) past = past + reply!!
+                reply = proxy
+                events.trySend(PageEvent.Ready(message.url))
+            }
+            is PageMessage.ScriptError -> events.trySend(PageEvent.Broken("script error: ${message.error.take(300)}"))
+            is PageMessage.ToBackground -> {
+                // A script talks before it is ready too, and the answer has to find it.
+                reply = proxy
+                events.trySend(PageEvent.Message(message.id, message.action, message.data))
+            }
+            is PageMessage.StorageGet -> proxy.answer(message.id, storage.get(message.keys))
+            is PageMessage.StorageSet -> scope.launch {
+                storage.set(message.items).forEach { (platform, isSignedIn) -> events.trySend(PageEvent.LoginState(platform, isSignedIn)) }
+                proxy.answer(message.id, JsonNull)
+            }
+            is PageMessage.StorageRemove -> {
+                storage.remove(message.keys)
+                proxy.answer(message.id, JsonNull)
+            }
+            null -> Log.w(LOG_TAG, "Ignored a page message the app doesn't know")
+        }
+    }
+
+    private fun JavaScriptReplyProxy.answer(id: Long, response: JsonElement) =
+        postMessage(JsonObject(mapOf("kind" to JsonPrimitive("reply"), "id" to JsonPrimitive(id), "response" to response)).toString())
+
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame) return false
+            val url = request.url.toString()
+            return when (val decision = rules.decide(url, store ?: return true)) {
+                Navigation.Stay -> false
+                Navigation.Refuse -> true
+                Navigation.Elsewhere -> true.also { if (request.hasGesture()) openInBrowser(url) }
+                is Navigation.Redeem -> true.also { events.trySend(PageEvent.CodeFound(decision.code)) }
+            }
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            val current = store ?: return
+            if (url != BLANK) events.trySend(PageEvent.Loaded(url, current.runsOn(url)))
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) events.trySend(PageEvent.Broken("page didn't load: ${error.description}"))
+        }
+
+        // Unhandled, a crashed page would take the app with it.
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            isBroken = true
+            events.trySend(PageEvent.Broken("the page's process ended"))
+            return true
+        }
+    }
+}

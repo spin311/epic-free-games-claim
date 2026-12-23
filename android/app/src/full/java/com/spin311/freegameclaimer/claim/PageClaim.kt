@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.net.URI
 
@@ -237,7 +236,5 @@ class PageClaim(
         return Outcome(games, startedCheckout, last == ClaimResult.SIGNED_OUT)
     }
 }
-
-private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
 private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()

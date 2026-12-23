@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Free Game Claimer</string>
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="codes">Codes</string>
+    <string name="open">Open</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="mark_claimed">Mark as claimed</string>
+    <string name="mark_not_claimed">Mark as not claimed</string>
+    <string name="pick_game">Pick %1$s</string>
+    <string name="claim_all">Claim all</string>
+    <string name="claim_picked">Claim picked (%1$s)</string>
+    <string name="check_failed">The check failed. Try again.</string>
+    <string name="extension_note">On a computer, the browser extension claims these games automatically.</string>
+    <string name="extension_link">See the extension</string>
+    <string name="welcome_title">Know when a game is free</string>
+    <string name="welcome_text">The app looks for free games once a day and tells you when there are new ones.</string>
+    <string name="welcome_allow">Allow notifications</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="notifications_blocked">Notifications are off for this app in Android\'s settings.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="show_coming_next">Show coming games</string>
+    <string name="no_stores">All stores are off. Turn one on under Stores.</string>
+    <string name="codes_empty">Codes from Prime Gaming for other stores show up here.</string>
+    <string name="codes_help">Copy the code, then redeem it on the store\'s page.</string>
+    <string name="open_redeem_page">Open redeem page</string>
+    <string name="remove">Remove</string>
+    <string name="version">Version %1$s</string>
+    <string name="source_code">Source code</string>
+    <string name="channel_new_games">New free games</string>
+    <string name="not_affiliated">Not made or endorsed by the stores it lists.</string>
+</resources>

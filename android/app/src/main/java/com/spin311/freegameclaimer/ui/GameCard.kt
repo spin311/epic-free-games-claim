@@ -1,0 +1,135 @@
+package com.spin311.freegameclaimer.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.spin311.freegameclaimer.R
+import com.spin311.freegameclaimer.data.Game
+import com.spin311.freegameclaimer.data.Platforms
+
+data class CardState(
+    val isNew: Boolean = false,
+    val isClaimed: Boolean = false,
+    val isUnavailable: Boolean = false,
+    val canClaim: Boolean = false,
+    val isPicked: Boolean = false,
+)
+
+@Composable
+fun GameCard(game: Game, card: CardState, onPick: (Boolean) -> Unit, actions: AppActions) {
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.padding(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameImage(game, isFaded = card.isClaimed)
+                GameText(game, card, Modifier.weight(1f))
+                if (!game.future) CardMenu(game, card.isClaimed, actions)
+            }
+            if (!game.future) CardButtons(game, card, onPick, actions)
+        }
+    }
+}
+
+@Composable
+private fun GameImage(game: Game, isFaded: Boolean) {
+    AsyncImage(
+        model = game.image.ifEmpty { null },
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.width(112.dp).height(63.dp).clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest).alpha(if (isFaded) 0.5f else 1f),
+    )
+}
+
+@Composable
+private fun GameText(game: Game, card: CardState, modifier: Modifier) {
+    val brand = MaterialTheme.colorScheme.primary
+    val tag = stringResource(R.string.tag_new)
+    Column(modifier) {
+        val title = buildAnnotatedString {
+            append(game.title)
+            if (card.isNew) withStyle(SpanStyle(color = brand)) { append("  $tag") }
+        }
+        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(game.storeLabel, color = Muted, style = MaterialTheme.typography.bodySmall)
+        LocalContext.current.dateLabel(game)?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+        if (card.isUnavailable && !card.isClaimed) {
+            Text(stringResource(R.string.unavailable_region), color = Warn, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun CardButtons(game: Game, card: CardState, onPick: (Boolean) -> Unit, actions: AppActions) {
+    val pickLabel = stringResource(R.string.pick_game, game.title)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (card.canClaim) Checkbox(card.isPicked, onPick, Modifier.semantics { contentDescription = pickLabel })
+        Box(Modifier.weight(1f)) {
+            if (card.isClaimed) {
+                val label = if (game.platform == Platforms.PRIME) R.string.claimed else R.string.in_library
+                Text(stringResource(label), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        val padding = PaddingValues(horizontal = 16.dp)
+        OutlinedButton({ actions.openPage(game.link) }, contentPadding = padding) { Text(stringResource(R.string.open)) }
+        if (card.canClaim) Button({ actions.claim(listOf(game.id)) }, contentPadding = padding) { Text(stringResource(R.string.claim)) }
+    }
+}
+
+@Composable
+private fun CardMenu(game: Game, isClaimed: Boolean, actions: AppActions) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ isOpen = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more), tint = Muted) }
+        DropdownMenu(isOpen, { isOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (isClaimed) R.string.mark_not_claimed else R.string.mark_claimed)) },
+                onClick = {
+                    isOpen = false
+                    actions.update { if (isClaimed) it.copy(claimed = it.claimed - game.id) else it.withClaimed(listOf(game.id)) }
+                },
+            )
+        }
+    }
+}

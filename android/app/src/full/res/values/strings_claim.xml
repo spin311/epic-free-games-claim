@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Stop</string>
+    <string name="stop_question">Stop claiming?</string>
+    <string name="stop_text">The games not claimed yet stay in the list.</string>
+    <string name="keep_claiming">Keep claiming</string>
+    <string name="skip_game">Skip this game</string>
+    <string name="your_turn">Your turn: do what this page asks. The claim then goes on by itself.</string>
+    <string name="next_page_in">Next game in %1$s s</string>
+    <string name="results">Results</string>
+    <string name="result_code_saved">Code saved under Codes</string>
+    <string name="result_signed_out">Not logged in</string>
+    <string name="result_not_free">Not free now</string>
+    <string name="result_unconfirmed">Not confirmed. You may already own it.</string>
+    <string name="result_failed">Didn\'t work</string>
+    <string name="result_stopped">Skipped</string>
+    <string name="log_in_to">Log in to %1$s</string>
+    <string name="login_hint">Log in with your email and password. Google and Facebook don\'t allow their buttons to work inside apps.</string>
+    <string name="login_hint_epic">No password? Set one with "Forgot password?" on Epic\'s page.</string>
+    <string name="login_done">I\'m logged in</string>
+    <string name="login_checking">Checking…</string>
+    <string name="login_not_seen">The store doesn\'t show you logged in yet.</string>
+    <string name="sign_out_all">Log out of all stores</string>
+    <string name="sign_out_text">This also removes the stores\' cookies from this app.</string>
+    <string name="cancel">Cancel</string>
+</resources>

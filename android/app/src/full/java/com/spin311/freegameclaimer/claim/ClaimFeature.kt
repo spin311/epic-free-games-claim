@@ -1,0 +1,44 @@
+package com.spin311.freegameclaimer.claim
+
+import android.content.Context
+import android.content.Intent
+import android.webkit.CookieManager
+import android.webkit.WebStorage
+import androidx.webkit.WebViewFeature
+import com.spin311.freegameclaimer.BuildConfig
+import com.spin311.freegameclaimer.fgc
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+
+object ClaimFeature : Claiming {
+    const val EXTRA_GAMES = "games"
+    const val EXTRA_PLATFORM = "platform"
+
+    private val stores = BuildConfig.CLAIM_STORES.split(",")
+
+    private val hasWebViewFeatures by lazy {
+        WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+    }
+
+    override fun isSupported() = hasWebViewFeatures
+
+    override fun claimsOn(platform: String) = platform in stores
+
+    override fun claimIntent(context: Context, gameIds: List<String>): Intent =
+        Intent(context, ClaimActivity::class.java).putExtra(EXTRA_GAMES, gameIds.toTypedArray())
+
+    override fun signInIntent(context: Context, platform: String): Intent =
+        Intent(context, SignInActivity::class.java).putExtra(EXTRA_PLATFORM, platform)
+
+    override suspend fun signOutOfAllStores(context: Context) {
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { done -> CookieManager.getInstance().removeAllCookies { done.resume(Unit) } }
+            WebStorage.getInstance().deleteAllData()
+        }
+        withContext(Dispatchers.IO) { CookieManager.getInstance().flush() }
+        context.fgc.repository.update { it.copy(signedIn = emptyMap(), hasPrime = null) }
+    }
+}

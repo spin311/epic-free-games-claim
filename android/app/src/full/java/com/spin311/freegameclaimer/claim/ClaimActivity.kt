@@ -1,0 +1,122 @@
+package com.spin311.freegameclaimer.claim
+
+import android.content.Intent
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.lifecycleScope
+import com.spin311.freegameclaimer.fgc
+import com.spin311.freegameclaimer.ui.FgcTheme
+import com.spin311.freegameclaimer.ui.Header
+import com.spin311.freegameclaimer.ui.openInBrowser
+import com.spin311.freegameclaimer.ui.reportUrl
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.time.Instant
+import kotlin.random.Random
+
+/** Claims the games it is opened with, one page after another, while it is on the screen. */
+class ClaimActivity : ComponentActivity() {
+    private lateinit var scripts: PageScripts
+    private lateinit var page: StorePage
+    private lateinit var queue: ClaimQueue
+    private var run: Job? = null
+
+    private val presence = object : Presence {
+        val isForeground = MutableStateFlow(false)
+        override var lastReturnAt = 0L
+        override suspend fun awaitForeground() {
+            isForeground.first { it }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(SystemBarStyle.dark(Header.toArgb()), SystemBarStyle.dark(Header.toArgb()))
+        super.onCreate(savedInstanceState)
+        val state = fgc.repository.state.value
+        val ids = intent.getStringArrayExtra(ClaimFeature.EXTRA_GAMES).orEmpty()
+        val games = state.currentGames(Instant.now())
+            .filter { it.id in ids && state.isClaimable(it) && ClaimFeature.claimsOn(it.platform) }
+        // Restored after Android ended the app: a claim starts from a tap only, never by itself.
+        if (savedInstanceState != null || games.isEmpty() || !ClaimFeature.isSupported()) {
+            finish()
+            return
+        }
+
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        scripts = PageScripts(this)
+        page = StorePage(
+            context = this,
+            scope = lifecycleScope,
+            scripts = scripts,
+            storage = PageStorage(fgc.repository, scripts.config),
+            rules = NavigationRules(scripts.config, System::currentTimeMillis),
+            openInBrowser = { url -> openInBrowser(this, url) },
+        )
+        queue = ClaimQueue(
+            items = claimItems(games, scripts.config.primeClaimsUrl),
+            page = page,
+            config = scripts.config,
+            records = StateRecords(fgc.repository),
+            presence = presence,
+            clock = SystemClock::elapsedRealtime,
+            randomBetween = { min, max -> Random.nextLong(min, max + 1) },
+        )
+        setContent { FgcTheme { ClaimScreen(queue.progress, page.view, actions()) } }
+        start()
+    }
+
+    private fun start() {
+        run = lifecycleScope.launch {
+            queue.run()
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun actions() = ClaimScreenActions(
+        stop = {
+            run?.cancel()
+            queue.stop()
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        },
+        skip = { page.events.trySend(PageEvent.SkipPressed) },
+        retry = { ids -> restart(ClaimFeature.claimIntent(this, ids)) },
+        signIn = { platform -> startActivity(ClaimFeature.signInIntent(this, platform)) },
+        report = { outcome -> openInBrowser(this, reportUrl(outcome.game.platform, outcome.note ?: outcome.result.name)) },
+        close = ::finish,
+    )
+
+    private fun restart(intent: Intent) {
+        finish()
+        startActivity(intent)
+    }
+
+    // A notification tapped while a claim runs: the running one goes on.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (::queue.isInitialized && queue.progress.value.isDone) restart(Intent(intent).setFlags(0))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        presence.lastReturnAt = SystemClock.elapsedRealtime()
+        presence.isForeground.value = true
+    }
+
+    override fun onStop() {
+        presence.isForeground.value = false
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::page.isInitialized) page.destroy()
+        super.onDestroy()
+    }
+}
