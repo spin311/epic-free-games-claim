@@ -1,0 +1,159 @@
+// @vitest-environment node
+import { createContext, runInContext } from 'node:vm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Platforms } from '@/entrypoints/enums/platforms.ts';
+import { epicStore, EPIC_GAME } from '@/release/offline/epicStore.ts';
+import { gogStore, GOG_GAME } from '@/release/offline/gogStore.ts';
+import { indieGalaStore, INDIEGALA_GAME } from '@/release/offline/indieGalaStore.ts';
+import { steamStore, STEAM_GAME } from '@/release/offline/steamStore.ts';
+import type { FakeStore, StoreReply } from '@/release/offline/storeServer.ts';
+import { listingScript } from './buildAssets.mjs';
+import { check, type CheckInput, type CheckOutput, type ListedGame, toListedGame } from './listing.ts';
+
+type Request = { url: string; method?: string; body?: string | null };
+type Answer = (request: Request) => StoreReply | null;
+
+function answerFrom(stores: readonly FakeStore[]): Answer {
+  return ({ url, method = 'GET', body }) => {
+    const { hostname, pathname, searchParams } = new URL(url);
+    const store = stores.find(({ hosts }) => hosts.includes(hostname));
+    return store?.answer({ method, host: hostname, path: pathname, query: searchParams, headers: {}, body: body ?? '' }) ?? null;
+  };
+}
+
+const allStores = () => answerFrom([epicStore('free'), steamStore('free'), gogStore('free'), indieGalaStore('free')]);
+
+const without = (host: string, answer: Answer): Answer => (request) => {
+  if (new URL(request.url).hostname === host) throw new TypeError('no connection');
+  return answer(request);
+};
+
+const input = (change: Partial<CheckInput> = {}): CheckInput => ({
+  stores: [Platforms.Epic, Platforms.Steam, Platforms.GOG, Platforms.IndieGala],
+  extras: { sales: false, android: false, ios: false },
+  lists: {},
+  notified: null,
+  claimed: [],
+  ...change,
+});
+
+const titles = (output: CheckOutput) => Object.values(output.lists).flat().map(({ title }) => title);
+const allTitles = [EPIC_GAME.title, STEAM_GAME.title, GOG_GAME.title, INDIEGALA_GAME.title];
+
+function serve(answer: Answer) {
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const { status = 200, headers, body = '' } = answer({ url: String(url), method: init?.method, body: init?.body as string }) ?? { status: 404 };
+    return new Response(body, { status, headers });
+  });
+}
+
+describe('check', () => {
+  beforeEach(() => {
+    // The retries' pauses and the time limits, all a hundred times shorter.
+    const realSetTimeout = setTimeout;
+    vi.stubGlobal('setTimeout', (callback: () => void, ms = 0) => realSetTimeout(callback, ms / 100));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lists every store that is on, and no other', async () => {
+    serve(allStores());
+    expect(titles(await check(input())).sort()).toEqual([...allTitles].sort());
+    expect(titles(await check(input({ stores: [Platforms.GOG] })))).toEqual([GOG_GAME.title]);
+  });
+
+  it('keeps the last list of a store that does not answer, and names the problem', async () => {
+    serve(allStores());
+    const { lists } = await check(input());
+    serve(without('store.steampowered.com', allStores()));
+    const second = await check(input({ lists }));
+    expect(titles(second).sort()).toEqual([...allTitles].sort());
+    expect(second.problems).toEqual({ [Platforms.Steam]: { problem: 'network', detail: 'no connection' } });
+  });
+
+  it("keeps Epic's sales when only the store search fails, and drops one that ended", async () => {
+    const sale = (id: string, endDate: string): ListedGame => toListedGame({
+      title: id, platform: Platforms.Epic, link: `https://store.epicgames.com/en-US/p/${id}`, img: '', endDate,
+    });
+    const lists = { [Platforms.Epic]: [sale('running', '2999-01-01T00:00:00Z'), sale('over', '2020-01-01T00:00:00Z')] };
+    serve(without('store.epicgames.com', allStores()));
+    const output = await check(input({ stores: [Platforms.Epic], extras: { sales: true, android: false, ios: false }, lists }));
+    expect(titles(output)).toEqual([EPIC_GAME.title, 'running']);
+    expect(output.problems[Platforms.Epic]?.problem).toBe('network');
+  });
+
+  it('announces nothing on the first check, then only games not named before', async () => {
+    serve(allStores());
+    const first = await check(input({ stores: [Platforms.Steam] }));
+    expect(first.newGames).toEqual([]);
+    const second = await check(input({ stores: [Platforms.Steam, Platforms.GOG], notified: first.notified }));
+    expect(second.newGames.map(({ title }) => title)).toEqual([GOG_GAME.title]);
+    expect((await check(input({ notified: second.notified }))).newGames).toHaveLength(2);
+  });
+
+  it('does not announce a game already claimed', async () => {
+    serve(allStores());
+    const { lists } = await check(input({ stores: [Platforms.GOG] }));
+    const claimed = lists[Platforms.GOG]!.map(({ id }) => id);
+    expect((await check(input({ stores: [Platforms.GOG], notified: [], claimed }))).newGames).toEqual([]);
+  });
+});
+
+describe('toListedGame', () => {
+  const game = { title: 'Game', platform: Platforms.Epic, link: 'https://www.epicgames.com/store/en-US/p/game-1', img: '/icon/128.png' };
+
+  it("gives an Epic game one id under both of the store's addresses", () => {
+    expect(toListedGame({ ...game, link: 'https://store.epicgames.com/en-US/p/game-1' }).id).toBe(toListedGame(game).id);
+  });
+
+  it("claims Epic's page in English and shows no image for the extension's own icon", () => {
+    expect(toListedGame(game)).toMatchObject({ claimLink: 'https://www.epicgames.com/store/en-US/p/game-1?lang=en-US', image: '' });
+  });
+
+  it('offers no claim for a Prime Gaming offer whose store is unknown', () => {
+    const offer = (slug: string) => toListedGame({ ...game, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${slug}/dp/x` });
+    expect(offer('game-gog').canClaim).toBe(true);
+    expect(offer('game-somewhere').canClaim).toBe(false);
+  });
+});
+
+// The bundle as the app runs it: a bare engine with nothing but prelude.js and the app's two host functions.
+describe('the listing bundle', () => {
+  async function runBundle(answer: Answer, given: CheckInput): Promise<CheckOutput> {
+    const sleeping = new Map<number, () => void>();
+    const context = createContext({
+      __log: () => undefined,
+      __host: async (kind: string, payload: string) => {
+        const request = JSON.parse(payload);
+        if (kind === 'http') {
+          try {
+            const { status = 200, headers = {}, body = '' } = answer(request) ?? { status: 404 };
+            return JSON.stringify({ status, headers, body, url: request.url });
+          } catch (error) {
+            return JSON.stringify({ error: (error as Error).message });
+          }
+        }
+        if (kind === 'wake') sleeping.get(request.id)?.();
+        else await new Promise<void>((done) => { sleeping.set(request.id, done); setTimeout(done, Math.min(request.ms, 20)); });
+        return '';
+      },
+    });
+    runInContext(await listingScript(), context);
+    return JSON.parse(await runInContext(`Listing.runCheck(${JSON.stringify(JSON.stringify(given))})`, context));
+  }
+
+  it('lists the same games', async () => {
+    const output = await runBundle(allStores(), input());
+    expect(titles(output).sort()).toEqual([...allTitles].sort());
+    expect(output.problems).toEqual({});
+  });
+
+  it('survives a store without a connection', async () => {
+    const output = await runBundle(without('www.gog.com', allStores()), input());
+    expect(output.problems[Platforms.GOG]?.problem).toBe('network');
+    expect(titles(output)).toHaveLength(3);
+  });
+});

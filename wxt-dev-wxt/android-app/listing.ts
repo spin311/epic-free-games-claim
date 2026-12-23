@@ -1,0 +1,195 @@
+import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { FreeGame } from "@/entrypoints/types/freeGame.ts";
+import type { EpicSearchResponse } from "@/entrypoints/types/epicGame.ts";
+import { cardImageUrl } from "@/entrypoints/utils/cardImage.ts";
+import { epicExtraSources, loadEpicExtraGames } from "@/entrypoints/utils/epicExtras.ts";
+import {
+    EPIC_API_URL, epicProductKey, formatEpicFreeGame, mergeEpicGames, partitionEpicPromotions, withEpicEnglishLocale,
+} from "@/entrypoints/utils/epicGames.ts";
+import type { EpicMobilePlatform } from "@/entrypoints/utils/epicMobileGiveaways.ts";
+import { hasEnded } from "@/entrypoints/utils/gameDates.ts";
+import { fetchGiveaway } from "@/entrypoints/utils/gogGiveaway.ts";
+import { classifyFailure, type HealthProblem } from "@/entrypoints/utils/health.ts";
+import { fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
+import { assertStoreOk, fetchWithRetry, StoreChangedError } from "@/entrypoints/utils/network.ts";
+import { gamesToNotify, nextNotifiedRecord, noticeableGames } from "@/entrypoints/utils/newGameNotice.ts";
+import { gameKey } from "@/entrypoints/utils/newGames.ts";
+import { ALL_PLATFORMS } from "@/entrypoints/utils/platformFilter.ts";
+import { platformLabel } from "@/entrypoints/utils/popupText.ts";
+import { fetchPrimeLookup, LUNA_CLAIMS_URL } from "@/entrypoints/utils/primeGamingApi.ts";
+import { detectExternalPlatform } from "@/entrypoints/utils/primeGamingGiveaway.ts";
+import { hasSteamResultList, parseSteamFreeGames, STEAM_GAMES_URL } from "@/entrypoints/utils/steamGames.ts";
+
+// The Android app's daily check: runs in QuickJS (prelude.js), with every request made by the app.
+
+const REQUEST_TIMEOUT_MS = 60_000;
+
+// What the app shows and keeps. `id` stays the same between checks: the app's claimed marks use it.
+export interface ListedGame {
+    id: string;
+    title: string;
+    platform: Platforms;
+    storeLabel: string;
+    link: string;
+    claimLink: string;
+    // False for a Prime Gaming offer whose store the page script doesn't know.
+    canClaim: boolean;
+    image: string;
+    startDate?: string;
+    endDate?: string;
+    future: boolean;
+    unavailable: boolean;
+}
+
+export interface CheckInput {
+    stores: readonly Platforms[];
+    extras: { sales: boolean; android: boolean; ios: boolean };
+    // The lists of the last check, kept for a store that doesn't answer now.
+    lists: Partial<Record<Platforms, ListedGame[]>>;
+    // Null before the first check, which announces nothing.
+    notified: string[] | null;
+    claimed: readonly string[];
+}
+
+export interface CheckOutput {
+    lists: Partial<Record<Platforms, ListedGame[]>>;
+    problems: Partial<Record<Platforms, { problem: HealthProblem; detail: string }>>;
+    newGames: { id: string; title: string; storeLabel: string }[];
+    notified: string[];
+}
+
+type StoreCheck = { games: FreeGame[]; failure?: unknown };
+
+function storeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    return fetchWithRetry(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+}
+
+async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<StoreCheck> {
+    const mobilePlatforms: EpicMobilePlatform[] = [
+        ...(extras.android ? ["android" as const] : []),
+        ...(extras.ios ? ["ios" as const] : []),
+    ];
+    const extrasLoading = loadEpicExtraGames(epicExtraSources({ searchSales: extras.sales, mobilePlatforms }, now), storeFetch);
+    const response = assertStoreOk(await storeFetch(EPIC_API_URL), "Epic's free-games API");
+    const elements = ((await response.json()) as EpicSearchResponse)?.data?.Catalog?.searchStore?.elements;
+    if (!Array.isArray(elements)) throw new StoreChangedError("Epic's free-games API answered without a game list");
+
+    const { current, future } = partitionEpicPromotions(elements);
+    const { games, failures } = await extrasLoading;
+    return {
+        games: [
+            ...mergeEpicGames(current.map((game) => formatEpicFreeGame(game, false)), games),
+            ...future.map((game) => formatEpicFreeGame(game, true)),
+        ],
+        failure: failures[0],
+    };
+}
+
+async function checkSteam(): Promise<StoreCheck> {
+    const html = await assertStoreOk(await storeFetch(STEAM_GAMES_URL), "Steam's search page").text();
+    if (!hasSteamResultList(html)) throw new StoreChangedError("Steam's search page has no result list");
+    return { games: parseSteamFreeGames(html) ?? [] };
+}
+
+async function checkGog(): Promise<StoreCheck> {
+    const { game } = await fetchGiveaway(storeFetch);
+    return { games: game ? [game] : [] };
+}
+
+// Without the user's cookies the lookup always reads signed out, and still carries the offers.
+async function checkPrime(): Promise<StoreCheck> {
+    const lookup = await fetchPrimeLookup(storeFetch);
+    return { games: "offers" in lookup ? lookup.offers.map((offer) => offer.game) : [] };
+}
+
+function checkStore(platform: Platforms, input: CheckInput, now: Date): Promise<StoreCheck> {
+    switch (platform) {
+        case Platforms.Epic:
+            return checkEpic(input.extras, now);
+        case Platforms.Steam:
+            return checkSteam();
+        case Platforms.GOG:
+            return checkGog();
+        case Platforms.IndieGala:
+            return fetchFreebies(storeFetch).then((freebies) => ({ games: freebies.map((freebie) => freebie.game) }));
+        case Platforms.PrimeGaming:
+            return checkPrime();
+    }
+}
+
+function canClaim(game: FreeGame): boolean {
+    if (game.platform !== Platforms.PrimeGaming || game.link === LUNA_CLAIMS_URL) return true;
+    return detectExternalPlatform(game.link) !== null;
+}
+
+function gameId(game: FreeGame): string {
+    const epicKey = game.platform === Platforms.Epic ? epicProductKey(game.link) : null;
+    return epicKey ? `${game.platform}|${epicKey}` : gameKey(game);
+}
+
+export function toListedGame(game: FreeGame): ListedGame {
+    const image = cardImageUrl(game.img);
+    return {
+        id: gameId(game),
+        title: game.title,
+        platform: game.platform,
+        storeLabel: platformLabel(game),
+        link: game.link,
+        claimLink: withEpicEnglishLocale(game.link),
+        canClaim: canClaim(game),
+        // The extension's own icon stands for "no image"; the app draws its own.
+        image: image.startsWith("https://") ? image : "",
+        ...(game.startDate ? { startDate: game.startDate } : {}),
+        ...(game.endDate ? { endDate: game.endDate } : {}),
+        future: game.future === true,
+        unavailable: game.unavailable === true,
+    };
+}
+
+function describeFailure(error: unknown): { problem: HealthProblem; detail: string } {
+    return { problem: classifyFailure(error) ?? "changed", detail: error instanceof Error ? error.message : String(error) };
+}
+
+// Epic's extra sources fail on their own: the games they listed before stay until they end.
+function keptFromLastCheck(previous: readonly ListedGame[], listed: readonly ListedGame[], now: Date): ListedGame[] {
+    const ids = new Set(listed.map((game) => game.id));
+    return previous.filter((game) => !game.future && !ids.has(game.id) && !hasEnded(game as unknown as FreeGame, now));
+}
+
+export async function check(input: CheckInput, now: Date = new Date()): Promise<CheckOutput> {
+    const platforms = ALL_PLATFORMS.filter((platform) => input.stores.includes(platform));
+    const results = await Promise.allSettled(platforms.map((platform) => checkStore(platform, input, now)));
+
+    const lists: CheckOutput["lists"] = {};
+    const problems: CheckOutput["problems"] = {};
+    const found: FreeGame[] = [];
+    results.forEach((result, index) => {
+        const platform = platforms[index];
+        const previous = input.lists[platform] ?? [];
+        if (result.status === "rejected") {
+            lists[platform] = previous;
+            problems[platform] = describeFailure(result.reason);
+            return;
+        }
+        const { games, failure } = result.value;
+        found.push(...games);
+        const listed = games.map(toListedGame);
+        lists[platform] = failure === undefined ? listed : [...listed, ...keptFromLastCheck(previous, listed, now)];
+        if (failure !== undefined) problems[platform] = describeFailure(failure);
+    });
+
+    const claimed = new Set(input.claimed);
+    const noticeable = noticeableGames(found, (game) => claimed.has(gameId(game)), now);
+    return {
+        lists,
+        problems,
+        newGames: gamesToNotify(noticeable, input.notified).map(toListedGame)
+            .map(({ id, title, storeLabel }) => ({ id, title, storeLabel })),
+        notified: nextNotifiedRecord(input.notified, noticeable),
+    };
+}
+
+// Text in, text out: the engine passes no objects between Kotlin and the script.
+export async function runCheck(inputJson: string): Promise<string> {
+    return JSON.stringify(await check(JSON.parse(inputJson) as CheckInput));
+}

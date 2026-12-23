@@ -1,0 +1,97 @@
+// The app's texts that the extension already has in every language, by their Android name.
+export const SHARED_STRINGS = {
+  settings: 'settingsTab',
+  stores: 'storesLabel',
+  free_games: 'freeGamesTab',
+  check_now: 'checkNowButton',
+  checking: 'checkNowButtonBusy',
+  checked_just_now: 'lastCheckJustNow',
+  checked_at: 'lastCheckToday',
+  checked_on: 'lastCheckEarlier',
+  no_new_games: 'newGamesNone',
+  check_summary: 'lastCheckSummary',
+  tag_new: 'gameNewTag',
+  notify_new_games: 'notifyNewGamesSwitch',
+  signed_in: 'loginLoggedIn',
+  not_signed_in: 'loginLogIn',
+  problem_network: 'healthNetwork',
+  problem_changed: 'healthChanged',
+  problem_not_free: 'healthNotFree',
+  needs_you: 'healthAction',
+  try_again: 'healthRetry',
+  report_problem: 'reportProblemFooter',
+  epic_sales: 'epicSales',
+  epic_android: 'epicAndroid',
+  epic_ios: 'epicIos',
+  no_games: 'gamesEmpty',
+  no_games_for_filter: 'gamesFilterEmpty',
+  filter_label: 'platformFilterLabel',
+  coming_next: 'comingNextTitle',
+  claimed: 'gameClaimedPrime',
+  in_library: 'gameInLibrary',
+  unavailable_region: 'gameUnavailableRegion',
+  claim: 'gameClaimButton',
+  claiming: 'headerClaimingStatus',
+  claiming_progress: 'headerClaimingProgress',
+  free_until: 'gameFreeUntil',
+  free_from: 'gameFreeFrom',
+  free_range: 'gameDateRange',
+  copy: 'pendingCopy',
+  copied: 'pendingCopied',
+  open_on_amazon: 'pendingOpenOnAmazon',
+  code_not_read: 'pendingAmazonCodeNotRead',
+  close: 'dialogClose',
+  not_now: 'promptNotNow',
+  no_prime: 'primeNoMembership',
+};
+
+export const SHARED_PLURALS = {
+  new_games: 'newGamesCount',
+  notice_title: 'newGamesNoticeTitle',
+};
+
+// The languages the app has its own texts in, by catalog, with Android's folder names.
+export const LANGUAGES = {
+  en: 'values',
+  es: 'values-es',
+  es_419: 'values-b+es+419',
+  fr: 'values-fr',
+  it: 'values-it',
+  pl: 'values-pl',
+  pt_BR: 'values-pt-rBR',
+  sl: 'values-sl',
+  vi: 'values-vi',
+  zh_CN: 'values-zh-rCN',
+  zh_TW: 'values-zh-rTW',
+};
+
+const PLURAL_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
+const xmlEscapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+
+// `$COUNT$` becomes `%1$s`, with Android's escapes for quotes and a leading ? or @.
+export function toAndroidText({ message, placeholders = {} }) {
+  const positions = new Map(Object.entries(placeholders).map(([name, { content }]) => [name.toLowerCase(), content.slice(1)]));
+  const hasPlaceholders = positions.size > 0;
+  const text = message
+    .replace(/%/g, hasPlaceholders ? '%%' : '%')
+    .replace(/\$([A-Za-z0-9_@]+)\$/g, (match, name) => (positions.has(name.toLowerCase()) ? `%${positions.get(name.toLowerCase())}$s` : match))
+    .replace(/\$\$/g, '$');
+  return text
+    .replace(/[&<>]/g, (character) => xmlEscapes[character])
+    .replace(/(["'\\])/g, '\\$1')
+    .replace(/^([?@])/, '\\$1');
+}
+
+export function sharedStringsXml(catalog) {
+  const read = (key) => {
+    if (!catalog[key]) throw new Error(`The extension has no text called ${key}`);
+    return toAndroidText(catalog[key]);
+  };
+  const strings = Object.entries(SHARED_STRINGS).map(([name, key]) => `    <string name="${name}" formatted="false">${read(key)}</string>`);
+  const plurals = Object.entries(SHARED_PLURALS).map(([name, key]) => {
+    const items = PLURAL_FORMS.filter((form) => catalog[`${key}_${form}`])
+      .map((form) => `        <item quantity="${form}">${read(`${key}_${form}`)}</item>`);
+    return `    <plurals name="${name}">\n${items.join('\n')}\n    </plurals>`;
+  });
+  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${[...strings, ...plurals].join('\n')}\n</resources>\n`;
+}
