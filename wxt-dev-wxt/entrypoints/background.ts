@@ -99,6 +99,7 @@ import {
   partitionEpicPromotions,
   pruneProductKeys,
   readProductKeys,
+  shouldRecheckEpicClaims,
   shouldResetEpicUnavailable,
   withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
@@ -1331,6 +1332,16 @@ export const background = {
     return this.checkIfActiveAndDue();
   },
 
+  async recheckEpicClaims() {
+    const claimed = new Set(readProductKeys(await getStorageItem(EPIC_CLAIMED_KEY)));
+    if (claimed.size === 0) return;
+    // The attempts first: without its mark, a game with a recent attempt would wait a day.
+    await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) =>
+        attempts && Object.fromEntries(Object.entries(attempts).filter(([link]) => !claimed.has(epicProductKey(link) ?? ""))));
+    await setStorageItem(EPIC_CLAIMED_KEY, []);
+    await logActivity(`${Platforms.Epic}: ${claimed.size} ${claimed.size === 1 ? "game marked claimed is" : "games marked claimed are"} checked again`);
+  },
+
   // A fresh install claims nothing for 30 minutes, so the user can sign in to the
   // stores first. It has nothing to compare with, so "What's new" starts seen.
   async handleInstall(r: Browser.runtime.InstalledDetails) {
@@ -1350,6 +1361,9 @@ export const background = {
         })
           .then(() => held > 0 ? logActivity(`cleared ${held} ${held === 1 ? "game" : "games"} held back by 4.3.0 and 4.3.1, to be tried again`) : undefined)
           .catch((e: unknown) => logError("resetEpicUnavailable", e));
+      }
+      if (shouldRecheckEpicClaims(r.previousVersion, import.meta.env.FIREFOX === true)) {
+        await this.recheckEpicClaims().catch((e: unknown) => logError("recheckEpicClaims", e));
       }
       await startClaimHistory().catch((e: unknown) => logError("startClaimHistory", e));
       await setUninstallPage();
