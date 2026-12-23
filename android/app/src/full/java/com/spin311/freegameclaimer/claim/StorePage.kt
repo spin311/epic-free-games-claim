@@ -99,7 +99,7 @@ class StorePage(
     private fun leavePage() {
         reply?.let { past = past + it }
         reply = null
-        while (events.tryReceive().isSuccess) Unit
+        do { val dropped = events.tryReceive() } while (dropped.isSuccess)
     }
 
     private fun install(next: StoreConfig) {

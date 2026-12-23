@@ -24,7 +24,8 @@
     "unattended-claim": "node release/unattendedClaim.mjs",
     "store-images": "node ../store-assets/tools/make-images.mjs",
     "postinstall": "wxt prepare",
-    "android-assets": "node android-app/buildAssets.mjs"
+    "android-assets": "node android-app/buildAssets.mjs",
+    "android-claims": "vitest run --config vitest.android.config.ts"
   },
   "dependencies": {
     "node-html-parser": "^9.0.22",

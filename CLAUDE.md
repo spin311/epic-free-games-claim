@@ -24,8 +24,17 @@ Run all commands from there:
 cd wxt-dev-wxt
 ```
 
-The repo root only holds the README, images, and `store-assets/` (the
-Chrome Web Store and Firefox Add-ons listing images and the scripts that build them; see its README).
+The repo root holds the README, images, `store-assets/` (the
+Chrome Web Store and Firefox Add-ons listing images and the scripts that build them; see its README)
+and `android/`.
+
+**Android app** (`android/`, see its README; not released): lists the extension's games, checks once a day and claims
+on a tap. It has no store code of its own: `wxt-dev-wxt/android-app/` bundles the extension's fetch and parse code for
+QuickJS (`listing.ts`) and wraps the built content scripts for a WebView (`pageShim.ts`, `claimConfig.ts`). So a change to
+a content script, a background message it sends, or an exported store function can break the app: run
+`npx vitest run android-app`, and `./gradlew testFullDebugUnitTest` in `android/`. A new message from a content script
+needs an answer in `PageClaim.kt`, a new extension API one in `pageShim.ts` (the app's build fails without it).
+Whole claims on an emulator: `npm run android-claims`.
 
 ## Commands (run inside `wxt-dev-wxt/`)
 

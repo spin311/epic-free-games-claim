@@ -52,7 +52,7 @@ fun CodesScreen(codes: List<RedeemCode>, actions: AppActions, onBack: () -> Unit
 private fun CodeCard(code: RedeemCode, actions: AppActions) {
     val context = LocalContext.current
     var isCopied by remember { mutableStateOf(false) }
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(code.title, style = MaterialTheme.typography.titleSmall)
             Text(code.platform, color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -63,9 +63,9 @@ private fun CodeCard(code: RedeemCode, actions: AppActions) {
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (code.code.isNotEmpty()) {
-                    Button({ copy(context, code.code); isCopied = true }) { Text(stringResource(if (isCopied) R.string.copied else R.string.copy)) }
+                    Button({ copy(context, code.code); isCopied = true }, shape = MaterialTheme.shapes.small) { Text(stringResource(if (isCopied) R.string.copied else R.string.copy)) }
                 }
-                OutlinedButton({ actions.openPage(code.redeemUrl) }) {
+                OutlinedButton({ actions.openPage(code.redeemUrl) }, shape = MaterialTheme.shapes.small) {
                     Text(stringResource(if (code.code.isEmpty()) R.string.open_on_amazon else R.string.open_redeem_page))
                 }
                 TextButton({ actions.update { it.withoutCode(code.key) } }) { Text(stringResource(R.string.remove)) }

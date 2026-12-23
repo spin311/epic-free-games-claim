@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">停止</string>
+    <string name="stop_question">停止領取？</string>
+    <string name="stop_text">尚未領取的遊戲會保留在清單中。</string>
+    <string name="keep_claiming">繼續領取</string>
+    <string name="skip_game">略過此遊戲</string>
+    <string name="your_turn">輪到你了：請依此頁面的要求操作，之後會自動繼續領取。</string>
+    <string name="next_page_in">%1$s 秒後處理下一個遊戲</string>
+    <string name="results">結果</string>
+    <string name="result_code_saved">兌換碼已儲存到「兌換碼」</string>
+    <string name="result_signed_out">未登入</string>
+    <string name="result_not_free">目前不是免費</string>
+    <string name="result_unconfirmed">未確認。你可能已擁有此遊戲。</string>
+    <string name="result_failed">未成功</string>
+    <string name="result_stopped">已略過</string>
+    <string name="log_in_to">登入 %1$s</string>
+    <string name="login_hint">請使用電子郵件和密碼登入。Google 和 Facebook 不允許在應用程式內使用其登入按鈕。</string>
+    <string name="login_hint_epic">沒有密碼？可在 Epic 頁面透過「Forgot password?」設定。</string>
+    <string name="login_done">我已登入</string>
+    <string name="login_checking">正在檢查…</string>
+    <string name="login_not_seen">商店尚未顯示你已登入。</string>
+    <string name="sign_out_all">登出所有商店</string>
+    <string name="sign_out_text">這也會從此應用程式中刪除商店的 Cookie。</string>
+    <string name="cancel">取消</string>
+</resources>

@@ -1,0 +1,159 @@
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import type { TestContext } from 'vitest';
+import { type FakeStore, startStoreServer } from '@/release/offline/storeServer';
+import type { ListedGame } from '../listing.ts';
+
+// The app on an emulator, with its WebView sent to the stand-in stores of release/offline and the emulator offline, so
+// no store is ever contacted. The app under test is a build of its own (`.e2e`): its data is cleared for every claim.
+const PACKAGE = 'com.spin311.freegameclaimer.e2e';
+const ANDROID_DIR = resolve(import.meta.dirname, '../../../android');
+const DEVICE_PORT = 8443;
+const FLAGS_FILE = '/data/local/tmp/webview-command-line';
+const FLAGS = `_ --host-resolver-rules="MAP * 127.0.0.1:${DEVICE_PORT}" --ignore-certificate-errors`;
+const POLL_MS = 700;
+
+const run = promisify(execFile);
+const sdk = process.env.ANDROID_HOME ?? join(homedir(), 'Library/Android/sdk');
+const adbPath = existsSync(join(sdk, 'platform-tools/adb')) ? join(sdk, 'platform-tools/adb') : 'adb';
+
+function emulatorSerial(): string {
+  const devices = execFileSync(adbPath, ['devices'], { encoding: 'utf8' });
+  // Emulators only: the tests switch the device to airplane mode and redirect its WebView.
+  const serial = /^(emulator-\d+)\tdevice$/m.exec(devices)?.[1];
+  if (!serial) throw new Error('No emulator is running: start one first (android/README.md)');
+  return serial;
+}
+
+let serial = '';
+const adb = async (...args: string[]) => (await run(adbPath, ['-s', serial, ...args], { maxBuffer: 16 * 1024 * 1024 })).stdout;
+const shell = (command: string) => adb('shell', command);
+
+export async function installApp(): Promise<void> {
+  serial = emulatorSerial();
+  await run(join(ANDROID_DIR, 'gradlew'), ['-p', ANDROID_DIR, ':app:assembleFullDebug', '-PdebugIdSuffix=.e2e', '-q'], { maxBuffer: 64 * 1024 * 1024 });
+  const abi = (await shell('getprop ro.product.cpu.abi')).trim();
+  await adb('install', '-r', join(ANDROID_DIR, `app/build/outputs/apk/full/debug/app-full-${abi}-debug.apk`));
+  await shell('cmd connectivity airplane-mode enable');
+  await shell(`echo '${FLAGS}' > ${FLAGS_FILE}`);
+}
+
+export async function removeApp(): Promise<void> {
+  if (!serial) return;
+  await shell(`rm -f ${FLAGS_FILE}`);
+  await shell('cmd connectivity airplane-mode disable');
+  await adb('reverse', '--remove-all');
+  await adb('uninstall', PACKAGE);
+}
+
+export interface AppState {
+  claimed: string[];
+  unavailable: string[];
+  signedIn: Record<string, boolean>;
+  codes: { title: string; code: string }[];
+}
+
+export interface EmulatorApp {
+  state(): Promise<AppState>;
+  // The texts on the results screen, once the claims are over.
+  results(timeoutMs?: number): Promise<string[]>;
+  screenShows(text: string, timeoutMs?: number): Promise<void>;
+  tap(text: string): Promise<void>;
+  reloadPage(): Promise<void>;
+  pressHome(): Promise<void>;
+  comeBack(): Promise<void>;
+}
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
+const attribute = (node: string, name: string) =>
+  (new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '').replace(/&\w+;/g, (entity) => ENTITIES[entity] ?? entity);
+
+async function screenNodes(): Promise<string[]> {
+  // The dump fails while a page keeps moving; the caller asks again.
+  const xml = await adb('exec-out', 'uiautomator', 'dump', '/dev/tty').catch(() => '');
+  return xml.match(/<node [^>]*>/g) ?? [];
+}
+
+async function until<T>(what: string, read: () => Promise<T | null | false>, timeoutMs: number): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await read();
+    if (value) return value;
+    if (Date.now() >= deadline) {
+      const texts = (await screenNodes()).map((node) => attribute(node, 'text')).filter(Boolean);
+      throw new Error(`Timed out waiting for ${what}. On the screen: ${texts.join(' | ')}`);
+    }
+    await wait(POLL_MS);
+  }
+}
+
+async function tap(text: string): Promise<void> {
+  const node = await until(`"${text}" to tap`, async () => (await screenNodes()).find((candidate) => attribute(candidate, 'text') === text) ?? null, 30_000);
+  const [left, top, right, bottom] = attribute(node, 'bounds').match(/\d+/g)!.map(Number);
+  await shell(`input tap ${(left + right) / 2} ${(top + bottom) / 2}`);
+}
+
+// Only the page's own debugging connection can reload it from outside the app.
+async function reloadPage(): Promise<void> {
+  const pid = (await shell(`pidof ${PACKAGE}`)).trim();
+  const port = (await adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`)).trim();
+  try {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json() as { webSocketDebuggerUrl: string }[];
+    const socket = new WebSocket(pages[0].webSocketDebuggerUrl);
+    await new Promise((open, fail) => {
+      socket.addEventListener('open', open);
+      socket.addEventListener('error', fail);
+    });
+    const answered = new Promise((done) => { socket.addEventListener('message', done); });
+    socket.send(JSON.stringify({ id: 1, method: 'Page.reload' }));
+    await answered;
+    socket.close();
+  } finally {
+    await adb('forward', '--remove', `tcp:${port}`);
+  }
+}
+
+function writeState(games: readonly ListedGame[]): void {
+  const lists = Object.fromEntries([...new Set(games.map((game) => game.platform))]
+    .map((platform) => [platform, games.filter((game) => game.platform === platform)]));
+  const state = JSON.stringify({ welcomeSeen: true, lastCheckAt: Date.now(), notified: [], lists });
+  execFileSync(adbPath, ['-s', serial, 'shell', `run-as ${PACKAGE} sh -c 'mkdir -p files && cat > files/state.json'`], { input: state });
+}
+
+// As tapping the app's icon: opens it, or brings back what was on its screen.
+const openApp = () => shell(`monkey -p ${PACKAGE} -c android.intent.category.LAUNCHER 1`);
+
+/** Claims these games from the app's list. The stores must be the only ones the pages need. */
+export async function claimInApp(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<EmulatorApp> {
+  const server = await startStoreServer(stores);
+  test.onTestFinished(async () => {
+    await shell(`am force-stop ${PACKAGE}`);
+    await server.close();
+    if (server.unknownRequests.length > 0) throw new Error(`Requests the stand-ins don't know: ${server.unknownRequests.join(', ')}`);
+  });
+  await shell(`pm clear ${PACKAGE}`);
+  await adb('reverse', `tcp:${DEVICE_PORT}`, `tcp:${server.port}`);
+  writeState(games);
+  await openApp();
+  await tap(games.length === 1 ? 'Claim' : 'Claim all');
+
+  return {
+    state: async () => JSON.parse(await shell(`run-as ${PACKAGE} cat files/state.json`)) as AppState,
+    results: (timeoutMs = 60_000) => until('the results', async () => {
+      const texts = (await screenNodes()).map((node) => attribute(node, 'text')).filter(Boolean);
+      return texts.includes('Results') && texts;
+    }, timeoutMs),
+    screenShows: async (text, timeoutMs = 60_000) => {
+      await until(`"${text}"`, async () => (await screenNodes()).some((node) => attribute(node, 'text').includes(text)), timeoutMs);
+    },
+    tap,
+    reloadPage,
+    pressHome: async () => { await shell('input keyevent KEYCODE_HOME'); },
+    comeBack: async () => { await openApp(); },
+  };
+}

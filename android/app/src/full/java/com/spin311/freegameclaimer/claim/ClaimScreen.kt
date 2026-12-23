@@ -124,7 +124,7 @@ private fun ResultsScreen(outcomes: List<GameOutcome>, actions: ClaimScreenActio
 @Composable
 private fun ResultCard(outcome: GameOutcome, actions: ClaimScreenActions) {
     val isGood = outcome.result == ClaimResult.CLAIMED || outcome.result == ClaimResult.CODE_SAVED
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(12.dp)) {
             Text(outcome.game.title, style = MaterialTheme.typography.titleSmall)
             Text(outcome.game.storeLabel, color = Muted, style = MaterialTheme.typography.bodySmall)

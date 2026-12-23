@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Quay lại</string>
+    <string name="more">Thêm</string>
+    <string name="codes">Mã</string>
+    <string name="open">Mở</string>
+    <string name="mark_claimed">Đánh dấu đã nhận</string>
+    <string name="mark_not_claimed">Đánh dấu chưa nhận</string>
+    <string name="pick_game">Chọn %1$s</string>
+    <string name="claim_all">Nhận tất cả</string>
+    <string name="claim_picked">Nhận game đã chọn (%1$s)</string>
+    <string name="check_failed">Kiểm tra không thành công. Hãy thử lại.</string>
+    <string name="extension_note">Trên máy tính, tiện ích trình duyệt tự động nhận các game này.</string>
+    <string name="extension_link">Xem tiện ích</string>
+    <string name="welcome_title">Biết khi nào có game miễn phí</string>
+    <string name="welcome_text">Ứng dụng tìm game miễn phí mỗi ngày một lần và báo cho bạn khi có game mới.</string>
+    <string name="welcome_allow">Cho phép thông báo</string>
+    <string name="welcome_continue">Tiếp tục</string>
+    <string name="notifications_blocked">Thông báo của ứng dụng này đang tắt trong cài đặt Android.</string>
+    <string name="open_settings">Mở cài đặt</string>
+    <string name="show_coming_next">Hiện game sắp tới</string>
+    <string name="no_stores">Tất cả cửa hàng đang tắt. Hãy bật một cửa hàng trong mục Cửa hàng.</string>
+    <string name="codes_empty">Mã từ Prime Gaming cho các cửa hàng khác sẽ hiện ở đây.</string>
+    <string name="codes_help">Sao chép mã rồi đổi trên trang của cửa hàng.</string>
+    <string name="open_redeem_page">Mở trang đổi mã</string>
+    <string name="remove">Xóa</string>
+    <string name="version">Phiên bản %1$s</string>
+    <string name="source_code">Mã nguồn</string>
+    <string name="channel_new_games">Game miễn phí mới</string>
+    <string name="not_affiliated">Ứng dụng không do các cửa hàng được liệt kê tạo ra hay xác nhận.</string>
+</resources>

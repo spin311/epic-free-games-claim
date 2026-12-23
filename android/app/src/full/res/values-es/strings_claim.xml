@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Parar</string>
+    <string name="stop_question">¿Dejar de reclamar?</string>
+    <string name="stop_text">Los juegos aún no reclamados siguen en la lista.</string>
+    <string name="keep_claiming">Seguir reclamando</string>
+    <string name="skip_game">Saltar este juego</string>
+    <string name="your_turn">Te toca a ti: haz lo que pide esta página. Después la reclamación sigue sola.</string>
+    <string name="next_page_in">Siguiente juego en %1$s s</string>
+    <string name="results">Resultados</string>
+    <string name="result_code_saved">Código guardado en Códigos</string>
+    <string name="result_signed_out">Sin iniciar sesión</string>
+    <string name="result_not_free">Ahora no es gratis</string>
+    <string name="result_unconfirmed">Sin confirmar. Puede que ya lo tengas.</string>
+    <string name="result_failed">No ha funcionado</string>
+    <string name="result_stopped">Omitido</string>
+    <string name="log_in_to">Entrar en %1$s</string>
+    <string name="login_hint">Entra con tu correo y contraseña. Google y Facebook no permiten usar sus botones dentro de aplicaciones.</string>
+    <string name="login_hint_epic">¿No tienes contraseña? Crea una con \"Forgot password?\" en la página de Epic.</string>
+    <string name="login_done">Ya he entrado</string>
+    <string name="login_checking">Comprobando…</string>
+    <string name="login_not_seen">La tienda aún no muestra tu sesión iniciada.</string>
+    <string name="sign_out_all">Cerrar sesión en todas las tiendas</string>
+    <string name="sign_out_text">También borra de esta aplicación las cookies de las tiendas.</string>
+    <string name="cancel">Cancelar</string>
+</resources>

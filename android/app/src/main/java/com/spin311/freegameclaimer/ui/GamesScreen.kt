@@ -103,7 +103,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, open:
                 )
             }
             if (state.showComingNext && coming.isNotEmpty()) {
-                item(key = "coming") { SectionTitle(stringResource(R.string.coming_next)) }
+                item(key = "coming") { SectionTitle(stringResource(R.string.coming_next, coming.size.toString())) }
                 items(coming, key = { "coming " + it.id }) { game -> GameCard(game, CardState(), onPick = {}, actions = actions) }
             }
             item(key = "extension") { ExtensionNote(actions) }
@@ -167,6 +167,7 @@ private fun ClaimBar(claimable: List<Game>, picked: List<Game>, onClaim: (List<S
         Button(
             onClick = { onClaim(picked.ifEmpty { claimable }.map(Game::id)) },
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = MaterialTheme.shapes.small,
         ) {
             Text(if (picked.isEmpty()) stringResource(R.string.claim_all) else stringResource(R.string.claim_picked, picked.size.toString()))
         }

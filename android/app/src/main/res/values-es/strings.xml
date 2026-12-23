@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Atrás</string>
+    <string name="more">Más</string>
+    <string name="codes">Códigos</string>
+    <string name="open">Abrir</string>
+    <string name="mark_claimed">Marcar como reclamado</string>
+    <string name="mark_not_claimed">Marcar como no reclamado</string>
+    <string name="pick_game">Elegir %1$s</string>
+    <string name="claim_all">Reclamar todos</string>
+    <string name="claim_picked">Reclamar elegidos (%1$s)</string>
+    <string name="check_failed">La revisión ha fallado. Inténtalo de nuevo.</string>
+    <string name="extension_note">En el ordenador, la extensión del navegador reclama estos juegos automáticamente.</string>
+    <string name="extension_link">Ver la extensión</string>
+    <string name="welcome_title">Entérate cuando un juego sea gratis</string>
+    <string name="welcome_text">La aplicación busca juegos gratis una vez al día y te avisa cuando hay nuevos.</string>
+    <string name="welcome_allow">Permitir notificaciones</string>
+    <string name="welcome_continue">Continuar</string>
+    <string name="notifications_blocked">Las notificaciones de esta aplicación están desactivadas en los ajustes de Android.</string>
+    <string name="open_settings">Abrir ajustes</string>
+    <string name="show_coming_next">Mostrar próximos juegos</string>
+    <string name="no_stores">Todas las tiendas están desactivadas. Activa una en Tiendas.</string>
+    <string name="codes_empty">Aquí aparecen los códigos de Prime Gaming para otras tiendas.</string>
+    <string name="codes_help">Copia el código y canjéalo en la página de la tienda.</string>
+    <string name="open_redeem_page">Abrir página de canje</string>
+    <string name="remove">Quitar</string>
+    <string name="version">Versión %1$s</string>
+    <string name="source_code">Código fuente</string>
+    <string name="channel_new_games">Nuevos juegos gratis</string>
+    <string name="not_affiliated">No está hecha ni avalada por las tiendas que muestra.</string>
+</resources>

@@ -36,10 +36,10 @@ fun WelcomeScreen(onDone: () -> Unit) {
             Text(stringResource(R.string.welcome_title), Modifier.padding(top = 48.dp), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.welcome_text), style = MaterialTheme.typography.bodyLarge)
             if (needsPermission) {
-                Button({ ask.launch(Manifest.permission.POST_NOTIFICATIONS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_allow)) }
+                Button({ ask.launch(Manifest.permission.POST_NOTIFICATIONS) }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.welcome_allow)) }
                 TextButton(onDone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.not_now)) }
             } else {
-                Button(onDone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_continue)) }
+                Button(onDone, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.welcome_continue)) }
             }
         }
     }

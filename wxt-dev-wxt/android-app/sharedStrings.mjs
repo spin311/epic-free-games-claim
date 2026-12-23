@@ -2,7 +2,6 @@
 export const SHARED_STRINGS = {
   settings: 'settingsTab',
   stores: 'storesLabel',
-  free_games: 'freeGamesTab',
   check_now: 'checkNowButton',
   checking: 'checkNowButtonBusy',
   checked_just_now: 'lastCheckJustNow',
@@ -16,8 +15,6 @@ export const SHARED_STRINGS = {
   log_in: 'loginLogIn',
   problem_network: 'healthNetwork',
   problem_changed: 'healthChanged',
-  problem_not_free: 'healthNotFree',
-  needs_you: 'healthAction',
   try_again: 'healthRetry',
   report_problem: 'reportProblemFooter',
   epic_sales: 'epicSales',
@@ -25,7 +22,6 @@ export const SHARED_STRINGS = {
   epic_ios: 'epicIos',
   no_games: 'gamesEmpty',
   no_games_for_filter: 'gamesFilterEmpty',
-  filter_label: 'platformFilterLabel',
   coming_next: 'comingNextTitle',
   claimed: 'gameClaimedPrime',
   in_library: 'gameInLibrary',
@@ -40,7 +36,6 @@ export const SHARED_STRINGS = {
   copied: 'pendingCopied',
   open_on_amazon: 'pendingOpenOnAmazon',
   code_not_read: 'pendingAmazonCodeNotRead',
-  close: 'dialogClose',
   not_now: 'promptNotNow',
   no_prime: 'primeNoMembership',
 };

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Indietro</string>
+    <string name="more">Altro</string>
+    <string name="codes">Codici</string>
+    <string name="open">Apri</string>
+    <string name="mark_claimed">Segna come riscattato</string>
+    <string name="mark_not_claimed">Segna come non riscattato</string>
+    <string name="pick_game">Scegli %1$s</string>
+    <string name="claim_all">Riscatta tutti</string>
+    <string name="claim_picked">Riscatta selezionati (%1$s)</string>
+    <string name="check_failed">Il controllo non è riuscito. Riprova.</string>
+    <string name="extension_note">Sul computer, l\'estensione del browser riscatta questi giochi automaticamente.</string>
+    <string name="extension_link">Vedi l\'estensione</string>
+    <string name="welcome_title">Scopri quando un gioco è gratis</string>
+    <string name="welcome_text">L\'app cerca giochi gratis una volta al giorno e ti avvisa quando ce ne sono di nuovi.</string>
+    <string name="welcome_allow">Consenti notifiche</string>
+    <string name="welcome_continue">Continua</string>
+    <string name="notifications_blocked">Le notifiche di questa app sono disattivate nelle impostazioni di Android.</string>
+    <string name="open_settings">Apri impostazioni</string>
+    <string name="show_coming_next">Mostra i giochi in arrivo</string>
+    <string name="no_stores">Tutti gli store sono disattivati. Attivane uno in Store.</string>
+    <string name="codes_empty">Qui compaiono i codici di Prime Gaming per altri store.</string>
+    <string name="codes_help">Copia il codice, poi riscattalo sulla pagina dello store.</string>
+    <string name="open_redeem_page">Apri la pagina di riscatto</string>
+    <string name="remove">Rimuovi</string>
+    <string name="version">Versione %1$s</string>
+    <string name="source_code">Codice sorgente</string>
+    <string name="channel_new_games">Nuovi giochi gratis</string>
+    <string name="not_affiliated">Non creata né approvata dagli store elencati.</string>
+</resources>

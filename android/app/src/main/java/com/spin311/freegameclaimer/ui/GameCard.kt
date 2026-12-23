@@ -55,7 +55,7 @@ data class CardState(
 
 @Composable
 fun GameCard(game: Game, card: CardState, onPick: (Boolean) -> Unit, actions: AppActions) {
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GameImage(game, isFaded = card.isClaimed)
@@ -112,8 +112,8 @@ private fun CardButtons(game: Game, card: CardState, onPick: (Boolean) -> Unit, 
             }
         }
         val padding = PaddingValues(horizontal = 16.dp)
-        OutlinedButton({ actions.openPage(game.link) }, contentPadding = padding) { Text(stringResource(R.string.open)) }
-        if (card.canClaim) Button({ actions.claim(listOf(game.id)) }, contentPadding = padding) { Text(stringResource(R.string.claim)) }
+        OutlinedButton({ actions.openPage(game.link) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.open)) }
+        if (card.canClaim) Button({ actions.claim(listOf(game.id)) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.claim)) }
     }
 }
 

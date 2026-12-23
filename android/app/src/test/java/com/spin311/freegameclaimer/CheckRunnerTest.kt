@@ -8,6 +8,7 @@ import com.spin311.freegameclaimer.data.AppRepository
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.StoreProblem
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runCurrent
@@ -21,6 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CheckRunnerTest {
     @get:Rule val folder = TemporaryFolder()
     private var time = 1_000_000L

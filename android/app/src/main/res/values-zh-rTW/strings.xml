@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">返回</string>
+    <string name="more">更多</string>
+    <string name="codes">兌換碼</string>
+    <string name="open">開啟</string>
+    <string name="mark_claimed">標記為已領取</string>
+    <string name="mark_not_claimed">標記為未領取</string>
+    <string name="pick_game">選擇 %1$s</string>
+    <string name="claim_all">全部領取</string>
+    <string name="claim_picked">領取所選（%1$s）</string>
+    <string name="check_failed">檢查失敗，請再試一次。</string>
+    <string name="extension_note">在電腦上，瀏覽器擴充功能會自動領取這些遊戲。</string>
+    <string name="extension_link">查看擴充功能</string>
+    <string name="welcome_title">即時得知免費遊戲</string>
+    <string name="welcome_text">應用程式每天尋找一次免費遊戲，有新遊戲時會通知你。</string>
+    <string name="welcome_allow">允許通知</string>
+    <string name="welcome_continue">繼續</string>
+    <string name="notifications_blocked">此應用程式的通知已在 Android 設定中關閉。</string>
+    <string name="open_settings">開啟設定</string>
+    <string name="show_coming_next">顯示即將免費的遊戲</string>
+    <string name="no_stores">所有商店都已關閉。請在「商店」中開啟一個。</string>
+    <string name="codes_empty">Prime Gaming 提供的其他商店兌換碼會顯示在這裡。</string>
+    <string name="codes_help">複製兌換碼，然後在商店頁面兌換。</string>
+    <string name="open_redeem_page">開啟兌換頁面</string>
+    <string name="remove">移除</string>
+    <string name="version">版本 %1$s</string>
+    <string name="source_code">原始碼</string>
+    <string name="channel_new_games">新的免費遊戲</string>
+    <string name="not_affiliated">本應用程式並非由所列商店製作或認可。</string>
+</resources>

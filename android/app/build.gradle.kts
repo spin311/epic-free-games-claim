@@ -87,6 +87,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Beside the released app, with its own data; the emulator tests build it under another name again.
+            applicationIdSuffix = providers.gradleProperty("debugIdSuffix").getOrElse(".debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

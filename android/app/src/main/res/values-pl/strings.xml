@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Wstecz</string>
+    <string name="more">Więcej</string>
+    <string name="codes">Kody</string>
+    <string name="open">Otwórz</string>
+    <string name="mark_claimed">Oznacz jako odebraną</string>
+    <string name="mark_not_claimed">Oznacz jako nieodebraną</string>
+    <string name="pick_game">Wybierz: %1$s</string>
+    <string name="claim_all">Odbierz wszystkie</string>
+    <string name="claim_picked">Odbierz wybrane (%1$s)</string>
+    <string name="check_failed">Sprawdzanie się nie powiodło. Spróbuj ponownie.</string>
+    <string name="extension_note">Na komputerze rozszerzenie przeglądarki odbiera te gry automatycznie.</string>
+    <string name="extension_link">Zobacz rozszerzenie</string>
+    <string name="welcome_title">Wiedz, kiedy gra jest za darmo</string>
+    <string name="welcome_text">Aplikacja raz dziennie szuka darmowych gier i powiadamia o nowych.</string>
+    <string name="welcome_allow">Zezwól na powiadomienia</string>
+    <string name="welcome_continue">Dalej</string>
+    <string name="notifications_blocked">Powiadomienia tej aplikacji są wyłączone w ustawieniach Androida.</string>
+    <string name="open_settings">Otwórz ustawienia</string>
+    <string name="show_coming_next">Pokazuj nadchodzące gry</string>
+    <string name="no_stores">Wszystkie sklepy są wyłączone. Włącz któryś w sekcji Sklepy.</string>
+    <string name="codes_empty">Tu pojawiają się kody z Prime Gaming do innych sklepów.</string>
+    <string name="codes_help">Skopiuj kod, a potem wykorzystaj go na stronie sklepu.</string>
+    <string name="open_redeem_page">Otwórz stronę aktywacji</string>
+    <string name="remove">Usuń</string>
+    <string name="version">Wersja %1$s</string>
+    <string name="source_code">Kod źródłowy</string>
+    <string name="channel_new_games">Nowe darmowe gry</string>
+    <string name="not_affiliated">Aplikacja nie jest tworzona ani wspierana przez pokazywane sklepy.</string>
+</resources>

@@ -5,7 +5,6 @@
     <string name="more">More</string>
     <string name="codes">Codes</string>
     <string name="open">Open</string>
-    <string name="open_in_browser">Open in browser</string>
     <string name="mark_claimed">Mark as claimed</string>
     <string name="mark_not_claimed">Mark as not claimed</string>
     <string name="pick_game">Pick %1$s</string>

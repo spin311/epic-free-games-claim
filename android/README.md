@@ -1,0 +1,57 @@
+# Free Game Claimer for Android
+
+Lists the free games the browser extension finds, tells you once a day about new ones, and claims them when you tap Claim.
+
+The app has no store code of its own. Its build bundles the extension's from `../wxt-dev-wxt`:
+
+- the fetch and parse functions run in QuickJS for the daily check (`wxt-dev-wxt/android-app/listing.ts`)
+- the built page scripts run unchanged in a WebView for a claim, behind a stand-in for the extension APIs (`wxt-dev-wxt/android-app/pageShim.ts`)
+
+A fix to a store goes into the extension and reaches the app with its next build.
+
+## Build
+
+You need Node 22, JDK 21 and the Android SDK with platform 37.2.
+
+```bash
+(cd ../wxt-dev-wxt && npm ci)
+./gradlew assembleFullDebug
+```
+
+Gradle builds the extension first, then `wxt-dev-wxt/android-app/buildAssets.mjs` writes the app's assets and the texts it shares with the extension to `app/build/extension`. Nothing generated is committed. The build fails when a page script uses an extension API the stand-in lacks.
+
+Two flavors:
+
+| Flavor | What it does |
+|---|---|
+| `full` | Lists, notifies, claims |
+| `listing` | Lists and notifies. Has no claim screen, no store login and no WebView |
+
+A release build of `full` claims only on the stores in `CLAIM_STORES` (`app/build.gradle.kts`). Add a store once a real claim on it has worked in the app. Debug builds claim on all five.
+
+## Test
+
+| What | Command |
+|---|---|
+| Unit tests | `./gradlew testFullDebugUnitTest testListingDebugUnitTest` |
+| Lint, missing translations included | `./gradlew lintFullRelease lintListingRelease` |
+| The extension side | `npx vitest run android-app` in `wxt-dev-wxt` |
+| Whole claims | `npm run android-claims` in `wxt-dev-wxt`, with an emulator running |
+
+`android-claims` (`wxt-dev-wxt/android-app/e2e`) taps through real claims on an emulator. The pages come from the same local stand-ins as `npm run offline-claims`, and the emulator is in airplane mode meanwhile, so no store is contacted. It installs its own copy of the app (`.e2e`) and removes it afterwards. It needs an emulator with a debuggable system image (Google APIs, not Google Play). Prime Gaming has no stand-in, so its claims aren't covered.
+
+## Where things are
+
+| Path in `app/src` | Holds |
+|---|---|
+| `main/.../data` | The saved state, one JSON file on the phone |
+| `main/.../check` | The daily check and its notification |
+| `main/.../ui` | The screens |
+| `full/.../claim` | The claim queue, the WebView, store login |
+| `listing/.../claim` | The empty counterpart |
+
+`ClaimQueue` and `PageClaim` decide what happens during a claim and have no Android code in them. `StorePage` is the WebView.
+
+## Texts
+
+The app is in 10 languages, with Latin American Spanish for the shared texts. Texts the extension also has come from its catalogs (`wxt-dev-wxt/android-app/sharedStrings.mjs`). The rest are in `res/values*/strings.xml` and `strings_claim.xml`.

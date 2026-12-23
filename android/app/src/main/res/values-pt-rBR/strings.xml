@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Voltar</string>
+    <string name="more">Mais</string>
+    <string name="codes">Códigos</string>
+    <string name="open">Abrir</string>
+    <string name="mark_claimed">Marcar como resgatado</string>
+    <string name="mark_not_claimed">Marcar como não resgatado</string>
+    <string name="pick_game">Escolher %1$s</string>
+    <string name="claim_all">Resgatar todos</string>
+    <string name="claim_picked">Resgatar escolhidos (%1$s)</string>
+    <string name="check_failed">A verificação falhou. Tente de novo.</string>
+    <string name="extension_note">No computador, a extensão do navegador resgata estes jogos automaticamente.</string>
+    <string name="extension_link">Ver a extensão</string>
+    <string name="welcome_title">Saiba quando um jogo está grátis</string>
+    <string name="welcome_text">O app procura jogos grátis uma vez por dia e avisa quando há novos.</string>
+    <string name="welcome_allow">Permitir notificações</string>
+    <string name="welcome_continue">Continuar</string>
+    <string name="notifications_blocked">As notificações deste app estão desativadas nas configurações do Android.</string>
+    <string name="open_settings">Abrir configurações</string>
+    <string name="show_coming_next">Mostrar próximos jogos</string>
+    <string name="no_stores">Todas as lojas estão desativadas. Ative uma em Lojas.</string>
+    <string name="codes_empty">Os códigos do Prime Gaming para outras lojas aparecem aqui.</string>
+    <string name="codes_help">Copie o código e resgate na página da loja.</string>
+    <string name="open_redeem_page">Abrir página de resgate</string>
+    <string name="remove">Remover</string>
+    <string name="version">Versão %1$s</string>
+    <string name="source_code">Código-fonte</string>
+    <string name="channel_new_games">Novos jogos grátis</string>
+    <string name="not_affiliated">Não é feito nem endossado pelas lojas que mostra.</string>
+</resources>

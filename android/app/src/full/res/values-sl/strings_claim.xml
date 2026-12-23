@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Ustavi</string>
+    <string name="stop_question">Ustavim prevzemanje?</string>
+    <string name="stop_text">Igre, ki še niso prevzete, ostanejo na seznamu.</string>
+    <string name="keep_claiming">Nadaljuj prevzemanje</string>
+    <string name="skip_game">Preskoči to igro</string>
+    <string name="your_turn">Na vrsti ste vi: naredite, kar zahteva stran. Prevzem se nato nadaljuje sam.</string>
+    <string name="next_page_in">Naslednja igra čez %1$s s</string>
+    <string name="results">Rezultati</string>
+    <string name="result_code_saved">Koda je shranjena pod Kode</string>
+    <string name="result_signed_out">Niste prijavljeni</string>
+    <string name="result_not_free">Trenutno ni brezplačna</string>
+    <string name="result_unconfirmed">Ni potrjeno. Morda igro že imate.</string>
+    <string name="result_failed">Ni uspelo</string>
+    <string name="result_stopped">Preskočeno</string>
+    <string name="log_in_to">Prijava v %1$s</string>
+    <string name="login_hint">Prijavite se z e-pošto in geslom. Google in Facebook ne dovolita uporabe svojih gumbov v aplikacijah.</string>
+    <string name="login_hint_epic">Nimate gesla? Nastavite ga z možnostjo »Forgot password?« na Epicovi strani.</string>
+    <string name="login_done">Prijava je opravljena</string>
+    <string name="login_checking">Preverjanje…</string>
+    <string name="login_not_seen">Trgovina še ne kaže, da ste prijavljeni.</string>
+    <string name="sign_out_all">Odjava iz vseh trgovin</string>
+    <string name="sign_out_text">S tem se iz aplikacije odstranijo tudi piškotki trgovin.</string>
+    <string name="cancel">Prekliči</string>
+</resources>

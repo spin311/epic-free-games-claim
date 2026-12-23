@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Ferma</string>
+    <string name="stop_question">Interrompere il riscatto?</string>
+    <string name="stop_text">I giochi non ancora riscattati restano nell\'elenco.</string>
+    <string name="keep_claiming">Continua a riscattare</string>
+    <string name="skip_game">Salta questo gioco</string>
+    <string name="your_turn">Tocca a te: fai quello che chiede questa pagina. Poi il riscatto prosegue da solo.</string>
+    <string name="next_page_in">Prossimo gioco tra %1$s s</string>
+    <string name="results">Risultati</string>
+    <string name="result_code_saved">Codice salvato in Codici</string>
+    <string name="result_signed_out">Accesso non effettuato</string>
+    <string name="result_not_free">Ora non è gratis</string>
+    <string name="result_unconfirmed">Non confermato. Forse lo hai già.</string>
+    <string name="result_failed">Non riuscito</string>
+    <string name="result_stopped">Saltato</string>
+    <string name="log_in_to">Accedi a %1$s</string>
+    <string name="login_hint">Accedi con e-mail e password. Google e Facebook non permettono di usare i loro pulsanti dentro le app.</string>
+    <string name="login_hint_epic">Non hai una password? Creane una con \"Forgot password?\" sulla pagina di Epic.</string>
+    <string name="login_done">Ho effettuato l\'accesso</string>
+    <string name="login_checking">Controllo…</string>
+    <string name="login_not_seen">Lo store non ti mostra ancora connesso.</string>
+    <string name="sign_out_all">Esci da tutti gli store</string>
+    <string name="sign_out_text">Rimuove da questa app anche i cookie degli store.</string>
+    <string name="cancel">Annulla</string>
+</resources>

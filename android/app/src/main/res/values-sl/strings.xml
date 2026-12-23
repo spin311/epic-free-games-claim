@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Nazaj</string>
+    <string name="more">Več</string>
+    <string name="codes">Kode</string>
+    <string name="open">Odpri</string>
+    <string name="mark_claimed">Označi kot prevzeto</string>
+    <string name="mark_not_claimed">Označi kot neprevzeto</string>
+    <string name="pick_game">Izberi: %1$s</string>
+    <string name="claim_all">Prevzemi vse</string>
+    <string name="claim_picked">Prevzemi izbrane (%1$s)</string>
+    <string name="check_failed">Preverjanje ni uspelo. Poskusite znova.</string>
+    <string name="extension_note">Na računalniku razširitev za brskalnik te igre prevzame samodejno.</string>
+    <string name="extension_link">Oglejte si razširitev</string>
+    <string name="welcome_title">Izvejte, kdaj je igra brezplačna</string>
+    <string name="welcome_text">Aplikacija enkrat na dan poišče brezplačne igre in vas obvesti o novih.</string>
+    <string name="welcome_allow">Dovoli obvestila</string>
+    <string name="welcome_continue">Nadaljuj</string>
+    <string name="notifications_blocked">Obvestila te aplikacije so izklopljena v nastavitvah Androida.</string>
+    <string name="open_settings">Odpri nastavitve</string>
+    <string name="show_coming_next">Prikaži prihajajoče igre</string>
+    <string name="no_stores">Vse trgovine so izklopljene. Vklopite katero pod Trgovine.</string>
+    <string name="codes_empty">Tu se prikažejo kode iz Prime Gaminga za druge trgovine.</string>
+    <string name="codes_help">Kopirajte kodo in jo unovčite na strani trgovine.</string>
+    <string name="open_redeem_page">Odpri stran za unovčenje</string>
+    <string name="remove">Odstrani</string>
+    <string name="version">Različica %1$s</string>
+    <string name="source_code">Izvorna koda</string>
+    <string name="channel_new_games">Nove brezplačne igre</string>
+    <string name="not_affiliated">Aplikacije niso izdelale ali potrdile trgovine, ki jih prikazuje.</string>
+</resources>

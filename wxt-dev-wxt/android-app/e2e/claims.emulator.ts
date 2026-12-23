@@ -1,0 +1,184 @@
+import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
+import { Platforms } from '@/entrypoints/enums/platforms.ts';
+import { EPIC_GAME, type EpicMode, epicStore } from '@/release/offline/epicStore';
+import { GOG_GAME, type GogMode, gogStore } from '@/release/offline/gogStore';
+import { INDIEGALA_GAME, type IndieGalaMode, indieGalaStore } from '@/release/offline/indieGalaStore';
+import { STEAM_GAME, type SteamMode, steamStore } from '@/release/offline/steamStore';
+import { toListedGame } from '../listing.ts';
+import { claimInApp, installApp, removeApp } from './emulatorApp';
+
+const listed = (platform: Platforms, title: string, link: string) => toListedGame({ platform, title, link, img: '' });
+const epicGame = listed(Platforms.Epic, EPIC_GAME.title, `https://store.epicgames.com/en-US/p/${EPIC_GAME.slug}`);
+const steamGame = listed(Platforms.Steam, STEAM_GAME.title, `https://store.steampowered.com/app/${STEAM_GAME.appId}/`);
+const gogGame = listed(Platforms.GOG, GOG_GAME.title, 'https://www.gog.com/en');
+const indieGalaGame = listed(Platforms.IndieGala, INDIEGALA_GAME.title, `https://freebies.indiegala.com/${INDIEGALA_GAME.slug}`);
+
+// Epic's script holds an order that reads paid for two minutes before it gives up.
+const PAID_ORDER_TIMEOUT_MS = 170_000;
+
+beforeAll(installApp, 300_000);
+afterAll(removeApp);
+
+describe('Epic', () => {
+  async function claimWith(test: TestContext, mode: EpicMode) {
+    const store = epicStore(mode);
+    return { store, app: await claimInApp(test, [store], [epicGame]) };
+  }
+
+  it('orders a free game once and marks it claimed', async (test) => {
+    const { store, app } = await claimWith(test, 'free');
+    expect(await app.results()).toContain('Claimed');
+    expect(store.orders).toEqual(['Add to library']);
+    expect((await app.state()).claimed).toEqual([epicGame.id]);
+  });
+
+  it('never places a paid order', async (test) => {
+    const { store, app } = await claimWith(test, 'paid');
+    expect(await app.results(PAID_ORDER_TIMEOUT_MS)).toContain('Not free now');
+    expect(store.orders).toEqual([]);
+    expect((await app.state()).claimed).toEqual([]);
+  });
+
+  it('stops when the order asks for payment after "Add to library"', async (test) => {
+    const { store, app } = await claimWith(test, 'repriced');
+    expect(await app.results()).toContain("Didn't work");
+    expect(store.orders).toEqual([]);
+    expect((await app.state()).claimed).toEqual([]);
+  });
+
+  it('leaves a captcha to the user and finishes the claim after it', async (test) => {
+    const { store, app } = await claimWith(test, 'captcha');
+    await app.screenShows('Your turn');
+    expect(store.orders).toEqual([]);
+    store.solveCaptcha();
+    expect(await app.results()).toContain('Claimed');
+    expect(store.orders).toHaveLength(1);
+  });
+
+  it("goes on with the claim after Cloudflare's check", async (test) => {
+    const { store, app } = await claimWith(test, 'securityCheck');
+    await app.screenShows('Your turn');
+    expect(store.orders).toEqual([]);
+    store.passSecurityCheck();
+    await app.reloadPage();
+    expect(await app.results()).toContain('Claimed');
+    expect(store.orders).toHaveLength(1);
+  });
+
+  it('orders nothing signed out, and says so', async (test) => {
+    const { store, app } = await claimWith(test, 'signedOut');
+    expect(await app.results()).toEqual(expect.arrayContaining(['Not logged in', 'Log in']));
+    expect(store.orders).toEqual([]);
+    expect((await app.state()).signedIn).toEqual({ [Platforms.Epic]: false });
+  });
+
+  it('marks a game already in the library without ordering it', async (test) => {
+    const { store, app } = await claimWith(test, 'owned');
+    expect(await app.results()).toContain('Claimed');
+    expect(store.orders).toEqual([]);
+    expect((await app.state()).claimed).toEqual([epicGame.id]);
+  });
+
+  it('stops when the user says so', async (test) => {
+    const { store, app } = await claimWith(test, 'captcha');
+    await app.screenShows('Your turn');
+    await app.tap('Skip this game');
+    expect(await app.results()).toContain('Skipped');
+    expect(store.orders).toEqual([]);
+  });
+});
+
+describe('Steam', () => {
+  async function claimWith(test: TestContext, mode: SteamMode) {
+    const store = steamStore(mode);
+    return { store, app: await claimInApp(test, [store], [steamGame]) };
+  }
+
+  it("sends Steam's own free-license form", async (test) => {
+    const { store, app } = await claimWith(test, 'free');
+    expect(await app.results()).toContain('Claimed');
+    expect(store.licenses.map(({ path }) => path)).toEqual([`/freelicense/addfreelicense/${STEAM_GAME.subId}`]);
+    expect((await app.state()).claimed).toEqual([steamGame.id]);
+  });
+
+  it('sends nothing when the button leads to the cart', async (test) => {
+    const { store, app } = await claimWith(test, 'paidForm');
+    expect(await app.results()).toContain("Didn't work");
+    expect(store.licenses).toEqual([]);
+    expect(store.cartPosts).toEqual([]);
+  });
+
+  it('claims nothing once the -100% offer is gone', async (test) => {
+    const { store, app } = await claimWith(test, 'offerGone');
+    expect(await app.results()).toContain('Not free now');
+    expect(store.licenses).toEqual([]);
+  });
+
+  it('claims nothing signed out, and says so', async (test) => {
+    const { store, app } = await claimWith(test, 'signedOut');
+    expect(await app.results()).toContain('Not logged in');
+    expect(store.licenses).toEqual([]);
+  });
+});
+
+describe('GOG', () => {
+  async function claimWith(test: TestContext, mode: GogMode) {
+    const store = gogStore(mode);
+    return { store, app: await claimInApp(test, [store], [gogGame]) };
+  }
+
+  it('claims the giveaway once', async (test) => {
+    const { store, app } = await claimWith(test, 'free');
+    expect(await app.results()).toContain('Claimed');
+    expect(store.claims).toBe(1);
+  });
+
+  it('claims nothing signed out, and says so', async (test) => {
+    const { store, app } = await claimWith(test, 'signedOut');
+    expect(await app.results()).toContain('Not logged in');
+    expect(store.claims).toBe(0);
+  });
+});
+
+describe('IndieGala', () => {
+  async function claimWith(test: TestContext, mode: IndieGalaMode) {
+    const store = indieGalaStore(mode);
+    return { store, app: await claimInApp(test, [store], [indieGalaGame]) };
+  }
+
+  it("claims a freebie with the page's CSRF token", async (test) => {
+    const { store, app } = await claimWith(test, 'free');
+    expect(await app.results()).toContain('Claimed');
+    expect(store.claims.map(({ csrf }) => csrf)).toEqual(['offline-csrf']);
+  });
+
+  it('says so when the session has ended', async (test) => {
+    const { app } = await claimWith(test, 'signedOutAtClaim');
+    expect(await app.results()).toContain('Not logged in');
+    expect((await app.state()).claimed).toEqual([]);
+  });
+
+  it('sends nothing when the page lacks the token', async (test) => {
+    const { store, app } = await claimWith(test, 'changedPage');
+    expect(await app.results()).toContain("Didn't work");
+    expect(store.claims).toEqual([]);
+  });
+});
+
+describe('several games', () => {
+  it('claims one store after another, and waits while the app is off the screen', async (test) => {
+    const epic = epicStore('captcha');
+    const steam = steamStore('free');
+    const gog = gogStore('signedOut');
+    const app = await claimInApp(test, [epic, steam, gog], [epicGame, steamGame, gogGame]);
+    await app.screenShows('Your turn');
+    await app.pressHome();
+    epic.solveCaptcha();
+    await new Promise((done) => setTimeout(done, 8_000));
+    expect(steam.licenses).toEqual([]);
+    await app.comeBack();
+    expect(await app.results()).toEqual(expect.arrayContaining(['Claimed', 'Not logged in']));
+    expect(epic.orders).toHaveLength(1);
+    expect((await app.state()).claimed).toEqual([epicGame.id, steamGame.id]);
+  });
+});

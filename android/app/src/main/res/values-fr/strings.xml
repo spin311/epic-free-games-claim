@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Retour</string>
+    <string name="more">Plus</string>
+    <string name="codes">Codes</string>
+    <string name="open">Ouvrir</string>
+    <string name="mark_claimed">Marquer comme récupéré</string>
+    <string name="mark_not_claimed">Marquer comme non récupéré</string>
+    <string name="pick_game">Choisir %1$s</string>
+    <string name="claim_all">Tout récupérer</string>
+    <string name="claim_picked">Récupérer la sélection (%1$s)</string>
+    <string name="check_failed">La vérification a échoué. Réessayez.</string>
+    <string name="extension_note">Sur ordinateur, l\'extension de navigateur récupère ces jeux automatiquement.</string>
+    <string name="extension_link">Voir l\'extension</string>
+    <string name="welcome_title">Sachez quand un jeu est gratuit</string>
+    <string name="welcome_text">L\'application cherche les jeux gratuits une fois par jour et vous prévient quand il y en a de nouveaux.</string>
+    <string name="welcome_allow">Autoriser les notifications</string>
+    <string name="welcome_continue">Continuer</string>
+    <string name="notifications_blocked">Les notifications de cette application sont désactivées dans les paramètres d\'Android.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="show_coming_next">Afficher les jeux à venir</string>
+    <string name="no_stores">Toutes les boutiques sont désactivées. Activez-en une dans Boutiques.</string>
+    <string name="codes_empty">Les codes Prime Gaming pour d\'autres boutiques s\'affichent ici.</string>
+    <string name="codes_help">Copiez le code, puis utilisez-le sur la page de la boutique.</string>
+    <string name="open_redeem_page">Ouvrir la page d\'activation</string>
+    <string name="remove">Supprimer</string>
+    <string name="version">Version %1$s</string>
+    <string name="source_code">Code source</string>
+    <string name="channel_new_games">Nouveaux jeux gratuits</string>
+    <string name="not_affiliated">Ni conçue ni approuvée par les boutiques affichées.</string>
+</resources>
