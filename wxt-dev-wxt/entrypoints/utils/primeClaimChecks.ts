@@ -1,5 +1,5 @@
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
-import { PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
+import { activeProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
 import type { PrimeOffer } from "@/entrypoints/utils/primeGamingApi.ts";
 
 // Offers a scheduled run leaves alone until the user has done something first.
@@ -29,23 +29,32 @@ export function holdPrimeOffers(
   };
 }
 
-// Every run finds the same unlinked account, so a warning that shows, or that the user dismissed, isn't recorded again.
-export function isWarnedAboutLink(health: PlatformHealth | null, game: string | undefined): boolean {
-  const error = unresolvedProblem(health);
-  return error !== null && error.detailKey === "healthPrimeLinkAccount" && error.game === game;
+// When each listed offer's last try was reported, by offer key: every try gets one warning at most, and
+// a link warning the user dismissed stays away for that offer.
+export const PRIME_REPORTED_KEY = "primeGamingClaimReports";
+export type PrimeReports = Record<string, string>;
+
+export function withPrimeReport(reports: unknown, offerKey: string, now: Date): PrimeReports {
+  return { ...(reports as PrimeReports | null), [offerKey]: now.toISOString() };
+}
+
+export function pruneToListed(reports: unknown, listedKeys: ReadonlySet<string>): PrimeReports {
+  return Object.fromEntries(Object.entries((reports as PrimeReports | null) ?? {}).filter(([key]) => listedKeys.has(key)));
+}
+
+// The store holds one warning, so this never replaces one that shows. Gone or resolved, the link is still missing.
+export function isLinkWarningDue(health: PlatformHealth | null, wasReported: boolean): boolean {
+  if (activeProblem(health)) return false;
+  const isUsersChoice = unresolvedProblem(health) !== null
+      && (health?.dismissedWhy === "dismissed" || health?.dismissedWhy === "storeOff");
+  return !(isUsersChoice && wasReported);
 }
 
 // Longer than a claim tab takes, so "Claim now" pressed twice doesn't report a claim that is still going.
 export const CLAIM_SETTLE_MS = 5 * 60 * 1000;
 
-// A try Amazon doesn't show as claimed, which no warning recorded since then is about.
-export function isClaimUnreported(
-    health: PlatformHealth | null,
-    game: string | undefined,
-    triedAt: string | undefined,
-    now: Date
-): boolean {
+// A try Amazon doesn't show as claimed, and nothing was reported about since.
+export function isTryUnreported(triedAt: string | undefined, reportedAt: string | undefined, now: Date): boolean {
   if (!triedAt || !(now.getTime() - Date.parse(triedAt) >= CLAIM_SETTLE_MS)) return false;
-  const error = health?.lastError;
-  return !(error && error.game === game && error.at >= triedAt);
+  return !(reportedAt && reportedAt >= triedAt);
 }

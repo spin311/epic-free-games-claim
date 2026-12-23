@@ -1368,15 +1368,54 @@ describe('claimPrimeOffers', () => {
       expect(activeProblem(await claimHealth())?.game).toBe('Weakless/dp/x');
     });
 
-    it('shows a link warning again after another claim\'s OK cleared it', async () => {
+    it('keeps a warning when another offer is claimed, and resolves it when its own is', async () => {
+      const { runner } = await primeRunner();
+      runner.showRunResult = async () => {};
+      const ok = (title: string) => runner.handleMessage(
+        { target: 'background', action: 'reportHealth', data: { platform: Platforms.PrimeGaming, offerUrl: primeOffer(title, false, 'Epic').game.link } }, {});
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+
+      await ok('Zoria');
+      expect(activeProblem(await claimHealth())?.detailKey).toBe('healthPrimeLinkAccount');
+      await ok('Hue');
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('warns once per try when two offers keep failing, so Dismiss holds', async () => {
+      const { runner } = await primeRunner();
+      const offers = [primeOffer('Hue', false, 'GOG'), primeOffer('Zoria', false, 'GOG')];
+      const attempts = Object.fromEntries(offers.map(({ game }) => [game.link, new Date(Date.now() - DAY / 2).toISOString()]));
+      await setStorageItem('primeGamingClaimAttempts', attempts);
+      await runner.claimPrimeOffers(offers);
+      expect(activeProblem(await claimHealth())?.problem).toBe('unfinished');
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+
+      await runner.claimPrimeOffers(offers);
+      await runner.claimPrimeOffers(offers);
+
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('still reports a failed try while another offer waits for its link, and keeps that warning dismissed', async () => {
       const { runner } = await primeRunner();
       await runner.claimPrimeOffers([unlinked('Hue')]);
-      await recordHealthOk(Platforms.PrimeGaming, new Date(Date.now() + 1), 'claim');
-      await new Promise((done) => setTimeout(done, 5));
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+      await triedAgo(DAY / 2);
+      const offers = [unlinked('Hue'), primeOffer('Zoria', false, 'GOG')];
 
-      await runner.claimPrimeOffers([unlinked('Hue')]);
+      await runner.claimPrimeOffers(offers);
+      expect(activeProblem(await claimHealth())?.game).toBe('Zoria/dp/x');
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+      await runner.claimPrimeOffers(offers);
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
 
-      expect(activeProblem(await claimHealth())?.detailKey).toBe('healthPrimeLinkAccount');
+    it('calls no try failed that its tab left for a sign-in or Prime', async () => {
+      const { runner } = await primeRunner();
+      await triedAgo(DAY / 2);
+      await runner.handleMessage({ target: 'background', action: 'primeClaimNotTried', data: { offerUrl: primeOffer('Zoria', false, 'GOG').game.link } }, {});
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+      expect(await claimHealth()).toBeNull();
     });
 
     it('clears a warning once Amazon lists its offer as claimed', async () => {
@@ -1431,7 +1470,8 @@ describe('claimPrimeOffers', () => {
       expect(await claimHealth()).toBeNull();
 
       await triedAgo(DAY / 2);
-      await recordHealthError(Platforms.PrimeGaming, 'unfinished', 'no Get game button', new Date(Date.now() - DAY / 3), 'claim', 'Zoria/dp/x');
+      await runner.handleMessage({ target: 'background', action: 'reportHealth', data: {
+        platform: Platforms.PrimeGaming, problem: 'unfinished', note: 'no Get game button', offerUrl: primeOffer('Zoria', false, 'GOG').game.link } }, {});
       await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
       expect((await claimHealth())?.lastError?.detail).toBe('no Get game button');
     });

@@ -74,7 +74,7 @@ import {
   recordSteamKeyResult,
   snapshotGifts,
 } from "@/entrypoints/utils/steamKeyFlow.ts";
-import {EMPTY_PRIME_HOLD, holdPrimeOffers, isClaimUnreported, isWarnedAboutLink, PrimeHold} from "@/entrypoints/utils/primeClaimChecks.ts";
+import {EMPTY_PRIME_HOLD, holdPrimeOffers, isLinkWarningDue, isTryUnreported, PRIME_REPORTED_KEY, PrimeHold, PrimeReports, pruneToListed, withPrimeReport} from "@/entrypoints/utils/primeClaimChecks.ts";
 import {
   EXTERNAL_PLATFORM_STORAGE_KEYS,
   PRIME_GAMING_HOME_URL,
@@ -1553,8 +1553,10 @@ export const background = {
       if (!platform) return;
       const page = pageAddress(sender?.url);
       const note = this.claimNote(sender?.tab?.id, request.data?.note);
+      // Amazon moves a claim tab to other addresses, so Prime Gaming's says which offer it opened for.
+      const offerUrl = platform === Platforms.PrimeGaming && typeof request.data.offerUrl === "string" ? request.data.offerUrl : undefined;
       if (request.data?.problem === undefined) {
-        await recordHealthOk(platform, new Date(), "claim");
+        await recordHealthOk(platform, new Date(), "claim", offerUrl && claimGameKey(platform, offerUrl));
         await logActivity(`${platform} claim ${page}: OK${note ? ` (${note})` : ""}`);
         // The tab confirmed its claim before this OK, so the badge then still showed an older warning's "!".
         if (!this.isRunInProgress) await this.showRunResult();
@@ -1562,9 +1564,11 @@ export const background = {
       }
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
-      // Amazon moves a claim tab to other addresses, so Prime Gaming's says which offer it opened for.
-      const offerUrl = platform === Platforms.PrimeGaming && typeof request.data.offerUrl === "string" ? request.data.offerUrl : undefined;
+      if (offerUrl) await this.stampPrimeReport(offerUrl);
       await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, offerUrl ?? sender?.url);
+    } else if (request.action === "primeClaimNotTried") {
+      // Signed out or without Prime, which the popup says elsewhere: this try is no failed claim.
+      if (typeof request.data?.offerUrl === "string") await this.stampPrimeReport(request.data.offerUrl);
     } else if (request.action === "bringTabToFront") {
       await this.showCheckTab(sender);
     } else if (request.action === "fabCheckoutTask") {
@@ -3460,7 +3464,13 @@ export const background = {
 
   async setAsideStalePrimeWarning(listed: readonly FreeGame[]) {
     const keys = (games: readonly FreeGame[]) => new Set(games.map((game) => claimGameKey(Platforms.PrimeGaming, game.link) ?? ""));
+    await updateStorageItem<PrimeReports>(PRIME_REPORTED_KEY, (reports) => pruneToListed(reports, keys(listed)));
     await this.setAsideStaleClaimWarning(Platforms.PrimeGaming, keys(listed), keys(listed.filter((game) => game.claimed === true)));
+  },
+
+  async stampPrimeReport(offerUrl: string) {
+    const key = claimGameKey(Platforms.PrimeGaming, offerUrl);
+    if (key) await updateStorageItem<PrimeReports>(PRIME_REPORTED_KEY, (reports) => withPrimeReport(reports, key, new Date()));
   },
 
   // What a claim tab can't report itself: an offer it wasn't opened for, or a tab that ended before its script did
@@ -3470,17 +3480,18 @@ export const background = {
       if (hold.waitingForGog.length > 0) {
         await logActivityUnlessRecent(`${Platforms.PrimeGaming}: waiting for the GOG sign-in: ${hold.waitingForGog.length} GOG`, SKIP_LOG_REPEAT_MS);
       }
-      const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.PrimeGaming, "claim"));
-      const [unlinked] = hold.unlinked;
-      if (unlinked) {
-        if (!isWarnedAboutLink(health, claimGameKey(Platforms.PrimeGaming, unlinked.link))) {
-          await this.recordClaimProblem(Platforms.PrimeGaming, "action", "healthPrimeLinkAccount", unlinked.store, unlinked.link);
-        }
-        return;
+      const reports = (await getStorageItem<PrimeReports>(PRIME_REPORTED_KEY)) ?? {};
+      const reportedAt = (game: FreeGame) => reports[claimGameKey(Platforms.PrimeGaming, game.link) ?? ""];
+      const failed = unclaimed.filter((game) => isTryUnreported(attempts[game.link], reportedAt(game), now));
+      for (const game of failed) {
+        await this.stampPrimeReport(game.link);
+        await this.recordClaimProblem(Platforms.PrimeGaming, "unfinished", undefined, `Amazon still lists it unclaimed after the try at ${attempts[game.link]}`, game.link);
       }
-      const failed = unclaimed.find((game) => isClaimUnreported(health, claimGameKey(Platforms.PrimeGaming, game.link), attempts[game.link], now));
-      if (failed) {
-        await this.recordClaimProblem(Platforms.PrimeGaming, "unfinished", undefined, `Amazon still lists it unclaimed after the try at ${attempts[failed.link]}`, failed.link);
+      const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.PrimeGaming, "claim"));
+      const unlinked = hold.unlinked.find((game) => isLinkWarningDue(health, reportedAt(game) !== undefined));
+      if (unlinked) {
+        for (const game of hold.unlinked) await this.stampPrimeReport(game.link);
+        await this.recordClaimProblem(Platforms.PrimeGaming, "action", "healthPrimeLinkAccount", unlinked.store, unlinked.link);
       }
     } catch (e) {
       await logError("reportPrimeProblems", e);

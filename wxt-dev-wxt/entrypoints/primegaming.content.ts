@@ -187,6 +187,7 @@ export default defineContentScript({
         async function claimCurrentExternalOfferUnsafe(offerUrl: string) {
             const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
             if (loginState === false) {
+                await reportNotTried(offerUrl);
                 await closeCurrentTab();
                 return;
             }
@@ -195,6 +196,7 @@ export default defineContentScript({
             if (!hasPrimeMembership(document)) {
                 console.info("[primegaming] no Prime membership detected; not claiming");
                 await recordPrimeMembership(false);
+                await reportNotTried(offerUrl);
                 await closeCurrentTab();
                 return;
             }
@@ -263,12 +265,16 @@ export default defineContentScript({
 
         // Never throws: the tab must still close, or go on to the redeem page, after it.
         async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string } = {}) {
+            await tellBackground("reportHealth", { platform: Platforms.PrimeGaming, problem, offerUrl, ...detail });
+        }
+
+        async function reportNotTried(offerUrl: string) {
+            await tellBackground("primeClaimNotTried", { offerUrl });
+        }
+
+        async function tellBackground(action: string, data: Record<string, unknown>) {
             try {
-                await browser.runtime.sendMessage({
-                    target: "background",
-                    action: "reportHealth",
-                    data: { platform: Platforms.PrimeGaming, problem, offerUrl, ...detail },
-                });
+                await browser.runtime.sendMessage({ target: "background", action, data });
             } catch (error: unknown) {
                 console.error("[primegaming] couldn't report the claim outcome:", error);
             }

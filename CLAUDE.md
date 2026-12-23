@@ -446,7 +446,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   5 minutes or more after its try, and one whose lookup says `missingRequiredAccountLink`, which a scheduled run then
   leaves alone; "Claim now" opens it, since the user links the account on that page. A GOG offer waits while GOG is on
   and recorded signed out, unless it ends within 3 days or has no end date: then its code goes to the pending list.
-  A warning's `game` is `<slug>/dp/<item>` (`primeOfferKey`); one the user dismissed comes back only for another game.
+  A warning's `game` is `<slug>/dp/<item>` (`primeOfferKey`); each try gets one report at most
+  (`primeGamingClaimReports`), a link warning the user dismissed stays away for that offer, and an OK resolves only its
+  own offer's warning (`recordHealthOk`'s `onlyFor`).
   Only `false` was ever seen live for `missingRequiredAccountLink`),
   `primeGamingGiveaway.ts`, `primeGamingApi.ts` (background Luna GraphQL lookup: Prime Gaming is
   checked without opening a tab, signed-out / no-Prime accounts included; the claims-page tab

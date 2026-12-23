@@ -205,9 +205,14 @@ async function updateHealth(key: string, update: (record: PlatformHealth) => Pla
 export async function recordHealthOk(
     platform: Platforms,
     now: Date = new Date(),
-    stage: HealthStage = "check"
+    stage: HealthStage = "check",
+    // Set where one game's OK says nothing about another's warning: that one is kept.
+    onlyFor?: string
 ): Promise<void> {
-    await updateHealth(healthKey(platform, stage), (record) => ({ ...record, lastOkAt: now.toISOString() }));
+    await updateHealth(healthKey(platform, stage), (record) => {
+        const game = unresolvedProblem(record)?.game;
+        return onlyFor && game && game !== onlyFor ? record : { ...record, lastOkAt: now.toISOString() };
+    });
 }
 
 // Gives back the record it stored, for the toolbar's "!".
