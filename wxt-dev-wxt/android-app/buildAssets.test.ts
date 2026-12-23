@@ -31,6 +31,8 @@ describe('toAndroidText', () => {
 describe('sharedStringsXml', () => {
   it.each(Object.keys(LANGUAGES))('has every shared text in %s', (language) => {
     const catalog = JSON.parse(readFileSync(new URL(`../public/_locales/${language}/messages.json`, import.meta.url), 'utf8'));
-    expect(sharedStringsXml(catalog)).toContain('<string name="claim"');
+    const xml = sharedStringsXml(catalog, language);
+    expect(xml).toContain('<string name="claim"');
+    expect(xml).toContain(`>${language}</string>`);
   });
 });

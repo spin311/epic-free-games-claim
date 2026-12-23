@@ -1,0 +1,80 @@
+package com.spin311.freegameclaimer.claim
+
+import com.spin311.freegameclaimer.data.Platforms
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+data class ClaimProgress(
+    val current: ClaimItem? = null,
+    val index: Int = 0,
+    val total: Int = 0,
+    val isUserTurn: Boolean = false,
+    /** Seconds until the next page, during a pause. */
+    val pauseLeft: Int? = null,
+    val outcomes: List<GameOutcome> = emptyList(),
+    val isDone: Boolean = false,
+)
+
+/** Claims one item after another, with the extension's pauses between them. */
+class ClaimQueue(
+    private val items: List<ClaimItem>,
+    private val page: ClaimPage,
+    private val config: ClaimConfig,
+    private val records: ClaimRecords,
+    private val presence: Presence,
+    private val clock: () -> Long,
+    private val randomBetween: (Long, Long) -> Long,
+) {
+    private val state = MutableStateFlow(ClaimProgress(total = items.size))
+    val progress: StateFlow<ClaimProgress> = state.asStateFlow()
+
+    suspend fun run() {
+        val signedOut = mutableSetOf<String>()
+        var pauseMs = 0L
+        items.forEachIndexed { index, item ->
+            if (item.platform in signedOut) {
+                add(item.games.map { GameOutcome(it, ClaimResult.SIGNED_OUT) })
+                return@forEachIndexed
+            }
+            state.update { it.copy(current = item, index = index + 1) }
+            pause(pauseMs)
+            presence.awaitForeground()
+            val claim = PageClaim(item, page, config, records, presence, clock) { isUserTurn -> state.update { it.copy(isUserTurn = isUserTurn) } }
+            val outcome = claim.run()
+            add(outcome.games)
+            if (outcome.isSignedOut) signedOut += item.platform
+            pauseMs = pauseAfter(item, items.getOrNull(index + 1), outcome.startedCheckout)
+        }
+        state.update { it.copy(current = null, isDone = true) }
+    }
+
+    /** After the run was cancelled: whatever has no outcome yet wasn't claimed. */
+    fun stop() {
+        page.close()
+        val known = state.value.outcomes.mapTo(mutableSetOf()) { it.game.id }
+        add(items.flatMap(ClaimItem::games).filterNot { it.id in known }.map { GameOutcome(it, ClaimResult.STOPPED) })
+        state.update { it.copy(current = null, isUserTurn = false, pauseLeft = null, isDone = true) }
+    }
+
+    private fun pauseAfter(item: ClaimItem, next: ClaimItem?, startedCheckout: Boolean): Long =
+        if (startedCheckout && item.platform == Platforms.EPIC && next?.platform == Platforms.EPIC) {
+            randomBetween(config.epicPauseMinMs, config.epicPauseMaxMs)
+        } else {
+            config.spacingMs
+        }
+
+    private suspend fun pause(ms: Long) {
+        val until = clock() + ms
+        while (clock() < until) {
+            val left = until - clock()
+            state.update { it.copy(pauseLeft = ((left + 999) / 1000).toInt()) }
+            delay(minOf(left, 1000))
+        }
+        state.update { it.copy(pauseLeft = null) }
+    }
+
+    private fun add(outcomes: List<GameOutcome>) = state.update { it.copy(outcomes = it.outcomes + outcomes) }
+}

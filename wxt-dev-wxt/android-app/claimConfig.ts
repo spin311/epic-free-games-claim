@@ -3,7 +3,7 @@ import {
     CLAIM_TAB_SPACING_MS, EPIC_CLAIM_PAUSE_MAX_MS, EPIC_CLAIM_PAUSE_MIN_MS, EPIC_CLAIM_TAB_MAX_WAIT_MS,
 } from "@/entrypoints/utils/claimPacing.ts";
 import { INDIEGALA_FREEBIES_URL } from "@/entrypoints/utils/indieGalaGiveaway.ts";
-import { LOGIN_STATE_KEYS } from "@/entrypoints/utils/loginState.ts";
+import { LOGIN_STATE_KEYS, PRIME_MEMBERSHIP_KEY } from "@/entrypoints/utils/loginState.ts";
 import { storeLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
 import { LUNA_REGIONAL_HOSTS } from "@/entrypoints/utils/optionalAccess.ts";
 import { ALL_PLATFORMS, shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
@@ -35,8 +35,8 @@ const SITES: Record<Platforms, string[]> = {
     [Platforms.PrimeGaming]: [...AMAZON_SITES, "epicgames.com"],
 };
 
-// Neither page records the sign-in by itself: IndieGala's sign-in site isn't its freebies site, and Prime
-// Gaming's script reads the session only when asked for the games.
+// Where a sign-in shows: IndieGala's sign-in site isn't the site its script runs on, and Prime Gaming's script
+// reads the session only when asked for the games.
 const SIGN_IN_CHECKS: Partial<Record<Platforms, { url: string; action?: string }>> = {
     [Platforms.IndieGala]: { url: INDIEGALA_FREEBIES_URL },
     [Platforms.PrimeGaming]: { url: LUNA_CLAIMS_URL, action: "getFreeGames" },
@@ -58,6 +58,7 @@ export function claimConfig(staticScripts: readonly StaticScript[]) {
         redeemCodeParam: REDEEM_CODE_PARAM,
         redeemTitleParam: REDEEM_TITLE_PARAM,
         primeClaimsUrl: LUNA_CLAIMS_URL,
+        primeMembershipKey: PRIME_MEMBERSHIP_KEY,
         stores: ALL_PLATFORMS.map((platform) => ({
             platform,
             name: shortStoreName(platform),

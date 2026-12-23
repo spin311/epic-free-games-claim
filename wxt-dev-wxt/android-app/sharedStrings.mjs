@@ -12,8 +12,8 @@ export const SHARED_STRINGS = {
   check_summary: 'lastCheckSummary',
   tag_new: 'gameNewTag',
   notify_new_games: 'notifyNewGamesSwitch',
-  signed_in: 'loginLoggedIn',
-  not_signed_in: 'loginLogIn',
+  logged_in: 'loginLoggedIn',
+  log_in: 'loginLogIn',
   problem_network: 'healthNetwork',
   problem_changed: 'healthChanged',
   problem_not_free: 'healthNotFree',
@@ -82,7 +82,8 @@ export function toAndroidText({ message, placeholders = {} }) {
     .replace(/^([?@])/, '\\$1');
 }
 
-export function sharedStringsXml(catalog) {
+// `catalogName` lets the app pick the page scripts' texts by the language Android picked for its own.
+export function sharedStringsXml(catalog, catalogName) {
   const read = (key) => {
     if (!catalog[key]) throw new Error(`The extension has no text called ${key}`);
     return toAndroidText(catalog[key]);
@@ -93,5 +94,5 @@ export function sharedStringsXml(catalog) {
       .map((form) => `        <item quantity="${form}">${read(`${key}_${form}`)}</item>`);
     return `    <plurals name="${name}">\n${items.join('\n')}\n    </plurals>`;
   });
-  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${[...strings, ...plurals].join('\n')}\n</resources>\n`;
+  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${[`    <string name="extension_catalog" translatable="false">${catalogName}</string>`, ...strings, ...plurals].join('\n')}\n</resources>\n`;
 }

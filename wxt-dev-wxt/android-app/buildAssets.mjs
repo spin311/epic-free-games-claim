@@ -117,7 +117,7 @@ export async function buildAssets(output) {
     ...Object.fromEntries(Object.entries(catalogs).map(([name, catalog]) =>
       [`claim/assets/messages/${name}.json`, JSON.stringify(pageMessages(catalog, scripts))])),
     ...Object.fromEntries(Object.entries(catalogs).map(([name, catalog]) =>
-      [`res/${LANGUAGES[name]}/strings_shared.xml`, sharedStringsXml(catalog)])),
+      [`res/${LANGUAGES[name]}/strings_shared.xml`, sharedStringsXml(catalog, name)])),
   });
   return config;
 }

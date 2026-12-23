@@ -1,0 +1,243 @@
+package com.spin311.freegameclaimer.claim
+
+import com.spin311.freegameclaimer.data.Game
+import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.RedeemCode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import java.net.URI
+
+private const val PAGE_LIMIT_MS = 3 * 60_000L
+private const val USER_LIMIT_MS = 10 * 60_000L
+private const val AFTER_RETURN_MS = 60_000L
+// For a page that reloads itself for ever.
+private const val HARD_LIMIT_MS = 30 * 60_000L
+
+/** Lets a claim's time limits wait while the app is off the screen, where Android may freeze it. */
+interface Presence {
+    val lastReturnAt: Long
+    suspend fun awaitForeground()
+}
+
+/** One item's claim, from opening its page to the script's last word. Answers the script as the extension's background does. */
+class PageClaim(
+    private val item: ClaimItem,
+    private val page: ClaimPage,
+    private val config: ClaimConfig,
+    private val records: ClaimRecords,
+    private val presence: Presence,
+    private val clock: () -> Long,
+    private val onUserTurn: (Boolean) -> Unit,
+) {
+    data class Outcome(val games: List<GameOutcome>, val startedCheckout: Boolean, val isSignedOut: Boolean)
+
+    private val store = config.store(item.platform)
+    private val claimedIds = mutableSetOf<String>()
+    private var result: ClaimResult? = null
+    private var note: String? = null
+    private var startedCheckout = false
+    private var sentToHost: String? = null
+    private var isDetour = false
+    private var deadline = 0L
+    private var isOver = false
+    private var startedAt = 0L
+
+    suspend fun run(): Outcome {
+        startedAt = clock()
+        extend(pageLimit())
+        page.open(store, item.url)
+        while (!isOver) {
+            val event = nextEvent()
+            if (event != null) handle(event) else if (!canGoOn()) finishLate(clock() - startedAt)
+        }
+        onUserTurn(false)
+        page.close()
+        return outcome()
+    }
+
+    // Not withTimeoutOrNull, which can drop an event that arrives as the time runs out.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun nextEvent(): PageEvent? = select {
+        page.events.onReceive { it }
+        onTimeout(deadline - clock()) { null }
+    }
+
+    // Time spent off the screen isn't the page's fault.
+    private suspend fun canGoOn(): Boolean {
+        presence.awaitForeground()
+        val until = presence.lastReturnAt + AFTER_RETURN_MS
+        if (until <= clock()) return false
+        deadline = until
+        return true
+    }
+
+    private fun finishLate(afterMs: Long) {
+        note = listOfNotNull(note, "no end after ${afterMs / 1000} s").joinToString("; ")
+        settle(ClaimResult.FAILED)
+        isOver = true
+    }
+
+    private suspend fun handle(event: PageEvent) {
+        when (event) {
+            is PageEvent.Loaded -> onLoaded(event)
+            is PageEvent.Ready -> onReady(event)
+            is PageEvent.Message -> onMessage(event)
+            is PageEvent.LoginState -> if (event.platform == item.platform) onLoginState(event.isSignedIn)
+            is PageEvent.CodeFound -> onCode(event.code)
+            is PageEvent.Broken -> end(ClaimResult.FAILED, event.note)
+            PageEvent.SkipPressed -> end(ClaimResult.STOPPED)
+        }
+    }
+
+    private fun onLoginState(isSignedIn: Boolean) {
+        if (!isSignedIn) settle(ClaimResult.SIGNED_OUT)
+        else if (result == ClaimResult.SIGNED_OUT) result = null
+    }
+
+    private fun onLoaded(event: PageEvent.Loaded) {
+        if (event.hasScript) return
+        isDetour = true
+        onUserTurn(true)
+        extend(USER_LIMIT_MS)
+    }
+
+    // The scripts carry a claim over their own reloads (Epic's button, Steam's age check). They need the message
+    // again only on a new site (Luna's move to a country's own) or back from a page the user had to act on.
+    private fun onReady(event: PageEvent.Ready) {
+        val host = hostOf(event.url)
+        val shouldSend = sentToHost == null || isDetour || host != sentToHost
+        onUserTurn(false)
+        extend(pageLimit())
+        if (!shouldSend) return
+        isDetour = false
+        sentToHost = host
+        page.send(claimMessage())
+    }
+
+    private fun claimMessage() = buildJsonObject {
+        put("target", "content")
+        put("action", "claimGames")
+        item.pickedTitles?.let { titles ->
+            put("data", buildJsonObject { put("titles", JsonArray(titles.map(::JsonPrimitive))) })
+        }
+    }
+
+    private suspend fun onMessage(message: PageEvent.Message) {
+        var response: JsonElement = JsonNull
+        when (message.action) {
+            "closeTab" -> isOver = true
+            "epicClaimed" -> onClaimed(item.games)
+            "claimConfirmed" -> {
+                onClaimed(gamesNamed(message.data.text("title")))
+                response = JsonPrimitive(true)
+            }
+            "pendingRedemption" -> {
+                onPendingRedemption(message.data)
+                response = JsonPrimitive(true)
+            }
+            "indieGalaClaimResult" -> onIndieGalaResult(message.data.text("outcome"))
+            "epicClaimSignedOut" -> settle(ClaimResult.SIGNED_OUT)
+            "epicClaimUnavailable" -> {
+                settle(ClaimResult.UNAVAILABLE)
+                item.games.forEach { records.unavailable(it.id) }
+            }
+            "epicClaimNotFree", "epicClaimPriced", "steamClaimNoFreeOffer" -> settle(ClaimResult.NOT_FREE)
+            "epicClaimNoProductPage" -> settle(ClaimResult.FAILED, "Epic opened no product page")
+            "epicClaimPageError" -> settle(ClaimResult.FAILED, "Epic's error page")
+            "epicCheckoutStarted" -> startedCheckout = true
+            "bringTabToFront" -> {
+                onUserTurn(true)
+                extend(USER_LIMIT_MS)
+            }
+            "reportHealth" -> onHealth(message.data)
+            // The page is already as visible as the app can make it.
+            "showStalledCheckout" -> response = JsonPrimitive("left")
+        }
+        page.reply(message.id, response)
+    }
+
+    private fun onHealth(data: JsonObject) {
+        val problem = data.text("problem")
+        note = data.text("note") ?: note
+        when (problem) {
+            null -> onUserTurn(false)
+            "captcha", "action" -> {
+                settle(ClaimResult.FAILED)
+                note = listOfNotNull(problem, note).joinToString("; ")
+            }
+            else -> settle(ClaimResult.FAILED, listOfNotNull(problem, note).joinToString("; "))
+        }
+    }
+
+    private suspend fun onIndieGalaResult(outcome: String?) = when (outcome) {
+        "claimed", "already-claimed" -> onClaimed(item.games)
+        "signed-out" -> settle(ClaimResult.SIGNED_OUT)
+        else -> settle(ClaimResult.FAILED, "IndieGala: $outcome")
+    }
+
+    private suspend fun onClaimed(games: List<Game>) {
+        val ids = games.map(Game::id)
+        claimedIds += ids
+        if (result != ClaimResult.CODE_SAVED) result = ClaimResult.CLAIMED
+        records.claimed(ids)
+    }
+
+    // A shared page names the game it claimed; a name this app doesn't know marks nothing.
+    private fun gamesNamed(title: String?): List<Game> =
+        if (item.games.size == 1 && item.pickedTitles == null) item.games
+        else item.games.filter { it.title.trim().equals(title?.trim(), ignoreCase = true) }
+
+    // Amazon counts an offer claimed once it shows its code, so the script leaves its page open. Nothing is left to wait for.
+    private suspend fun onCode(code: RedeemCode) {
+        records.addCode(if (code.title.isBlank()) code.copy(title = item.games.first().title) else code)
+        onClaimed(item.games)
+        result = ClaimResult.CODE_SAVED
+        isOver = true
+    }
+
+    private suspend fun onPendingRedemption(data: JsonObject) {
+        data.text("remove")?.let { records.removeCode(it) }
+        val entry = data["add"] as? JsonObject ?: return
+        val redeemUrl = entry.text("redeemUrl")?.takeIf { it.startsWith("https://") } ?: return
+        onCode(RedeemCode(entry.text("title").orEmpty(), entry.text("platform").orEmpty(), entry.text("code").orEmpty(), redeemUrl, clock()))
+    }
+
+    // A confirmed claim stays one whatever the page says after it.
+    private fun settle(next: ClaimResult, reason: String? = null) {
+        if (reason != null) note = reason
+        if (result != ClaimResult.CLAIMED && result != ClaimResult.CODE_SAVED) result = next
+    }
+
+    private fun end(next: ClaimResult, reason: String? = null) {
+        settle(next, reason)
+        isOver = true
+    }
+
+    private fun pageLimit() = if (item.platform == Platforms.EPIC) config.epicClaimMaxMs else PAGE_LIMIT_MS
+
+    private fun extend(ms: Long) {
+        deadline = maxOf(deadline, minOf(clock() + ms, startedAt + HARD_LIMIT_MS))
+    }
+
+    private fun outcome(): Outcome {
+        val last = result ?: ClaimResult.UNCONFIRMED
+        val games = item.games.map { game ->
+            val isMissed = game.id !in claimedIds && (last == ClaimResult.CLAIMED || last == ClaimResult.CODE_SAVED)
+            GameOutcome(game, if (isMissed) ClaimResult.UNCONFIRMED else last, note)
+        }
+        return Outcome(games, startedCheckout, last == ClaimResult.SIGNED_OUT)
+    }
+}
+
+private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()

@@ -1,0 +1,295 @@
+package com.spin311.freegameclaimer.claim
+
+import com.spin311.freegameclaimer.data.Game
+import com.spin311.freegameclaimer.data.Platforms
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ClaimQueueTest {
+    private val records = FakeRecords()
+    private val presence = FakePresence()
+
+    private fun TestScope.queue(page: FakePage, vararg games: Game) = ClaimQueue(
+        claimItems(games.toList(), testConfig.primeClaimsUrl), page, testConfig, records, presence, { currentTime }, { _, max -> max },
+    )
+
+    private fun TestScope.page(script: FakePage.(url: String, visit: Int) -> Unit) = FakePage({ currentTime }, script)
+
+    private fun ClaimQueue.results() = progress.value.outcomes.associate { it.game.title to it.result }
+
+    private val a = gameOn(Platforms.EPIC, "a")
+    private val b = gameOn(Platforms.EPIC, "b")
+    private val steam = gameOn(Platforms.STEAM, "s")
+
+    @Test fun `claims in the stores' order, with Epic's long pause only after a checkout`() = runTest {
+        val page = page { url, visit ->
+            ready(url)
+            if (visit == 1) say("epicCheckoutStarted")
+            say("epicClaimed")
+            say("closeTab")
+        }
+        val queue = queue(page, steam, a, b, gameOn(Platforms.EPIC, "c"))
+        queue.run()
+        assertEquals(listOf(a.link, b.link, "https://store.epic.example/c", steam.link), page.opened.map { it.first })
+        assertEquals(listOf(0L, 90_000L, 93_000L, 96_000L), page.opened.map { it.second })
+        assertEquals(setOf(ClaimResult.CLAIMED), queue.results().values.toSet())
+        assertEquals(4, page.closes)
+        assertTrue(queue.progress.value.isDone)
+    }
+
+    @Test fun `sends the claim once a page, though the store reloads it`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            ready("$url?reloaded=1")
+            ready("https://store.epic.example/agecheck")
+            say("closeTab")
+        }
+        queue(page, a).run()
+        assertEquals(1, page.sent.size)
+        assertEquals("claimGames", page.sent[0]["action"]?.jsonPrimitive?.content)
+        assertEquals("content", page.sent[0]["target"]?.jsonPrimitive?.content)
+    }
+
+    @Test fun `sends it again after a step the user had to take, and on another country's site`() = runTest {
+        val turns = mutableListOf<Boolean>()
+        val page = page { url, _ ->
+            ready(url)
+            loadedWithoutScript("https://www.epic.example/id/login/correction/eula")
+        }
+        val queue = queue(page, a)
+        val job = launch { queue.run() }
+        runCurrent()
+        turns += queue.progress.value.isUserTurn
+        page.ready(a.link)
+        runCurrent()
+        turns += queue.progress.value.isUserTurn
+        page.ready("https://other.example/")
+        page.say("closeTab")
+        job.join()
+        assertEquals(listOf(true, false), turns)
+        assertEquals(3, page.sent.size)
+    }
+
+    @Test fun `a signed-out store skips only its own games`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            if (url == a.link) say("epicClaimSignedOut") else say("claimConfirmed")
+            say("closeTab")
+        }
+        val queue = queue(page, a, b, steam)
+        queue.run()
+        assertEquals(mapOf("a" to ClaimResult.SIGNED_OUT, "b" to ClaimResult.SIGNED_OUT, "s" to ClaimResult.CLAIMED), queue.results())
+        assertEquals(2, page.opened.size)
+    }
+
+    @Test fun `a page that records signed out counts too, until it reads signed in`() = runTest {
+        val page = page { url, visit ->
+            ready(url)
+            events.trySend(PageEvent.LoginState(Platforms.STEAM, false))
+            if (visit == 1) events.trySend(PageEvent.LoginState(Platforms.STEAM, true))
+            say("closeTab")
+        }
+        val queue = queue(page, steam, gameOn(Platforms.STEAM, "t"))
+        queue.run()
+        assertEquals(mapOf("s" to ClaimResult.UNCONFIRMED, "t" to ClaimResult.SIGNED_OUT), queue.results())
+    }
+
+    @Test fun `each message ends in its own result`() = runTest {
+        val expected = mapOf(
+            "epicClaimUnavailable" to ClaimResult.UNAVAILABLE,
+            "epicClaimNotFree" to ClaimResult.NOT_FREE,
+            "epicClaimPriced" to ClaimResult.NOT_FREE,
+            "epicClaimNoProductPage" to ClaimResult.FAILED,
+            "epicClaimPageError" to ClaimResult.FAILED,
+            "claimFreeGames" to ClaimResult.UNCONFIRMED,
+            "someday" to ClaimResult.UNCONFIRMED,
+        )
+        expected.forEach { (action, result) ->
+            val page = page { url, _ ->
+                ready(url)
+                say(action)
+                say("closeTab")
+            }
+            val queue = queue(page, a)
+            queue.run()
+            assertEquals(action, result, queue.results()["a"])
+            assertEquals(action, JsonNull, page.replies[1])
+        }
+        assertEquals(listOf(a.id), records.unavailable)
+        assertTrue(records.claimed.isEmpty())
+    }
+
+    @Test fun `a confirmed claim stays one, and is saved before the page closes`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            say("claimConfirmed")
+            say("reportHealth", "problem" to "unfinished", "note" to "late")
+            say("epicClaimNotFree")
+        }
+        val queue = queue(page, a)
+        val job = launch { queue.run() }
+        runCurrent()
+        assertEquals(listOf(a.id), records.claimed)
+        assertEquals(JsonPrimitive(true), page.replies[1])
+        page.say("closeTab")
+        job.join()
+        assertEquals(ClaimResult.CLAIMED, queue.results()["a"])
+    }
+
+    @Test fun `a problem keeps the script's note for a report`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            say("reportHealth", "problem" to "changed", "note" to "no button")
+            say("closeTab")
+        }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(GameOutcome(a, ClaimResult.FAILED, "changed; no button"), queue.progress.value.outcomes.single())
+    }
+
+    @Test fun `a captcha waits for the user, up to ten minutes, and the claim goes on`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            say("reportHealth", "problem" to "captcha")
+            say("bringTabToFront")
+        }
+        val queue = queue(page, steam)
+        val job = launch { queue.run() }
+        advanceTimeBy(9 * 60_000L)
+        assertTrue(queue.progress.value.isUserTurn)
+        page.say("claimConfirmed")
+        page.say("closeTab")
+        job.join()
+        assertEquals(ClaimResult.CLAIMED, queue.results()["s"])
+        assertFalse(queue.progress.value.isUserTurn)
+    }
+
+    @Test fun `a page that never ends is given up`() = runTest {
+        val queue = queue(page { url, _ -> ready(url) }, steam, a)
+        queue.run()
+        assertEquals(mapOf("s" to ClaimResult.FAILED, "a" to ClaimResult.FAILED), queue.results())
+        assertEquals(15 * 60_000L + 3_000L + 3 * 60_000L, currentTime)
+    }
+
+    @Test fun `a page that reloads for ever is given up too`() = runTest {
+        val page = page { url, _ -> ready(url) }
+        val queue = queue(page, steam)
+        val job = launch { queue.run() }
+        repeat(40) {
+            advanceTimeBy(60_000)
+            page.ready(steam.link)
+        }
+        assertTrue(job.isCompleted)
+        assertEquals(ClaimResult.FAILED, queue.results()["s"])
+    }
+
+    @Test fun `off the screen, no new page opens and the running one isn't given up`() = runTest {
+        val page = page { url, visit ->
+            ready(url)
+            if (visit == 1) say("closeTab")
+        }
+        val queue = queue(page, a, steam)
+        presence.isForeground.value = false
+        val job = launch { queue.run() }
+        advanceTimeBy(60_000)
+        assertTrue(page.opened.isEmpty())
+        presence.isForeground.value = true
+        advanceTimeBy(10_000)
+        assertEquals(2, page.opened.size)
+
+        presence.isForeground.value = false
+        advanceTimeBy(60 * 60_000L)
+        assertFalse(job.isCompleted)
+        presence.lastReturnAt = currentTime
+        presence.isForeground.value = true
+        page.say("claimConfirmed")
+        page.say("closeTab")
+        job.join()
+        assertEquals(ClaimResult.CLAIMED, queue.results()["s"])
+    }
+
+    @Test fun `Prime's own offers share a page that claims the picked titles only`() = runTest {
+        val home = testConfig.primeClaimsUrl
+        val one = gameOn(Platforms.PRIME, "One", home)
+        val two = gameOn(Platforms.PRIME, "Two", home)
+        val page = page { url, _ ->
+            ready(url)
+            say("claimConfirmed", "title" to " one ")
+            say("claimConfirmed", "title" to "Not picked")
+            say("closeTab")
+        }
+        val queue = queue(page, one, two)
+        queue.run()
+        val titles = page.sent.single()["data"]!!.jsonObject["titles"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("One", "Two"), titles)
+        assertEquals(mapOf("One" to ClaimResult.CLAIMED, "Two" to ClaimResult.UNCONFIRMED), queue.results())
+        assertEquals(listOf(one.id), records.claimed)
+    }
+
+    @Test fun `a Prime code is kept, from the redeem address or from the page, and ends the claim`() = runTest {
+        val offer = gameOn(Platforms.PRIME, "Offer", "https://luna.example/claims/offer-gog/dp/1")
+        val rules = NavigationRules(testConfig) { 5 }
+        val redeem = rules.decide("https://www.gog.com/en/redeem?extCode=test-code&extTitle=Offer", testConfig.store(Platforms.PRIME)) as Navigation.Redeem
+        val queue = queue(page { url, _ -> ready(url); events.trySend(PageEvent.CodeFound(redeem.code)) }, offer)
+        queue.run()
+        assertEquals(ClaimResult.CODE_SAVED, queue.results()["Offer"])
+
+        val entry = JsonObject(mapOf("code" to JsonPrimitive(""), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive(""), "redeemUrl" to JsonPrimitive("https://luna.example/x/details")))
+        val page = page { url, _ -> ready(url); say("pendingRedemption", mapOf("add" to entry)) }
+        queue(page, offer).run()
+        assertEquals(JsonPrimitive(true), page.replies[1])
+        assertEquals(listOf("test-code", ""), records.codes.map { it.code })
+        assertEquals("Offer", records.codes[1].title)
+        assertEquals(listOf(offer.id, offer.id), records.claimed)
+    }
+
+    @Test fun `messages that make no sense are ignored`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            say("pendingRedemption", mapOf("add" to JsonPrimitive("x")))
+            say("pendingRedemption", mapOf("add" to JsonObject(mapOf("redeemUrl" to JsonPrimitive("javascript:alert(1)")))))
+            say("indieGalaClaimResult", mapOf("outcome" to JsonObject(emptyMap())))
+            say("reportHealth", mapOf("problem" to JsonNull))
+            say("closeTab")
+        }
+        val queue = queue(page, a)
+        queue.run()
+        assertTrue(records.codes.isEmpty() && records.claimed.isEmpty())
+    }
+
+    @Test fun `stopping gives every game left an outcome`() = runTest {
+        val queue = queue(page { url, visit -> ready(url); if (visit == 1) { say("epicClaimed"); say("closeTab") } }, a, b, steam)
+        val job = launch { queue.run() }
+        advanceTimeBy(5_000)
+        job.cancel()
+        queue.stop()
+        assertEquals(mapOf("a" to ClaimResult.CLAIMED, "b" to ClaimResult.STOPPED, "s" to ClaimResult.STOPPED), queue.results())
+        assertTrue(queue.progress.value.isDone)
+    }
+
+    @Test fun `skipping a game goes on with the next`() = runTest {
+        val page = page { url, visit ->
+            ready(url)
+            events.trySend(if (visit == 1) PageEvent.SkipPressed else PageEvent.Broken("no connection"))
+        }
+        val queue = queue(page, a, steam)
+        queue.run()
+        assertEquals(mapOf("a" to ClaimResult.STOPPED, "s" to ClaimResult.FAILED), queue.results())
+    }
+}
