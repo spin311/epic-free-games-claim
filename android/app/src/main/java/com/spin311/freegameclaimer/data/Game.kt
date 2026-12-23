@@ -1,0 +1,46 @@
+package com.spin311.freegameclaimer.data
+
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.format.DateTimeParseException
+
+/** A free game as the extension's store code lists it (android-app/listing.ts, ListedGame). */
+@Serializable
+data class Game(
+    val id: String,
+    val title: String,
+    val platform: String,
+    val storeLabel: String,
+    val link: String,
+    val claimLink: String,
+    val canClaim: Boolean = true,
+    val image: String = "",
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val future: Boolean = false,
+    val unavailable: Boolean = false,
+) {
+    // Epic writes the year 1970 when a giveaway has no end.
+    val startsAt: Instant? get() = realInstant(startDate)
+    val endsAt: Instant? get() = realInstant(endDate)
+
+    fun hasEnded(now: Instant): Boolean = endsAt?.let { !it.isAfter(now) } ?: false
+}
+
+internal fun realInstant(text: String?): Instant? = try {
+    text?.let { java.time.OffsetDateTime.parse(it).toInstant() }?.takeIf { it.toEpochMilli() > 0 }
+} catch (_: DateTimeParseException) {
+    null
+}
+
+/** A store's name in the extension's enum, which is what its lists and messages use. */
+object Platforms {
+    const val EPIC = "Epic Games"
+    const val PRIME = "Prime Gaming"
+    const val STEAM = "Steam"
+    const val GOG = "GOG"
+    const val INDIEGALA = "IndieGala"
+
+    // The popup's order.
+    val all = listOf(EPIC, PRIME, STEAM, GOG, INDIEGALA)
+}
