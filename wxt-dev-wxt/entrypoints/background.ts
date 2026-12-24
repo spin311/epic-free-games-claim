@@ -221,6 +221,7 @@ import {
   recordHealthOk,
   recordWaitingWarningAgain,
   setAsideHealth,
+  unresolvedProblem,
 } from "@/entrypoints/utils/health.ts";
 import {epicListedKeys, epicListingKeys, isClaimWarningStale} from "@/entrypoints/utils/staleWarnings.ts";
 import {logActivity, logActivityUnlessRecent, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
@@ -923,6 +924,16 @@ export const background = {
     if (problem === "action") await this.showProblemBadge();
   },
 
+  // A store can refuse the worker's request (403) on every check while its page lists the games in a tab, so
+  // the store is reachable (#495). A "changed" check stays: the extension still misreads that answer.
+  async settleRefusedCheck(platform: Platforms) {
+    const health = await getStorageItem<PlatformHealth>(healthKey(platform, "check"));
+    if (unresolvedProblem(health)?.problem !== "network") return;
+    await recordHealthOk(platform);
+    await logActivity(`${platform}: refused the background's check, but listed its games in a tab`);
+    if (!this.isRunInProgress) await this.showRunResult();
+  },
+
   async showProblemBadge() {
     await setActionBadgeBackgroundColor(PROBLEM_BADGE_COLOR);
     await this.setBadgeText("!");
@@ -1509,6 +1520,8 @@ export const background = {
       const steamListed = listed.filter((game) => game.platform === Platforms.Steam);
       const country = typeof request.data?.country === "string" ? request.data.country : null;
       const steamGames = steamListed.length > 0 ? await this.storeSteamPageList(steamListed, country) : [];
+      if (indieGalaListed.length > 0) await this.settleRefusedCheck(Platforms.IndieGala);
+      if (steamListed.length > 0) await this.settleRefusedCheck(Platforms.Steam);
       if (request.data?.loggedIn === false) return;
       if (await this.readListOnly()) {
         const count = Array.isArray(request.data?.freeGames) ? request.data.freeGames.length : 0;
@@ -2330,7 +2343,12 @@ export const background = {
     // A game whose claim tab is still open (left for the user on a captcha)
     // is theirs to finish; another tab would only pile up next to it.
     const openKeys = await this.openEpicProductKeys();
-    const pending = listed.filter((game) => !isSettled(game) && !openKeys.has(epicProductKey(game.link) ?? ""));
+    const isOpen = (game: FreeGame) => openKeys.has(epicProductKey(game.link) ?? "");
+    const pending = listed.filter((game) => !isSettled(game) && !isOpen(game));
+    const heldByTab = listed.filter((game) => !isSettled(game) && isOpen(game));
+    if (heldByTab.length > 0) {
+      await logActivityUnlessRecent(`${Platforms.Epic}: not claimed while open in a tab: ${heldByTab.map((game) => game.title).join(", ")}`, SKIP_LOG_REPEAT_MS);
+    }
     const now = new Date();
     // A listing a source failed couldn't name every game, so it drops no one's record.
     const attempts = await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (stored) =>

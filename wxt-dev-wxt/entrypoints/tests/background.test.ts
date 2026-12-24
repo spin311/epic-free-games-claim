@@ -2526,6 +2526,18 @@ describe('IndieGala claim records', () => {
     expect(claimed).toEqual(loggedIn ? ['Last Room'] : []);
   });
 
+  // #495: IndieGala refused the background's request (403) on every run, while its tab listed and claimed fine.
+  it.each([['network', null], ['changed', 'changed']] as const)("after a \"%s\" check, a listing tab's freebies leave the warning at %s", async (problem, shown) => {
+    await recordHealthError(Platforms.IndieGala, problem, 'answered 403');
+    const { runner } = trackingRunner();
+    const freeGames = [{ title: 'Leaper', link: LEAPER, platform: Platforms.IndieGala }];
+
+    await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames, loggedIn: true } }, { url: INDIEGALA_FREEBIES_URL } as never);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
+    expect(activeProblem(health)?.problem ?? null).toBe(shown);
+  });
+
   // A run writing back the attempts it read would undo a signed-out report in
   // between, and the freebie would wait a day after the user signed in.
   it('clears the attempts on a signed-out report even while a run stamps them', async () => {
@@ -4762,6 +4774,19 @@ describe('getEpicGamesList claiming', () => {
     await runner.getEpicGamesList(true);
 
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
+  });
+
+  // #491: "Claim now" did nothing for a game whose page was open, and no log line said why.
+  it('logs once a day that a game is left alone while its page is open', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    const { runner, claimed } = epicRunner(['p/home-19212a']);
+
+    await runner.getEpicGamesList(true, true);
+    await runner.getEpicGamesList(true, true);
+
+    expect(claimed[0]).toEqual([epicLink('sker-ritual-aac702')]);
+    const notes = (await readActivityLog()).filter((entry) => entry.text.includes('not claimed while open in a tab: home-19212a'));
+    expect(notes).toHaveLength(1);
   });
 
   it('retries an unconfirmed game at most once a day on automatic runs', async () => {
