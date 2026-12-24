@@ -334,8 +334,8 @@
     "description": "Settings, at the right end of a store's row: link to the store's sign-in page. Shares the row with the store name and doesn't wrap: keep it short."
   },
   "signedOutNotice": {
-    "message": "$STORE$: not logged in, can't claim.",
-    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it, and both must fit on one line: about 36 characters at most with Epic Games. If your language needs more, say only that the user is not logged in.",
+    "message": "$STORE$: not logged in.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it, and both must fit on one line: keep it as short as the English.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
