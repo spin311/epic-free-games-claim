@@ -11,6 +11,7 @@ import {
   SPONSOR_MILESTONE_URL,
   SPONSOR_PROMPT_MIN_CLAIMED,
   PROMPT_IGNORED_AFTER_MS,
+  REVIEW_PROMPT_SHOWN_MS,
   SPONSOR_PROMPT_REPEAT_MS,
   SPONSOR_PROMPT_SHOWN_MS,
   SPONSOR_PROMPT_REVIEW_GAP_MS,
@@ -93,9 +94,16 @@ describe('choosePrompt', () => {
     });
 
     it('comes back 7 days after the donation card was answered', () => {
-      const answered = { ...ignored, sponsorAnswer: 'dismissed', firstShown: shown(SPONSOR_PROMPT_REPEAT_MS / 2) };
+      const answered = { ...ignored, sponsorAnswer: 'dismissed', firstShown: shown(REVIEW_PROMPT_SHOWN_MS / 2) };
       expect(choosePrompt(state({ ...answered, sponsorAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS + 1 }))).toBeNull();
       expect(choosePrompt(state({ ...answered, sponsorAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS }))).toBe('review');
+    });
+
+    it('stops for good a month after it first showed', () => {
+      const few = { ...ignored, claimedCount: 5 };
+      expect(choosePrompt(state({ ...few, firstShown: shown(REVIEW_PROMPT_SHOWN_MS - 1) }))).toBe('review');
+      expect(choosePrompt(state({ ...few, firstShown: shown(REVIEW_PROMPT_SHOWN_MS) }))).toBeNull();
+      expect(choosePrompt(state({ ...ignored, firstShown: shown(REVIEW_PROMPT_SHOWN_MS) }))).toBe('sponsor');
     });
 
     it('counts as not shown yet when the stored time is unusable', () => {
@@ -103,6 +111,11 @@ describe('choosePrompt', () => {
         expect(choosePrompt(state({ ...ignored, firstShown }))).toBe('review');
       }
     });
+  });
+
+  it('lets no answer from a clock that was ahead hold a card back', () => {
+    expect(choosePrompt(state({ reviewAnsweredAt: NOW + 1 }))).toBe('sponsor');
+    expect(choosePrompt(state({ reviewAnswer: null, claimedCount: 5, sponsorAnsweredAt: NOW + 1 }))).toBe('review');
   });
 
   it('skips the review gap when the build has no review card (unknown id)', () => {

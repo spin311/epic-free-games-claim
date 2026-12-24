@@ -20,6 +20,7 @@ export const SPONSOR_PROMPT_MIN_CLAIMED = 10;
 export const SPONSOR_PROMPT_REVIEW_GAP_MS = 7 * DAY_MS;
 export const SPONSOR_PROMPT_SHOWN_MS = 14 * DAY_MS;
 export const SPONSOR_PROMPT_REPEAT_MS = 365 * DAY_MS;
+export const REVIEW_PROMPT_SHOWN_MS = 30 * DAY_MS;
 export const PROMPT_IGNORED_AFTER_MS = 3 * DAY_MS;
 // The page's section with the ways to donate: its introduction comes first otherwise.
 export const SPONSOR_MILESTONE_URL =
@@ -48,9 +49,9 @@ function firstShownAt(firstShown: unknown, card: string, now: number): number | 
     return typeof at === 'number' && at <= now ? at : null;
 }
 
-function isIgnored(firstShown: unknown, card: string, now: number): boolean {
+function isIgnored(firstShown: unknown, card: string, now: number, afterMs = PROMPT_IGNORED_AFTER_MS): boolean {
     const at = firstShownAt(firstShown, card, now);
-    return at !== null && now - at >= PROMPT_IGNORED_AFTER_MS;
+    return at !== null && now - at >= afterMs;
 }
 
 // Unanswered, it shows for two weeks. Answered or not, it asks again only after a year.
@@ -73,7 +74,7 @@ export function choosePrompt(state: PromptState): PromptChoice {
     if (shouldShowWhatsNew(whatsNewSeen) && !isIgnored(firstShown, WHATS_NEW_SHOWN_KEY, now)) return 'whatsNew';
 
     const sponsorDue = isSponsorDue(state);
-    if (shouldShowReviewPrompt(claimedCount, reviewAnswer, env)) {
+    if (shouldShowReviewPrompt(claimedCount, reviewAnswer, env) && !isIgnored(firstShown, 'review', now, REVIEW_PROMPT_SHOWN_MS)) {
         if (sponsorDue && isIgnored(firstShown, 'review', now)) return 'sponsor';
         return isWithinGap(sponsorAnsweredAt, now) ? null : 'review';
     }
@@ -81,7 +82,7 @@ export function choosePrompt(state: PromptState): PromptChoice {
 }
 
 function isWithinGap(answeredAt: unknown, now: number): boolean {
-    return typeof answeredAt === 'number' && now - answeredAt < SPONSOR_PROMPT_REVIEW_GAP_MS;
+    return typeof answeredAt === 'number' && answeredAt <= now && now - answeredAt < SPONSOR_PROMPT_REVIEW_GAP_MS;
 }
 
 /** The header's Donate button makes way for another ask and a new user's welcome, not for news. */
