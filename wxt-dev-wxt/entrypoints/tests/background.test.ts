@@ -11281,6 +11281,31 @@ describe('Fab claims', () => {
     expect(await getStorageItem('fabLoggedIn')).toBeNull();
   });
 
+  // Signed in on fab.com itself between two "Claim now" runs, the popup still said "Log in" (Dec 24 2026).
+  it.each([
+    ['within the throttle', false],
+    ['during a run', true],
+  ])('rechecks a recorded Fab sign-out at every popup opening, %s', async (_name, isRunInProgress) => {
+    await setStorageItem('fabGames', listedAssets());
+    await setStorageItem('fabLoggedIn', false);
+    await setStorageItem('gogCheck', true);
+    await setStorageItem('loginRecheckAt', '2026-12-20T09:59:30.000Z');
+    const runner = Object.create(background);
+    withAccess(runner, ['fab', 'gog']);
+    runner.isRunInProgress = isRunInProgress;
+    const fetchStore = vi.fn(async (_url: string) => new Response('[]', { status: 200 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(fetchStore).toHaveBeenCalledTimes(1);
+    expect(await getStorageItem('loginRecheckAt')).toBe('2026-12-20T09:59:30.000Z');
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:10Z'));
+    expect(fetchStore).toHaveBeenCalledTimes(1);
+  });
+
   it('rechecks a Fab sign-in from listings-states', async () => {
     await setStorageItem('fabGames', listedAssets());
     const runner = Object.create(background);

@@ -3527,12 +3527,16 @@ export const background = {
   // No content script sees an IndieGala or Prime Gaming session on every page (GOG's
   // needs a visit). Records only `true`: the worker's request may lack the cookie.
   async recheckLogins(now: Date = new Date()) {
-    if (this.isRunInProgress) return;
     const last = await getStorageItem<string>(LOGIN_RECHECK_AT_KEY);
     const isThrottled = !!last && now.getTime() - new Date(last).getTime() < LOGIN_RECHECK_MIN_GAP_MS;
-    const onlyStore = isThrottled ? recentLoginLinkStore(await getStorageItem<unknown>(LOGIN_LINK_OPENED_KEY), now) : null;
-    if (isThrottled && onlyStore === null) return;
-    await setStorageItem(LOGIN_RECHECK_AT_KEY, now.toISOString());
+    const isHeld = this.isRunInProgress || isThrottled;
+    const linkStore = isThrottled && !this.isRunInProgress ? recentLoginLinkStore(await getStorageItem<unknown>(LOGIN_LINK_OPENED_KEY), now) : null;
+    // No script of ours runs on fab.com to report a sign-in made there, so a recorded sign-out is asked about at every
+    // popup opening: one small request.
+    const isFabSignedOut = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Fab])) === false;
+    const onlyStores = isHeld ? [linkStore, isFabSignedOut ? Platforms.Fab : null].filter((store) => store !== null) : null;
+    if (onlyStores?.length === 0) return;
+    if (!isHeld || linkStore !== null) await setStorageItem(LOGIN_RECHECK_AT_KEY, now.toISOString());
 
     const { epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck } =
         await getStorageItems(["epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck"]);
@@ -3560,7 +3564,7 @@ export const background = {
         () => this.recheckPrimeLogin()],
     ];
     for (const [platform, isEffective, recheck] of rechecks) {
-      if (!isEffective || (onlyStore !== null && platform !== onlyStore)) continue;
+      if (!isEffective || (onlyStores !== null && !onlyStores.includes(platform))) continue;
       try {
         const isSignedIn = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[platform])) === true;
         // The account may since have been swapped for one with Prime (#185).
