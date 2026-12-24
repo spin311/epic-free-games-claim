@@ -1,7 +1,9 @@
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
+import { WHATS_NEW_VERSION } from '../entrypoints/utils/whatsNew';
 import { CHROME_BUILD, POPUP_WIDTH, startChrome } from './browsers';
 
 const LANGUAGES = readdirSync(join(CHROME_BUILD, '_locales'));
@@ -30,6 +32,17 @@ function busyPopup() {
   };
 }
 
+function store(page: Page, values: object): Promise<void> {
+  return page.evaluate((stored) => (globalThis as unknown as { chrome: { storage: { local: { set(values: object): Promise<void> } } } }).chrome.storage.local.set(stored), values);
+}
+
+function cutOffElements(page: Page): Promise<string[]> {
+  return page.evaluate((width) => Array.from(document.querySelectorAll<HTMLElement>('#root *'))
+    .filter((element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getClientRects().length > 0)
+    .filter((element) => { const { left, right } = element.getBoundingClientRect(); return left < -1 || right > width + 1; })
+    .map((element) => `${element.className || element.tagName}: ${element.textContent?.trim().slice(0, 60)}`), POPUP_WIDTH);
+}
+
 describe.concurrent('the popup in every language', () => {
   it.each(LANGUAGES)('opens and fits in %s', { timeout: 60_000 }, async (language) => {
     const build = buildIn(language);
@@ -40,7 +53,7 @@ describe.concurrent('the popup in every language', () => {
       page.on('pageerror', (error) => errors.push(String(error)));
       await page.setViewportSize({ width: POPUP_WIDTH, height: 600 });
       await page.goto(`chrome-extension://${extensionId}/popup.html`);
-      await page.evaluate((stored) => (globalThis as unknown as { chrome: { storage: { local: { set(values: object): Promise<void> } } } }).chrome.storage.local.set(stored), busyPopup());
+      await store(page, busyPopup());
       await page.reload();
       const tabs = page.locator('.tabs button');
       await tabs.first().waitFor();
@@ -51,12 +64,18 @@ describe.concurrent('the popup in every language', () => {
         const text = await page.locator('#root').innerText();
         expect(text.trim(), `tab ${index + 1}`).not.toBe('');
         expect(text, `tab ${index + 1}`).not.toMatch(/undefined|NaN|__MSG_|\$\d|\{\w+\}/);
-        const cutOff = await page.evaluate((width) => Array.from(document.querySelectorAll<HTMLElement>('#root *'))
-          .filter((element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getClientRects().length > 0)
-          .filter((element) => { const { left, right } = element.getBoundingClientRect(); return left < -1 || right > width + 1; })
-          .map((element) => `${element.className || element.tagName}: ${element.textContent?.trim().slice(0, 60)}`), POPUP_WIDTH);
+        const cutOff = await cutOffElements(page);
         expect(cutOff, `tab ${index + 1}`).toEqual([]);
       }
+      // An unpacked build has no store page to review on, so only the donation card is due.
+      await store(page, { welcomePending: false, whatsNewSeen: WHATS_NEW_VERSION, counter: 12345 });
+      await page.reload();
+      await page.locator('.sponsor-card').waitFor({ timeout: 10_000 });
+      expect(await cutOffElements(page), 'donation card').toEqual([]);
+      const buttons = page.locator('.sponsor-card .btn');
+      const [donate, notNow] = [await buttons.nth(0).boundingBox(), await buttons.nth(1).boundingBox()];
+      expect(notNow?.y, 'both buttons on one line').toBe(donate?.y);
+      if (process.env.CARD_SHOTS) await page.screenshot({ path: join(process.env.CARD_SHOTS, `${language}.png`), clip: { x: 0, y: 0, width: POPUP_WIDTH, height: 230 } });
       expect(errors).toEqual([]);
     } finally {
       await context.close();

@@ -904,10 +904,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Je zdarma a vzniká v mém volném čase. Díky příspěvkům funguje i po změnách v obchodech."
+    "message": "Je zdarma a vzniká v mém volném čase. Díky příspěvkům funguje i po změnách v obchodech. Přispějte jednorázově nebo měsíčně."
   },
   "sponsorCardButton": {
-    "message": "Přispět od $$2"
+    "message": "Přispět"
   },
   "footerContact": {
     "message": "Kontakt"

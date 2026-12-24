@@ -854,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Grátis e feito no meu tempo livre. As doações mantêm tudo funcionando quando as lojas mudam."
+    "message": "Grátis e feito no meu tempo livre. As doações mantêm tudo funcionando quando as lojas mudam. Doe uma vez ou todo mês."
   },
   "sponsorCardButton": {
-    "message": "Doar a partir de US$$2"
+    "message": "Doar"
   },
   "footerContact": {
     "message": "Contato"

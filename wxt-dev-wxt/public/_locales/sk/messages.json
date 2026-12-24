@@ -901,10 +901,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Je zadarmo a vzniká v mojom voľnom čase. Vďaka príspevkom funguje aj po zmenách v obchodoch."
+    "message": "Je zadarmo a vzniká v mojom voľnom čase. Vďaka príspevkom funguje aj po zmenách v obchodoch. Prispejte jednorazovo alebo mesačne."
   },
   "sponsorCardButton": {
-    "message": "Prispieť od $$2"
+    "message": "Prispieť"
   },
   "footerContact": {
     "message": "Kontakt"

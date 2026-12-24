@@ -859,10 +859,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "無料で、空き時間に作っています。寄付は、ストアの変更に対応し続ける支えになります。"
+    "message": "無料で、空き時間に作っています。寄付は、ストアの変更に対応し続ける支えになります。1回または毎月。"
   },
   "sponsorCardButton": {
-    "message": "$$2 から寄付"
+    "message": "寄付"
   },
   "footerContact": {
     "message": "お問い合わせ"

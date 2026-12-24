@@ -9,7 +9,7 @@ import {isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
 import {CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY, readClaimProgress} from "@/entrypoints/utils/claimProgress.ts";
 
 // ?src tells the donate page which place the visitor came from.
-const DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-popup";
+const DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-popup#how-to-donate";
 
 const WAIT_TICK_MS = 1000;
 

@@ -854,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Miễn phí và được làm trong thời gian rảnh của tôi. Các khoản quyên góp giúp tiện ích tiếp tục chạy khi các cửa hàng thay đổi."
+    "message": "Miễn phí và được làm trong thời gian rảnh của tôi. Các khoản quyên góp giúp tiện ích tiếp tục chạy khi các cửa hàng thay đổi. Quyên góp một lần hoặc hằng tháng."
   },
   "sponsorCardButton": {
-    "message": "Quyên góp từ 2 USD"
+    "message": "Quyên góp"
   },
   "footerContact": {
     "message": "Liên hệ"

@@ -856,10 +856,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Kostenlos und in meiner Freizeit gebaut. Spenden halten es am Laufen, wenn sich Stores ändern."
+    "message": "Kostenlos und in meiner Freizeit gebaut. Spenden halten es am Laufen, wenn sich Stores ändern. Einmalig oder monatlich."
   },
   "sponsorCardButton": {
-    "message": "Ab $$2 spenden"
+    "message": "Spenden"
   },
   "footerContact": {
     "message": "Kontakt"

@@ -924,25 +924,25 @@
   },
   "sponsorCardTitle_one": {
     "message": "It has claimed $COUNT$ game for you",
-    "description": "Heading of a thank-you card that asks for a donation, shown after 20 or more claims. \"It\" is the extension; the number is in bold. Form for counts your language treats as singular.",
+    "description": "Heading of a thank-you card that asks for a donation, shown after 10 or more claims. \"It\" is the extension; the number is in bold. Form for counts your language treats as singular.",
     "placeholders": {
       "count": { "content": "$1", "example": "1" }
     }
   },
   "sponsorCardTitle_other": {
     "message": "It has claimed $COUNT$ games for you",
-    "description": "Heading of a thank-you card that asks for a donation, shown after 20 or more claims. \"It\" is the extension; the number is in bold. Form for all other counts.",
+    "description": "Heading of a thank-you card that asks for a donation, shown after 10 or more claims. \"It\" is the extension; the number is in bold. Form for all other counts.",
     "placeholders": {
       "count": { "content": "$1", "example": "20" }
     }
   },
   "sponsorCardBody": {
-    "message": "Free and built in my spare time. Donations keep it working when stores change.",
+    "message": "Free and built in my spare time. Donations keep it working when stores change. Donate once or monthly.",
     "description": "Text of the donation card. \"my\" is the developer; \"it\" is the extension."
   },
   "sponsorCardButton": {
-    "message": "Donate from $$2",
-    "description": "Main button of the donation card, after a heart; opens the website's donate page. Doesn't wrap. Write $$ for a dollar sign: $$2 shows as $2."
+    "message": "Donate",
+    "description": "Main button of the donation card, after a heart; opens the website's donate page. Doesn't wrap: keep it short."
   },
   "footerContact": {
     "message": "Contact",

@@ -14,6 +14,7 @@ import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
 import SignInNotice from "@/entrypoints/components/SignInNotice.tsx";
 import PendingRedemptions from "@/entrypoints/components/PendingRedemptions.tsx";
+import {hidesDonateButton} from "@/entrypoints/utils/sponsorPrompt.ts";
 import {usePromptChoice} from "@/entrypoints/hooks/usePromptChoice.ts";
 import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
@@ -50,9 +51,9 @@ function App() {
 
     return (
         <div className="App">
-            {/* One card at a time: no Donate button while a card shows or before the
+            {/* One card at a time: no Donate button beside another ask or before the
                 choice is read. Above the tabs, so a card shows on either tab. */}
-            <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}
+            <PopupHeader isReady={choice !== undefined} showSponsor={!hidesDonateButton(choice)}
                          onOpenClaimed={() => setActiveTab(ActiveTabs.CLAIMED)}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
             {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}

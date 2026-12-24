@@ -854,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Gratuit et développé sur mon temps libre. Vos dons permettent de le maintenir à jour quand les boutiques changent."
+    "message": "Gratuit et développé sur mon temps libre. Vos dons permettent de le maintenir à jour quand les boutiques changent. Faites un don ponctuel ou mensuel."
   },
   "sponsorCardButton": {
-    "message": "Faire un don dès 2 $$ US"
+    "message": "Faire un don"
   },
   "footerContact": {
     "message": "Contact"

@@ -946,10 +946,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Brezplačna je in nastaja v mojem prostem času. Donacije poskrbijo, da deluje tudi, ko se trgovine spremenijo."
+    "message": "Brezplačna je in nastaja v mojem prostem času. Donacije poskrbijo, da deluje tudi, ko se trgovine spremenijo. Donirajte enkratno ali mesečno."
   },
   "sponsorCardButton": {
-    "message": "Doniraj od $$2"
+    "message": "Doniraj"
   },
   "footerContact": {
     "message": "Kontakt"

@@ -854,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "免费，由我在业余时间开发。你的捐赠能让它在商店变动后继续可用。"
+    "message": "免费，由我在业余时间开发。你的捐赠能让它在商店变动后继续可用。可一次性或按月捐赠。"
   },
   "sponsorCardButton": {
-    "message": "$$2 起捐赠"
+    "message": "捐赠"
   },
   "footerContact": {
     "message": "联系"

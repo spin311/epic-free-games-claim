@@ -854,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Gratis y hecho en mi tiempo libre. Las donaciones lo mantienen funcionando cuando las tiendas cambian."
+    "message": "Gratis y hecho en mi tiempo libre. Las donaciones lo mantienen funcionando cuando las tiendas cambian. Dona una vez o cada mes."
   },
   "sponsorCardButton": {
-    "message": "Donar desde 2 USD"
+    "message": "Donar"
   },
   "footerContact": {
     "message": "Contacto"

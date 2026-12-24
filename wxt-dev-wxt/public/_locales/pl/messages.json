@@ -944,10 +944,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Jest darmowe i tworzę je w wolnym czasie. Wsparcie pozwala utrzymać je w działaniu, gdy sklepy coś zmieniają."
+    "message": "Jest darmowe i tworzę je w wolnym czasie. Wsparcie pozwala utrzymać je w działaniu, gdy sklepy coś zmieniają. Wesprzyj jednorazowo lub co miesiąc."
   },
   "sponsorCardButton": {
-    "message": "Wesprzyj od $$2"
+    "message": "Wesprzyj"
   },
   "footerContact": {
     "message": "Kontakt"

@@ -856,10 +856,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Bu ücretsiz uzantıyı boş zamanlarımda geliştiriyorum. Bağışlarınız, mağazalardaki değişikliklere rağmen uzantının çalışmaya devam etmesini sağlıyor."
+    "message": "Bu ücretsiz uzantıyı boş zamanlarımda geliştiriyorum. Bağışlarınız, mağazalardaki değişikliklere rağmen uzantının çalışmaya devam etmesini sağlıyor. Tek seferlik veya aylık."
   },
   "sponsorCardButton": {
-    "message": "Bağış yap ($$2+)"
+    "message": "Bağış yap"
   },
   "footerContact": {
     "message": "İletişim"

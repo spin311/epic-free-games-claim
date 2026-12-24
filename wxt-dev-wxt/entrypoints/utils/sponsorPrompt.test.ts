@@ -6,10 +6,17 @@ import { saveReviewAnswer } from './reviewPrompt';
 import { WHATS_NEW_VERSION } from './whatsNew';
 import {
   choosePrompt,
+  saveSponsorAnswer,
   sponsorAndOpen,
   SPONSOR_MILESTONE_URL,
   SPONSOR_PROMPT_MIN_CLAIMED,
+  PROMPT_IGNORED_AFTER_MS,
+  SPONSOR_PROMPT_REPEAT_MS,
+  SPONSOR_PROMPT_SHOWN_MS,
   SPONSOR_PROMPT_REVIEW_GAP_MS,
+  WHATS_NEW_SHOWN_KEY,
+  hidesDonateButton,
+  notePromptShown,
   type PromptState,
 } from './sponsorPrompt';
 
@@ -22,6 +29,8 @@ const state = (over: Partial<PromptState> = {}): PromptState => ({
   reviewAnswer: 'dismissed',
   reviewAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS,
   sponsorAnswer: null,
+  sponsorAnsweredAt: undefined,
+  firstShown: undefined,
   whatsNewSeen: WHATS_NEW_VERSION,
   welcomePending: undefined,
   now: NOW,
@@ -67,12 +76,56 @@ describe('choosePrompt', () => {
     expect(choosePrompt(state({ reviewAnswer: null, reviewAnsweredAt: undefined, claimedCount: 500 }))).toBe('review');
   });
 
-  it('skips the review gap when the build has no review card (unknown id)', () => {
-    expect(choosePrompt(state({ env: unknownEnv, reviewAnswer: null, reviewAnsweredAt: undefined }))).toBe('sponsor');
-    expect(choosePrompt(state({ env: unknownEnv, reviewAnswer: null, claimedCount: 19 }))).toBeNull();
+  describe('a review card nobody answers', () => {
+    const ignored = { reviewAnswer: null, reviewAnsweredAt: undefined };
+    const shown = (ago: number) => ({ review: NOW - ago });
+
+    it('keeps its place for the first days', () => {
+      expect(choosePrompt(state({ ...ignored, firstShown: shown(PROMPT_IGNORED_AFTER_MS - 1) }))).toBe('review');
+    });
+
+    it('makes way for the donation card after them', () => {
+      expect(choosePrompt(state({ ...ignored, firstShown: shown(PROMPT_IGNORED_AFTER_MS) }))).toBe('sponsor');
+    });
+
+    it('stays while too few games are claimed for the donation card', () => {
+      expect(choosePrompt(state({ ...ignored, claimedCount: 5, firstShown: shown(PROMPT_IGNORED_AFTER_MS) }))).toBe('review');
+    });
+
+    it('comes back 7 days after the donation card was answered', () => {
+      const answered = { ...ignored, sponsorAnswer: 'dismissed', firstShown: shown(SPONSOR_PROMPT_REPEAT_MS / 2) };
+      expect(choosePrompt(state({ ...answered, sponsorAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS + 1 }))).toBeNull();
+      expect(choosePrompt(state({ ...answered, sponsorAnsweredAt: NOW - SPONSOR_PROMPT_REVIEW_GAP_MS }))).toBe('review');
+    });
+
+    it('counts as not shown yet when the stored time is unusable', () => {
+      for (const firstShown of [null, 'x', [], { review: 'x' }, { review: NOW + 1 }, { review: NaN }]) {
+        expect(choosePrompt(state({ ...ignored, firstShown }))).toBe('review');
+      }
+    });
   });
 
-  it('stays hidden forever after either sponsor answer', () => {
+  it('skips the review gap when the build has no review card (unknown id)', () => {
+    expect(choosePrompt(state({ env: unknownEnv, reviewAnswer: null, reviewAnsweredAt: undefined }))).toBe('sponsor');
+    expect(choosePrompt(state({ env: unknownEnv, reviewAnswer: null, claimedCount: SPONSOR_PROMPT_MIN_CLAIMED - 1 }))).toBeNull();
+  });
+
+  it('asks again a year after either sponsor answer, not sooner', () => {
+    for (const sponsorAnswer of ['clicked', 'dismissed']) {
+      expect(choosePrompt(state({ sponsorAnswer, sponsorAnsweredAt: NOW - SPONSOR_PROMPT_REPEAT_MS + 1 }))).toBeNull();
+      expect(choosePrompt(state({ sponsorAnswer, sponsorAnsweredAt: NOW - SPONSOR_PROMPT_REPEAT_MS }))).toBe('sponsor');
+    }
+  });
+
+  it('goes away by itself when nobody answers it, and asks again a year after it first showed', () => {
+    const shownFor = (ms: number) => choosePrompt(state({ firstShown: { sponsor: NOW - ms } }));
+    expect(shownFor(SPONSOR_PROMPT_SHOWN_MS - 1)).toBe('sponsor');
+    expect(shownFor(SPONSOR_PROMPT_SHOWN_MS)).toBeNull();
+    expect(shownFor(SPONSOR_PROMPT_REPEAT_MS - 1)).toBeNull();
+    expect(shownFor(SPONSOR_PROMPT_REPEAT_MS)).toBe('sponsor');
+  });
+
+  it('stays hidden after an answer stored before answers had a time', () => {
     expect(choosePrompt(state({ sponsorAnswer: 'clicked' }))).toBeNull();
     expect(choosePrompt(state({ sponsorAnswer: 'dismissed' }))).toBeNull();
   });
@@ -86,6 +139,16 @@ describe('choosePrompt', () => {
     expect(choosePrompt(state({ whatsNewSeen: undefined }))).toBe('whatsNew');
   });
 
+  it("stops showing what's new once it has gone unanswered for days", () => {
+    const shownAt = (ago: number) => ({ [WHATS_NEW_SHOWN_KEY]: NOW - ago });
+    expect(choosePrompt(state({ whatsNewSeen: null, firstShown: shownAt(PROMPT_IGNORED_AFTER_MS - 1) }))).toBe('whatsNew');
+    expect(choosePrompt(state({ whatsNewSeen: null, firstShown: shownAt(PROMPT_IGNORED_AFTER_MS) }))).toBe('sponsor');
+  });
+
+  it("shows a later release's notes even when the last ones went unanswered", () => {
+    expect(choosePrompt(state({ whatsNewSeen: null, firstShown: { 'whatsNew@3.9': 0 } }))).toBe('whatsNew');
+  });
+
   it("shows what's new to a user who has claimed nothing yet", () => {
     expect(choosePrompt(state({ whatsNewSeen: null, claimedCount: 0 }))).toBe('whatsNew');
   });
@@ -97,6 +160,49 @@ describe('choosePrompt', () => {
   it('applies on Firefox the same way as Chrome', () => {
     const firefox = { isFirefox: true, extensionId: '{116f2aed-395e-42cd-8bf1-1b221519911d}' };
     expect(choosePrompt(state({ env: firefox }))).toBe('sponsor');
+  });
+});
+
+describe('hidesDonateButton', () => {
+  it("hides the header's button beside another ask, a new user's welcome, and before the choice is read", () => {
+    for (const choice of ['review', 'sponsor', 'welcome', undefined] as const) expect(hidesDonateButton(choice)).toBe(true);
+  });
+
+  it("keeps it with no card and beside what's new", () => {
+    for (const choice of [null, 'whatsNew'] as const) expect(hidesDonateButton(choice)).toBe(false);
+  });
+});
+
+describe('notePromptShown', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('stores when a card first showed and keeps that time on later openings', async () => {
+    await notePromptShown('review', undefined, NOW);
+    const first = await getStorageItem('promptFirstShown');
+    await notePromptShown('review', first, NOW + 1000);
+    await notePromptShown('whatsNew', first, NOW + 2000);
+
+    expect(await getStorageItem('promptFirstShown')).toEqual({ review: NOW, [WHATS_NEW_SHOWN_KEY]: NOW + 2000 });
+  });
+
+  it('replaces an unusable time', async () => {
+    await notePromptShown('review', { review: NOW + 5000 }, NOW);
+    expect(await getStorageItem('promptFirstShown')).toEqual({ review: NOW });
+  });
+
+  it('starts the donation card over once its year is up', async () => {
+    const lastYear = { sponsor: NOW - SPONSOR_PROMPT_REPEAT_MS };
+    await notePromptShown('sponsor', { sponsor: NOW - SPONSOR_PROMPT_REPEAT_MS + 1 }, NOW);
+    expect(await getStorageItem('promptFirstShown')).toBeNull();
+    await notePromptShown('sponsor', lastYear, NOW);
+    expect(await getStorageItem('promptFirstShown')).toEqual({ sponsor: NOW });
+  });
+
+  it('stores nothing for the other cards', async () => {
+    for (const choice of ['welcome', null] as const) await notePromptShown(choice, undefined, NOW);
+    expect(await getStorageItem('promptFirstShown')).toBeNull();
   });
 });
 
@@ -118,6 +224,13 @@ describe('sponsor persistence', () => {
     expect(openedUrl).toBe(SPONSOR_MILESTONE_URL);
   });
 
+  it('stores when the card was answered', async () => {
+    await saveSponsorAnswer('dismissed', NOW);
+
+    expect(await getStorageItem('sponsorPrompt')).toBe('dismissed');
+    expect(await getStorageItem('sponsorPromptAnsweredAt')).toBe(NOW);
+  });
+
   it("opens the donate page in the popup's language when it has a translation", async () => {
     const englishGetMessage = fakeBrowser.i18n.getMessage;
     const getMessage = vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation(((name: string, substitutions?: string | string[]) =>
@@ -132,11 +245,11 @@ describe('sponsor persistence', () => {
       getMessage.mockRestore();
     }
 
-    expect(openedUrl).toBe('https://svitspindler.com/donate?src=epic-free-games-claim-milestone&lang=es-419');
+    expect(openedUrl).toBe('https://svitspindler.com/donate?src=epic-free-games-claim-milestone&lang=es-419#how-to-donate');
   });
 
-  it('sends the milestone card to the donate page, tagged with its place', () => {
-    expect(SPONSOR_MILESTONE_URL).toBe('https://svitspindler.com/donate?src=epic-free-games-claim-milestone');
+  it('sends the milestone card to the ways to donate, tagged with its place', () => {
+    expect(SPONSOR_MILESTONE_URL).toBe('https://svitspindler.com/donate?src=epic-free-games-claim-milestone#how-to-donate');
   });
 
   it('records when the review prompt was answered', async () => {
