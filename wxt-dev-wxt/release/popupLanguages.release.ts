@@ -67,6 +67,14 @@ describe.concurrent('the popup in every language', () => {
         const cutOff = await cutOffElements(page);
         expect(cutOff, `tab ${index + 1}`).toEqual([]);
       }
+      await store(page, { welcomePending: false, whatsNewSeen: '4.3', counter: 12345 });
+      await page.reload();
+      await page.locator('.whats-new-card').waitFor({ timeout: 10_000 });
+      expect(await cutOffElements(page), "What's new").toEqual([]);
+      expect(await page.locator('.whats-new-card .prompt-link').count()).toBe(2);
+      expect(await page.locator('.sponsor-button').count()).toBe(0);
+      if (process.env.CARD_SHOTS) await page.screenshot({ path: join(process.env.CARD_SHOTS, `new-${language}.png`), clip: { x: 0, y: 0, width: POPUP_WIDTH, height: 290 } });
+
       // An unpacked build has no store page to review on, so only the donation card is due.
       await store(page, { welcomePending: false, whatsNewSeen: WHATS_NEW_VERSION, counter: 12345 });
       await page.reload();

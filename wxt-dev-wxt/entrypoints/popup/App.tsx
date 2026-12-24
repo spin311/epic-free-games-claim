@@ -51,12 +51,12 @@ function App() {
 
     return (
         <div className="App">
-            {/* One card at a time: no Donate button beside another ask or before the
+            {/* One card and one Donate at a time: no button beside another ask or before the
                 choice is read. Above the tabs, so a card shows on either tab. */}
-            <PopupHeader isReady={choice !== undefined} showSponsor={!hidesDonateButton(choice)}
+            <PopupHeader isReady={choice !== undefined} showSponsor={!hidesDonateButton(choice, claimedCount)}
                          onOpenClaimed={() => setActiveTab(ActiveTabs.CLAIMED)}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
-            {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}
+            {choice === 'whatsNew' && <WhatsNewCard claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'sponsor' && <SponsorMilestonePrompt claimedCount={claimedCount} onAnswered={answered}/>}
             <SignInNotice/>

@@ -12,12 +12,12 @@ interface Props {
 function SponsorMilestonePrompt({claimedCount, onAnswered}: Props) {
     const sponsor = () => {
         onAnswered();
-        void sponsorAndOpen((url) => browser.tabs.create({url}));
+        void sponsorAndOpen(claimedCount, (url) => browser.tabs.create({url}));
     };
 
     const dismiss = () => {
         onAnswered();
-        void saveSponsorAnswer('dismissed');
+        void saveSponsorAnswer('dismissed', claimedCount);
     };
 
     // The count is bold wherever the translation puts it.
