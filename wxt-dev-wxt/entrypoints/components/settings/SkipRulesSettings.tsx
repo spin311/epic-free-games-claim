@@ -1,4 +1,5 @@
 import Icon from "@/entrypoints/components/Icon.tsx";
+import InfoTip from "@/entrypoints/components/InfoTip.tsx";
 import Checkbox from "@/entrypoints/components/Checkbox.tsx";
 import ReviewThreshold from "@/entrypoints/components/ReviewThreshold.tsx";
 import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
@@ -38,6 +39,7 @@ function SkipRulesSettings() {
                 <Icon name="chevron" className="fold-icon"/>
                 <span>{t("skipRulesTitle")}</span>
                 <span className="skip-rules-state">{t(isOn ? "skipRulesOn" : "skipRulesOff")}</span>
+                <InfoTip text={t("skipRulesTip")}/>
             </summary>
             <div className="skip-rules-body">
                 <Checkbox name={t("skipAiDisclosed")} id="skip-ai" checked={isAiOn}

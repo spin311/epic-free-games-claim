@@ -279,7 +279,7 @@
     "message": "Anmelden"
   },
   "signedOutNotice": {
-    "message": "$STORE$: nicht angemeldet, daher können die Gratis-Spiele nicht gesichert werden.",
+    "message": "$STORE$: nicht angemeldet.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -935,6 +935,9 @@
   },
   "skipRulesTitle": {
     "message": "Spiele überspringen"
+  },
+  "skipRulesTip": {
+    "message": "Gratis-Spiele von Steam, auf die Ihre Auswahl hier zutrifft, werden nicht automatisch gesichert. Im Tab Gratis-Spiele können Sie sie trotzdem sichern."
   },
   "skipRulesOn": {
     "message": "An"

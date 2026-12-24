@@ -306,7 +306,7 @@
     "message": "Přihlásit se"
   },
   "signedOutNotice": {
-    "message": "$STORE$: chybí přihlášení, takže hry zdarma nelze získat.",
+    "message": "$STORE$: chybí přihlášení.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -983,6 +983,9 @@
   },
   "skipRulesTitle": {
     "message": "Přeskakovat hry"
+  },
+  "skipRulesTip": {
+    "message": "Hry zdarma ze Steamu, které odpovídají tomu, co zde vyberete, se nezískají automaticky. Stále je můžete získat na kartě Hry zdarma."
   },
   "skipRulesOn": {
     "message": "Zapnuto"

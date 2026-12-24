@@ -279,7 +279,7 @@
     "message": "登录"
   },
   "signedOutNotice": {
-    "message": "$STORE$：未登录，无法领取该商店的免费游戏。",
+    "message": "$STORE$：未登录，无法领取。",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -942,6 +942,9 @@
   },
   "skipRulesTitle": {
     "message": "跳过游戏"
+  },
+  "skipRulesTip": {
+    "message": "符合此处所选条件的 Steam 免费游戏不会自动领取。你仍可在“免费游戏”标签页中领取。"
   },
   "skipRulesOn": {
     "message": "已开启"

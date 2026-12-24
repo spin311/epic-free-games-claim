@@ -279,7 +279,7 @@
     "message": "登入"
   },
   "signedOutNotice": {
-    "message": "$STORE$：未登入，無法領取該商店的免費遊戲。",
+    "message": "$STORE$：未登入，無法領取。",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -942,6 +942,9 @@
   },
   "skipRulesTitle": {
     "message": "略過遊戲"
+  },
+  "skipRulesTip": {
+    "message": "符合此處所選條件的 Steam 免費遊戲不會自動領取。你仍可在「免費遊戲」分頁中領取。"
   },
   "skipRulesOn": {
     "message": "已開啟"

@@ -279,7 +279,7 @@
     "message": "ログイン"
   },
   "signedOutNotice": {
-    "message": "$STORE$: ログインしていないため、無料ゲームを入手できません。",
+    "message": "$STORE$: 未ログインです。",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -938,6 +938,9 @@
   },
   "skipRulesTitle": {
     "message": "ゲームをスキップ"
+  },
+  "skipRulesTip": {
+    "message": "ここで選んだ条件に当てはまる Steam の無料ゲームは自動で入手されません。「無料ゲーム」タブからは入手できます。"
   },
   "skipRulesOn": {
     "message": "オン"

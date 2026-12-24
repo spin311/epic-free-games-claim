@@ -334,8 +334,8 @@
     "description": "Settings, at the right end of a store's row: link to the store's sign-in page. Shares the row with the store name and doesn't wrap: keep it short."
   },
   "signedOutNotice": {
-    "message": "$STORE$: not logged in, so its free games can't be claimed.",
-    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
+    "message": "$STORE$: not logged in, can't claim.",
+    "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it, and both must fit on one line: about 36 characters at most with Epic Games. If your language needs more, say only that the user is not logged in.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
@@ -1033,6 +1033,10 @@
   "skipRulesTitle": {
     "message": "Skip games",
     "description": "Settings: title of a folded group of rules that keep a free game from being claimed automatically."
+  },
+  "skipRulesTip": {
+    "message": "Free Steam games that match what you choose here aren't claimed automatically. You can still claim them in the Free Games tab.",
+    "description": "Settings: tip on the info icon next to \"Skip games\", shown on hover or tap. Free Games is the popup's tab: use the name it has in your language (freeGamesTab)."
   },
   "skipRulesOn": {
     "message": "On",

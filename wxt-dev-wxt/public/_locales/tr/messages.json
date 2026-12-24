@@ -279,7 +279,7 @@
     "message": "Giriş yap"
   },
   "signedOutNotice": {
-    "message": "$STORE$: Oturum açmadığınız için ücretsiz oyunlar alınamıyor.",
+    "message": "$STORE$: oturum açılmadı.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -935,6 +935,9 @@
   },
   "skipRulesTitle": {
     "message": "Oyunları atla"
+  },
+  "skipRulesTip": {
+    "message": "Burada seçtiklerinize uyan ücretsiz Steam oyunları otomatik olarak alınmaz. Bunları yine de Ücretsiz Oyunlar sekmesinden alabilirsiniz."
   },
   "skipRulesOn": {
     "message": "Açık"

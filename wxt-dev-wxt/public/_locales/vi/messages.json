@@ -279,7 +279,7 @@
     "message": "Đăng nhập"
   },
   "signedOutNotice": {
-    "message": "$STORE$: chưa đăng nhập nên không thể nhận game miễn phí của cửa hàng này.",
+    "message": "$STORE$: chưa đăng nhập.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -942,6 +942,9 @@
   },
   "skipRulesTitle": {
     "message": "Bỏ qua game"
+  },
+  "skipRulesTip": {
+    "message": "Game Steam miễn phí khớp với lựa chọn của bạn ở đây sẽ không được nhận tự động. Bạn vẫn có thể nhận chúng trong thẻ Game miễn phí."
   },
   "skipRulesOn": {
     "message": "Bật"

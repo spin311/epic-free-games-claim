@@ -279,7 +279,7 @@
     "message": "Connexion"
   },
   "signedOutNotice": {
-    "message": "$STORE$ : non connecté, ses jeux gratuits ne peuvent donc pas être récupérés.",
+    "message": "$STORE$ : non connecté.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -942,6 +942,9 @@
   },
   "skipRulesTitle": {
     "message": "Jeux à ignorer"
+  },
+  "skipRulesTip": {
+    "message": "Les jeux Steam gratuits qui correspondent à vos choix ici ne sont pas récupérés automatiquement. Vous pouvez toujours les récupérer dans l'onglet Jeux gratuits."
   },
   "skipRulesOn": {
     "message": "Activé"

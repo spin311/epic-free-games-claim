@@ -333,7 +333,7 @@
     "message": "Войти"
   },
   "signedOutNotice": {
-    "message": "$STORE$: вход не выполнен, поэтому бесплатные игры забрать нельзя.",
+    "message": "$STORE$: вход не выполнен.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -1025,6 +1025,9 @@
   },
   "skipRulesTitle": {
     "message": "Пропуск игр"
+  },
+  "skipRulesTip": {
+    "message": "Бесплатные игры Steam, подходящие под выбранное здесь, не забираются автоматически. Их можно забрать на вкладке «Раздачи»."
   },
   "skipRulesOn": {
     "message": "Вкл."

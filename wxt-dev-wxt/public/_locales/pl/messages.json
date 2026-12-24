@@ -333,7 +333,7 @@
     "message": "Zaloguj się"
   },
   "signedOutNotice": {
-    "message": "$STORE$: brak zalogowania, więc nie można odebrać darmowych gier z tego sklepu.",
+    "message": "$STORE$: brak zalogowania.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -1023,6 +1023,9 @@
   },
   "skipRulesTitle": {
     "message": "Pomijanie gier"
+  },
+  "skipRulesTip": {
+    "message": "Darmowe gry ze Steam pasujące do tego, co tu wybierzesz, nie są odbierane automatycznie. Nadal możesz je odebrać w karcie Darmowe gry."
   },
   "skipRulesOn": {
     "message": "Włączone"

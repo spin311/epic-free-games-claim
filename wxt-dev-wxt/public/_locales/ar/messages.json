@@ -387,7 +387,7 @@
     "message": "تسجيل الدخول"
   },
   "signedOutNotice": {
-    "message": "$STORE$: لم تسجّل الدخول، لذا لا يمكن الحصول على ألعابه المجانية.",
+    "message": "$STORE$: لم تسجّل الدخول.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -1115,6 +1115,9 @@
   },
   "skipRulesTitle": {
     "message": "تخطي الألعاب"
+  },
+  "skipRulesTip": {
+    "message": "ألعاب Steam المجانية التي تطابق ما تختاره هنا لا يُحصل عليها تلقائيًا. لا يزال بإمكانك الحصول عليها من تبويب الألعاب المجانية."
   },
   "skipRulesOn": {
     "message": "مفعّل"

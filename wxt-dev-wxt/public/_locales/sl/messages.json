@@ -333,7 +333,7 @@
     "message": "Prijava"
   },
   "signedOutNotice": {
-    "message": "$STORE$: niste prijavljeni, zato brezplačnih iger ni mogoče prevzeti.",
+    "message": "$STORE$: niste prijavljeni.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -1025,6 +1025,9 @@
   },
   "skipRulesTitle": {
     "message": "Izpusti igre"
+  },
+  "skipRulesTip": {
+    "message": "Brezplačne igre na Steamu, ki ustrezajo temu, kar izberete tukaj, se ne prevzamejo samodejno. Še vedno jih lahko prevzamete v zavihku Brezplačne igre."
   },
   "skipRulesOn": {
     "message": "Vklopljeno"

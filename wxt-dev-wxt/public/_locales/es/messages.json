@@ -279,7 +279,7 @@
     "message": "Entrar"
   },
   "signedOutNotice": {
-    "message": "$STORE$: no has iniciado sesión, así que no se pueden reclamar sus juegos gratis.",
+    "message": "$STORE$: no has iniciado sesión.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -942,6 +942,9 @@
   },
   "skipRulesTitle": {
     "message": "Omitir juegos"
+  },
+  "skipRulesTip": {
+    "message": "Los juegos gratis de Steam que coincidan con lo que elijas aquí no se reclaman automáticamente. Puedes reclamarlos en la pestaña Juegos gratis."
   },
   "skipRulesOn": {
     "message": "Activado"

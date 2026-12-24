@@ -571,6 +571,7 @@ select {
 }
 
 .skip-rules summary {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 22px;
@@ -605,6 +606,10 @@ html[dir="rtl"] .section-toggle[aria-expanded="true"] .fold-icon {
   margin-inline-start: 6px;
   color: var(--muted);
   font-weight: 400;
+}
+
+.skip-rules .info-tip {
+  margin-inline-start: 4px;
 }
 
 .skip-rules-body {

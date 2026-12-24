@@ -279,7 +279,7 @@
     "message": "เข้าสู่ระบบ"
   },
   "signedOutNotice": {
-    "message": "$STORE$: ยังไม่ได้เข้าสู่ระบบ จึงรับเกมฟรีของร้านนี้ไม่ได้",
+    "message": "$STORE$: ยังไม่ได้เข้าสู่ระบบ",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -938,6 +938,9 @@
   },
   "skipRulesTitle": {
     "message": "ข้ามเกม"
+  },
+  "skipRulesTip": {
+    "message": "เกมฟรีบน Steam ที่ตรงกับสิ่งที่คุณเลือกที่นี่จะไม่ถูกรับโดยอัตโนมัติ คุณยังรับเองได้ในแท็บ เกมฟรี"
   },
   "skipRulesOn": {
     "message": "เปิด"

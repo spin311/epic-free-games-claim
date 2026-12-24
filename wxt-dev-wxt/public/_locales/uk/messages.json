@@ -333,7 +333,7 @@
     "message": "Увійти"
   },
   "signedOutNotice": {
-    "message": "$STORE$: вхід не виконано, тому безплатні ігри забрати не можна.",
+    "message": "$STORE$: вхід не виконано.",
     "placeholders": {
       "store": {
         "content": "$1",
@@ -1025,6 +1025,9 @@
   },
   "skipRulesTitle": {
     "message": "Пропускати ігри"
+  },
+  "skipRulesTip": {
+    "message": "Безплатні ігри Steam, що відповідають вибраному тут, не забираються автоматично. Їх можна забрати на вкладці «Роздачі»."
   },
   "skipRulesOn": {
     "message": "Увімкнено"

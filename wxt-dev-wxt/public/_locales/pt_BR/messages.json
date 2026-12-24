@@ -279,7 +279,7 @@
     "message": "Entrar"
   },
   "signedOutNotice": {
-    "message": "$STORE$: você não está conectado, então os jogos grátis dessa loja não podem ser resgatados.",
+    "message": "$STORE$: você não está conectado.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
@@ -942,6 +942,9 @@
   },
   "skipRulesTitle": {
     "message": "Pular jogos"
+  },
+  "skipRulesTip": {
+    "message": "Os jogos grátis da Steam que correspondem ao que você escolher aqui não são resgatados automaticamente. Você ainda pode resgatá-los na aba Jogos grátis."
   },
   "skipRulesOn": {
     "message": "Ativado"

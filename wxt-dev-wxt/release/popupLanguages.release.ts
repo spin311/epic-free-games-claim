@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
@@ -43,6 +43,20 @@ function cutOffElements(page: Page): Promise<string[]> {
     .map((element) => `${element.className || element.tagName}: ${element.textContent?.trim().slice(0, 60)}`), POPUP_WIDTH);
 }
 
+// Prime Gaming has the longest store name of those the sign-in line names. Returns the room left on the line, in pixels.
+function signInLineRoom(page: Page): Promise<{ lines: number; room: number }> {
+  return page.evaluate(() => {
+    const text = document.querySelector<HTMLElement>('.sign-in-notice li > span')!;
+    text.firstChild!.textContent = text.firstChild!.textContent!.replace('Epic Games', 'Prime Gaming');
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const boxes = Array.from(range.getClientRects());
+    const row = text.parentElement!.getBoundingClientRect();
+    const used = Math.max(...boxes.map(({ right }) => right)) - Math.min(...boxes.map(({ left }) => left));
+    return { lines: Math.round(text.offsetHeight / parseFloat(getComputedStyle(text).lineHeight)), room: Math.round(row.right - text.getBoundingClientRect().left - used) };
+  });
+}
+
 describe.concurrent('the popup in every language', () => {
   it.each(LANGUAGES)('opens and fits in %s', { timeout: 60_000 }, async (language) => {
     const build = buildIn(language);
@@ -67,6 +81,22 @@ describe.concurrent('the popup in every language', () => {
         const cutOff = await cutOffElements(page);
         expect(cutOff, `tab ${index + 1}`).toEqual([]);
       }
+      const signInLine = await signInLineRoom(page);
+      expect(signInLine.lines, `sign-in line, ${signInLine.room}px left`).toBe(1);
+      const settingsTab = 0;
+      await tabs.nth(settingsTab).click();
+      const skipRules = page.locator('.skip-rules');
+      await skipRules.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await skipRules.locator('.info-tip').hover({ timeout: 5000 });
+      const tip = skipRules.locator('.info-tip__text');
+      expect(await tip.isVisible()).toBe(true);
+      expect(await cutOffElements(page), 'Skip games tip').toEqual([]);
+      if (process.env.CARD_SHOTS) {
+        appendFileSync(join(process.env.CARD_SHOTS, 'room.txt'), `${language} ${signInLine.room}\n`);
+        await page.screenshot({ path: join(process.env.CARD_SHOTS, `skip-${language}.png`) });
+      }
+      await skipRules.locator('.info-tip__button').click();
+      expect(await skipRules.getAttribute('open'), 'the tip leaves the group folded').toBeNull();
       await store(page, { welcomePending: false, whatsNewSeen: '4.3', counter: 12345 });
       await page.reload();
       await page.locator('.whats-new-card').waitFor({ timeout: 10_000 });
