@@ -637,6 +637,9 @@
   "fabAssets": {
     "message": "أصول Fab"
   },
+  "fabAgreementTip": {
+    "message": "إذا لم توافق بعد على اتفاقية ترخيص Fab، فستتم الموافقة عليها نيابةً عنك عند الحصول على أحد الأصول."
+  },
   "fabLicense": {
     "message": "الترخيص"
   },
@@ -1059,20 +1062,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "استخدم \"$GROUP$\" في الإعدادات لإيقاف الحصول على ألعاب Steam التي تحتوي على إفصاح عن الذكاء الاصطناعي أو محتوى للبالغين أو تقييم منخفض أو وسوم تختارها.",
+  "whatsNewFabAssets": {
+    "message": "احصل على أصول Fab المجانية: فعّل \"$SETTING$\" ضمن Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "اللعبة المتخطاة تبقى في قائمتك، ويمكنك الحصول عليها من بطاقتها."
+  "whatsNewHideGames": {
+    "message": "أخفِ الألعاب التي لا تريد رؤيتها. سيستمر الحصول عليها."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "لم يعد الفحص يتوقف عند عدم استجابة أحد المتاجر."
+  "whatsNewDismiss": {
+    "message": "تجاهل تحذير المتجر بعد قراءته."
   },
   "whatsNewGotIt": {
     "message": "فهمت"

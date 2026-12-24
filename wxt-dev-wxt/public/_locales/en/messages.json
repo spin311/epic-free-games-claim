@@ -594,6 +594,10 @@
     "message": "Fab assets",
     "description": "Settings, under Epic Games: checkbox to also list and claim the limited-time free assets on Fab (3D models, textures, sound and similar content for game developers). Keep the name Fab untranslated."
   },
+  "fabAgreementTip": {
+    "message": "If you haven't accepted Fab's license agreement yet, it is accepted for you when an asset is claimed.",
+    "description": "Text of the \"i\" beside the Fab assets switch in Settings. Claiming accepts Fab's license agreement on the user's account when they haven't accepted it themselves. Say plainly that it is done for them. Use the same word for the agreement as healthFabTermsHelp."
+  },
   "fabLicense": {
     "message": "License",
     "description": "Settings, under the Fab assets checkbox: label of the dropdown that picks which Fab license to claim a free asset under. Use Fab's own word for it on the site."
@@ -963,20 +967,20 @@
       "version": { "content": "$1", "example": "4.0" }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Use \"$GROUP$\" in Settings to stop claiming Steam games with an AI disclosure, mature content, a low rating or tags you choose.",
-    "description": "What's new card, first point: the new folded group of rules in Settings. While a rule is on, runs don't claim the Steam games it matches. $GROUP$ is that group's name (skipRulesTitle); keep the quotation marks around it. Name the rules with the words of the group's own texts (skipAiDisclosed, skipMature, steamMinRatingLabel, skipTagsLabel).",
+  "whatsNewFabAssets": {
+    "message": "Claim Fab's free assets: turn on \"$SETTING$\" under Epic Games.",
+    "description": "What's new card, first point: the extension can claim the limited-time free assets on Fab, Epic's asset store. $SETTING$ is the switch's name (fabAssets); keep the quotation marks around it.",
     "placeholders": {
-      "group": { "content": "$1", "example": "Skip games" }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "A skipped game stays in your list, and you can still claim it from its card.",
-    "description": "What's new card, second point: a game the rules skip stays in the Free Games tab, marked as skipped, and its card has a Claim button. One short sentence."
+  "whatsNewHideGames": {
+    "message": "Hide games you don't want to see. They are still claimed.",
+    "description": "What's new card, second point: every game has a Hide button (gameHideButton). Hiding only takes it off the list; the extension still claims it. Short sentences."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "A check no longer gets stuck when a store doesn't answer.",
-    "description": "What's new card, third point: before, a check or claim run whose store never answered stayed in progress for good, and the popup's buttons stayed disabled. Now it ends. One short sentence."
+  "whatsNewDismiss": {
+    "message": "Dismiss a store's warning once you've read it.",
+    "description": "What's new card, third point: a store's warning has a Dismiss button (healthDismiss). One short sentence."
   },
   "whatsNewGotIt": {
     "message": "Got it",

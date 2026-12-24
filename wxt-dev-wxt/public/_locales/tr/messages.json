@@ -529,6 +529,9 @@
   "fabAssets": {
     "message": "Fab varlıkları"
   },
+  "fabAgreementTip": {
+    "message": "Fab'in lisans sözleşmesini henüz kabul etmediyseniz bir varlık alınırken sizin adınıza kabul edilir."
+  },
   "fabLicense": {
     "message": "Lisans"
   },
@@ -879,20 +882,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Ayarlardaki \"$GROUP$\" bölümünden üretken yapay zekâ kullanımı beyan edilen, yetişkinlere yönelik içerik barındıran, puanı belirlediğiniz sınırın altında kalan veya seçtiğiniz etiketlere sahip Steam oyunlarının otomatik olarak alınmasını engelleyebilirsiniz.",
+  "whatsNewFabAssets": {
+    "message": "Fab'in ücretsiz varlıklarını alın: Epic Games altında \"$SETTING$\" seçeneğini açın.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Atlanan bir oyun listenizde kalır ve kartından yine de alabilirsiniz."
+  "whatsNewHideGames": {
+    "message": "Görmek istemediğiniz oyunları gizleyin. Yine de alınırlar."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Bir mağaza yanıt vermediğinde kontrol artık takılı kalmıyor."
+  "whatsNewDismiss": {
+    "message": "Bir mağazanın uyarısını okuduktan sonra gizleyebilirsiniz."
   },
   "whatsNewGotIt": {
     "message": "Anladım"

@@ -527,6 +527,9 @@
   "fabAssets": {
     "message": "Asset di Fab"
   },
+  "fabAgreementTip": {
+    "message": "Se non hai ancora accettato il contratto di licenza di Fab, viene accettato per te quando viene riscattato un asset."
+  },
   "fabLicense": {
     "message": "Licenza"
   },
@@ -877,20 +880,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Usa \"$GROUP$\" nelle Impostazioni per non riscattare più i giochi Steam con contenuti generati dall'IA o per adulti, un voto basso o le etichette che scegli.",
+  "whatsNewFabAssets": {
+    "message": "Riscatta gli asset gratuiti di Fab: attiva \"$SETTING$\" sotto Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Un gioco saltato resta nel tuo elenco e puoi comunque riscattarlo dal suo riquadro."
+  "whatsNewHideGames": {
+    "message": "Nascondi i giochi che non vuoi vedere. Vengono comunque riscattati."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Un controllo non resta più bloccato quando uno store non risponde."
+  "whatsNewDismiss": {
+    "message": "Ignora l'avviso di uno store dopo averlo letto."
   },
   "whatsNewGotIt": {
     "message": "Ho capito"

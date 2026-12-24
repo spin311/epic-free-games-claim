@@ -583,6 +583,9 @@
   "fabAssets": {
     "message": "Асети Fab"
   },
+  "fabAgreementTip": {
+    "message": "Якщо ви ще не прийняли ліцензійну угоду Fab, розширення прийме її за вас, коли отримає асет."
+  },
   "fabLicense": {
     "message": "Ліцензія"
   },
@@ -969,20 +972,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Скористайтеся розділом «$GROUP$» в налаштуваннях, щоб не отримувати ігри Steam із заявою про генеративний ШІ, вмістом для дорослих, низьким рейтингом або вибраними вами позначками.",
+  "whatsNewFabAssets": {
+    "message": "Отримуйте безкоштовні асети Fab: увімкніть «$SETTING$» під Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Пропущена гра залишається в списку, і її все одно можна отримати з картки."
+  "whatsNewHideGames": {
+    "message": "Ховайте ігри, які не хочете бачити. Розширення все одно їх отримує."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Перевірка більше не зависає, коли магазин не відповідає."
+  "whatsNewDismiss": {
+    "message": "Попередження магазину можна сховати, коли ви його прочитали."
   },
   "whatsNewGotIt": {
     "message": "Зрозуміло"

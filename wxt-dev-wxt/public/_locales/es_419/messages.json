@@ -527,6 +527,9 @@
   "fabAssets": {
     "message": "Assets de Fab"
   },
+  "fabAgreementTip": {
+    "message": "Si todavía no aceptaste el acuerdo de licencia de Fab, se aceptará en tu nombre al reclamar un asset."
+  },
   "fabLicense": {
     "message": "Licencia"
   },
@@ -877,20 +880,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Usa \"$GROUP$\" en Ajustes para dejar de reclamar juegos de Steam con contenido generado por IA o para adultos, una valoración baja o las etiquetas que elijas.",
+  "whatsNewFabAssets": {
+    "message": "Reclama los assets gratuitos de Fab: activa \"$SETTING$\" en Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Un juego omitido sigue en tu lista y todavía puedes reclamarlo desde su tarjeta."
+  "whatsNewHideGames": {
+    "message": "Oculta los juegos que no quieras ver. Se seguirán reclamando."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Una revisión ya no se queda trabada cuando una tienda no responde."
+  "whatsNewDismiss": {
+    "message": "Descarta el aviso de una tienda cuando lo hayas leído."
   },
   "whatsNewGotIt": {
     "message": "Entendido"

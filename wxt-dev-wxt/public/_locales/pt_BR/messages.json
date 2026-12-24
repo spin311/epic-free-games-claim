@@ -527,6 +527,9 @@
   "fabAssets": {
     "message": "Assets do Fab"
   },
+  "fabAgreementTip": {
+    "message": "Se você ainda não aceitou o contrato de licença do Fab, ele será aceito por você quando um asset for resgatado."
+  },
   "fabLicense": {
     "message": "Licença"
   },
@@ -877,20 +880,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Use \"$GROUP$\" nas Configurações para deixar de resgatar jogos da Steam com conteúdo gerado por IA ou adulto, nota baixa ou os marcadores que você escolher.",
+  "whatsNewFabAssets": {
+    "message": "Resgate os assets gratuitos do Fab: ative \"$SETTING$\" em Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Um jogo pulado continua na sua lista, e você ainda pode resgatá-lo no card dele."
+  "whatsNewHideGames": {
+    "message": "Oculte os jogos que você não quer ver. Eles continuam sendo resgatados."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Uma verificação não fica mais travada quando uma loja não responde."
+  "whatsNewDismiss": {
+    "message": "Dispense o aviso de uma loja depois de ler."
   },
   "whatsNewGotIt": {
     "message": "Entendi"

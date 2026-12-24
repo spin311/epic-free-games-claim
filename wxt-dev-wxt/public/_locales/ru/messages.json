@@ -583,6 +583,9 @@
   "fabAssets": {
     "message": "Ассеты Fab"
   },
+  "fabAgreementTip": {
+    "message": "Если вы ещё не приняли лицензионное соглашение Fab, расширение примет его за вас, когда заберёт ассет."
+  },
   "fabLicense": {
     "message": "Лицензия"
   },
@@ -969,20 +972,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Используйте «$GROUP$» в настройках, чтобы не забирать игры Steam с информацией об ИИ-контенте, контентом для взрослых, низким рейтингом или выбранными вами метками.",
+  "whatsNewFabAssets": {
+    "message": "Забирайте бесплатные ассеты Fab: включите «$SETTING$» под Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Пропущенная игра остаётся в вашем списке, и её всё равно можно забрать с карточки."
+  "whatsNewHideGames": {
+    "message": "Скрывайте игры, которые не хотите видеть. Расширение по-прежнему их забирает."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Проверка больше не зависает, если магазин не отвечает."
+  "whatsNewDismiss": {
+    "message": "Предупреждение магазина можно скрыть, когда вы его прочитали."
   },
   "whatsNewGotIt": {
     "message": "Понятно"

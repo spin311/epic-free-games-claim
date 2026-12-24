@@ -527,6 +527,9 @@
   "fabAssets": {
     "message": "Tài nguyên Fab"
   },
+  "fabAgreementTip": {
+    "message": "Nếu bạn chưa chấp nhận thỏa thuận giấy phép của Fab, thỏa thuận sẽ được chấp nhận thay bạn khi nhận tài nguyên."
+  },
   "fabLicense": {
     "message": "Giấy phép"
   },
@@ -877,20 +880,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Dùng \"$GROUP$\" trong Cài đặt để không nhận game Steam có nội dung tạo bởi AI, nội dung người lớn, đánh giá thấp hoặc các thẻ bạn chọn.",
+  "whatsNewFabAssets": {
+    "message": "Nhận tài nguyên miễn phí của Fab: bật \"$SETTING$\" trong mục Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Game bị bỏ qua vẫn ở trong danh sách của bạn và bạn vẫn có thể bấm Nhận ở game đó."
+  "whatsNewHideGames": {
+    "message": "Ẩn những game bạn không muốn thấy. Chúng vẫn được nhận."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Lần kiểm tra không còn bị treo khi một cửa hàng không phản hồi."
+  "whatsNewDismiss": {
+    "message": "Bỏ qua cảnh báo của cửa hàng sau khi bạn đã đọc."
   },
   "whatsNewGotIt": {
     "message": "Đã hiểu"

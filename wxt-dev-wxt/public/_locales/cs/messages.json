@@ -556,6 +556,9 @@
   "fabAssets": {
     "message": "Assety z Fab"
   },
+  "fabAgreementTip": {
+    "message": "Pokud jste licenční smlouvu Fab ještě nepřijali, při získání assetu se přijme za vás."
+  },
   "fabLicense": {
     "message": "Licence"
   },
@@ -927,20 +930,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Přes „$GROUP$“ v Nastavení vypnete získávání her ze Steamu s obsahem vytvářeným AI, obsahem pro dospělé, nízkým hodnocením nebo vybranými štítky.",
+  "whatsNewFabAssets": {
+    "message": "Získávejte bezplatné assety z Fab: zapněte „$SETTING$“ pod Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Přeskočená hra zůstane v seznamu a stále ji můžete získat z její dlaždice."
+  "whatsNewHideGames": {
+    "message": "Skryjte hry, které nechcete vidět. Budou se získávat dál."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Kontrola se už nezasekne, když obchod neodpovídá."
+  "whatsNewDismiss": {
+    "message": "Upozornění obchodu můžete po přečtení skrýt."
   },
   "whatsNewGotIt": {
     "message": "Rozumím"

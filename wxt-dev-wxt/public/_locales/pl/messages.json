@@ -581,6 +581,9 @@
   "fabAssets": {
     "message": "Zasoby Fab"
   },
+  "fabAgreementTip": {
+    "message": "Jeśli umowa licencyjna Fab nie została jeszcze zaakceptowana, zostanie zaakceptowana za Ciebie przy odbieraniu zasobu."
+  },
   "fabLicense": {
     "message": "Licencja"
   },
@@ -967,20 +970,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "W Ustawieniach, w sekcji „$GROUP$”, możesz wyłączyć odbieranie gier ze Steam z oświadczeniem o SI, treściami dla dorosłych, niską oceną lub wybranymi tagami.",
+  "whatsNewFabAssets": {
+    "message": "Odbieraj darmowe zasoby Fab: włącz „$SETTING$” pod Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Pominięta gra zostaje na Twojej liście i nadal możesz ją odebrać na jej kafelku."
+  "whatsNewHideGames": {
+    "message": "Ukryj gry, których nie chcesz widzieć. Nadal będą odbierane."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Sprawdzanie nie zawiesza się już, gdy sklep nie odpowiada."
+  "whatsNewDismiss": {
+    "message": "Ostrzeżenie sklepu możesz ukryć po przeczytaniu."
   },
   "whatsNewGotIt": {
     "message": "Rozumiem"

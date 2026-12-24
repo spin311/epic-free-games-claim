@@ -527,6 +527,9 @@
   "fabAssets": {
     "message": "Fab 资源"
   },
+  "fabAgreementTip": {
+    "message": "如果你尚未接受 Fab 的许可协议，领取资源时会代你接受。"
+  },
   "fabLicense": {
     "message": "许可证"
   },
@@ -877,20 +880,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "在设置的“$GROUP$”中，可以不领取含 AI 披露、成人内容、评价较低或带有你所选标签的 Steam 游戏。",
+  "whatsNewFabAssets": {
+    "message": "领取 Fab 的免费资源：在 Epic Games 下打开“$SETTING$”。",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "跳过的游戏仍留在列表中，你仍可在其卡片上领取。"
+  "whatsNewHideGames": {
+    "message": "隐藏你不想看到的游戏，它们仍会被领取。"
   },
-  "whatsNewNoStuckCheck": {
-    "message": "商店无响应时，检查不会再卡住。"
+  "whatsNewDismiss": {
+    "message": "看过商店的警告后，可以将其忽略。"
   },
   "whatsNewGotIt": {
     "message": "知道了"

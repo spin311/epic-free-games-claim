@@ -583,6 +583,9 @@
   "fabAssets": {
     "message": "Vsebine Fab"
   },
+  "fabAgreementTip": {
+    "message": "Če licenčne pogodbe za Fab še niste sprejeli, se ob prevzemu vsebine sprejme v vašem imenu."
+  },
   "fabLicense": {
     "message": "Licenca"
   },
@@ -969,20 +972,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Pod »$GROUP$« v nastavitvah lahko izpustite igre na Steamu z navedeno uporabo UI, vsebino za odrasle, nizko oceno ali izbranimi oznakami.",
+  "whatsNewFabAssets": {
+    "message": "Prevzemite brezplačne vsebine Fab: vklopite »$SETTING$« pod Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Izpuščena igra ostane na vašem seznamu in jo lahko še vedno prevzamete na njeni kartici."
+  "whatsNewHideGames": {
+    "message": "Skrijte igre, ki jih ne želite videti. Še vedno se prevzamejo."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Preverjanje se ne zatakne več, ko trgovina ne odgovori."
+  "whatsNewDismiss": {
+    "message": "Opozorilo trgovine lahko skrijete, ko ga preberete."
   },
   "whatsNewGotIt": {
     "message": "Razumem"

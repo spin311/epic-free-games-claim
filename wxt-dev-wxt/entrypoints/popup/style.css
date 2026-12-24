@@ -525,6 +525,19 @@ select {
   font-weight: 600;
 }
 
+/* The tip sits right after the name, and its text spans the row. */
+.check-row.has-tip {
+  position: relative;
+}
+
+.check-row.has-tip label {
+  flex: 0 1 auto;
+}
+
+.check-row.has-tip .info-tip {
+  margin-inline-end: auto;
+}
+
 /* A store's own options, shown while it is on: indented under its name. */
 .sub-options {
   display: flex;

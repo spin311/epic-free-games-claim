@@ -529,6 +529,9 @@
   "fabAssets": {
     "message": "Fab-Assets"
   },
+  "fabAgreementTip": {
+    "message": "Wenn Sie die Lizenzvereinbarung von Fab noch nicht akzeptiert haben, wird sie beim Sichern eines Assets für Sie akzeptiert."
+  },
   "fabLicense": {
     "message": "Lizenz"
   },
@@ -879,20 +882,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Nutzen Sie \"$GROUP$\" in den Einstellungen, um Steam-Spiele mit KI-Offenlegung, nicht jugendfreien Inhalten, niedriger Bewertung oder Tags Ihrer Wahl nicht mehr zu sichern.",
+  "whatsNewFabAssets": {
+    "message": "Kostenlose Fab-Assets sichern: Schalten Sie \"$SETTING$\" unter Epic Games ein.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Ein übersprungenes Spiel bleibt in Ihrer Liste, und Sie können es weiterhin über seine Karte sichern."
+  "whatsNewHideGames": {
+    "message": "Blenden Sie Spiele aus, die Sie nicht sehen möchten. Sie werden weiterhin gesichert."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Eine Prüfung bleibt nicht mehr hängen, wenn ein Store nicht antwortet."
+  "whatsNewDismiss": {
+    "message": "Blenden Sie die Warnung eines Stores aus, wenn Sie sie gelesen haben."
   },
   "whatsNewGotIt": {
     "message": "Verstanden"

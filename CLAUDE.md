@@ -258,7 +258,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     `storage.onChanged`, since Firefox's popup closes on the permission prompt) adds Fab to `visiblePlatforms` and
     `claimedVisiblePlatforms` when a user has saved either list, which would otherwise hide Fab's games.
   - Popup: `EpicSettings.tsx` has Fab's switch under the iOS one (health and login status while on) and, while on, the
-    licence select (no hint line). `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's. Fab's
+    licence select (no hint line). The switch has an "i" (`fabAgreementTip`, shown while it is off too) saying that Fab's
+    licence agreement is accepted for the user. `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's. Fab's
     "Needs you" dialog has its own help (`healthFabActionHelp`, `healthFabActionHelpListOnly`): open fab.com, let the
     check finish, press "Claim now" ("Check now"); its tab is closed and there is no "Try again". Epic's switch going
     off sets Fab's warnings aside too.

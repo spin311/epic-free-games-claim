@@ -529,6 +529,9 @@
   "fabAssets": {
     "message": "แอสเซ็ต Fab"
   },
+  "fabAgreementTip": {
+    "message": "หากคุณยังไม่ได้ยอมรับข้อตกลงสิทธิ์การใช้งานของ Fab ระบบจะยอมรับแทนคุณเมื่อรับแอสเซ็ต"
+  },
   "fabLicense": {
     "message": "สิทธิ์การใช้งาน"
   },
@@ -882,20 +885,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "ใช้ \"$GROUP$\" ในการตั้งค่าเพื่อไม่รับเกม Steam ที่มีการเปิดเผยการใช้ Generative AI, เนื้อหาสำหรับผู้ใหญ่, คะแนนต่ำกว่าขั้นต่ำ หรือแท็กที่คุณเลือก",
+  "whatsNewFabAssets": {
+    "message": "รับแอสเซ็ตฟรีของ Fab: เปิด \"$SETTING$\" ใต้ Epic Games",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "เกมที่ข้ามจะยังอยู่ในรายการของคุณ และคุณยังรับได้จากการ์ดของเกม"
+  "whatsNewHideGames": {
+    "message": "ซ่อนเกมที่คุณไม่อยากเห็น โดยเกมเหล่านั้นจะยังถูกรับให้ตามเดิม"
   },
-  "whatsNewNoStuckCheck": {
-    "message": "การตรวจสอบจะไม่ค้างอีกต่อไปเมื่อร้านค้าไม่ตอบสนอง"
+  "whatsNewDismiss": {
+    "message": "ปิดคำเตือนของร้านค้าได้เมื่อคุณอ่านแล้ว"
   },
   "whatsNewGotIt": {
     "message": "รับทราบ"

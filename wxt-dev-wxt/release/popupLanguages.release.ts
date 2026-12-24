@@ -57,6 +57,10 @@ describe.concurrent('the popup in every language', () => {
           .map((element) => `${element.className || element.tagName}: ${element.textContent?.trim().slice(0, 60)}`), POPUP_WIDTH);
         expect(cutOff, `tab ${index + 1}`).toEqual([]);
       }
+      await tabs.first().click();
+      await page.locator('#fab-assets ~ .info-tip button').focus();
+      const tip = await page.locator('#fab-assets ~ .info-tip .info-tip__text').boundingBox();
+      expect(tip && tip.x >= 0 && tip.x + tip.width <= POPUP_WIDTH, 'the Fab tip fits').toBe(true);
       expect(errors).toEqual([]);
     } finally {
       await context.close();
