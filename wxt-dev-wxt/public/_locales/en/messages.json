@@ -167,7 +167,7 @@
   },
   "gameNewTag": {
     "message": "New",
-    "description": "Popup, Free Games tab: a small tag after a game's title when the popup hasn't shown that game before."
+    "description": "Popup, Free Games tab: a small tag before a game's store name when the popup hasn't shown that game before."
   },
   "sponsorPill": {
     "message": "Donate",
@@ -594,10 +594,6 @@
     "message": "Fab assets",
     "description": "Settings, under Epic Games: checkbox to also list and claim the limited-time free assets on Fab (3D models, textures, sound and similar content for game developers). Keep the name Fab untranslated."
   },
-  "fabAgreementTip": {
-    "message": "If you haven't accepted Fab's license agreement yet, it is accepted for you when an asset is claimed.",
-    "description": "Text of the \"i\" beside the Fab assets switch in Settings. Claiming accepts Fab's license agreement on the user's account when they haven't accepted it themselves. Say plainly that it is done for them. Use the same word for the agreement as healthFabTermsHelp."
-  },
   "fabLicense": {
     "message": "License",
     "description": "Settings, under the Fab assets checkbox: label of the dropdown that picks which Fab license to claim a free asset under. Use Fab's own word for it on the site."
@@ -734,15 +730,15 @@
   },
   "gameHideButton": {
     "message": "Hide",
-    "description": "Small button on a game's card in the Free Games tab and on a row in the Claimed tab: moves that one game into the Hidden section (hiddenTitle). It is still claimed. One short word."
+    "description": "Name of the crossed-out eye button on a game's card in the Free Games tab and on a row in the Claimed tab, shown on hover and read by screen readers: moves that one game into the Hidden section (hiddenTitle). It is still claimed. One short word."
   },
   "gameUnhideButton": {
     "message": "Unhide",
-    "description": "Button on a game in the Hidden section (hiddenTitle) of the Free Games and Claimed tabs: moves that one game back to the list. Hiding never changed whether it is claimed. Keep it short."
+    "description": "Name of the eye button on a game in the Hidden section (hiddenTitle) of the Free Games and Claimed tabs, shown on hover and read by screen readers: moves that one game back to the list. Hiding never changed whether it is claimed. Keep it short."
   },
   "hiddenTitle": {
     "message": "Hidden ($COUNT$)",
-    "description": "Heading of the folded section at the bottom of the Free Games and Claimed tabs that lists the games the user hid. $COUNT$ is how many, shown in brackets as in comingNextTitle. The button next to it is comingNextShow or comingNextHide.",
+    "description": "Heading of the folded section at the bottom of the Free Games and Claimed tabs that lists the games the user hid. $COUNT$ is how many, shown in brackets as in comingNextTitle.",
     "placeholders": {
       "count": { "content": "$1", "example": "2" }
     }
@@ -751,21 +747,13 @@
     "message": "Hidden games are still claimed.",
     "description": "Info tip next to the Hidden heading (hiddenTitle) on the Free Games and Claimed tabs, shown on hover or tap. Hiding only changes the popup list: the game is still claimed, counted and exported."
   },
-  "comingNextHide": {
-    "message": "Hide",
-    "description": "Button next to a folded section's heading, \"Coming next\" (comingNextTitle) on the Free Games tab or \"Hidden\" (hiddenTitle) on the Free Games and Claimed tabs: folds that section's list away. Not the Hide on a game's card (gameHideButton). One short word."
-  },
-  "comingNextShow": {
-    "message": "Show",
-    "description": "Button next to a folded section's heading, \"Coming next\" (comingNextTitle) on the Free Games tab or \"Hidden\" (hiddenTitle) on the Free Games and Claimed tabs: unfolds that section's list. One short word."
-  },
   "gameClaimedPrime": {
     "message": "Claimed",
     "description": "On a Prime Gaming game in the Free Games tab, in its meta line: Amazon counts it as claimed (a code may still need redeeming)."
   },
   "gameInLibrary": {
     "message": "In library",
-    "description": "On a game in the Free Games tab, in its meta line: the game is already on the user's account."
+    "description": "On a game in the Free Games tab, where its Claim button would be: the game is already on the user's account."
   },
   "gameOpenButton": {
     "message": "Open",
@@ -1049,10 +1037,6 @@
   "skipRulesOff": {
     "message": "Off",
     "description": "Settings: shown after \"Skip games\" while no rule is on."
-  },
-  "skipRulesHint": {
-    "message": "Steam games only.",
-    "description": "Settings, first line in Skip games: what the rules cover."
   },
   "skipAiDisclosed": {
     "message": "Generative AI disclosure",

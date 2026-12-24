@@ -527,9 +527,6 @@
   "fabAssets": {
     "message": "Fab 资源"
   },
-  "fabAgreementTip": {
-    "message": "如果你尚未接受 Fab 的许可协议，领取资源时会代你接受。"
-  },
   "fabLicense": {
     "message": "许可证"
   },
@@ -680,12 +677,6 @@
   },
   "hiddenTip": {
     "message": "已隐藏的游戏仍会领取。"
-  },
-  "comingNextHide": {
-    "message": "隐藏"
-  },
-  "comingNextShow": {
-    "message": "显示"
   },
   "gameClaimedPrime": {
     "message": "已领取"
@@ -954,9 +945,6 @@
   },
   "skipRulesOff": {
     "message": "已关闭"
-  },
-  "skipRulesHint": {
-    "message": "仅限 Steam 游戏。"
   },
   "skipAiDisclosed": {
     "message": "AI 生成内容披露"

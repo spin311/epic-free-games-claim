@@ -581,9 +581,6 @@
   "fabAssets": {
     "message": "Zasoby Fab"
   },
-  "fabAgreementTip": {
-    "message": "Jeśli umowa licencyjna Fab nie została jeszcze zaakceptowana, zostanie zaakceptowana za Ciebie przy odbieraniu zasobu."
-  },
   "fabLicense": {
     "message": "Licencja"
   },
@@ -734,12 +731,6 @@
   },
   "hiddenTip": {
     "message": "Ukryte gry są nadal odbierane."
-  },
-  "comingNextHide": {
-    "message": "Ukryj"
-  },
-  "comingNextShow": {
-    "message": "Pokaż"
   },
   "gameClaimedPrime": {
     "message": "Odebrano"
@@ -1035,9 +1026,6 @@
   },
   "skipRulesOff": {
     "message": "Wyłączone"
-  },
-  "skipRulesHint": {
-    "message": "Tylko gry ze Steam."
   },
   "skipAiDisclosed": {
     "message": "Oświadczenie o użyciu SI"

@@ -527,9 +527,6 @@
   "fabAssets": {
     "message": "Assets Fab"
   },
-  "fabAgreementTip": {
-    "message": "Si vous n'avez pas encore accepté le contrat de licence de Fab, il est accepté pour vous lors de la récupération d'un asset."
-  },
   "fabLicense": {
     "message": "Licence"
   },
@@ -680,12 +677,6 @@
   },
   "hiddenTip": {
     "message": "Les jeux masqués sont toujours récupérés."
-  },
-  "comingNextHide": {
-    "message": "Masquer"
-  },
-  "comingNextShow": {
-    "message": "Afficher"
   },
   "gameClaimedPrime": {
     "message": "Récupéré"
@@ -954,9 +945,6 @@
   },
   "skipRulesOff": {
     "message": "Désactivé"
-  },
-  "skipRulesHint": {
-    "message": "Jeux Steam uniquement."
   },
   "skipAiDisclosed": {
     "message": "Contenu généré par IA"

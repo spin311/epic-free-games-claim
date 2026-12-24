@@ -527,9 +527,6 @@
   "fabAssets": {
     "message": "Tài nguyên Fab"
   },
-  "fabAgreementTip": {
-    "message": "Nếu bạn chưa chấp nhận thỏa thuận giấy phép của Fab, thỏa thuận sẽ được chấp nhận thay bạn khi nhận tài nguyên."
-  },
   "fabLicense": {
     "message": "Giấy phép"
   },
@@ -680,12 +677,6 @@
   },
   "hiddenTip": {
     "message": "Trò chơi đã ẩn vẫn được nhận."
-  },
-  "comingNextHide": {
-    "message": "Ẩn"
-  },
-  "comingNextShow": {
-    "message": "Hiện"
   },
   "gameClaimedPrime": {
     "message": "Đã nhận"
@@ -954,9 +945,6 @@
   },
   "skipRulesOff": {
     "message": "Tắt"
-  },
-  "skipRulesHint": {
-    "message": "Chỉ áp dụng cho game Steam."
   },
   "skipAiDisclosed": {
     "message": "Công bố nội dung tạo bởi AI"

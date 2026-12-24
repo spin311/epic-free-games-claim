@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, cardDescription, checkTimesLabel, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, epicWaitLabel, runStatusLabel, skipLabel } from './popupText';
+import { canRetryClaim, checkTimesLabel, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, epicWaitLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -62,19 +62,6 @@ describe('claimedDateLabel', () => {
 
   it('adds the year for another year\'s claim', () => {
     expect(claimedDateLabel({ claimedAt: localNoon(2025, 12, 13) }, NOW, 'en-US')).toBe('Dec 13, 2025');
-  });
-});
-
-describe('cardDescription', () => {
-  it('is the store\'s description', () => {
-    expect(cardDescription(game({ title: 'Zi', description: 'A classical tank shooter.' }))).toBe('A classical tank shooter.');
-  });
-
-  // Epic's mystery games and some bundles repeat the title.
-  it('is nothing when it only repeats the title', () => {
-    expect(cardDescription(game({ title: 'Mystery Game 2', description: ' mystery game 2. ' }))).toBeNull();
-    expect(cardDescription(game({ title: 'Zi', description: '' }))).toBeNull();
-    expect(cardDescription(game({ title: 'Zi' }))).toBeNull();
   });
 });
 

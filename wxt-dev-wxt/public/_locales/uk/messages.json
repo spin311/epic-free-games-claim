@@ -583,9 +583,6 @@
   "fabAssets": {
     "message": "Асети Fab"
   },
-  "fabAgreementTip": {
-    "message": "Якщо ви ще не прийняли ліцензійну угоду Fab, розширення прийме її за вас, коли отримає асет."
-  },
   "fabLicense": {
     "message": "Ліцензія"
   },
@@ -736,12 +733,6 @@
   },
   "hiddenTip": {
     "message": "Приховані ігри все одно забираються."
-  },
-  "comingNextHide": {
-    "message": "Сховати"
-  },
-  "comingNextShow": {
-    "message": "Показати"
   },
   "gameClaimedPrime": {
     "message": "Отримано"
@@ -1037,9 +1028,6 @@
   },
   "skipRulesOff": {
     "message": "Вимкнено"
-  },
-  "skipRulesHint": {
-    "message": "Лише для ігор Steam."
   },
   "skipAiDisclosed": {
     "message": "Заява про генеративний ШІ"

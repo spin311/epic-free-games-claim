@@ -1,3 +1,4 @@
+import Icon from "@/entrypoints/components/Icon.tsx";
 import Checkbox from "@/entrypoints/components/Checkbox.tsx";
 import ReviewThreshold from "@/entrypoints/components/ReviewThreshold.tsx";
 import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
@@ -15,7 +16,7 @@ import {
     SkipTag,
 } from "@/entrypoints/utils/skipRules.ts";
 
-// Folded until opened: most users never change it, and it shouldn't lengthen the settings.
+// Under Steam, the only store whose games carry what the rules read. Folded: most users never change it.
 function SkipRulesSettings() {
     const [skipAi, setSkipAi] = useStorage<boolean>(SKIP_AI_KEY, false);
     const [skipMature, setSkipMature] = useStorage<boolean>(SKIP_MATURE_KEY, false);
@@ -32,13 +33,13 @@ function SkipRulesSettings() {
     }
 
     return (
-        <details className="group skip-rules">
+        <details className="skip-rules">
             <summary>
-                <span className="skip-rules-title">{t("skipRulesTitle")}</span>
+                <Icon name="chevron" className="fold-icon"/>
+                <span>{t("skipRulesTitle")}</span>
                 <span className="skip-rules-state">{t(isOn ? "skipRulesOn" : "skipRulesOff")}</span>
             </summary>
             <div className="skip-rules-body">
-                <p className="hint">{t("skipRulesHint")}</p>
                 <Checkbox name={t("skipAiDisclosed")} id="skip-ai" checked={isAiOn}
                           onChange={e => access.setWithAccess(SKIP_AI_KEY, e.target.checked, setSkipAi)}/>
                 {access.failedToggle && (

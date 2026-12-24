@@ -1,6 +1,6 @@
 import {ReactNode} from "react";
 import InfoTip from "@/entrypoints/components/InfoTip.tsx";
-import {t} from "@/entrypoints/utils/i18n.ts";
+import Icon from "@/entrypoints/components/Icon.tsx";
 
 interface FoldedSectionProps {
     title: string;
@@ -16,12 +16,14 @@ function FoldedSection({title, tip, isOpen, onToggle, as: List = "div", children
     return (
         <section className="folded-section">
             <span className="section-title">
-                <h2 className="section-heading">{title}</h2>
+                <h2 className="section-heading">
+                    <button type="button" className="section-toggle" aria-expanded={isOpen} onClick={onToggle}>
+                        <Icon name="chevron" className="fold-icon"/>
+                        {title}
+                    </button>
+                </h2>
                 {tip && <InfoTip text={tip}/>}
             </span>
-            <button type="button" className="link-button" aria-expanded={isOpen} onClick={onToggle}>
-                {t(isOpen ? "comingNextHide" : "comingNextShow")}
-            </button>
             {isOpen && <List className="game-list">{children}</List>}
         </section>
     );

@@ -529,9 +529,6 @@
   "fabAssets": {
     "message": "Fab-Assets"
   },
-  "fabAgreementTip": {
-    "message": "Wenn Sie die Lizenzvereinbarung von Fab noch nicht akzeptiert haben, wird sie beim Sichern eines Assets für Sie akzeptiert."
-  },
   "fabLicense": {
     "message": "Lizenz"
   },
@@ -682,12 +679,6 @@
   },
   "hiddenTip": {
     "message": "Ausgeblendete Spiele werden weiterhin gesichert."
-  },
-  "comingNextHide": {
-    "message": "Ausblenden"
-  },
-  "comingNextShow": {
-    "message": "Anzeigen"
   },
   "gameClaimedPrime": {
     "message": "Gesichert"
@@ -947,9 +938,6 @@
   },
   "skipRulesOff": {
     "message": "Aus"
-  },
-  "skipRulesHint": {
-    "message": "Nur Steam-Spiele."
   },
   "skipAiDisclosed": {
     "message": "Offenlegung von KI-generierten Inhalten"

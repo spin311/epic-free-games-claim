@@ -529,9 +529,6 @@
   "fabAssets": {
     "message": "Fab アセット"
   },
-  "fabAgreementTip": {
-    "message": "Fab のライセンス契約にまだ同意していない場合、アセットの入手時に自動的に同意します。"
-  },
   "fabLicense": {
     "message": "ライセンス"
   },
@@ -685,12 +682,6 @@
   },
   "hiddenTip": {
     "message": "非表示のゲームも入手されます。"
-  },
-  "comingNextHide": {
-    "message": "隠す"
-  },
-  "comingNextShow": {
-    "message": "表示"
   },
   "gameClaimedPrime": {
     "message": "入手済み"
@@ -950,9 +941,6 @@
   },
   "skipRulesOff": {
     "message": "オフ"
-  },
-  "skipRulesHint": {
-    "message": "Steam ゲームのみ対象です。"
   },
   "skipAiDisclosed": {
     "message": "生成 AI の使用開示"

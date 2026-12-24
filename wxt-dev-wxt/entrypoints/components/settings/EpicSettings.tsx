@@ -43,7 +43,7 @@ function EpicSettings() {
                               onChange={e => access.setWithAccess("epicAndroidCheck", e.target.checked, setEpicAndroidCheck)}/>
                     <Checkbox name={t("epicIos")} id="epic-ios" checked={isIosOn}
                               onChange={e => access.setWithAccess("epicIosCheck", e.target.checked, setEpicIosCheck)}/>
-                    <Checkbox name={t("fabAssets")} id="fab-assets" checked={isFabOn} tip={t("fabAgreementTip")}
+                    <Checkbox name={t("fabAssets")} id="fab-assets" checked={isFabOn}
                               onChange={e => access.setWithAccess("fabCheck", e.target.checked, setFabCheck)}
                               trailing={isFabOn && <><HealthStatus platform={Platforms.Fab}/><LoginStatus state={fabLoggedIn} loginUrl={FAB_LOGIN_URL} platform={Platforms.Fab}/></>}/>
                     {isFabOn && (

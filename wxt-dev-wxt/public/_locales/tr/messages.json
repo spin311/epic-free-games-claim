@@ -529,9 +529,6 @@
   "fabAssets": {
     "message": "Fab varlıkları"
   },
-  "fabAgreementTip": {
-    "message": "Fab'in lisans sözleşmesini henüz kabul etmediyseniz bir varlık alınırken sizin adınıza kabul edilir."
-  },
   "fabLicense": {
     "message": "Lisans"
   },
@@ -682,12 +679,6 @@
   },
   "hiddenTip": {
     "message": "Gizlenen oyunlar yine de alınır."
-  },
-  "comingNextHide": {
-    "message": "Gizle"
-  },
-  "comingNextShow": {
-    "message": "Göster"
   },
   "gameClaimedPrime": {
     "message": "Alındı"
@@ -947,9 +938,6 @@
   },
   "skipRulesOff": {
     "message": "Kapalı"
-  },
-  "skipRulesHint": {
-    "message": "Yalnızca Steam oyunları için."
   },
   "skipAiDisclosed": {
     "message": "Üretken yapay zekâ kullanım beyanı"

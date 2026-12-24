@@ -43,10 +43,10 @@ function GamesList({freeGames, newGames}: GamesListProps) {
     // A card's Claim waits while a run is going: the background ignores it then.
     const isClaiming = useStorageValue<boolean>("isClaiming") === true;
 
-    const renderCard = (game: FreeGame) => (
+    const renderCard = (game: FreeGame, onHide?: () => void) => (
         <GameCard key={cardKey(game)} game={game} isNew={newGames.isNew(game)} canOpen={canOpenFromCard(game, listOnly)}
                   canClaim={canClaim(game)} skipped={skipReason(game, skipRules)} isRunning={isClaiming}
-                  onHide={() => hide(game)}/>
+                  onHide={onHide}/>
     );
     const renderHiddenCard = (game: FreeGame) => (
         <GameCard key={cardKey(game)} game={game} skipped={skipReason(game, skipRules)} onUnhide={() => unhide(game)}/>
@@ -71,11 +71,11 @@ function GamesList({freeGames, newGames}: GamesListProps) {
                     {shownGames.length === 0 && shownFutureGames.length === 0 && hiddenGames.length === 0 && (
                         <p className="empty-state">{t("gamesFilterEmpty")}</p>
                     )}
-                    {shownGames.length > 0 && <div className="game-list">{shownGames.map(renderCard)}</div>}
+                    {shownGames.length > 0 && <div className="game-list">{shownGames.map((game) => renderCard(game, () => hide(game)))}</div>}
                     {shownFutureGames.length > 0 && (
                         <FoldedSection title={t("comingNextTitle", String(shownFutureGames.length))}
                                        isOpen={showFutureGames} onToggle={() => setShowFutureGames(!showFutureGames)}>
-                            {shownFutureGames.map(renderCard)}
+                            {shownFutureGames.map((game) => renderCard(game))}
                         </FoldedSection>
                     )}
                     {hiddenGames.length > 0 && (

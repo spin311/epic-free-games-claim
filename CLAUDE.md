@@ -258,8 +258,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     `storage.onChanged`, since Firefox's popup closes on the permission prompt) adds Fab to `visiblePlatforms` and
     `claimedVisiblePlatforms` when a user has saved either list, which would otherwise hide Fab's games.
   - Popup: `EpicSettings.tsx` has Fab's switch under the iOS one (health and login status while on) and, while on, the
-    licence select (no hint line). The switch has an "i" (`fabAgreementTip`, shown while it is off too) saying that Fab's
-    licence agreement is accepted for the user. `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's. Fab's
+    licence select (no hint line). `ALL_PLATFORMS` puts Fab right after Epic, so its chip sits next to Epic's. Fab's
     "Needs you" dialog has its own help (`healthFabActionHelp`, `healthFabActionHelpListOnly`): open fab.com, let the
     check finish, press "Claim now" ("Check now"); its tab is closed and there is no "Try again". Epic's switch going
     off sets Fab's warnings aside too.
@@ -285,10 +284,12 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   taken back, the record still follows the lists and nothing is shown; it is written after the notice, so one the
   browser refused is tried again on the next check. Verified
   Dec 13 2026 in Chromium with the permission granted in a test copy (Chrome's prompt is native): one notice for the
-  new games, none on the next check. `GameCard` is a div holding the game's link and a fixed-width right column
-  (`.game-side`), so a game's state sits at the same place on every card: "In library" (Prime Gaming: "Claimed"), or
-  the buttons. In list-only mode "Open" (the store's page, a link styled as a button, for users who claim there
-  themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) sits above "Claim"
+  new games, none on the next check. `GameCard` and Claimed's rows share one
+  layout: the title's link covers the whole card (`.game-link::after`), Hide (`HideButton`, a crossed-out eye; an eye
+  for Unhide) is always top right, and bottom right holds the game's state ("In library", Prime Gaming: "Claimed") or
+  its buttons, a Claimed row's date. "New" comes before the store's name. No store description (4.4): the two lines that
+  fit said little. In list-only mode "Open" (the store's page, a link styled as a button, for users who claim there
+  themselves; `canOpenFromCard`: current, not claimed, any store, Prime Gaming too) sits beside "Claim"
   (`hooks/useCardClaims.ts` → `canClaimFromCard`: current, not claimed, a pickable store, list-only or not); a click
   shows "Started" and never waits. A skipped game's reason line says why in amber
   ("Skipped: mature content", `popupText.ts`'s `skipLabel`). A card has no region line: `useCurrentGames` drops
@@ -300,8 +301,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   sort last in each section (`platformFilter.ts`' `withClaimedLast`). A card's meta is the store over the date, a line
   each (`platformLabel`, short store names from `utils/platformFilter.ts`' `shortStoreName`, and `gameDateLabel`).
   No "·" separator anywhere a user sees it (it reads as machine-made): spacing, a translated template
-  (`lastCheckSummary`) or brackets instead. Its description is left out when it only repeats the title
-  (`cardDescription`). Free Games, "Coming next" and the "new" count show only stores that are on
+  (`lastCheckSummary`) or brackets instead. Free Games, "Coming next" and the "new" count show only stores that are on
   (`hooks/useEnabledStores.ts`: the switch and its site access, the background's rule; `useCurrentGames`,
   `useUpcomingGames`), though the background still lists Epic and Steam while they're off. Until 4.3.1 every stored
   list showed, so a store switched off still filled the list (Discussions #194). The store chips (`visiblePlatforms`)
@@ -313,8 +313,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   capped at 2000): display only, a hidden game is still claimed, notified (the background never reads the list) and exported. The claim counter and the Claimed chip totals count it too, but the "new" count in the last-check line and on the tab does not (`popup/App.tsx` passes `useNewGames` what `shownInFreeGames` gives, the list GamesList shows). Only the popup reads
   or writes it (writes go through `updateStorageItem`, so two quick clicks lose nothing); the background never does.
   One list for both tabs: hiding a game in one hides it in the other. Entries match by platform and link (Prime
-  Gaming offers share a link, so there the title too; no link on either side matches by title). Every Free Games
-  card, Coming next included, and every Claimed row has "Hide"; hidden ones leave the list and sit in a folded
+  Gaming offers share a link, so there the title too; no link on either side matches by title). Every current Free Games
+  card and every Claimed row has "Hide" (Coming next has none, but a game hidden earlier stays hidden there); hidden ones leave the list and sit in a folded
   "Hidden (N)" section (`FoldedSection.tsx`) with "Unhide", after Coming next and after the month groups. The
   chips and Claimed's search apply to that section, the CSV export counts every record, and
   its info tip says "Hidden games are still claimed." so nobody reads it as skipped.
@@ -346,7 +346,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `App` reads the current games once for both tabs (`hooks/useCurrentGames.ts`). `hooks/useNewGames.ts`
   tags a card "New" when the popup hadn't shown that game before it opened (`seenGames`, written by the
   popup only, read once as it opens; games are added, never dropped for leaving the list, capped at 300;
-  with no record yet nothing is tagged; upcoming games never are; stores that are off or hidden by the chips aren't counted). The tag is plain text after the title, and on
+  with no record yet nothing is tagged; upcoming games never are; stores that are off or hidden by the chips aren't counted). The tag is plain text before the store's name, and on
   the Settings tab the Free Games tab shows the count the same way (no pills). `LastCheckLine` ("Checked just now, 2
   new games", atop the Free Games tab) reads `lastCheckAt`, which every run that
   reached a store stamps, "Claim now" and "Check now" included (`lastOpened` is the schedule's only). Under Check now
@@ -387,7 +387,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   badge out again (it confirms its claim before the OK, so a card's pick after a warning kept "!" until 4.3.3). Until 4.2.0 the badge kept
   the last store's count of claim tabs, which read as claimed),
   `loginState.ts`, `steamReviews.ts`, `skipRules.ts` (#152: the Settings group "Skip games",
-  `SkipRulesSettings.tsx`, folded by default and shown after the stores. Rules: a generative AI disclosure
+  `SkipRulesSettings.tsx`, folded by default, under Steam while Steam is on, since only its games carry traits. Rules: a generative AI disclosure
   (`skipAiDisclosed`, effective only with the `steamApi` group), mature content (`skipMature`: any of
   Steam's content descriptors 1 to 5), the minimum rating (`steamMinPositivePercent`, moved here from Steam's
   settings) and a short list of Steam tags (`skipTags`, `SKIP_TAGS` with Steam's ids). `skipReason` reads a

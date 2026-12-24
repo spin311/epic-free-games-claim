@@ -529,9 +529,6 @@
   "fabAssets": {
     "message": "แอสเซ็ต Fab"
   },
-  "fabAgreementTip": {
-    "message": "หากคุณยังไม่ได้ยอมรับข้อตกลงสิทธิ์การใช้งานของ Fab ระบบจะยอมรับแทนคุณเมื่อรับแอสเซ็ต"
-  },
   "fabLicense": {
     "message": "สิทธิ์การใช้งาน"
   },
@@ -685,12 +682,6 @@
   },
   "hiddenTip": {
     "message": "เกมที่ซ่อนไว้ยังคงถูกรับ"
-  },
-  "comingNextHide": {
-    "message": "ซ่อน"
-  },
-  "comingNextShow": {
-    "message": "แสดง"
   },
   "gameClaimedPrime": {
     "message": "รับแล้ว"
@@ -950,9 +941,6 @@
   },
   "skipRulesOff": {
     "message": "ปิด"
-  },
-  "skipRulesHint": {
-    "message": "เฉพาะเกม Steam"
   },
   "skipAiDisclosed": {
     "message": "การเปิดเผยการใช้ Generative AI"

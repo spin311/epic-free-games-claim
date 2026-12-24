@@ -1,5 +1,4 @@
 import { ChangeEvent, ReactNode } from "react";
-import InfoTip from "@/entrypoints/components/InfoTip.tsx";
 
 interface CheckboxProps {
     checked: boolean;
@@ -9,17 +8,15 @@ interface CheckboxProps {
     // Gaming's "GOG" next to the GOG store): ids must be unique for the label.
     id?: string;
     trailing?: ReactNode;
-    tip?: string;
     // A store's name: the browser's page translation would rename it ("Vapor", #167).
     isName?: boolean;
 }
 
-function Checkbox({ checked, onChange, name, id, trailing, tip, isName = false }: CheckboxProps) {
+function Checkbox({ checked, onChange, name, id, trailing, isName = false }: CheckboxProps) {
     const inputId = id ?? `${name}-checkbox`;
-    return <span className={tip ? "check-row has-tip" : "check-row"}>
+    return <span className="check-row">
         <input type="checkbox" id={inputId} checked={checked} onChange={onChange}/>
         <label htmlFor={inputId} translate={isName ? "no" : undefined}>{name}</label>
-        {tip && <InfoTip text={tip}/>}
         {trailing}
     </span>;
 }

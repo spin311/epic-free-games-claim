@@ -583,9 +583,6 @@
   "fabAssets": {
     "message": "Vsebine Fab"
   },
-  "fabAgreementTip": {
-    "message": "Če licenčne pogodbe za Fab še niste sprejeli, se ob prevzemu vsebine sprejme v vašem imenu."
-  },
   "fabLicense": {
     "message": "Licenca"
   },
@@ -736,12 +733,6 @@
   },
   "hiddenTip": {
     "message": "Skrite igre se še vedno prevzamejo."
-  },
-  "comingNextHide": {
-    "message": "Skrij"
-  },
-  "comingNextShow": {
-    "message": "Pokaži"
   },
   "gameClaimedPrime": {
     "message": "Prevzeto"
@@ -1037,9 +1028,6 @@
   },
   "skipRulesOff": {
     "message": "Izklopljeno"
-  },
-  "skipRulesHint": {
-    "message": "Samo igre na Steamu."
   },
   "skipAiDisclosed": {
     "message": "Navedena uporaba generativne UI"

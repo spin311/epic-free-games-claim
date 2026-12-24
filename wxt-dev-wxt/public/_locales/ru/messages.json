@@ -583,9 +583,6 @@
   "fabAssets": {
     "message": "Ассеты Fab"
   },
-  "fabAgreementTip": {
-    "message": "Если вы ещё не приняли лицензионное соглашение Fab, расширение примет его за вас, когда заберёт ассет."
-  },
   "fabLicense": {
     "message": "Лицензия"
   },
@@ -736,12 +733,6 @@
   },
   "hiddenTip": {
     "message": "Скрытые игры по-прежнему забираются."
-  },
-  "comingNextHide": {
-    "message": "Скрыть"
-  },
-  "comingNextShow": {
-    "message": "Показать"
   },
   "gameClaimedPrime": {
     "message": "Получено"
@@ -1037,9 +1028,6 @@
   },
   "skipRulesOff": {
     "message": "Выкл."
-  },
-  "skipRulesHint": {
-    "message": "Только игры Steam."
   },
   "skipAiDisclosed": {
     "message": "Информация об ИИ-контенте"

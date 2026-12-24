@@ -3,6 +3,7 @@ import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import FoldedSection from "@/entrypoints/components/FoldedSection.tsx";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
+import HideButton from "@/entrypoints/components/HideButton.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
 import {ALL_PLATFORMS, CLAIMED_VISIBLE_PLATFORMS_KEY, isFromStores, platformsWithGames, showsStoreChips} from "@/entrypoints/utils/platformFilter.ts";
 import {
@@ -44,32 +45,23 @@ interface ClaimedRowProps {
 
 function ClaimedRow({record, onHide, onUnhide}: ClaimedRowProps) {
     const titleId = useId();
-    const body = (
-        <>
-            <CardImage img={record.img ?? ""}/>
-            <div className="game-body">
-                <p className="game-title" id={titleId} translate="no">{record.title}</p>
-                <p className="game-meta"><span className="game-store" translate="no">{platformLabel(record)}</span></p>
-            </div>
-        </>
-    );
     return (
         <li className="game-card claimed-card">
-            {record.link
-                ? <a className="game-link" href={record.link} target="_blank" rel="noopener noreferrer">{body}</a>
-                : <div className="game-link">{body}</div>}
-            <div className="game-side">
-                <span className="game-side-date">{claimedDateLabel(record)}</span>
-                {onUnhide && (
-                    <button type="button" className="btn btn-secondary game-action" onClick={onUnhide} aria-describedby={titleId}>
-                        {t("gameUnhideButton")}
-                    </button>
-                )}
-                {onHide && (
-                    <button type="button" className="link-button game-hide" onClick={onHide} aria-describedby={titleId}>
-                        {t("gameHideButton")}
-                    </button>
-                )}
+            <CardImage img={record.img ?? ""}/>
+            <div className="game-body">
+                <div className="game-row">
+                    <p className="game-title" id={titleId} translate="no">
+                        {record.link
+                            ? <a className="game-link" href={record.link} target="_blank" rel="noopener noreferrer" dir="auto">{record.title}</a>
+                            : <span dir="auto">{record.title}</span>}
+                    </p>
+                    {onHide && <HideButton isHidden={false} onClick={onHide} titleId={titleId}/>}
+                    {onUnhide && <HideButton isHidden onClick={onUnhide} titleId={titleId}/>}
+                </div>
+                <div className="game-row game-foot game-meta">
+                    <span className="game-store" translate="no">{platformLabel(record)}</span>
+                    <span>{claimedDateLabel(record)}</span>
+                </div>
             </div>
         </li>
     );

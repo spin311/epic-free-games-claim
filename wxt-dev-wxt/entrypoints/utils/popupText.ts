@@ -76,17 +76,6 @@ export function platformLabel(game: Pick<FreeGame, "platform" | "store">): strin
     return game.store ? `${platform} → ${shortStoreName(game.store)}` : platform;
 }
 
-// Epic's mystery games and some bundles repeat the title as the description.
-export function cardDescription(game: FreeGame): string | null {
-    const description = game.description?.trim();
-    if (!description) return null;
-    return comparable(description) === comparable(game.title) ? null : description;
-}
-
-function comparable(text: string): string {
-    return text.toLocaleLowerCase().replace(/\s+/g, " ").replace(/[.!\s]+$/, "").trim();
-}
-
 function shortDate(date: Date, now: Date, locale: string): string {
     const isOtherYear = date.getFullYear() !== now.getFullYear();
     return date.toLocaleDateString(locale, {

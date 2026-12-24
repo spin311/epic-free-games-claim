@@ -38,6 +38,10 @@ const chip = (name: string) =>
   [...container.querySelectorAll<HTMLButtonElement>('.platform-filter .chip')]
     .find((e) => e.querySelector('[translate="no"]')?.textContent === name);
 
+const iconButton = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`) ?? undefined;
+
+const toggle = () => container.querySelector<HTMLButtonElement>('.section-toggle');
+
 const hiddenTitles = () => [...container.querySelectorAll('.folded-section .game-title')].map((e) => e.textContent);
 
 beforeEach(() => fakeBrowser.reset());
@@ -56,13 +60,13 @@ describe('ClaimedList hidden entries', () => {
     await renderList();
     const months = () => [...container.querySelectorAll('.claimed-month .game-title')].map((e) => e.textContent);
     expect(months()).toEqual(['A']);
-    expect(button('Unhide')).toBeUndefined();
+    expect(iconButton('Unhide')).toBeUndefined();
 
-    act(() => button('Show')!.click());
+    act(() => toggle()!.click());
     expect(container.textContent).toContain('Hidden (1)');
     const hiddenRows = [...container.querySelectorAll('.folded-section .game-title')].map((e) => e.textContent);
     expect(hiddenRows).toEqual(['B']);
-    expect(button('Unhide')).toBeDefined();
+    expect(iconButton('Unhide')).toBeDefined();
     expect(months()).toEqual(['A']);
 
     expect(claimHistoryCsv(history)).toContain('A');
@@ -85,7 +89,7 @@ describe('ClaimedList hidden entries', () => {
     await setStorageItem('claimedVisiblePlatforms', [Platforms.Epic]);
 
     await renderList();
-    act(() => button('Show')!.click());
+    act(() => toggle()!.click());
 
     expect(container.textContent).toContain('Hidden (1)');
     expect(hiddenTitles()).toEqual(['C']);
@@ -101,12 +105,12 @@ describe('ClaimedList hidden entries', () => {
     await setStorageItem('claimHistory', [record('A'), record('B')]);
 
     await renderList();
-    act(() => button('Hide')!.click());
+    act(() => iconButton('Hide')!.click());
     await settle();
     expect(container.textContent).toContain('Hidden (1)');
 
-    act(() => button('Show')!.click());
-    act(() => button('Unhide')!.click());
+    act(() => toggle()!.click());
+    act(() => iconButton('Unhide')!.click());
     await settle();
     expect(container.textContent).not.toContain('Hidden (');
   });

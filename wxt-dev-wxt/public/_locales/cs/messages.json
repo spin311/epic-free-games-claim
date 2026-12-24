@@ -556,9 +556,6 @@
   "fabAssets": {
     "message": "Assety z Fab"
   },
-  "fabAgreementTip": {
-    "message": "Pokud jste licenční smlouvu Fab ještě nepřijali, při získání assetu se přijme za vás."
-  },
   "fabLicense": {
     "message": "Licence"
   },
@@ -712,12 +709,6 @@
   },
   "hiddenTip": {
     "message": "Skryté hry se dál získávají."
-  },
-  "comingNextHide": {
-    "message": "Skrýt"
-  },
-  "comingNextShow": {
-    "message": "Zobrazit"
   },
   "gameClaimedPrime": {
     "message": "Získáno"
@@ -995,9 +986,6 @@
   },
   "skipRulesOff": {
     "message": "Vypnuto"
-  },
-  "skipRulesHint": {
-    "message": "Jen hry ze Steamu."
   },
   "skipAiDisclosed": {
     "message": "Obsah vytvářený AI"

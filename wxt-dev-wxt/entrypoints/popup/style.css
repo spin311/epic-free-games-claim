@@ -392,10 +392,6 @@ select {
   flex-basis: 100%;
 }
 
-.switch-link {
-  margin-inline-start: auto;
-}
-
 .info-tip__button {
   display: inline-flex;
   padding: 2px;
@@ -525,19 +521,6 @@ select {
   font-weight: 600;
 }
 
-/* The tip sits right after the name, and its text spans the row. */
-.check-row.has-tip {
-  position: relative;
-}
-
-.check-row.has-tip label {
-  flex: 0 1 auto;
-}
-
-.check-row.has-tip .info-tip {
-  margin-inline-end: auto;
-}
-
 /* A store's own options, shown while it is on: indented under its name. */
 .sub-options {
   display: flex;
@@ -586,13 +569,35 @@ select {
   color: var(--warn);
 }
 
-.group.skip-rules {
-  display: block;
+.skip-rules summary {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  list-style: none;
+  cursor: pointer;
 }
 
-.skip-rules summary {
-  cursor: pointer;
-  font-weight: 600;
+.skip-rules summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The arrow of everything that folds, in a checkbox's width so labels under a store line up. */
+.fold-icon {
+  flex: none;
+  width: 15px;
+  margin-inline-end: 8px;
+  color: var(--muted);
+}
+
+html[dir="rtl"] .fold-icon {
+  transform: scaleX(-1);
+}
+
+.skip-rules[open] .fold-icon,
+html[dir="rtl"] .skip-rules[open] .fold-icon,
+.section-toggle[aria-expanded="true"] .fold-icon,
+html[dir="rtl"] .section-toggle[aria-expanded="true"] .fold-icon {
+  transform: rotate(90deg);
 }
 
 .skip-rules-state {
@@ -1009,10 +1014,10 @@ button.health-status:hover {
 }
 
 .game-card {
+  position: relative;
   display: flex;
-  align-items: center;
   gap: 10px;
-  padding: 8px 4px;
+  padding: 10px 4px;
 }
 
 .game-card + .game-card {
@@ -1024,10 +1029,6 @@ button.health-status:hover {
 }
 
 .game-link {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 10px;
   color: var(--text);
 }
 
@@ -1035,15 +1036,36 @@ button.health-status:hover {
   color: var(--text);
 }
 
-/* Fixed width, so a game's state sits at the same place on every card. */
-.game-side {
-  flex: none;
+/* The title's link covers its card; buttons and tips sit above it. */
+.game-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.game-hide,
+.game-action {
+  position: relative;
+  z-index: 1;
+}
+
+.game-row {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+/* Buttons that don't fit beside the date go under it, still on the right. */
+.game-foot {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-top: auto;
+}
+
+.game-state {
+  display: flex;
   gap: 6px;
-  width: 76px;
-  text-align: center;
+  margin-inline-start: auto;
 }
 
 .game-action {
@@ -1052,10 +1074,9 @@ button.health-status:hover {
   justify-content: center;
   height: auto;
   min-height: 28px;
-  padding: 3px 6px;
+  padding: 3px 8px;
   color: var(--text);
   line-height: 1.2;
-  white-space: normal;
 }
 
 .game-action:hover {
@@ -1064,8 +1085,8 @@ button.health-status:hover {
 
 .game-card img {
   flex: none;
-  width: 104px;
-  height: 58px;
+  width: 96px;
+  height: 54px;
   border-radius: var(--radius-sm);
   object-fit: cover;
   background: var(--field);
@@ -1093,8 +1114,8 @@ button.health-status:hover {
 
 /* A game the popup hasn't shown before: plain text after its title. */
 .game-new {
+  margin-inline-end: 6px;
   color: var(--brand);
-  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -1108,25 +1129,20 @@ button.health-status:hover {
 }
 
 .game-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 650;
   line-height: 1.25;
 }
 
 /* A line each, instead of a separator character. */
 .game-meta {
-  display: flex;
-  flex-direction: column;
   color: var(--muted);
   font-size: 12px;
 }
 
 .game-store {
   font-weight: 600;
-}
-
-.game-reason {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .game-claimed {
@@ -1137,53 +1153,76 @@ button.health-status:hover {
 
 .game-skipped {
   color: var(--warn);
+  font-size: 12px;
   font-weight: 600;
 }
 
 .game-hide {
-  align-self: center;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--faint);
-  font-size: 12px;
-  font-weight: 500;
+  cursor: pointer;
+}
+
+html[dir="rtl"] .game-hide {
+  margin: -4px 0 0 -4px;
+}
+
+.game-hide svg {
+  width: 15px;
+  height: 15px;
 }
 
 .game-hide:hover {
+  background: var(--surface-hover);
   color: var(--text);
 }
 
-/* Coming next and Hidden: the heading and its hide/show toggle share a row,
-   the list below takes the full width. */
+/* Coming next and Hidden. */
 .folded-section {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: 6px;
+  margin-top: 10px;
 }
 
 .section-title {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.folded-section .game-list {
-  flex: 0 0 100%;
+.section-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.section-toggle:hover {
+  color: var(--text);
+}
+
+.section-toggle .fold-icon {
+  margin-inline-end: 2px;
 }
 
 .section-heading {
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
-}
-
-.game-description {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 12px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 /* The Claimed tab: one section a month, smaller images than the free games. */
@@ -1194,19 +1233,13 @@ button.health-status:hover {
   list-style: none;
 }
 
-.claimed-month + .claimed-month {
+.claimed-month {
   margin-top: 8px;
 }
 
 .claimed-card img {
   width: 72px;
   height: 40px;
-}
-
-.game-side-date {
-  align-self: center;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .claimed-search {
@@ -1227,7 +1260,8 @@ button.health-status:hover {
 }
 
 /* Already on the account: still listed while live, dimmed so the rest stand out. */
-.game-card.claimed {
+.game-card.claimed > img,
+.game-card.claimed .game-title {
   opacity: 0.6;
 }
 

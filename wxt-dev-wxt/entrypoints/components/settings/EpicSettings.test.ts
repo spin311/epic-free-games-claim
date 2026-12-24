@@ -72,13 +72,6 @@ describe('EpicSettings Fab', () => {
     expect(licenseSelect()).toBeNull();
   });
 
-  it("says before Fab is switched on that its license agreement gets accepted", async () => {
-    await renderSettings();
-
-    expect(fabSwitch()?.checked).toBe(false);
-    expect(container.querySelector('.check-row.has-tip .info-tip__text')?.textContent).toContain("Fab's license agreement");
-  });
-
   it('shows no Fab switch while Epic is off', async () => {
     await setStorageItem('epicCheck', false);
     await renderSettings();

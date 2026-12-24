@@ -28,10 +28,11 @@ function NotifySwitch() {
                        onChange={e => handleChange(e.target.checked)}/>
                 {t("notifyNewGamesSwitch")}
             </label>
-            <a href={withSiteLanguage(FREE_GAMES_URL)} className="prompt-link switch-link" target="_blank"
-               rel="noopener noreferrer">
-                {t("freeGamesPageLink")}
-            </a>
+            <p className="hint switch-hint">
+                <a href={withSiteLanguage(FREE_GAMES_URL)} className="prompt-link" target="_blank" rel="noopener noreferrer">
+                    {t("freeGamesPageLink")}
+                </a>
+            </p>
             {hasFailed && <p className="hint hint-warn switch-hint" role="alert">{t("notificationsRequestFailed")}</p>}
         </div>
     );

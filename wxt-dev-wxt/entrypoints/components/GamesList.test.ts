@@ -29,16 +29,17 @@ async function renderList(freeGames: FreeGame[]) {
   await settle();
 }
 
-const button = (label: string, scope: ParentNode = container) =>
-  [...scope.querySelectorAll('button')].find((b) => b.textContent === label);
+const button = (label: string, scope: ParentNode = container) => scope.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 
 const titlesIn = (scope: ParentNode | null | undefined) =>
-  [...(scope?.querySelectorAll('.game-title [translate="no"]') ?? [])].map((e) => e.textContent);
+  [...(scope?.querySelectorAll('.game-title') ?? [])].map((e) => e.textContent);
 
 const mainTitles = () => titlesIn(container.querySelector(':scope > .tab-content > .game-list'));
 
 const section = (heading: RegExp) =>
   [...container.querySelectorAll('.folded-section')].find((e) => heading.test(e.querySelector('h2')?.textContent ?? ''));
+
+const toggle = (heading: RegExp) => section(heading)!.querySelector<HTMLButtonElement>('.section-toggle')!;
 
 const chip = (name: string) =>
   [...container.querySelectorAll<HTMLButtonElement>('.platform-filter .chip')]
@@ -71,7 +72,7 @@ describe('GamesList hidden games', () => {
 
     expect(mainTitles()).toEqual(['A', 'C']);
     expect(section(/^Hidden \(1\)$/)).toBeDefined();
-    act(() => button('Show', section(/^Hidden/))!.click());
+    act(() => toggle(/^Hidden/).click());
     expect(titlesIn(section(/^Hidden/))).toEqual(['B']);
 
     act(() => button('Unhide', section(/^Hidden/))!.click());
@@ -88,7 +89,8 @@ describe('GamesList hidden games', () => {
     await renderList([game('A')]);
 
     expect(titlesIn(section(/^Coming next/))).toEqual(['Soon']);
-    act(() => button('Show', section(/^Hidden/))!.click());
+    expect(button('Hide', section(/^Coming next/))).toBeNull();
+    act(() => toggle(/^Hidden/).click());
     expect(titlesIn(section(/^Hidden/))).toEqual(['Later']);
   });
 
@@ -97,7 +99,7 @@ describe('GamesList hidden games', () => {
     await setStorageItem('visiblePlatforms', [Platforms.Epic]);
 
     await renderList([game('A'), game('B'), game('C', Platforms.Epic), game('D', Platforms.Epic)]);
-    act(() => button('Show', section(/^Hidden/))!.click());
+    act(() => toggle(/^Hidden/).click());
 
     expect(mainTitles()).toEqual(['D']);
     expect(section(/^Hidden \(1\)$/)).toBeDefined();
@@ -116,9 +118,27 @@ describe('GamesList hidden games', () => {
     await setStorageItem('hiddenGames', [hiding('Mature')]);
 
     await renderList([game('A'), game('Mature', Platforms.Steam, { traits: { contentDescriptorIds: [3] } })]);
-    act(() => button('Show', section(/^Hidden/))!.click());
+    act(() => toggle(/^Hidden/).click());
 
     const hiddenCard = section(/^Hidden/)!.querySelector('.game-card')!;
     expect(hiddenCard.querySelector('.game-skipped')?.textContent).toBe('Skipped: mature content');
+  });
+});
+
+describe('GamesList cards', () => {
+  it('leaves the store\'s description out', async () => {
+    await renderList([game('A', Platforms.Epic, { description: 'A long store description.' })]);
+    expect(container.textContent).not.toContain('A long store description.');
+  });
+
+  it('folds Coming next with its heading', async () => {
+    await setStorageItem('futureGames', [game('Soon', Platforms.Epic, { future: true })]);
+    await renderList([game('A')]);
+    expect(toggle(/^Coming next/).getAttribute('aria-expanded')).toBe('true');
+
+    act(() => toggle(/^Coming next/).click());
+    await settle();
+
+    expect(titlesIn(section(/^Coming next/))).toEqual([]);
   });
 });
