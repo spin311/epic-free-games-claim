@@ -16,7 +16,7 @@ modules, with the page request injected. Hiding is a popup-only list (`hiddenGam
 **Spec:** `docs/superpowers/specs/2026-12-16-fab-assets-and-hidden-games-design.md`
 
 All paths below are relative to `wxt-dev-wxt/` unless they start with `.github/` or `docs/`. Run every command from
-`wxt-dev-wxt/` in the worktree `/Users/svit/Personal/epic-free-games-claim/.worktrees/fab-and-hidden` (branch
+`wxt-dev-wxt/` in the worktree `.worktrees/fab-and-hidden` (branch
 `feat/fab-and-hidden`, on `fix/store-filter`).
 
 ## Global Constraints

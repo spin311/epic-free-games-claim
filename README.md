@@ -14,11 +14,12 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 
 - Checks on browser start, every 1, 6 or 12 hours, or every day at a set hour, and when a new free Epic game comes out. Claim now runs a check immediately.
 - Epic Games Store: weekly free games, 100%-off sales, and free mobile games for Android and iOS (iOS in the EU only).
+- Fab: the limited-time free assets on Epic's asset store, off by default. It accepts Fab's license agreement for your account if you haven't yet.
 - Steam: free-to-keep games, with an optional minimum review score.
 - GOG: giveaways.
 - IndieGala: freebies and the daily Wheel of Fortune. Steam keys won on the wheel are activated automatically.
 - Prime Gaming: claims offers and redeems the codes on Amazon Games, Epic Games, GOG, Microsoft Store or Legacy Games. Requires Amazon Prime.
-- Lists current and upcoming free games, filterable by store.
+- Lists current and upcoming free games, filterable by store. Hide the ones you don't want to see; they are still claimed.
 - List-only mode: checks the stores and lists their free games without claiming any; claim the ones you want from their cards.
 - Keeps codes that could not be redeemed automatically in the popup, ready to copy.
 - Shows sign-in status for each store and explains store errors. Problems can be reported to GitHub from the popup.
@@ -36,7 +37,7 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 ## Setup
 
 1. Sign in to the stores you use, in the same browser.
-2. Open the popup and choose your stores and schedule. Steam and Epic Games are on by default. GOG, IndieGala and Prime Gaming ask for access to their site when you turn them on.
+2. Open the popup and choose your stores and schedule. Steam and Epic Games are on by default. GOG, IndieGala, Prime Gaming and Fab ask for access to their site when you turn them on.
 
 The first claim runs 30 minutes after installation.
 
@@ -49,7 +50,7 @@ It claims with the store accounts you're already signed in to, by clicking the s
 | Permission | Why |
 |---|---|
 | Steam and Epic Games | To find and claim their free games |
-| Other stores (GOG, IndieGala, Prime Gaming and more) | Only asked for when you turn one on |
+| Other stores (GOG, IndieGala, Prime Gaming, Fab and more) | Only asked for when you turn one on |
 | Tabs | To open a store page in the background and close it after the claim |
 | Scripting | To click the claim button on that page |
 | Alarms | To check on your schedule |
