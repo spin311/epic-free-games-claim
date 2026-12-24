@@ -51,7 +51,8 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 (Vitest), and `npm run build` (`wxt build`). No linter is configured. `.github/workflows/checks.yml`
 runs them, plus `build:firefox`, on every pull request and push to main, and a second job, `release-checks`,
 tries both builds against what current users run (`RELEASING.md`, code in `release/`): no new permission
-against the stores' versions, the popup in Chromium and Firefox, and Firefox's update from the store version
+against the stores' versions, the popup in Chromium and Firefox and in every catalog's language in Chromium
+(`release/popupLanguages.release.ts`: nothing cut off or untranslated), and Firefox's update from the store version
 with a long-time user's data (`release/userState.ts`). Translators follow
 `CONTRIBUTING.md`; a catalog's extra plural keys (`_zero`/`_two`/`_few`/`_many`) are the forms its
 language gives whole numbers, which `localeParity.test.ts` asks for and `tPlural` uses.
@@ -64,7 +65,7 @@ avoid an esbuild/jsdom `TextEncoder` clash. Test files live next to sources as `
 extension in Chromium. Every address resolves to a local server with a stand-in for each store (`epicStore.ts`,
 `steamStore.ts`, `gogStore.ts`, `indieGalaStore.ts`, `primeStore.ts`, and `redeemStores.ts` for the GOG, Microsoft and
 Legacy Games pages that take a Prime Gaming code), so no store is contacted and no captcha comes up. Epic's
-checkout is a page captured live; the other pages are written by hand with what the extension reads. A request a
+checkout is a page captured live (its `translated` scenario puts Swedish texts in it, the EU consent included); the other pages are written by hand with what the extension reads. A request a
 stand-in doesn't know fails the test. Prime Gaming's pages
 show what the extension reads, not what Luna serves today: the answer for an account without Prime, the account-linking
 page and Microsoft's redeem form are assumed. Firefox isn't covered. When claim code or a store's page
@@ -455,7 +456,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   is only a fallback. A signed-out answer still carries the offers, without claim state, and they are
   listed, so list-only mode shows them; the canary checks that), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
-  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134. `assertStoreOk` reads 429, 5xx, 407 (a proxy on the user's side asking for its login, #381) and 403 as "network": a 403 is a rate limit or bot check refusing this browser for now (Steam's search page and IndieGala's freebies page, #166, #168), so it waits out the grace (`StoreRefusedError`, a `NetworkError`), but unlike other network errors still opens the store's fallback tab, which a real browser may get through; only Luna's GraphQL keeps 403 as "changed", since there it means the Origin rule failed),
+  `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134. `assertStoreOk` reads 429, 5xx, 407 (a proxy on the user's side asking for its login, #381) and 403 as "network": a 403 is a rate limit or bot check refusing this browser for now (Steam's search page and IndieGala's freebies page, #166, #168), so it waits out the grace (`StoreRefusedError`, a `NetworkError`), but unlike other network errors still opens the store's fallback tab, which a real browser may get through (once that tab lists games, `settleRefusedCheck` records the check OK, #495); only Luna's GraphQL keeps 403 as "changed", since there it means the Origin rule failed),
   `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared
   list changes only through it, in the background: `epicClaimed` (an Epic claim tab sends `epicClaimed`),
   `epicUnavailable`, the claim attempts, `indieGalaClaimed`, `indieGalaGames`' marks and `pendingRedemptions`
@@ -630,8 +631,12 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   matched in Epic's 16 store languages (`epicLabels.ts`, one set per claim step, Epic's own messages read Dec 15 and
   17 2026): a signed-in account's page can come in its language despite `?lang=en-US` (#189, #193; unverified why).
   So is the checkout's "Add to library" (`freeOrder`, Epic's `epic.purchase.action.add_to_library`, read Dec 18 2026;
-  the checkout writes it in lower case; a Turkish one read as "changed" until 4.3.3, #391). The checkout's other labels
-  (the EU consent's "I accept", "Total", the paid ones) are English entries for now. "Buy Now" is
+  the checkout writes it in lower case; a Turkish one read as "changed" until 4.3.3, #391). The checkout's other built-in labels
+  (the EU consent's "I accept", "Total", the paid ones) are English. `epicPageLabels.ts`' `withCheckoutLabels` adds what
+  the checkout names itself, in any language, on each pass of Epic's and Fab's claims: its inline script carries
+  `add.to.library`, `pay.now` and `i.accept` (read Dec 24 2026 in two saved checkouts). A text that is also a paid label
+  is never taken for the free order or the consent. "Total" and the done text stay built in: a "Total" read off another
+  row could hold a free game back, and Epic's purchase also ends on the launcher dialog or "In Library". "Buy Now" is
   `priced` (a sale that ended, #186): the tab sends `epicClaimPriced`: no warning, and the game is not settled (only the region gate settles a game), so it is tried again after its retry interval (a day, or 3 hours when it ends within a day of the attempt: `epicRetryIntervalMs`). Epic's region gate ("This content is currently
   unavailable in your platform or region.", #103/#106, read from the gate's label and text in Epic's 16 store
   languages, read Dec 18 2026: a signed-in account's page can come in its language, and a Portuguese one was

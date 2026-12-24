@@ -1,4 +1,5 @@
 import { containsPhrase, EpicLabels, hasLabel } from "@/entrypoints/utils/epicLabels.ts";
+import { withCheckoutLabels } from "@/entrypoints/utils/epicPageLabels.ts";
 import { checkoutDocuments, isCheckoutDrawn, isStillFreeOrder, OrderReading, readOrder } from "@/entrypoints/utils/epicOrderTotal.ts";
 import { orderAfterClick, purchaseEndAtDeadline } from "@/entrypoints/utils/epicClaimEnd.ts";
 import { checkoutDeadlineAfterClick, renderedText } from "@/entrypoints/utils/epicPurchaseDone.ts";
@@ -192,9 +193,11 @@ class CheckoutRun {
     private hasCheckoutDrawn = false;
     private lastReading: OrderReading | null = null;
     private lastCheckout: Document | null = null;
+    private labels: EpicLabels;
 
     constructor(private readonly deps: FabCheckoutDeps, private readonly licenceNote: string | null) {
         this.buyAt = deps.now();
+        this.labels = deps.labels;
         this.deadline = this.buyAt + CHECKOUT_TIMEOUT_MS;
         this.trace = addCheckoutStep(startCheckoutTrace(this.buyAt), "Buy", this.buyAt);
     }
@@ -220,11 +223,12 @@ class CheckoutRun {
         if (checkout.length > 0) {
             this.hasCheckout = true;
             this.lastCheckout = checkout[0];
+            this.labels = withCheckoutLabels(deps.labels, checkout);
         }
         this.hasCheckoutDrawn ||= isCheckoutDrawn(checkout);
-        if (checkout.some((doc) => containsPhrase(deps.labels.done, renderedText(doc)))) return this.end("ordered", "confirmed");
+        if (checkout.some((doc) => containsPhrase(this.labels.done, renderedText(doc)))) return this.end("ordered", "confirmed");
         if (await this.holdForCaptcha(checkout)) return null;
-        if (this.isOrderClicked && orderAfterClick(checkout, deps.labels) === "stop") return this.end("changed", "paid order after Add to library");
+        if (this.isOrderClicked && orderAfterClick(checkout, this.labels) === "stop") return this.end("changed", "paid order after Add to library");
         const step = await this.orderStep(checkout);
         if (step) return step === "again" ? null : step;
         if (await this.consentStep(checkout)) return null;
@@ -268,7 +272,7 @@ class CheckoutRun {
     // "again": the pass did something, so the next one reads the checkout afresh.
     private async orderStep(checkout: Document[]): Promise<"again" | FabCheckoutEnd | null> {
         const { deps } = this;
-        const order = readOrder(checkout, deps.labels);
+        const order = readOrder(checkout, this.labels);
         if (!this.isOrderClicked) this.lastReading = order;
         if (order.kind !== "free" || this.clickedSteps.has("order")) return null;
         if (deps.capture) {
@@ -276,7 +280,7 @@ class CheckoutRun {
             return this.end("captured", "captured, not ordered");
         }
         await deps.wait(SETTLE_MS);
-        if (!isStillFreeOrder(checkoutDocuments(deps.frames(), deps.page), order.button, deps.labels)) return "again";
+        if (!isStillFreeOrder(checkoutDocuments(deps.frames(), deps.page), order.button, this.labels)) return "again";
         deps.click(order.button);
         this.clickedSteps.add("order");
         this.step(withoutPrice(order.button.textContent ?? "") || "free order");
@@ -293,10 +297,10 @@ class CheckoutRun {
         const { deps } = this;
         if (!this.isOrderClicked || this.clickedSteps.has("consent")) return false;
         const consent = checkout.flatMap((doc) => Array.from(doc.querySelectorAll<HTMLButtonElement>("button")))
-            .find((button) => !button.disabled && hasLabel(deps.labels.consent, button.textContent ?? ""));
+            .find((button) => !button.disabled && hasLabel(this.labels.consent, button.textContent ?? ""));
         if (!consent) return false;
         await deps.wait(SETTLE_MS);
-        if (orderAfterClick(checkoutDocuments(deps.frames(), deps.page), deps.labels) !== "go on") return false;
+        if (orderAfterClick(checkoutDocuments(deps.frames(), deps.page), this.labels) !== "go on") return false;
         deps.click(consent);
         this.clickedSteps.add("consent");
         this.step("consent");

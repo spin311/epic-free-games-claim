@@ -31,7 +31,8 @@ an update from breaking what already works for them.
     fails on what rules 1 and 2 forbid. A change made on purpose goes in `ACCEPTED_CHANGES` in
     `release/manifestGuard.ts`, with its reason.
   - Popup: a fresh install opens the popup and both tabs, and fails on any error in the popup or the
-    background, or on content wider than the popup.
+    background, or on content wider than the popup. In Chromium it opens in every catalog's language too, with games,
+    a sign-out and a warning on show, and fails on anything cut off or left untranslated.
   - Update: Firefox installs the store's version, stores a long-time user's data (`release/userState.ts`)
     and updates to the build. It fails when a stored key changed or went missing (other than those
     `MAY_CHANGE_ON_UPDATE` names, each with its reason), or when the popup doesn't show the stored games.

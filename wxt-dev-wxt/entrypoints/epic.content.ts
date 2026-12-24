@@ -48,6 +48,7 @@ import {
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import {BUILT_IN_EPIC_LABELS, EpicLabels, hasLabel} from "@/entrypoints/utils/epicLabels.ts";
+import {withCheckoutLabels} from "@/entrypoints/utils/epicPageLabels.ts";
 import {CHECKOUT_TURN_MAX_WAIT_MS, CHECKOUT_TURN_POLL_MAX_MS, GATE_HEARTBEAT_MS} from "@/entrypoints/utils/claimPacing.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
@@ -268,7 +269,7 @@ export default defineContentScript({
 
         function describeCheckout(screen?: string): string {
             if (!checkoutTrace) return screen === undefined ? 'no steps' : `no steps; showing: ${screen}`;
-            const labelsUsed = describeClaimLabels(orderLabelSeen, labels.fromPage, document.documentElement.lang);
+            const labelsUsed = describeClaimLabels(orderLabelSeen, checkoutLabels.fromPage, lastCheckout?.documentElement.lang || document.documentElement.lang);
             return describeCheckoutNote(checkoutTrace, Date.now(), withReloadNote(labelsUsed), screen);
         }
 
@@ -609,6 +610,8 @@ export default defineContentScript({
         let isOrderReported = false;
         // The last checkout frame seen, which the capture build keeps.
         let lastCheckout: Document | null = null;
+        // The built-in labels plus the ones the checkout names itself, from its latest pass.
+        let checkoutLabels: EpicLabels = labels;
         // Whether the checkout drew a button: at the deadline, one that never did is unfinished, not refused.
         let hasCheckoutDrawn = false;
         let getClickedAt = 0;
@@ -653,7 +656,10 @@ export default defineContentScript({
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
                 const checkout = checkoutDocuments(roots, document);
-                if (checkout.length > 0) lastCheckout = checkout[0];
+                if (checkout.length > 0) {
+                    lastCheckout = checkout[0];
+                    checkoutLabels = withCheckoutLabels(labels, checkout);
+                }
                 hasCheckoutDrawn ||= isCheckoutDrawn(checkout);
 
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
@@ -693,7 +699,7 @@ export default defineContentScript({
                     continue;
                 }
 
-                const step = await orderStep(checkout, labels, clickedSteps);
+                const step = await orderStep(checkout, checkoutLabels, clickedSteps);
                 if (step === 'refused') return { kind: 'refused' };
                 if (step === 'clicked') {
                     reportOrderPlaced();
@@ -702,10 +708,11 @@ export default defineContentScript({
                 if (step !== 'none') continue;
 
                 const consent = isOrderFree && !clickedSteps.has(CONSENT_STEP)
-                    ? findConfirmButton(roots, labels.consent)
+                    // The checkout's own texts count only in the checkout: a store page's button may read the same.
+                    ? findConfirmButton(checkout, checkoutLabels.consent) ?? findConfirmButton(roots, labels.consent)
                     : null;
                 if (consent) {
-                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots(), document), labels) === 'go on';
+                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots(), document), checkoutLabels) === 'go on';
                     if (await clickOnce(consent, CONSENT_STEP, clickedSteps, isOrderUnchanged)) {
                         deadline = checkoutDeadlineAfterClick(deadline, Date.now());
                     }

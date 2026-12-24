@@ -24,13 +24,13 @@ export function backgroundCrashes(activityLog: unknown): string[] {
   return entries.map((entry) => String(entry.text)).filter((text) => text.startsWith('error in background'));
 }
 
-export async function startChrome(): Promise<{ context: BrowserContext; worker: Worker; extensionId: string }> {
+export async function startChrome(build: string = CHROME_BUILD): Promise<{ context: BrowserContext; worker: Worker; extensionId: string }> {
   const context = await chromium.launchPersistentContext('', {
     // The "chromium" channel is the full browser, whose headless mode runs extensions.
     channel: 'chromium',
     headless: true,
     locale: 'en-US',
-    args: [`--disable-extensions-except=${CHROME_BUILD}`, `--load-extension=${CHROME_BUILD}`],
+    args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 30_000 });
   return { context, worker, extensionId: new URL(worker.url()).host };

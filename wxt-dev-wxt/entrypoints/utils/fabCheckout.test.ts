@@ -299,6 +299,27 @@ describe('runFabCheckout', () => {
     expect(h.clicks).toEqual(['Buy now', 'Add to library', 'I Accept']);
   });
 
+  const SWEDISH = '<script>window.i18n = {"add.to.library":"Lägg till i biblioteket","pay.now":"Betala nu","i.accept":"Jag godkänner"}</script>';
+
+  it("orders and consents with the texts the checkout names itself", async () => {
+    const h = harness(listingPage(), {
+      onClick: (el, hh) => {
+        const label = (el.textContent ?? '').trim();
+        if (label === 'Buy now') hh.setCheckout(checkoutFrame(`<button>Lägg till i biblioteket</button>${SWEDISH}`));
+        if (label === 'Lägg till i biblioteket') hh.setCheckout(checkoutFrame(`<button>Jag godkänner</button>${SWEDISH}`));
+        if (label === 'Jag godkänner') hh.setClose('WasSuccessful');
+      },
+    });
+    expect((await runFabCheckout({ uid: PROFESSIONAL.uid, licence: null }, h.deps)).kind).toBe('ordered');
+    expect(h.clicks).toEqual(['Buy now', 'Lägg till i biblioteket', 'Jag godkänner']);
+  });
+
+  it("orders nothing while a paid button in the checkout's own language shows", async () => {
+    const h = harness(listingPage(), { onClick: fabFlow(`<button>Lägg till i biblioteket</button><button>Betala nu</button>${SWEDISH}`) });
+    expect((await runFabCheckout({ uid: PROFESSIONAL.uid, licence: null }, h.deps)).kind).not.toBe('ordered');
+    expect(h.clicks).toEqual(['Buy now']);
+  });
+
   it('saves the checkout in the capture build and orders nothing', async () => {
     const h = harness(listingPage(), { onClick: fabFlow() });
     const capture = vi.fn(async () => {});
