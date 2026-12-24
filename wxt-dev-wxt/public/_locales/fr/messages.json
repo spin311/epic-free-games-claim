@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "à"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Vérifie aussi dès que le prochain jeu gratuit d'Epic est disponible."
+  },
   "scheduleHourTooltip": {
     "message": "La vérification du jour attend cette heure ; si le navigateur est fermé à ce moment-là, elle se lance à sa prochaine ouverture ce jour-là."
   },
@@ -261,7 +264,7 @@
     "message": "Toutes les 12 heures"
   },
   "frequencyDaily": {
-    "message": "Une fois par jour"
+    "message": "Tous les jours"
   },
   "storesLabel": {
     "message": "Boutiques"

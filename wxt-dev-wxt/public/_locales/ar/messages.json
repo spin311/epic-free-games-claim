@@ -350,6 +350,9 @@
   "scheduleAtLabel": {
     "message": "في"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "يفحص أيضًا عند توفر لعبة Epic المجانية التالية."
+  },
   "scheduleHourTooltip": {
     "message": "ينتظر فحص اليوم هذه الساعة؛ إذا كان المتصفح مغلقًا حينها، يعمل عند فتحه في ذلك اليوم."
   },
@@ -369,7 +372,7 @@
     "message": "كل 12 ساعة"
   },
   "frequencyDaily": {
-    "message": "مرة كل يوم"
+    "message": "كل يوم"
   },
   "storesLabel": {
     "message": "المتاجر"

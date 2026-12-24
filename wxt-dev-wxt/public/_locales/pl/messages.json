@@ -296,6 +296,9 @@
   "scheduleAtLabel": {
     "message": "o"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Sprawdza też, gdy tylko pojawi się kolejna darmowa gra Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Codzienne sprawdzanie czeka na tę godzinę. Jeśli przeglądarka będzie wtedy zamknięta, sprawdzanie odbędzie się po jej otwarciu tego samego dnia."
   },
@@ -315,7 +318,7 @@
     "message": "Co 12 godzin"
   },
   "frequencyDaily": {
-    "message": "Raz dziennie"
+    "message": "Codziennie"
   },
   "storesLabel": {
     "message": "Sklepy"

@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "um"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Prüft auch, sobald Epics nächstes Gratis-Spiel verfügbar ist."
+  },
   "scheduleHourTooltip": {
     "message": "Die tägliche Prüfung wartet auf diese Stunde; ist der Browser dann geschlossen, läuft sie beim nächsten Öffnen an diesem Tag."
   },
@@ -261,7 +264,7 @@
     "message": "Alle 12 Stunden"
   },
   "frequencyDaily": {
-    "message": "Einmal täglich"
+    "message": "Täglich"
   },
   "storesLabel": {
     "message": "Stores"

@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "lúc"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Cũng kiểm tra ngay khi game miễn phí tiếp theo của Epic ra mắt."
+  },
   "scheduleHourTooltip": {
     "message": "Lần kiểm tra trong ngày sẽ chờ đến giờ này; nếu lúc đó trình duyệt đang đóng, nó sẽ chạy khi bạn mở lại trong ngày."
   },
@@ -261,7 +264,7 @@
     "message": "Mỗi 12 giờ"
   },
   "frequencyDaily": {
-    "message": "Mỗi ngày một lần"
+    "message": "Mỗi ngày"
   },
   "storesLabel": {
     "message": "Cửa hàng"

@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "เวลา"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "ตรวจสอบทันทีที่เกมฟรีเกมถัดไปของ Epic เปิดให้รับด้วย"
+  },
   "scheduleHourTooltip": {
     "message": "การตรวจสอบประจำวันจะรอถึงชั่วโมงนี้ ถ้าตอนนั้นปิดเบราว์เซอร์อยู่ จะตรวจสอบเมื่อเปิดเบราว์เซอร์ครั้งถัดไปในวันนั้น"
   },
@@ -261,7 +264,7 @@
     "message": "ทุก 12 ชั่วโมง"
   },
   "frequencyDaily": {
-    "message": "วันละครั้ง"
+    "message": "ทุกวัน"
   },
   "storesLabel": {
     "message": "ร้านค้า"

@@ -279,11 +279,15 @@
   },
   "scheduleCheckLabel": {
     "message": "Check",
-    "description": "Settings: label before the dropdown for how often the stores are checked. The row reads \"Check [Once a day] at [Any time]\"; each label names the dropdown after it."
+    "description": "Settings: label before the dropdown for how often the stores are checked. The row reads \"Check [Every day] at [Any time]\"; each label names the dropdown after it."
   },
   "scheduleAtLabel": {
     "message": "at",
-    "description": "Settings: label before the time-of-day dropdown, shown only for \"Once a day\". The row reads \"Check [Once a day] at [Any time]\"."
+    "description": "Settings: label before the time-of-day dropdown, shown only for \"Every day\". The row reads \"Check [Every day] at [Any time]\"."
+  },
+  "scheduleFrequencyTooltip": {
+    "message": "Also checks as soon as Epic's next free game is out.",
+    "description": "Tooltip on the how-often dropdown, on every choice but \"On browser start\": besides the chosen schedule, the stores are checked when a new free Epic game becomes claimable. Keep Epic in English."
   },
   "scheduleHourTooltip": {
     "message": "The day's check waits for this hour; if the browser is closed then, it runs when you next open it that day.",
@@ -310,7 +314,7 @@
     "description": "Option of the how-often dropdown."
   },
   "frequencyDaily": {
-    "message": "Once a day",
+    "message": "Every day",
     "description": "Option of the how-often dropdown (the default)."
   },
   "storesLabel": {

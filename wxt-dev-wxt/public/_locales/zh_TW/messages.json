@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "時間"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Epic 的下一款免費遊戲上線時也會檢查。"
+  },
   "scheduleHourTooltip": {
     "message": "當天的檢查會等到這個時間；如果那時瀏覽器沒開，會在你當天下次開啟瀏覽器時執行。"
   },
@@ -261,7 +264,7 @@
     "message": "每 12 小時"
   },
   "frequencyDaily": {
-    "message": "每天一次"
+    "message": "每天"
   },
   "storesLabel": {
     "message": "商店"

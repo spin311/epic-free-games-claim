@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "時刻"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Epicの次の無料ゲームが公開されたときにも確認します。"
+  },
   "scheduleHourTooltip": {
     "message": "その日の確認はこの時刻まで待ちます。ブラウザが閉じている場合は、その日に次に開いたときに実行されます。"
   },
@@ -261,7 +264,7 @@
     "message": "12時間ごと"
   },
   "frequencyDaily": {
-    "message": "1日1回"
+    "message": "毎日"
   },
   "storesLabel": {
     "message": "ストア"

@@ -269,6 +269,9 @@
   "scheduleAtLabel": {
     "message": "čas:"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Skontroluje aj hneď, ako Epic sprístupní ďalšiu hru zadarmo."
+  },
   "scheduleHourTooltip": {
     "message": "Denná kontrola počká na túto hodinu. Ak je vtedy prehliadač zatvorený, prebehne po jeho otvorení v ten istý deň."
   },
@@ -288,7 +291,7 @@
     "message": "Každých 12 hodín"
   },
   "frequencyDaily": {
-    "message": "Raz denne"
+    "message": "Každý deň"
   },
   "storesLabel": {
     "message": "Obchody"

@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "orario"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Controlla anche appena esce il prossimo gioco gratuito di Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Il controllo giornaliero parte a quest'ora; se il browser è chiuso, viene fatto appena lo riapri in giornata."
   },
@@ -261,7 +264,7 @@
     "message": "Ogni 12 ore"
   },
   "frequencyDaily": {
-    "message": "Una volta al giorno"
+    "message": "Ogni giorno"
   },
   "storesLabel": {
     "message": "Store"

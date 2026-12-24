@@ -351,7 +351,7 @@ select {
 
 /* Each dropdown at least as wide as its chosen option, so a translation too
    long for one row moves "at [hour]" to its own line instead of cutting the
-   text. The 8.5em floor is above English's chosen options ("Once a day",
+   text. The 8.5em floor is above English's chosen options ("Every day",
    "Any time", the hours), so both dropdowns stay the same width as without
    this. Browsers without field-sizing keep the plain one-line row. */
 @supports (field-sizing: content) {
@@ -388,7 +388,8 @@ select {
   gap: 2px 6px;
 }
 
-.switch-row .hint {
+.switch-row .hint,
+.switch-row .switch-hint {
   flex-basis: 100%;
 }
 
@@ -918,6 +919,16 @@ button.health-status:hover {
 
 .prompt-link:hover {
   color: var(--text);
+  text-decoration: underline;
+}
+
+.free-games-link {
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.free-games-link:hover {
   text-decoration: underline;
 }
 

@@ -12,7 +12,7 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 
 ## Features
 
-- Checks on browser start, every 1, 6 or 12 hours, or once a day at a set hour. Claim now runs a check immediately.
+- Checks on browser start, every 1, 6 or 12 hours, or every day at a set hour, and when a new free Epic game comes out. Claim now runs a check immediately.
 - Epic Games Store: weekly free games, 100%-off sales, and free mobile games for Android and iOS (iOS in the EU only).
 - Steam: free-to-keep games, with an optional minimum review score.
 - GOG: giveaways.

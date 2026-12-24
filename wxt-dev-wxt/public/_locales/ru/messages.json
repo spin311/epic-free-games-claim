@@ -296,6 +296,9 @@
   "scheduleAtLabel": {
     "message": "в"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Также проверяет, как только выходит следующая бесплатная игра Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Ежедневная проверка ждёт этого часа. Если браузер тогда закрыт, она пройдёт при следующем запуске в тот же день."
   },
@@ -315,7 +318,7 @@
     "message": "Каждые 12 часов"
   },
   "frequencyDaily": {
-    "message": "Раз в день"
+    "message": "Каждый день"
   },
   "storesLabel": {
     "message": "Магазины"

@@ -242,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "saat"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Epic'in sıradaki ücretsiz oyunu çıkar çıkmaz da kontrol eder."
+  },
   "scheduleHourTooltip": {
     "message": "Günün kontrolü bu saati bekler; tarayıcı o saatte kapalıysa o gün tekrar açtığınızda çalışır."
   },
@@ -261,7 +264,7 @@
     "message": "12 saatte bir"
   },
   "frequencyDaily": {
-    "message": "Günde 1"
+    "message": "Her gün"
   },
   "storesLabel": {
     "message": "Mağazalar"

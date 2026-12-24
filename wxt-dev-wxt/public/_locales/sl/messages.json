@@ -296,6 +296,9 @@
   "scheduleAtLabel": {
     "message": "ob"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Preveri tudi takoj, ko je na voljo naslednja brezplačna igra v trgovini Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Dnevno preverjanje počaka na to uro. Če je brskalnik takrat zaprt, se zažene, ko ga isti dan znova odprete."
   },
@@ -315,7 +318,7 @@
     "message": "Vsakih 12 ur"
   },
   "frequencyDaily": {
-    "message": "Enkrat na dan"
+    "message": "Vsak dan"
   },
   "storesLabel": {
     "message": "Trgovine"
