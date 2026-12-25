@@ -6961,7 +6961,7 @@ describe('Epic claims, one at a time', () => {
   describe("Epic's track beside the other stores", () => {
     const steamGame = (id: string) =>
       ({ title: id, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${id}/`, img: '' });
-    const storeOf = (url: string) => (url.includes('epicgames.com') ? 'Epic' : 'Steam');
+    const storeOf = (url: string) => (isOnHost(url, 'store.epicgames.com') ? 'Epic' : 'Steam');
 
     // Each store's listing stubbed: it lists `afterMs` into the run (on the virtual clock) and claims `games`.
     function tracksRunner(...args: Parameters<typeof pacedRunner>) {
@@ -7001,7 +7001,7 @@ describe('Epic claims, one at a time', () => {
 
     it("lists and claims Steam's games in the first minute while a captcha holds an Epic claim tab for 10 minutes, and ends the run once that tab closes", async () => {
       const { runner, opened, listing, listedAt, runToEnd } = tracksRunner(
-        (url) => (url.includes('epicgames.com') ? 10 * MINUTE : MINUTE), undefined, { isScheduled: true },
+        (url) => (isOnHost(url, 'store.epicgames.com') ? 10 * MINUTE : MINUTE), undefined, { isScheduled: true },
       );
       runner.getEpicGamesList = listing('Epic', [epicGame('a')]);
       runner.getSteamGamesList = listing('Steam', [steamGame('1')]);
@@ -7032,7 +7032,7 @@ describe('Epic claims, one at a time', () => {
 
     it("keeps Epic's count in the header while Steam's claims open their tabs and end", async () => {
       const { runner, at, listing, runToEnd, progressAtTabs } = tracksRunner(
-        (url) => (url.includes('epicgames.com') ? 20_000 : MINUTE), undefined, { isScheduled: true },
+        (url) => (isOnHost(url, 'store.epicgames.com') ? 20_000 : MINUTE), undefined, { isScheduled: true },
       );
       runner.getEpicGamesList = listing('Epic', [epicGame('a'), epicGame('b'), epicGame('c')]);
       runner.getSteamGamesList = listing('Steam', [steamGame('1'), steamGame('2')], 40_000);
