@@ -13,6 +13,8 @@ import {
 const STORE_ID = 'mndghaafpgiinfecbbbcppppiblmjepk';
 const chrome = { isFirefox: false, extensionId: STORE_ID };
 const firefox = { isFirefox: true, extensionId: '{116f2aed-395e-42cd-8bf1-1b221519911d}' };
+const EDGE_ID = 'gbalfnahflaihgdommibmfopogdgcnjn';
+const edge = { isFirefox: false, extensionId: EDGE_ID };
 const unpacked = { isFirefox: false, extensionId: 'abcdefghijklmnopabcdefghijklmnop' };
 
 describe('getReviewUrl', () => {
@@ -26,7 +28,11 @@ describe('getReviewUrl', () => {
     );
   });
 
-  it('returns null for any other Chromium id (unpacked, Edge listing)', () => {
+  it('returns the Edge Add-ons listing for the Edge store id', () => {
+    expect(getReviewUrl(edge)).toBe(`https://microsoftedge.microsoft.com/addons/detail/free-game-claimer/${EDGE_ID}`);
+  });
+
+  it('returns null for any other Chromium id (unpacked)', () => {
     expect(getReviewUrl(unpacked)).toBeNull();
   });
 });
@@ -39,6 +45,7 @@ describe('shouldShowReviewPrompt', () => {
   it('shows at the threshold when unanswered', () => {
     expect(shouldShowReviewPrompt(REVIEW_PROMPT_MIN_CLAIMED, null, chrome)).toBe(true);
     expect(shouldShowReviewPrompt(10, undefined, firefox)).toBe(true);
+    expect(shouldShowReviewPrompt(10, null, edge)).toBe(true);
   });
 
   it('stays hidden forever after either answer', () => {
