@@ -6,6 +6,8 @@ A browser extension that claims free games from the Epic Games Store, Steam, GOG
 
 [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme)
 
+See what's free right now on Epic Games, Steam, GOG and other stores: [svitspindler.com/free-games](https://svitspindler.com/free-games). No extension needed.
+
 On a phone? On Android it runs in Firefox for Android: install it from the same Firefox Add-ons page (version 4.2.0 and later). There's no version for Chrome on Android or for iPhone.
 
 ## Features
