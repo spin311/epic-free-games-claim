@@ -14,7 +14,7 @@ const EXTENSION_LOCALES_DIR = path.join(import.meta.dirname, "..", "..", "wxt-de
 const LOCALE_PATTERN = /^[a-z]{2,3}(_([A-Z]{2}|\d{3}))?$/;
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 
-const plainText = (html) => html.replace(/<[^>]*>?/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]).trim();
+const plainText = (html) => html.split(/<[^>]*>?/).join("").replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]).trim();
 
 // Each screenshot page's headline (h) and subline (s).
 function englishCaptions() {
