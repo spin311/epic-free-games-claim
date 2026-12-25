@@ -120,8 +120,8 @@ describe('countEpicOwnedButtons', () => {
 });
 
 describe('checkoutDeadlineAfterClick', () => {
-  it('gives the checkout 30 s more after a click near the deadline', () => {
-    expect(checkoutDeadlineAfterClick(40_000, 39_000)).toBe(69_000);
+  it('gives the checkout a minute more after a click near the deadline', () => {
+    expect(checkoutDeadlineAfterClick(40_000, 39_000)).toBe(99_000);
   });
 
   it('never shortens a later deadline (a captcha wait)', () => {

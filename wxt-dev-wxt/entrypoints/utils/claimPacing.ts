@@ -7,7 +7,7 @@ export const EPIC_RECENT_ORDERS_KEY = "epicRecentOrders";
 
 // A claim tab closes itself after at most 10 minutes of captcha or Cloudflare check; the rest is for
 // the checkout around them (2 minutes, more after each click) and a page reloaded for its buy button (about 65 s
-// more before "Get"): about 13.5 minutes, so a slow page load still fits.
+// more before "Get"): about 14.5 minutes, so a normal page load still fits.
 export const EPIC_CLAIM_TAB_MAX_WAIT_MS = 15 * 60_000;
 
 // Chrome ends an MV3 worker after ~30 s without an event or extension API call (a pending timer

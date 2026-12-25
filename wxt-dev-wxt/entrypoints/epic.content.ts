@@ -722,6 +722,13 @@ export default defineContentScript({
                 await showStalledCheckout();
                 await wait(250);
             }
+            // A slowed background tab's last pause can take seconds: the order may have finished during it.
+            const doneLate = readEpicPurchaseDone(document, getSearchRoots(), ownedAtGet, labels);
+            if (doneLate) {
+                traceStep(doneLate);
+                reportOrderPlaced();
+                return { kind: 'done' };
+            }
             const end = purchaseEndAtDeadline(lastOrderReading, hasCheckoutDrawn,
                 { orderClicked: isOrderFree, captchaPending: isCaptchaPending });
             if (end.kind === 'timeout') return end;

@@ -207,7 +207,8 @@ class CheckoutRun {
             const end = await this.pass();
             if (end) return end;
         }
-        return this.endAtDeadline();
+        // A slowed background tab's last pause can take seconds: the order may have finished during it.
+        return this.readDone() ?? this.endAtDeadline();
     }
 
     // A captcha's wait outlasts the checkout's own deadline.
@@ -217,8 +218,6 @@ class CheckoutRun {
 
     private async pass(): Promise<FabCheckoutEnd | null> {
         const { deps } = this;
-        const closed = this.readClose();
-        if (closed) return closed;
         const checkout = checkoutDocuments(deps.frames(), deps.page);
         if (checkout.length > 0) {
             this.hasCheckout = true;
@@ -226,7 +225,8 @@ class CheckoutRun {
             this.labels = withCheckoutLabels(deps.labels, checkout);
         }
         this.hasCheckoutDrawn ||= isCheckoutDrawn(checkout);
-        if (checkout.some((doc) => containsPhrase(this.labels.done, renderedText(doc)))) return this.end("ordered", "confirmed");
+        const done = this.readDone();
+        if (done) return done;
         if (await this.holdForCaptcha(checkout)) return null;
         if (this.isOrderClicked && orderAfterClick(checkout, this.labels) === "stop") return this.end("changed", "paid order after Add to library");
         const step = await this.orderStep(checkout);
@@ -238,6 +238,13 @@ class CheckoutRun {
         }
         await deps.wait(POLL_MS);
         return null;
+    }
+
+    private readDone(): FabCheckoutEnd | null {
+        const closed = this.readClose();
+        if (closed) return closed;
+        const checkout = checkoutDocuments(this.deps.frames(), this.deps.page);
+        return checkout.some((doc) => containsPhrase(this.labels.done, renderedText(doc))) ? this.end("ordered", "confirmed") : null;
     }
 
     private readClose(): FabCheckoutEnd | null {

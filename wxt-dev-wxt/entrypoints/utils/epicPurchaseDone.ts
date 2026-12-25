@@ -16,9 +16,9 @@ const LAUNCHER_PROMPT_SELECTOR = [
     "#launcher-onboard-install-retry-title",
 ].join(", ");
 
-// How long the checkout gets after each click on its buttons: orders have
-// taken up to 16 s to confirm after "Add to library".
-export const AFTER_CHECKOUT_CLICK_MS = 30_000;
+// How long the checkout gets after each click on its buttons: orders took up to 32 s to confirm in problem
+// reports (Dec 2026), and about 50 s in a slowed Firefox background tab.
+export const AFTER_CHECKOUT_CLICK_MS = 60_000;
 
 // `roots`: every document the checkout can render in (the page and its same-origin frames);
 // `ownedAtGet`: countEpicOwnedButtons(page, labels) just before "Get" was clicked.

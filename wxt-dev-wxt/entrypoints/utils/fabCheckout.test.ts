@@ -97,6 +97,22 @@ describe('runFabCheckout', () => {
     expect(h.deps.onOrderClicked).toHaveBeenCalledTimes(1);
   });
 
+  // A slowed hidden tab's last pause can outlast the deadline.
+  it('counts an order that finished during the last pause before the deadline', async () => {
+    const h = harness(listingPage(), {
+      onClick: (el, hh) => { if ((el.textContent ?? '').trim() === 'Buy now') hh.setCheckout(checkoutFrame(FREE_CHECKOUT)); },
+    });
+    const wait = h.deps.wait;
+    h.deps.wait = async (ms) => {
+      await wait(ms);
+      if (h.now() < 119_000) return;
+      await wait(4_000);
+      h.setClose('WasSuccessful');
+    };
+    const end = await runFabCheckout({ uid: PROFESSIONAL.uid, licence: null }, h.deps);
+    expect(end).toEqual({ kind: 'ordered', note: expect.stringContaining('closed as done') });
+  });
+
   it("reads no confirmation from a checkout without layout, whose innerText holds its scripts too", async () => {
     const loading = checkoutFrame(FREE_CHECKOUT);
     Object.defineProperty(loading.body, 'innerText', { value: `Add to library {"all.yours":"It's all yours"}` });
