@@ -2,6 +2,8 @@
 
 Issues and pull requests are welcome. If a store stopped working, use Report a problem in the popup: it fills in the details needed to fix it.
 
+Report a security problem privately, as described in [SECURITY.md](SECURITY.md). Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Code
 
 The extension is in `wxt-dev-wxt/`. Before you open a pull request, run `npm run compile` and `npm test` there. The Checks workflow runs both, plus the Chrome and Firefox builds, on every pull request.
