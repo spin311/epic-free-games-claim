@@ -52,7 +52,7 @@ export interface FabCheckoutDeps {
 
 const PAGE_WAIT_MS = 30_000;
 const MENU_WAIT_MS = 5_000;
-// As Epic's claims: 120 s from the click, at least 30 s after each click in the checkout (#386: slow hidden tabs).
+// As Epic's claims: 120 s from the click, at least 60 s after each click in the checkout (#386: slow hidden tabs).
 const CHECKOUT_TIMEOUT_MS = 120_000;
 const CHECKOUT_STALL_MS = 30_000;
 const CAPTCHA_WAIT_MS = 10 * 60_000;

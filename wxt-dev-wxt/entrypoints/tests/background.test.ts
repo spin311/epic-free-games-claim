@@ -8030,6 +8030,21 @@ describe('a run left unfinished', () => {
     expect(await getStorageItem('epicClaimAttempts')).toEqual({ [earlier]: '2026-12-25T08:00:00.000Z' });
   });
 
+  // A restarted Firefox brings the claim tab back unloaded: nothing in it finishes the claim.
+  it('does not count an unloaded tab as a claim in progress', async () => {
+    const url = 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97';
+    const query = vi.spyOn(fakeBrowser.tabs, 'query');
+    const runner = Object.create(background);
+    try {
+      query.mockResolvedValue([{ url, discarded: true }] as never);
+      expect(await runner.openEpicProductKeys()).toEqual(new Set());
+      query.mockResolvedValue([{ url, discarded: false }] as never);
+      expect(await runner.openEpicProductKeys()).toEqual(new Set(['p/sea-of-stars-c9cf97']));
+    } finally {
+      query.mockRestore();
+    }
+  });
+
   it('keeps the attempt whose tab is still open after the worker stopped', async () => {
     const attempts = { 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97': '2026-12-25T09:13:41.215Z' };
     await setStorageItem('isClaiming', true);

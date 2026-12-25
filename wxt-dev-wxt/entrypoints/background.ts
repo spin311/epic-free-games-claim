@@ -2547,7 +2547,8 @@ export const background = {
   // Separate so tests can stand in for the tabs API.
   async openEpicProductKeys(): Promise<Set<string>> {
     const tabs = await browser.tabs.query({ url: "https://store.epicgames.com/*" });
-    return new Set(tabs.map((tab) => epicProductKey(tab.url ?? "")).filter((key): key is string => key !== null));
+    // A restarted Firefox restores a claim tab unloaded, so no claim runs in it.
+    return new Set(tabs.filter((tab) => !tab.discarded).map((tab) => epicProductKey(tab.url ?? "")).filter((key): key is string => key !== null));
   },
 
   async getSteamGamesList(shouldClaim: boolean = true, force: boolean = false) {
