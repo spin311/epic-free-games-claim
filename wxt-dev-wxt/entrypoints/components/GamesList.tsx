@@ -2,6 +2,7 @@ import {ReactNode} from "react";
 import GameCard from "@/entrypoints/components/GameCard.tsx";
 import {ManualClaimBtn} from "@/entrypoints/components/ManualClaimBtn.tsx";
 import PendingRedemptions from "@/entrypoints/components/PendingRedemptions.tsx";
+import {useEnabledStores} from "@/entrypoints/hooks/useEnabledStores.ts";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
@@ -25,7 +26,9 @@ interface GamesListProps {
 const cardKey = (game: FreeGame) => `${game.platform}|${game.store ?? ''}|${game.link}|${game.title}`;
 
 function GamesList({freeGames, newGames}: GamesListProps) {
-    const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? []);
+    const enabledStores = useEnabledStores();
+    const futureGames = withoutEnded(useStorageValue<FreeGame[]>("futureGames") ?? [])
+        .filter((game) => enabledStores.includes(game.platform));
     const [showFutureGames, setShowFutureGames] = useStorage<boolean>("showFutureGames", true);
     const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("visiblePlatforms", ALL_PLATFORMS);
     const chipPlatforms = platformsWithGames([...freeGames, ...futureGames]);
