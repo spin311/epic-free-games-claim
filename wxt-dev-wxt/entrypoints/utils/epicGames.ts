@@ -81,7 +81,7 @@ export function pruneProductKeys(stored: unknown, isKept: (key: string) => boole
 export function withEpicEnglishLocale(url: string): string {
   try {
     const parsed = new URL(url);
-    if (parsed.hostname.endsWith("epicgames.com")) {
+    if (parsed.hostname === "epicgames.com" || parsed.hostname.endsWith(".epicgames.com")) {
       parsed.searchParams.set("lang", "en-US");
       return parsed.toString();
     }
