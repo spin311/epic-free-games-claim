@@ -1,0 +1,899 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Claim game gratis otomatis dari Epic Games Store, Steam, GOG, IndieGala, dan Prime Gaming. Cukup tetap login."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "id"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ game sudah di-claim",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ game sudah di-claim",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "Sedang claim…"
+  },
+  "headerClaimingProgress": {
+    "message": "Claim $CURRENT$ dari $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "lastCheckJustNow": {
+    "message": "Baru saja dicek"
+  },
+  "lastCheckToday": {
+    "message": "Dicek jam $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Dicek $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ game baru",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ game baru",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "tidak ada game baru"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "gameNewTag": {
+    "message": "Baru"
+  },
+  "sponsorPill": {
+    "message": "Donasi"
+  },
+  "sponsorPillTooltip": {
+    "message": "Donasi sekali atau bulanan. Mulai $$5 per bulan, namamu masuk README."
+  },
+  "tabsLabel": {
+    "message": "Bagian"
+  },
+  "settingsTab": {
+    "message": "Settings"
+  },
+  "freeGamesTab": {
+    "message": "Game Gratis"
+  },
+  "claimedTab": {
+    "message": "Sudah Claim"
+  },
+  "claimedEmpty": {
+    "message": "Game yang di-claim extension akan muncul di sini."
+  },
+  "claimedSearchLabel": {
+    "message": "Cari game yang sudah di-claim"
+  },
+  "claimedSearchEmpty": {
+    "message": "Tidak ada game yang cocok."
+  },
+  "claimedOlderNote": {
+    "message": "Game yang di-claim sebelum versi 4.3 mungkin tidak ada."
+  },
+  "claimedExport": {
+    "message": "Export CSV"
+  },
+  "autoClaimSwitch": {
+    "message": "Auto-claim"
+  },
+  "autoClaimPaused": {
+    "message": "pause"
+  },
+  "claimNowButton": {
+    "message": "Claim sekarang"
+  },
+  "claimNowButtonBusy": {
+    "message": "Sedang claim…"
+  },
+  "checkNowButton": {
+    "message": "Cek sekarang"
+  },
+  "checkNowButtonBusy": {
+    "message": "Mengecek…"
+  },
+  "listOnlySwitch": {
+    "message": "List saja, jangan claim"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Notifikasi game baru"
+  },
+  "freeGamesPageLink": {
+    "message": "Lihat semua game gratis"
+  },
+  "notificationsRequestFailed": {
+    "message": "Browser tidak mengizinkan extension ini menampilkan notifikasi. Izinkan di settings extension browser, lalu coba lagi."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ game gratis baru",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ game gratis baru",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "Cek"
+  },
+  "scheduleAtLabel": {
+    "message": "jam"
+  },
+  "scheduleHourTooltip": {
+    "message": "Cek hari itu menunggu jam ini; kalau browser tertutup, cek jalan saat browser dibuka lagi hari itu."
+  },
+  "scheduleAnyTime": {
+    "message": "Kapan saja"
+  },
+  "frequencyBrowserStart": {
+    "message": "Saat browser dibuka"
+  },
+  "frequencyHourly": {
+    "message": "Tiap jam"
+  },
+  "frequencyEvery6Hours": {
+    "message": "Tiap 6 jam"
+  },
+  "frequencyEvery12Hours": {
+    "message": "Tiap 12 jam"
+  },
+  "frequencyDaily": {
+    "message": "Sekali sehari"
+  },
+  "storesLabel": {
+    "message": "Store"
+  },
+  "loginLoggedIn": {
+    "message": "Sudah login"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Sudah login per claim run terakhir"
+  },
+  "loginLogIn": {
+    "message": "Login"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: belum login, jadi game gratisnya tidak bisa di-claim.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "loginSignedOutTooltip": {
+    "message": "Belum login per claim run terakhir, jadi game gratis tidak bisa di-claim. Klik untuk login."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Belum dicek. Klik untuk login."
+  },
+  "primeNoMembership": {
+    "message": "Tidak ada Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Sudah login, tapi akun Amazon ini tidak punya membership Prime, jadi offer Prime Gaming tidak bisa di-claim."
+  },
+  "healthNetwork": {
+    "message": "Store tidak terjangkau"
+  },
+  "healthChanged": {
+    "message": "Store berubah"
+  },
+  "healthCaptcha": {
+    "message": "Perlu captcha"
+  },
+  "healthAction": {
+    "message": "Perlu kamu"
+  },
+  "healthUnfinished": {
+    "message": "Claim belum selesai"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Tampilkan masalahnya"
+  },
+  "healthNetworkHelp": {
+    "message": "Extension tidak bisa connect ke $STORE$, meski sudah dicoba lagi. Biasanya ini beres sendiri. Kalau terus terjadi, cek apakah $STORE$ bisa dibuka di browser ini, dan apakah VPN, filter DNS, atau ad blocker memblokirnya.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ menjawab dengan cara yang tidak dikenali extension, jadi store-nya mungkin berubah. Extension perlu update: tolong laporkan.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ minta captcha diselesaikan di tab-nya yang terbuka. Selesaikan di sana dan claim akan selesai sendiri.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ minta kamu melakukan sesuatu dulu di halaman game, misalnya konfirmasi umur atau lewat security check. Lakukan di tab yang terbuka dan claim akan selesai sendiri, atau tekan \"Coba lagi\" setelahnya.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "Claim di $STORE$ berhenti sebelum game ditambahkan. Tekan Coba lagi, atau akan dicoba lagi di run berikutnya.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ minta kamu melakukan sesuatu dulu di halaman game, misalnya konfirmasi umur atau lewat security check. Lakukan di tab yang terbuka dan claim akan selesai sendiri, atau tekan Claim di kartu game setelahnya.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "Claim di $STORE$ berhenti sebelum game ditambahkan. Tekan Claim di kartu game untuk coba lagi.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Laporkan masalah ini"
+  },
+  "reportProblemFooter": {
+    "message": "Laporkan masalah"
+  },
+  "dialogClose": {
+    "message": "Tutup"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Tombol \"Dapatkan\" tidak ketemu di halaman game gratis"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Checkout Epic tidak selesai; dicoba lagi besok"
+  },
+  "healthNotFree": {
+    "message": "Tidak gratis untukmu"
+  },
+  "healthNotFreeHelp": {
+    "message": "Checkout $STORE$ menampilkan harga untuk game yang extension list sebagai gratis, jadi extension tidak membuat order. Game itu dicoba lagi nanti.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Checkout Epic menampilkan harga, jadi tidak ada order yang dibuat"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "Extension tidak bisa cek harga di checkout Epic, jadi tidak ada order yang dibuat; dicoba lagi besok"
+  },
+  "healthEpicCaptcha": {
+    "message": "Epic minta captcha diselesaikan di tab-nya yang terbuka untuk menyelesaikan claim"
+  },
+  "healthEpicGate": {
+    "message": "Epic minta kamu konfirmasi sesuatu di halaman game, misalnya tanggal lahir"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic menampilkan security check (\"Verifikasi kamu manusia\") bukannya halaman game"
+  },
+  "steamMinRatingLabel": {
+    "message": "Rating min."
+  },
+  "steamMinRatingTooltip": {
+    "message": "Skip game gratis Steam yang review-nya kurang positif dari ini."
+  },
+  "steamMinRatingAny": {
+    "message": "Semua"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (custom)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Sangat Positif"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Sebagian Besar Positif"
+  },
+  "steamRatingMixed": {
+    "message": "Campuran"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Sebagian Besar Negatif"
+  },
+  "epicSales": {
+    "message": "Sale 100% off"
+  },
+  "epicAndroid": {
+    "message": "Game Android"
+  },
+  "epicIos": {
+    "message": "Game iOS (EU saja)"
+  },
+  "accessRequestFailed": {
+    "message": "Browser tidak mengizinkan extension ini memakai $SITE$. Izinkan extension di site itu di settings extension browser, lalu coba lagi.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: selesaikan captcha dan claim akan selesai sendiri."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: lakukan yang diminta halaman ini dan claim akan selesai sendiri."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Terus terjadi?"
+  },
+  "healthReportIt": {
+    "message": "Laporkan"
+  },
+  "healthRetry": {
+    "message": "Coba lagi"
+  },
+  "indieGalaWheel": {
+    "message": "Wheel of Fortune"
+  },
+  "indieGalaLastPrize": {
+    "message": "Hadiah terakhir: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Steam key aktif: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Steam key sudah punya: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon mengarahkan kamu ke $HOST$. $BUTTON$ supaya game Prime Gaming bisa di-claim di sana.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Izinkan akses"
+  },
+  "primeClaimOffersFor": {
+    "message": "Claim offer untuk:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Pilih minimal satu, atau tidak ada yang di-claim."
+  },
+  "legacyEmailLabel": {
+    "message": "Email Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Email tidak valid: kode diisi untuk kamu selesaikan."
+  },
+  "legacyEmailHint": {
+    "message": "Kode dikirim ke email ini (tanpa newsletter). Kosongkan untuk menyelesaikan tiap kode sendiri."
+  },
+  "gamesEmpty": {
+    "message": "Tidak ada game gratis sekarang."
+  },
+  "gamesFilterEmpty": {
+    "message": "Tidak ada game yang cocok dengan filter ini."
+  },
+  "platformFilterLabel": {
+    "message": "Filter berdasarkan platform"
+  },
+  "comingNextTitle": {
+    "message": "Segera gratis ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "comingNextHide": {
+    "message": "Sembunyi"
+  },
+  "comingNextShow": {
+    "message": "Tampil"
+  },
+  "gameClaimedPrime": {
+    "message": "Sudah claim"
+  },
+  "gameInLibrary": {
+    "message": "Di Perpustakaan"
+  },
+  "gameUnavailableRegion": {
+    "message": "Tidak tersedia di region kamu"
+  },
+  "gameOpenButton": {
+    "message": "Buka"
+  },
+  "gameClaimButton": {
+    "message": "Claim"
+  },
+  "gameClaimStarted": {
+    "message": "Mulai"
+  },
+  "gameFreeUntil": {
+    "message": "Gratis sampai $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "Dari $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Perlu redeem manual"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Copy"
+  },
+  "pendingCopied": {
+    "message": "Tercopy"
+  },
+  "pendingActivate": {
+    "message": "Aktifkan"
+  },
+  "pendingTryAgain": {
+    "message": "Coba lagi"
+  },
+  "pendingDismiss": {
+    "message": "Hapus"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam bilang key-nya tidak valid"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam bilang akun lain sudah memakai key ini"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "Steam minta istirahat setelah terlalu banyak aktivasi; coba lagi nanti"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam bilang game ini tidak dijual di negara kamu"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam bilang ini butuh game lain dulu"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Login ke Steam, lalu aktifkan"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam tidak mengaktifkannya"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Aktivasi di Steam tidak selesai"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Menang di wheel; gift-nya belum muncul di G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "Halaman gift tidak terbuka"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "Halaman gift tidak menampilkan key"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Bukan Steam key; redeem di tempat yang IndieGala bilang"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala tidak menampilkan key-nya"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "Key tidak terbaca; ada di IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Buka di IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "Kode tidak terbaca; ada di halaman Amazon."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Buka di Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "Suka Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Sudah claim $COUNT$ game untukmu. Rating cepat membantu player lain menemukannya.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Sudah claim $COUNT$ game untukmu. Rating cepat membantu player lain menemukannya.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Beri rating"
+  },
+  "promptNotNow": {
+    "message": "Nanti saja"
+  },
+  "reviewPromptReport": {
+    "message": "Tidak jalan? Laporkan"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Sudah claim $COUNT$ game untukmu",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Sudah claim $COUNT$ game untukmu",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Gratis dan dibuat di waktu luangku. Donasi membuatnya tetap jalan saat store berubah."
+  },
+  "sponsorCardButton": {
+    "message": "Donasi dari $$2"
+  },
+  "footerContact": {
+    "message": "Kontak"
+  },
+  "badgeUpdated": {
+    "message": "Baru"
+  },
+  "whatsNewTitle": {
+    "message": "Yang baru di $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewSkipGames": {
+    "message": "Pakai \"$GROUP$\" di Settings untuk berhenti claim game Steam dengan AI disclosure, konten dewasa, rating rendah, atau tag pilihanmu.",
+    "placeholders": {
+      "group": {
+        "content": "$1",
+        "example": "Skip games"
+      }
+    }
+  },
+  "whatsNewSkippedCard": {
+    "message": "Game yang di-skip tetap ada di list kamu, dan kamu tetap bisa claim dari kartunya."
+  },
+  "whatsNewNoStuckCheck": {
+    "message": "Cek tidak lagi macet saat store tidak menjawab."
+  },
+  "whatsNewGotIt": {
+    "message": "Oke"
+  },
+  "whatsNewReadMore": {
+    "message": "Baca lagi"
+  },
+  "welcomeTitle": {
+    "message": "Cara kerja Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Extension ini claim game gratis dengan akun store yang sudah kamu login di browser ini. Kalau sudah login, tidak ada yang perlu dilakukan."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Claim pertama jam $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Claim pertama besok jam $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "Claim pertama mulai sebentar lagi"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Claim pertama jalan…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "Auto-claim mati: tekan Claim sekarang untuk claim."
+  },
+  "welcomeGotIt": {
+    "message": "Oke"
+  },
+  "welcomeHowItWorks": {
+    "message": "Cara kerjanya"
+  },
+  "skipRulesTitle": {
+    "message": "Skip game"
+  },
+  "skipRulesOn": {
+    "message": "On"
+  },
+  "skipRulesOff": {
+    "message": "Off"
+  },
+  "skipRulesHint": {
+    "message": "Game Steam saja."
+  },
+  "skipAiDisclosed": {
+    "message": "AI disclosure generatif"
+  },
+  "skipMature": {
+    "message": "Konten dewasa"
+  },
+  "skipTagsLabel": {
+    "message": "Tag:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel"
+  },
+  "skipTagDatingSim": {
+    "message": "Dating Sim"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Early Access"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Puzzle"
+  },
+  "skipTagSimulation": {
+    "message": "Simulation"
+  },
+  "skipTagStrategy": {
+    "message": "Strategy"
+  },
+  "skipTagSports": {
+    "message": "Sports"
+  },
+  "skipTagRacing": {
+    "message": "Racing"
+  },
+  "skipTagShooter": {
+    "message": "Shooter"
+  },
+  "skipTagSurvival": {
+    "message": "Survival"
+  },
+  "skipTagMmo": {
+    "message": "Massively Multiplayer"
+  },
+  "gameSkipped": {
+    "message": "Di-skip: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI disclosure"
+  },
+  "skipReasonMature": {
+    "message": "konten dewasa"
+  },
+  "skipReasonRating": {
+    "message": "rating"
+  }
+}

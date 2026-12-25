@@ -63,6 +63,9 @@
     },
     "th": {
       "tag": "th"
+    },
+    "id": {
+      "tag": "id"
     }
   },
   "skipReasons": {
