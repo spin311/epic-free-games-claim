@@ -46,6 +46,9 @@
     "shell-quote": "^1.9.0",
     "tmp": "^0.2.6",
     "uuid": "^11.1.1",
+    "htmlparser2": {
+      "domutils": "^4.1.0"
+    },
     "wxt": {
       "minimatch": "^11.0.8",
       "multimatch": {

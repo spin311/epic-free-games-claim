@@ -22,7 +22,7 @@ jobs:
         working-directory: wxt-dev-wxt
     steps:
       # The pull request merged with main, as the squash merge will be: a branch behind main fails until rebased.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Compare the version with the base branch's
         id: version
         env:
@@ -40,7 +40,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.version.outputs.changed == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
