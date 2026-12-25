@@ -127,6 +127,7 @@ import {
   epicProductKey,
   epicRetryIntervalMs,
   forgetEpicClaimAttempt,
+  newestClaimAttempt,
   formatEpicFreeGame,
   mergeEpicGames,
   partitionEpicPromotions,
@@ -513,12 +514,22 @@ export const background = {
       if ((await getStorageItem("isClaiming")) !== true || this.isRunInProgress) return;
       // Both issued before anything awaits, so a run starting meanwhile writes after them.
       await Promise.all([setStorageItem("isClaiming", false), setStorageItem(CLAIM_PROGRESS_KEY, null)]);
+      await this.forgetCutShortEpicAttempt();
       await logActivity("the last run stopped before it ended");
       if (!this.isRunInProgress) await this.showRunResult();
     } catch (e) {
       console.error("clearUnfinishedRun failed:", e);
       await logError("clearUnfinishedRun", e);
     }
+  },
+
+  // A game free for one day can end before the retry a day or 3 hours later. A tab still open finishes its claim.
+  async forgetCutShortEpicAttempt() {
+    const openKeys = await this.openEpicProductKeys();
+    await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => {
+      const link = attempts && newestClaimAttempt(attempts);
+      return link && !openKeys.has(epicProductKey(link) ?? "") ? forgetEpicClaimAttempt(attempts, link) : attempts;
+    });
   },
 
   // Uncaught errors go to the activity log so a problem report shows them. A

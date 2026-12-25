@@ -58,6 +58,12 @@ export function forgetEpicClaimAttempt(attempts: Readonly<ClaimAttempts>, url: s
   return Object.fromEntries(Object.entries(attempts).filter(([link]) => epicProductKey(link) !== key));
 }
 
+// Epic's claim tabs open one at a time, so the newest attempt is the one a stopped run cut short.
+export function newestClaimAttempt(attempts: Readonly<ClaimAttempts>): string | null {
+  const links = Object.keys(attempts);
+  return links.length === 0 ? null : links.reduce((newest, link) => (attempts[link] > attempts[newest] ? link : newest));
+}
+
 // Claim tabs' records stand in for ownership: Epic has no ownership lookup without a further host
 // permission. A confirmed claim wins over the region gate's mark.
 export function withEpicClaimStatus(

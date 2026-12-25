@@ -8015,6 +8015,33 @@ describe('a run left unfinished', () => {
     expect(fakeBrowser.action.setBadgeText).toHaveBeenCalled();
   });
 
+  // The browser restarted 12 s into a claim (Dec 25 2026): the game free for that day waited for a retry that
+  // came after it ended.
+  it('lets the Epic game whose tab the stop took be tried again', async () => {
+    const earlier = 'https://store.epicgames.com/en-US/p/bunnyhop-a179fb';
+    const cutShort = 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97';
+    await setStorageItem('isClaiming', true);
+    await setStorageItem('epicClaimAttempts', { [cutShort]: '2026-12-25T09:13:41.215Z', [earlier]: '2026-12-25T08:00:00.000Z' });
+    const runner = Object.create(background);
+    runner.openEpicProductKeys = async () => new Set();
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [earlier]: '2026-12-25T08:00:00.000Z' });
+  });
+
+  it('keeps the attempt whose tab is still open after the worker stopped', async () => {
+    const attempts = { 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97': '2026-12-25T09:13:41.215Z' };
+    await setStorageItem('isClaiming', true);
+    await setStorageItem('epicClaimAttempts', attempts);
+    const runner = Object.create(background);
+    runner.openEpicProductKeys = async () => new Set(['p/sea-of-stars-c9cf97']);
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('epicClaimAttempts')).toEqual(attempts);
+  });
+
   it('leaves a run this background started alone', async () => {
     await setStorageItem('isClaiming', true);
     const runner = Object.create(background);
