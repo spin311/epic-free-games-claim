@@ -25,7 +25,7 @@
 ## Repository layout
 
 ```
-epic-free-games-claim/          # git root — README, imgs/, stub package.json, CLAUDE.md, docs/
+epic-free-games-claim/          # git root — README, imgs/, CLAUDE.md, docs/
 └── wxt-dev-wxt/                # ← the actual project
     ├── wxt.config.ts           # manifest, permissions, browser targets
     ├── tsconfig.json           # extends .wxt/tsconfig.json; @/* → project root
