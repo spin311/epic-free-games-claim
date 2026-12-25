@@ -60,10 +60,13 @@ function chromePids() {
     }
 }
 
+// Chrome's extension ids: 32 letters from a to p.
+const EXTENSION_ID = /^[a-p]{32}$/;
+
 function extensionId() {
     const prefs = JSON.parse(readFileSync(join(PROFILE, "Default", "Secure Preferences"), "utf8"));
     const settings = prefs.extensions?.settings ?? {};
-    return Object.keys(settings).find((id) => settings[id].path === LOADED) ?? null;
+    return Object.keys(settings).find((id) => EXTENSION_ID.test(id) && settings[id].path === LOADED) ?? null;
 }
 
 function runsLoadedBackground() {
@@ -140,7 +143,7 @@ async function reloadExtension(ClassicLevel, id, previousActive) {
     }
     if (!page) throw new Error("Chrome's debugging port never answered");
     await sleep(2000);
-    const result = await cdpEvaluate(page.webSocketDebuggerUrl, `new Promise((done) => chrome.developerPrivate.reload(${JSON.stringify(id)}, { failQuietly: true }, () => done(chrome.runtime.lastError?.message ?? "reloaded")))`);
+    const result = await cdpEvaluate(page.webSocketDebuggerUrl, `new Promise((done) => chrome.developerPrivate.reload("${id}", { failQuietly: true }, () => done(chrome.runtime.lastError?.message ?? "reloaded")))`);
     for (let i = 0; i < 20 && !runsLoadedBackground(); i++) await sleep(1000);
     // The update's own start-up work (its log line, warnings set aside) finishes before Chrome quits.
     await sleep(5000);

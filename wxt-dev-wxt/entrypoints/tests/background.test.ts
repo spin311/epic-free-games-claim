@@ -1452,6 +1452,8 @@ describe('manual claim', () => {
 });
 
 // Only status and body are read from these.
+const isOnHost = (url: string, host: string) => new URL(url).hostname === host;
+
 function respondWith(status: number, body: string) {
   return vi.fn(async () => new Response(body, { status }));
 }
@@ -3900,7 +3902,7 @@ describe('Epic claims, one at a time', () => {
       opened.push({ url, at: clock });
       const tabId = nextTabId++;
       closesAt.set(tabId, clock + openForMs(url));
-      if (url.includes('epicgames.com') && startsCheckout(url)) {
+      if (isOnHost(url, 'store.epicgames.com') && startsCheckout(url)) {
         await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: tabId }, url } as never);
       }
       return tabId;
@@ -6517,7 +6519,7 @@ describe('skip rules', () => {
 
   it("asks Steam's API about AI disclosures in the visitor's country, while that rule is on and granted", async () => {
     await setStorageItem('skipAiDisclosed', true);
-    const fetchMock = stubSteam((url) => url.includes('api.steampowered.com')
+    const fetchMock = stubSteam((url) => isOnHost(url, 'api.steampowered.com')
         ? new Response(JSON.stringify({ response: { store_items: [
             { appid: 30, success: 1, extra_details: { content_survey_ai_notes: 'We used AI-generated art.' } },
             { appid: 40, success: 1, extra_details: {} },
@@ -6529,7 +6531,7 @@ describe('skip rules', () => {
     await runner.getSteamGamesList(true);
 
     expect(claimed).toEqual(['Mature Game']);
-    const apiCall = fetchMock.mock.calls.find(([input]) => String(input).includes('api.steampowered.com'));
+    const apiCall = fetchMock.mock.calls.find(([input]) => isOnHost(String(input), 'api.steampowered.com'));
     const input = JSON.parse(new URL(String(apiCall?.[0])).searchParams.get('input_json') ?? '{}');
     expect(input.context).toEqual({ language: 'english', country_code: 'SI' });
     expect(await lastLogs(1)).toEqual(['Steam: 1 game skipped by your rules (AI disclosure)']);
@@ -6544,13 +6546,13 @@ describe('skip rules', () => {
     await runner.getSteamGamesList(true);
 
     expect(claimed).toEqual(['Clean Game', 'Mature Game']);
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('api.steampowered.com'))).toBe(false);
+    expect(fetchMock.mock.calls.some(([input]) => isOnHost(String(input), 'api.steampowered.com'))).toBe(false);
   });
 
   it('claims the games and says so when a lookup fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await setStorageItem('skipAiDisclosed', true);
-    stubSteam((url) => url.includes('api.steampowered.com') ? new Response('', { status: 403 }) : undefined);
+    stubSteam((url) => isOnHost(url, 'api.steampowered.com') ? new Response('', { status: 403 }) : undefined);
     const { runner, claimed } = claimRecorder();
     withAccess(runner, ['steamApi']);
 

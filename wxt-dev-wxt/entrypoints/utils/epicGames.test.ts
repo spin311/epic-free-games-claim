@@ -79,6 +79,11 @@ describe('withEpicEnglishLocale', () => {
     const steam = 'https://store.steampowered.com/app/1/';
     expect(withEpicEnglishLocale(steam)).toBe(steam);
   });
+
+  it("leaves another site alone when its name only ends like Epic's", () => {
+    const lookalike = 'https://notepicgames.com/p/x';
+    expect(withEpicEnglishLocale(lookalike)).toBe(lookalike);
+  });
 });
 
 describe('resolveEpicSlug', () => {
