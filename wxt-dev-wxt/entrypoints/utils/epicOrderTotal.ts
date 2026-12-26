@@ -68,11 +68,12 @@ export type OrderReading =
     | { kind: "notYet"; paidLabel: string | null; paidTotal: string | null };
 
 // Epic draws "Add to library" only for a free order, so an enabled free-labelled button with no paid
-// button anywhere and no non-zero "Total" row is free. Nothing outside a Total row is read as a price.
+// button anywhere is free only once every displayed Total reads zero. Nothing outside a Total row is read as a price.
 export function readOrder(checkout: readonly Document[], labels: EpicLabels): OrderReading {
     const paidLabel = paidButtonLabel(checkout, labels);
-    const paidTotal = paidTotalText(checkout, labels);
-    if (paidLabel !== null || paidTotal !== null) return { kind: "notYet", paidLabel, paidTotal };
+    const rows = checkout.flatMap(doc => totalLabels(doc, labels.total).map(readTotalRow));
+    const paidTotal = rows.find(row => row.total === "paid")?.text ?? null;
+    if (paidLabel !== null || rows.some(row => row.total !== "free")) return { kind: "notYet", paidLabel, paidTotal };
     const button = buttonsIn(checkout).find((candidate) => !candidate.disabled && hasLabel(labels.freeOrder, buttonLabel(candidate)));
     return button ? { kind: "free", button } : { kind: "notYet", paidLabel: null, paidTotal: null };
 }
@@ -101,11 +102,6 @@ function buttonsIn(checkout: readonly Document[]): HTMLButtonElement[] {
 function paidButtonLabel(checkout: readonly Document[], labels: EpicLabels): string | null {
     const button = buttonsIn(checkout).find((candidate) => isPaidOrderLabel(labels, buttonLabel(candidate)));
     return button ? scrubText(normalize(button.textContent ?? ""), MAX_TEXT_LENGTH) : null;
-}
-
-function paidTotalText(checkout: readonly Document[], labels: EpicLabels): string | null {
-    const rows = checkout.flatMap((doc) => totalLabels(doc, labels.total).map(readTotalRow));
-    return rows.find((row) => row.total === "paid")?.text ?? null;
 }
 
 function buttonLabel(button: HTMLButtonElement): string {
