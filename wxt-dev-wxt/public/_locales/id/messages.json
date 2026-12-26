@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Game Epic berikutnya $TIME$ lagi",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic sering minta captcha setelah lebih dari 3 claim dalam 5 menit, jadi claim berikutnya menunggu."
+  },
   "lastCheckJustNow": {
     "message": "Baru saja dicek"
   },
@@ -100,6 +112,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "berikutnya jam $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "berikutnya $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "berikutnya saat browser dibuka"
+  },
+  "nextCheckSoon": {
+    "message": "cek berikutnya sebentar lagi"
+  },
   "gameNewTag": {
     "message": "Baru"
   },
@@ -138,6 +187,9 @@
   },
   "autoClaimSwitch": {
     "message": "Auto-claim"
+  },
+  "autoCheckSwitch": {
+    "message": "Auto-cek"
   },
   "autoClaimPaused": {
     "message": "pause"
@@ -190,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "jam"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Juga dicek begitu game gratis Epic berikutnya keluar."
+  },
   "scheduleHourTooltip": {
     "message": "Cek hari itu menunggu jam ini; kalau browser tertutup, cek jalan saat browser dibuka lagi hari itu."
   },
@@ -209,7 +264,7 @@
     "message": "Tiap 12 jam"
   },
   "frequencyDaily": {
-    "message": "Sekali sehari"
+    "message": "Tiap hari"
   },
   "storesLabel": {
     "message": "Store"
@@ -224,13 +279,19 @@
     "message": "Login"
   },
   "signedOutNotice": {
-    "message": "$STORE$: belum login, jadi game gratisnya tidak bisa di-claim.",
+    "message": "$STORE$: belum login.",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic terus membuat kamu logout. Centang \"Ingat saya\" saat memasukkan password."
+  },
+  "epicSignOutHintLink": {
+    "message": "Kenapa?"
   },
   "loginSignedOutTooltip": {
     "message": "Belum login per claim run terakhir, jadi game gratis tidak bisa di-claim. Klik untuk login."
@@ -320,6 +381,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Claim di $STORE$ berhenti sebelum game ditambahkan. Tekan \"Claim sekarang\", atau akan dicoba lagi di run berikutnya.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ minta kamu melakukan sesuatu dulu di halaman game, misalnya konfirmasi umur atau lewat security check. Lakukan di tab yang terbuka dan claim akan selesai sendiri, atau tekan Claim di kartu game setelahnya.",
     "placeholders": {
@@ -380,6 +450,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic menampilkan security check (\"Verifikasi kamu manusia\") bukannya halaman game"
   },
+  "healthFabSecurityCheck": {
+    "message": "Pemeriksaan browser Fab tidak selesai."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab memeriksa sebagian browser sebelum menjawab. Buka fab.com di tab, tunggu pemeriksaannya selesai, lalu tekan \"Claim sekarang\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab memeriksa sebagian browser sebelum menjawab. Buka fab.com di tab, tunggu pemeriksaannya selesai, lalu tekan \"Cek sekarang\"."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Akun store ini belum terhubung ke Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon minta akun store untuk game ini dihubungkan dulu. Buka halaman game di Amazon dan hubungkan akunnya di sana, lalu tekan \"Claim sekarang\"."
+  },
+  "healthFabTerms": {
+    "message": "Perjanjian lisensi Fab belum disetujui."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab minta kamu menyetujui perjanjian lisensinya dulu. Di fab.com, tambahkan satu aset gratis ke perpustakaan kamu, setujui perjanjian yang ditampilkan Fab, lalu tekan \"Claim sekarang\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab minta kamu menyetujui perjanjian lisensinya dulu. Di fab.com, tambahkan satu aset gratis ke perpustakaan kamu, setujui perjanjian yang ditampilkan Fab, lalu tekan Claim di kartu aset."
+  },
+  "healthOpenFab": {
+    "message": "Buka fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Rating min."
   },
@@ -432,6 +529,18 @@
   "epicIos": {
     "message": "Game iOS (EU saja)"
   },
+  "fabAssets": {
+    "message": "Aset Fab"
+  },
+  "fabLicense": {
+    "message": "Lisensi"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Browser tidak mengizinkan extension ini memakai $SITE$. Izinkan extension di site itu di settings extension browser, lalu coba lagi.",
     "placeholders": {
@@ -447,6 +556,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: lakukan yang diminta halaman ini dan claim akan selesai sendiri."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: claim akan lanjut sendiri. Tidak perlu klik apa pun."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -458,6 +570,9 @@
   },
   "healthRetry": {
     "message": "Coba lagi"
+  },
+  "healthDismiss": {
+    "message": "Abaikan"
   },
   "indieGalaWheel": {
     "message": "Wheel of Fortune"
@@ -553,20 +668,29 @@
       }
     }
   },
-  "comingNextHide": {
-    "message": "Sembunyi"
+  "gameHideButton": {
+    "message": "Sembunyikan"
   },
-  "comingNextShow": {
-    "message": "Tampil"
+  "gameUnhideButton": {
+    "message": "Tampilkan"
+  },
+  "hiddenTitle": {
+    "message": "Disembunyikan ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Game yang disembunyikan tetap di-claim."
   },
   "gameClaimedPrime": {
     "message": "Sudah claim"
   },
   "gameInLibrary": {
     "message": "Di Perpustakaan"
-  },
-  "gameUnavailableRegion": {
-    "message": "Tidak tersedia di region kamu"
   },
   "gameOpenButton": {
     "message": "Buka"
@@ -735,10 +859,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Gratis dan dibuat di waktu luangku. Donasi membuatnya tetap jalan saat store berubah."
+    "message": "Gratis dan dibuat di waktu luangku. Donasi membuatnya tetap jalan saat store berubah. Donasi sekali atau bulanan."
   },
   "sponsorCardButton": {
-    "message": "Donasi dari $$2"
+    "message": "Donasi"
   },
   "footerContact": {
     "message": "Kontak"
@@ -755,20 +879,20 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Pakai \"$GROUP$\" di Settings untuk berhenti claim game Steam dengan AI disclosure, konten dewasa, rating rendah, atau tag pilihanmu.",
+  "whatsNewFabAssets": {
+    "message": "Claim aset gratis Fab: aktifkan \"$SETTING$\" di bawah Epic Games.",
     "placeholders": {
-      "group": {
+      "setting": {
         "content": "$1",
-        "example": "Skip games"
+        "example": "Fab assets"
       }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Game yang di-skip tetap ada di list kamu, dan kamu tetap bisa claim dari kartunya."
+  "whatsNewHideGames": {
+    "message": "Sembunyikan game yang tidak ingin kamu lihat. Game itu tetap di-claim."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Cek tidak lagi macet saat store tidak menjawab."
+  "whatsNewDismiss": {
+    "message": "Abaikan peringatan store setelah kamu membacanya."
   },
   "whatsNewGotIt": {
     "message": "Oke"
@@ -818,14 +942,14 @@
   "skipRulesTitle": {
     "message": "Skip game"
   },
+  "skipRulesTip": {
+    "message": "Game gratis Steam yang cocok dengan pilihanmu di sini tidak di-claim otomatis. Kamu tetap bisa claim di tab Game Gratis."
+  },
   "skipRulesOn": {
     "message": "On"
   },
   "skipRulesOff": {
     "message": "Off"
-  },
-  "skipRulesHint": {
-    "message": "Game Steam saja."
   },
   "skipAiDisclosed": {
     "message": "AI disclosure generatif"
