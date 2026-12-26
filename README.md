@@ -41,7 +41,17 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 
 The first claim runs 30 minutes after installation.
 
-It claims while the browser is running. On Android, Firefox is stopped in the background, so the check runs when you open Firefox again. To claim while your computer is off, the browser has to run on a machine that stays on, in a normal window (Epic blocks headless browsers). [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) is a command-line tool made for servers.
+It claims while the browser is running. On Android, Firefox is stopped in the background, so the check runs when you open Firefox again. To claim while your computer is off, run it on a server.
+
+## Run it on a server (Docker)
+
+```
+docker run -d --name free-game-claimer --restart unless-stopped \
+  -p 127.0.0.1:5800:5800 -e TZ=Europe/London -v fgc:/config \
+  ghcr.io/spin311/free-game-claimer
+```
+
+This starts Firefox with the extension installed. Open http://localhost:5800, sign in to your stores and choose your schedule in the popup. It then claims by itself, but a captcha still needs you. The [Docker guide](docker/README.md) covers remote servers, passwords and updates.
 
 ## What it can and can't access
 
@@ -68,7 +78,7 @@ The extension uses your existing browser sessions and never handles passwords. I
 
 ## Compared to free-games-claimer
 
-[vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) is a command-line tool that runs with Node or Docker. Free Game Claimer runs in your browser, needs no server, and also supports Steam and IndieGala.
+[vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) is a command-line tool that runs with Node or Docker. Free Game Claimer is a browser extension that needs no server, can run in Docker too, and also supports Steam and IndieGala.
 
 ## Support
 
