@@ -160,3 +160,5 @@ Issues and pull requests are welcome. For a broken store, use Report a problem i
 ## License
 
 [GPL-3.0](LICENSE)
+
+The name "Free Game Claimer" and the icon are not part of that license. If you publish a changed version, give it your own name and icon and say that it is not the original.
