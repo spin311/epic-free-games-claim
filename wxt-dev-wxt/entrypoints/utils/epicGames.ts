@@ -130,7 +130,9 @@ function normalizeEpicSlug(raw: string | undefined | null): string {
   const trimmed = (raw ?? "").trim().replace(/^\/+|\/+$/g, "");
   if (!trimmed) return "";
   // /p/ takes one segment: "cardpocalypse/home" -> "cardpocalypse".
-  return trimmed.split("/")[0] ?? "";
+  const slug = trimmed.split("/")[0] ?? "";
+  // Epic sends "[]" for a mystery game it hasn't revealed, and /p/[] is a 404.
+  return slug === "[]" ? "" : slug;
 }
 
 // During the weekly changeover Epic can report a current and an upcoming free offer for one title;

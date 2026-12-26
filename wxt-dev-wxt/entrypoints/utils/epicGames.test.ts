@@ -116,6 +116,15 @@ describe('resolveEpicSlug', () => {
   it('returns an empty string when no slug is available', () => {
     expect(resolveEpicSlug({ title: 'X' } as any)).toBe('');
   });
+
+  it('reads the "[]" Epic sends for an unrevealed mystery game as no slug', () => {
+    expect(resolveEpicSlug({ productSlug: '[]', catalogNs: { mappings: [] }, offerMappings: [] } as any)).toBe('');
+  });
+
+  it('takes the next slug when an earlier one is "[]"', () => {
+    const el = { productSlug: 'deathloop', offerMappings: [{ pageSlug: '[]' }] } as any;
+    expect(resolveEpicSlug(el)).toBe('deathloop');
+  });
 });
 
 describe('formatEpicFreeGame link building', () => {
@@ -135,6 +144,11 @@ describe('formatEpicFreeGame link building', () => {
     const link = formatEpicFreeGame({ title: 'X' } as any, false).link;
     expect(link).not.toMatch(/\/p\/?$/);
     expect(link).toBe(EPIC_FREE_GAMES_URL);
+  });
+
+  it('links an unrevealed mystery game to the free games page', () => {
+    const el = { title: 'Mystery Game 11', productSlug: '[]', urlSlug: 'holidaysale-mysterygame11-2026' } as any;
+    expect(formatEpicFreeGame(el, true).link).toBe(EPIC_FREE_GAMES_URL);
   });
 });
 
