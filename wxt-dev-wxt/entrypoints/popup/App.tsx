@@ -1,7 +1,7 @@
 import './App.css';
 import {useEffect} from "react";
 import {markBadgeSeen} from "@/entrypoints/utils/runResult.ts";
-import {useStorage} from "@/entrypoints/hooks/useStorage.ts";
+import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import GamesList from "@/entrypoints/components/GamesList.tsx";
 import {ActiveTabs} from "@/entrypoints/enums/activeTabs.ts";
 import Settings from "@/entrypoints/components/Settings.tsx";
@@ -13,11 +13,16 @@ import SponsorMilestonePrompt from "@/entrypoints/components/SponsorMilestonePro
 import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
 import SignInNotice from "@/entrypoints/components/SignInNotice.tsx";
+import PendingRedemptions from "@/entrypoints/components/PendingRedemptions.tsx";
+import {hidesDonateButton} from "@/entrypoints/utils/sponsorPrompt.ts";
 import {usePromptChoice} from "@/entrypoints/hooks/usePromptChoice.ts";
 import {useCurrentGames} from "@/entrypoints/hooks/useCurrentGames.ts";
 import {useNewGames} from "@/entrypoints/hooks/useNewGames.ts";
 import {usePreloadImages} from "@/entrypoints/hooks/usePreloadImages.ts";
 import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
+import {readVisiblePlatforms, VISIBLE_PLATFORMS_KEY} from "@/entrypoints/utils/platformFilter.ts";
+import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
+import {shownInFreeGames} from "@/entrypoints/utils/hiddenGames.ts";
 import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 
 function App() {
@@ -25,7 +30,10 @@ function App() {
     const {choice, claimedCount, answered} = usePromptChoice();
     // Read here for both tabs: what's new is decided once, as the popup opens.
     const freeGames = useCurrentGames();
-    const newGames = useNewGames(freeGames);
+    const visiblePlatforms = readVisiblePlatforms(useStorageValue<unknown>(VISIBLE_PLATFORMS_KEY));
+    // Counts what the Free Games list shows, after its chips.
+    const {hidden} = useHiddenGames();
+    const newGames = useNewGames(shownInFreeGames(freeGames, visiblePlatforms, hidden));
     usePreloadImages(freeGames.map((game) => cardImageUrl(game.img)));
     // On the Settings tab, how many games wait on the other one.
     const tabNewCount = activeTab === ActiveTabs.MAIN ? newGames.count : 0;
@@ -43,15 +51,16 @@ function App() {
 
     return (
         <div className="App">
-            {/* One card at a time: no Donate button while a card shows or before the
+            {/* One card and one Donate at a time: no button beside another ask or before the
                 choice is read. Above the tabs, so a card shows on either tab. */}
-            <PopupHeader isReady={choice !== undefined} showSponsor={choice === null}
+            <PopupHeader isReady={choice !== undefined} showSponsor={!hidesDonateButton(choice, claimedCount)}
                          onOpenClaimed={() => setActiveTab(ActiveTabs.CLAIMED)}/>
             {choice === 'welcome' && <WelcomeCard onAnswered={answered}/>}
-            {choice === 'whatsNew' && <WhatsNewCard onAnswered={answered}/>}
+            {choice === 'whatsNew' && <WhatsNewCard claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'sponsor' && <SponsorMilestonePrompt claimedCount={claimedCount} onAnswered={answered}/>}
             <SignInNotice/>
+            <PendingRedemptions/>
             <nav className="tabs" aria-label={t("tabsLabel")}>
                 <button type="button" onClick={() => setActiveTab(ActiveTabs.MAIN)}
                         className={activeTab === ActiveTabs.MAIN ? 'active' : ''}

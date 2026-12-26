@@ -111,7 +111,7 @@ export async function resolvePositivePercent(appId: number, fetcher: Fetcher = f
     try {
         const fromPage = await fetchPagePositivePercent(appId, fetcher);
         if (fromPage !== null) return fromPage;
-        console.warn(`[reviews] app ${appId}: no score on the store page — trying the API`);
+        console.info(`[reviews] app ${appId}: no score on the store page — trying the API`);
     } catch (error: unknown) {
         console.warn(`[reviews] app ${appId}: store page unreadable — trying the API:`, error);
     }

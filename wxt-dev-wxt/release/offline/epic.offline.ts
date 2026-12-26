@@ -28,6 +28,14 @@ describe.concurrent('Epic', () => {
     expect(store.orders).toHaveLength(1);
   });
 
+  it("orders in a language only the checkout's own messages name, EU consent included", async (test) => {
+    const { store, chrome } = await claimWith(test, 'translated');
+    const stored = await chrome.runEnd(PAID_ORDER_TIMEOUT_MS);
+    expect(store.orders).toEqual(['Jag godkänner']);
+    expect(stored.epicClaimed).toEqual([EPIC_KEY]);
+    expect((await chrome.claims()).count).toBe(1);
+  });
+
   it('never places a paid order', async (test) => {
     const { store, chrome } = await claimWith(test, 'paid');
     const stored = await chrome.runEnd(PAID_ORDER_TIMEOUT_MS);

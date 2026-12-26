@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "เกม Epic ถัดไปใน $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic มักขอให้ทำ CAPTCHA เมื่อรับเกมเกิน 3 ครั้งใน 5 นาที เกมถัดไปจึงต้องรอ"
+  },
   "lastCheckJustNow": {
     "message": "เพิ่งตรวจสอบเมื่อสักครู่"
   },
@@ -100,6 +112,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "ครั้งถัดไป $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "ครั้งถัดไป $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "ครั้งถัดไปเมื่อเปิดเบราว์เซอร์"
+  },
+  "nextCheckSoon": {
+    "message": "จะตรวจสอบอีกครั้งเร็ว ๆ นี้"
+  },
   "gameNewTag": {
     "message": "ใหม่"
   },
@@ -138,6 +187,9 @@
   },
   "autoClaimSwitch": {
     "message": "รับอัตโนมัติ"
+  },
+  "autoCheckSwitch": {
+    "message": "ตรวจสอบอัตโนมัติ"
   },
   "autoClaimPaused": {
     "message": "หยุดชั่วคราว"
@@ -190,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "เวลา"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "ตรวจสอบทันทีที่เกมฟรีเกมถัดไปของ Epic เปิดให้รับด้วย"
+  },
   "scheduleHourTooltip": {
     "message": "การตรวจสอบประจำวันจะรอถึงชั่วโมงนี้ ถ้าตอนนั้นปิดเบราว์เซอร์อยู่ จะตรวจสอบเมื่อเปิดเบราว์เซอร์ครั้งถัดไปในวันนั้น"
   },
@@ -209,7 +264,7 @@
     "message": "ทุก 12 ชั่วโมง"
   },
   "frequencyDaily": {
-    "message": "วันละครั้ง"
+    "message": "ทุกวัน"
   },
   "storesLabel": {
     "message": "ร้านค้า"
@@ -224,13 +279,19 @@
     "message": "เข้าสู่ระบบ"
   },
   "signedOutNotice": {
-    "message": "$STORE$: ยังไม่ได้เข้าสู่ระบบ จึงรับเกมฟรีของร้านนี้ไม่ได้",
+    "message": "$STORE$: ยังไม่ได้เข้าสู่ระบบ",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic ทำให้คุณออกจากระบบอยู่เรื่อย ๆ ติ๊ก \"จดจำฉัน\" ตอนใส่รหัสผ่าน"
+  },
+  "epicSignOutHintLink": {
+    "message": "ทำไม?"
   },
   "loginSignedOutTooltip": {
     "message": "ไม่ได้เข้าสู่ระบบ ณ การรับเกมครั้งล่าสุด จึงรับเกมฟรีไม่ได้ คลิกเพื่อเข้าสู่ระบบ"
@@ -320,6 +381,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "การรับที่ $STORE$ หยุดก่อนที่รายการจะถูกเพิ่ม กด \"รับเลย\" หรือรอให้ลองอีกครั้งในการรันครั้งถัดไป",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ ต้องการให้คุณทำบางอย่างในหน้าของเกมก่อน เช่น ยืนยันอายุหรือผ่านการตรวจสอบความปลอดภัย ทำในแท็บที่เปิดอยู่แล้วการรับเกมจะเสร็จเอง หรือกด \"รับ\" ที่การ์ดของเกมเมื่อทำเสร็จแล้ว",
     "placeholders": {
@@ -380,6 +450,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic แสดงการตรวจสอบความปลอดภัย (\"ยืนยันว่าคุณเป็นมนุษย์\") แทนหน้าของเกม"
   },
+  "healthFabSecurityCheck": {
+    "message": "การตรวจสอบเบราว์เซอร์ของ Fab ไม่เสร็จสิ้น"
+  },
+  "healthFabActionHelp": {
+    "message": "Fab ตรวจสอบเบราว์เซอร์บางตัวก่อนตอบกลับ เปิด fab.com ในแท็บ รอให้ตรวจสอบเสร็จ แล้วกด \"รับเลย\""
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab ตรวจสอบเบราว์เซอร์บางตัวก่อนตอบกลับ เปิด fab.com ในแท็บ รอให้ตรวจสอบเสร็จ แล้วกด \"ตรวจสอบเลย\""
+  },
+  "healthPrimeLinkAccount": {
+    "message": "บัญชีของร้านค้านี้ยังไม่ได้เชื่อมกับ Amazon"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon ต้องการให้เชื่อมบัญชีของร้านค้าของเกมนี้ก่อน เปิดหน้าเกมบน Amazon เชื่อมบัญชีที่นั่น แล้วกด \"รับเลย\""
+  },
+  "healthFabTerms": {
+    "message": "ยังไม่ได้ยอมรับข้อตกลงสิทธิ์การใช้งานของ Fab"
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab ต้องการให้คุณยอมรับข้อตกลงสิทธิ์การใช้งานก่อน ที่ fab.com ให้เพิ่มแอสเซ็ตฟรีหนึ่งรายการลงในไลบรารี ยอมรับข้อตกลงที่ Fab แสดง แล้วกด \"รับเลย\""
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab ต้องการให้คุณยอมรับข้อตกลงสิทธิ์การใช้งานก่อน ที่ fab.com ให้เพิ่มแอสเซ็ตฟรีหนึ่งรายการลงในไลบรารี ยอมรับข้อตกลงที่ Fab แสดง แล้วกด \"รับ\" ที่การ์ดของแอสเซ็ต"
+  },
+  "healthOpenFab": {
+    "message": "เปิด fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "คะแนนขั้นต่ำ"
   },
@@ -432,6 +529,18 @@
   "epicIos": {
     "message": "เกม iOS (เฉพาะ EU)"
   },
+  "fabAssets": {
+    "message": "แอสเซ็ต Fab"
+  },
+  "fabLicense": {
+    "message": "สิทธิ์การใช้งาน"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "เบราว์เซอร์ไม่อนุญาตให้ส่วนขยายนี้ใช้ $SITE$ อนุญาตส่วนขยายบนไซต์นั้นในการตั้งค่าส่วนขยายของเบราว์เซอร์ แล้วลองอีกครั้ง",
     "placeholders": {
@@ -447,6 +556,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: ทำตามที่หน้านี้ขอ แล้วการรับเกมจะเสร็จเอง"
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: การรับเกมจะดำเนินต่อเอง ไม่ต้องคลิกอะไร"
+  },
   "captchaTabTitle": {
     "message": "CAPTCHA"
   },
@@ -458,6 +570,9 @@
   },
   "healthRetry": {
     "message": "ลองอีกครั้ง"
+  },
+  "healthDismiss": {
+    "message": "ปิดคำเตือน"
   },
   "indieGalaWheel": {
     "message": "Wheel of Fortune"
@@ -553,20 +668,29 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "ซ่อน"
   },
-  "comingNextShow": {
-    "message": "แสดง"
+  "gameUnhideButton": {
+    "message": "เลิกซ่อน"
+  },
+  "hiddenTitle": {
+    "message": "ซ่อนไว้ ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "เกมที่ซ่อนไว้ยังคงถูกรับ"
   },
   "gameClaimedPrime": {
     "message": "รับแล้ว"
   },
   "gameInLibrary": {
     "message": "ในไลบรารี"
-  },
-  "gameUnavailableRegion": {
-    "message": "ไม่พร้อมให้บริการในภูมิภาคของคุณ"
   },
   "gameOpenButton": {
     "message": "เปิด"
@@ -735,10 +859,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "ใช้ฟรีและพัฒนาในเวลาว่างของผู้พัฒนา การบริจาคช่วยให้ใช้งานได้ต่อไปเมื่อร้านค้าเปลี่ยนแปลง"
+    "message": "ใช้ฟรีและพัฒนาในเวลาว่างของผู้พัฒนา การบริจาคช่วยให้ใช้งานได้ต่อไปเมื่อร้านค้าเปลี่ยนแปลง บริจาคครั้งเดียวหรือรายเดือน"
   },
   "sponsorCardButton": {
-    "message": "บริจาคตั้งแต่ $$2"
+    "message": "บริจาค"
   },
   "footerContact": {
     "message": "ติดต่อ"
@@ -755,20 +879,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "ใช้ \"$GROUP$\" ในการตั้งค่าเพื่อไม่รับเกม Steam ที่มีการเปิดเผยการใช้ Generative AI, เนื้อหาสำหรับผู้ใหญ่, คะแนนต่ำกว่าขั้นต่ำ หรือแท็กที่คุณเลือก",
+  "whatsNewFabAssets": {
+    "message": "รับแอสเซ็ตฟรีของ Fab: เปิด \"$SETTING$\" ใต้ Epic Games",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "เกมที่ข้ามจะยังอยู่ในรายการของคุณ และคุณยังรับได้จากการ์ดของเกม"
+  "whatsNewHideGames": {
+    "message": "ซ่อนเกมที่คุณไม่อยากเห็น โดยเกมเหล่านั้นจะยังถูกรับให้ตามเดิม"
   },
-  "whatsNewNoStuckCheck": {
-    "message": "การตรวจสอบจะไม่ค้างอีกต่อไปเมื่อร้านค้าไม่ตอบสนอง"
+  "whatsNewDismiss": {
+    "message": "ปิดคำเตือนของร้านค้าได้เมื่อคุณอ่านแล้ว"
   },
   "whatsNewGotIt": {
     "message": "รับทราบ"
@@ -818,14 +939,14 @@
   "skipRulesTitle": {
     "message": "ข้ามเกม"
   },
+  "skipRulesTip": {
+    "message": "เกมฟรีบน Steam ที่ตรงกับสิ่งที่คุณเลือกที่นี่จะไม่ถูกรับโดยอัตโนมัติ คุณยังรับเองได้ในแท็บ เกมฟรี"
+  },
   "skipRulesOn": {
     "message": "เปิด"
   },
   "skipRulesOff": {
     "message": "ปิด"
-  },
-  "skipRulesHint": {
-    "message": "เฉพาะเกม Steam"
   },
   "skipAiDisclosed": {
     "message": "การเปิดเผยการใช้ Generative AI"

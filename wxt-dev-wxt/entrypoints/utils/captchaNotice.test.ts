@@ -96,6 +96,19 @@ describe('showCaptchaNotice', () => {
     }
   });
 
+  // A wait with nothing for the user to do: the tab needn't stand out among the others.
+  it('leaves the title alone when given no mark', () => {
+    const notice = showCaptchaNotice(document, MESSAGE);
+    expect(banner()?.textContent).toBe(MESSAGE);
+    expect(document.title).toBe('Contractor: The Clean Up Part II | Epic Games Store');
+
+    document.title = 'Checkout | Epic Games Store';
+    notice.remove();
+
+    expect(banner()).toBeNull();
+    expect(document.title).toBe('Checkout | Epic Games Store');
+  });
+
   it('can be removed twice', () => {
     const notice = showCaptchaNotice(document, MESSAGE, PREFIX);
 

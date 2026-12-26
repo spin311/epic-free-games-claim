@@ -48,6 +48,8 @@ import {
 import {checkoutDeadlineAfterClick, readEpicPurchaseDone} from "@/entrypoints/utils/epicPurchaseDone.ts";
 import {saveCheckoutCapture} from "@/entrypoints/utils/epicCheckoutCapture.ts";
 import {BUILT_IN_EPIC_LABELS, EpicLabels, hasLabel} from "@/entrypoints/utils/epicLabels.ts";
+import {withCheckoutLabels} from "@/entrypoints/utils/epicPageLabels.ts";
+import {CHECKOUT_TURN_MAX_WAIT_MS, CHECKOUT_TURN_POLL_MAX_MS, GATE_HEARTBEAT_MS} from "@/entrypoints/utils/claimPacing.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {
     getRndInteger,
@@ -75,6 +77,8 @@ const CHECKOUT_TIMEOUT_MS = 120_000;
 const CHECKOUT_STALL_MS = 30_000;
 // Also covers Epic's gates and Cloudflare's check, which are left to the user like a captcha.
 const CAPTCHA_WAIT_MS = 10 * 60_000;
+// One gate tab is shown at a time, so a gate's wait starts once its tab is visible, within this cap.
+const GATE_MAX_WAIT_MS = 30 * 60_000;
 const FREE_ORDER_STEP = 'free order';
 const CONSENT_STEP = 'consent';
 const RELOAD_NOTE = 'after a reload';
@@ -127,10 +131,11 @@ export default defineContentScript({
 
         // A checkout that navigates the tab away ends this script with nothing reported. Not while a
         // captcha waits: its warning offers "Try again", and the user may just have closed the tab.
+        // Only the background sees where the tab went: Epic's sign-in page means signed out.
         window.addEventListener('pagehide', () => {
             if (!checkoutTrace || isClaimOver || isCaptchaPending) return;
             traceStep('page left');
-            void reportHealth('unfinished', 'healthEpicCheckoutUnfinished', withReloadNote(describeCheckoutSteps(checkoutTrace)));
+            void reportPageLeft(withReloadNote(describeCheckoutSteps(checkoutTrace)));
         });
 
         // On a script error the tab still closes: left open, nothing in it would finish the claim.
@@ -164,7 +169,7 @@ export default defineContentScript({
             if (page.kind === 'signedOut') {
                 // "Get" would only lead to Epic's sign-in page, which ends this script. Not marked
                 // claimed: the background claims it once Epic shows the session again.
-                console.warn('[claimer] Signed out of Epic; not claiming');
+                console.info('[claimer] Signed out of Epic; not claiming');
                 await reportSignedOut();
                 await closeCurrentTab();
                 return;
@@ -172,7 +177,7 @@ export default defineContentScript({
             if (page.kind === 'unavailable') {
                 // Epic's region gate: no one can pass it from this account,
                 // so no banner, no tab brought forward, no warning.
-                console.warn('[claimer] Not available in this region or platform; not claiming');
+                console.info('[claimer] Not available in this region or platform; not claiming');
                 await reportUnavailable();
                 await closeCurrentTab();
                 return;
@@ -181,14 +186,14 @@ export default defineContentScript({
                 // Epic's "content unavailable" page went away within minutes (#336, #386): reloaded once,
                 // then left to the game's next retry, with no warning, since no one can pass it.
                 if (!isReloadedForButton && resumedSince === null) await reloadForButton();
-                console.warn('[claimer] Epic showed its "content unavailable" page; not claiming');
+                console.info('[claimer] Epic showed its "content unavailable" page; not claiming');
                 await reportPageError(isReloadedForButton);
                 await closeCurrentTab();
                 return;
             }
             if (page.kind === 'notFound') {
                 // Neither claimed nor unavailable: the background tries it again tomorrow.
-                console.warn('[claimer] Epic showed no product page; not claiming');
+                console.info('[claimer] Epic showed no product page; not claiming');
                 await reportNoProductPage();
                 await closeCurrentTab();
                 return;
@@ -202,7 +207,7 @@ export default defineContentScript({
             }
             if (page.kind === 'priced') {
                 // No warning: nothing the user or the extension can do while Epic sells it.
-                console.warn(`[claimer] Epic sells this game (${page.label}); not claiming`);
+                console.info(`[claimer] Epic sells this game (${page.label}); not claiming`);
                 await reportPriced();
                 await closeCurrentTab();
                 return;
@@ -264,7 +269,7 @@ export default defineContentScript({
 
         function describeCheckout(screen?: string): string {
             if (!checkoutTrace) return screen === undefined ? 'no steps' : `no steps; showing: ${screen}`;
-            const labelsUsed = describeClaimLabels(orderLabelSeen, labels.fromPage, document.documentElement.lang);
+            const labelsUsed = describeClaimLabels(orderLabelSeen, checkoutLabels.fromPage, lastCheckout?.documentElement.lang || document.documentElement.lang);
             return describeCheckoutNote(checkoutTrace, Date.now(), withReloadNote(labelsUsed), screen);
         }
 
@@ -286,31 +291,68 @@ export default defineContentScript({
 
         // Only the user can pass an Epic gate or Cloudflare's check; the claim goes on once "Get" or
         // "In Library" shows. Cloudflare's check reloads the page once passed, hence the resume mark.
+        // A gate doesn't hold Epic's other claims, so a tab past one asks for its turn before "Get".
         async function waitForUser(check: EpicUserCheck): Promise<EpicPageState> {
+            const state = await waitForUserToPass(check);
+            if (check.kind !== 'gate' || state.kind !== 'get') return state;
+            await waitForCheckoutTurn();
+            return readEpicPage(document, labels);
+        }
+
+        async function waitForUserToPass(check: EpicUserCheck): Promise<EpicPageState> {
             const seen = describeEpicPage(check, document);
-            console.warn(`[claimer] Epic wants the user first: ${seen}`);
+            console.info(`[claimer] Epic wants the user first: ${seen}`);
             // A check reloading itself keeps its first announcement and wait, so it can't hold the tab for good.
             const isRepeat = check.kind === 'securityCheck' && securityCheckSince !== null;
             const since = isRepeat ? securityCheckSince! : Date.now();
             if (check.kind === 'securityCheck' && sessionStore) markClaimResume(sessionStore, location.href, since);
+            const isGate = check.kind === 'gate';
+            let visibleSince = !isGate || isPageVisible() ? since : null;
+            const warningNote = withReloadNote(seen);
+            let wasShown = false;
+            let isWarningSetAside = false;
+            const reportGate = async () => {
+                const answer = await reportGateWaiting({
+                    hasBeenVisible: visibleSince !== null,
+                    wasShown,
+                    since: isWarningSetAside ? undefined : since,
+                    note: warningNote,
+                });
+                if (answer.place === 'shown') wasShown = true;
+                if (answer.isWarningSetAside === true) isWarningSetAside = true;
+            };
             const notice = showNotice(t('epicActionNotice'), `⚠ ${t('healthAction')}: `);
-            if (!isRepeat) {
-                await reportHealth('action', check.kind === 'gate' ? 'healthEpicGate' : 'healthEpicSecurityCheck', withReloadNote(seen));
-                await requestTabToFront();
-            }
+            // Back to the store, another address or a reload: this page claims nothing more, so the next gate tab may show.
+            const onPageLeft = () => void reportGateLeft();
+            if (isGate) window.addEventListener('pagehide', onPageLeft);
             try {
-                const deadline = since + CAPTCHA_WAIT_MS;
+                if (!isRepeat) {
+                    await reportHealth('action', isGate ? 'healthEpicGate' : 'healthEpicSecurityCheck', warningNote);
+                    // The background shows one gate tab at a time.
+                    if (isGate) await reportGate();
+                    else await requestTabToFront();
+                }
+                const giveUpAt = () => isGate
+                    ? Math.min(since + GATE_MAX_WAIT_MS, (visibleSince ?? Infinity) + CAPTCHA_WAIT_MS)
+                    : since + CAPTCHA_WAIT_MS;
+                let nextGateReportAt = Date.now() + GATE_HEARTBEAT_MS;
                 let state: EpicPageState = check;
-                while (Date.now() < deadline) {
+                while (Date.now() < giveUpAt()) {
                     await wait(1000);
+                    if (visibleSince === null && isPageVisible()) visibleSince = Date.now();
                     state = readEpicPage(document, labels);
                     // Signed out or the region gate too: then nothing on this
                     // page is the user's to pass.
                     if (state.kind === 'get' || state.kind === 'owned' || state.kind === 'signedOut' || state.kind === 'unavailable'
                         || state.kind === 'pageError' || state.kind === 'notFound') return state;
+                    if (isGate && Date.now() >= nextGateReportAt) {
+                        nextGateReportAt = Date.now() + GATE_HEARTBEAT_MS;
+                        await reportGate();
+                    }
                 }
                 return state;
             } finally {
+                if (isGate) window.removeEventListener('pagehide', onPageLeft);
                 notice?.remove();
             }
         }
@@ -320,7 +362,7 @@ export default defineContentScript({
         // Resolves only when no reload happened: with a note saying so, or null when none was tried.
         async function reloadForButton(): Promise<string | null> {
             if (!sessionStore || !markButtonReload(sessionStore, location.href, Date.now())) return null;
-            console.warn('[claimer] No buy button; reloading the page once');
+            console.info('[claimer] No buy button; reloading the page once');
             try {
                 location.reload();
                 await wait(RELOAD_TIMEOUT_MS);
@@ -335,11 +377,11 @@ export default defineContentScript({
         // A check the user left was reported when it showed, and an iOS giveaway has no "Get" outside the EU.
         async function reportNoGetButton(page: EpicPageState, reloadMissed: string | null) {
             if (isEpicUserCheck(page)) {
-                console.warn('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
+                console.info('[claimer] The user did not get past Epic\'s check; closing the tab ("Try again" in the popup reopens it)');
                 return;
             }
             if (await isIosGiveawayPage()) {
-                console.warn('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
+                console.info('[claimer] No "Get" on an iOS giveaway: iOS is EU-only, so likely not claimable on this account');
                 return;
             }
             const seen = [withReloadNote(describeEpicPage(page, document)), reloadMissed].filter(Boolean).join('; ');
@@ -362,6 +404,15 @@ export default defineContentScript({
             }
         }
 
+        // Never throws: it runs as the page goes.
+        async function reportPageLeft(note: string) {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note } });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the page being left:', error);
+            }
+        }
+
         // Never throws: the tab must still close after it.
         async function reportSignedOut() {
             try {
@@ -376,6 +427,15 @@ export default defineContentScript({
         function reportCheckoutStarted() {
             browser.runtime.sendMessage({ target: 'background', action: 'epicCheckoutStarted' }).catch((error: unknown) => {
                 console.error('[claimer] Could not report the checkout:', error);
+            });
+        }
+
+        // Once per page: the background paces Epic's orders by when each was placed. Never throws.
+        function reportOrderPlaced() {
+            if (isOrderReported) return;
+            isOrderReported = true;
+            browser.runtime.sendMessage({ target: 'background', action: 'epicOrderPlaced' }).catch((error: unknown) => {
+                console.error('[claimer] Could not report the order:', error);
             });
         }
 
@@ -441,6 +501,63 @@ export default defineContentScript({
             traceStep(answer === 'shown' ? 'brought forward' : 'not brought forward');
         }
 
+        // Pacing must never cost a free game: no answer, or CHECKOUT_TURN_MAX_WAIT_MS of waiting, and "Get" is clicked.
+        async function waitForCheckoutTurn() {
+            const giveUpAt = Date.now() + CHECKOUT_TURN_MAX_WAIT_MS;
+            let waitMs = await askCheckoutTurn();
+            // The user past the gate sees "Get": a click by hand would order outside the pacing.
+            const notice = waitMs > 0 ? showNotice(t('epicTurnNotice')) : null;
+            try {
+                while (waitMs > 0 && Date.now() < giveUpAt) {
+                    await wait(Math.min(waitMs, CHECKOUT_TURN_POLL_MAX_MS, giveUpAt - Date.now()));
+                    waitMs = await askCheckoutTurn();
+                }
+            } finally {
+                notice?.remove();
+            }
+            if (waitMs > 0) console.warn('[claimer] No turn for the checkout in time; clicking "Get" anyway');
+        }
+
+        // 0 means go on. Never throws.
+        async function askCheckoutTurn(): Promise<number> {
+            try {
+                const answer: unknown = await browser.runtime.sendMessage({ target: 'background', action: 'epicCheckoutTurn' });
+                const waitMs = (answer as { waitMs?: unknown } | undefined)?.waitMs;
+                return typeof waitMs === 'number' && Number.isFinite(waitMs) ? waitMs : 0;
+            } catch (error: unknown) {
+                console.error('[claimer] Could not ask for the checkout turn:', error);
+                return 0;
+            }
+        }
+
+        function isPageVisible(): boolean {
+            return document.visibilityState === 'visible';
+        }
+
+        // Never throws: the tab waits for the user either way. A restarted background brings forward only a tab
+        // never shown and never seen, and records the gate's warning again from `since` and `note` when a later
+        // claim's OK cleared it. Without `since` (the user set the warning aside) it never does.
+        async function reportGateWaiting(
+            data: { hasBeenVisible: boolean; wasShown: boolean; since: number | undefined; note: string },
+        ): Promise<{ place?: unknown; isWarningSetAside?: unknown }> {
+            try {
+                const answer: unknown = await browser.runtime.sendMessage({ target: 'background', action: 'epicGateWaiting', data });
+                return typeof answer === 'object' && answer !== null ? answer : {};
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the gate:', error);
+                return {};
+            }
+        }
+
+        // Never throws: it runs as the page goes.
+        async function reportGateLeft() {
+            try {
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicGateLeft' });
+            } catch (error: unknown) {
+                console.error('[claimer] Could not report the gate page being left:', error);
+            }
+        }
+
         // Never throws: the claim carries on either way.
         async function requestTabToFront() {
             try {
@@ -450,7 +567,7 @@ export default defineContentScript({
             }
         }
 
-        function showNotice(message: string, titlePrefix: string): CaptchaNotice | null {
+        function showNotice(message: string, titlePrefix?: string): CaptchaNotice | null {
             try {
                 return showCaptchaNotice(document, message, titlePrefix);
             } catch (error: unknown) {
@@ -490,8 +607,11 @@ export default defineContentScript({
         // Set once the free order's button was clicked: the consent after it belongs to that order, and a paid
         // order's button after it ends the claim.
         let isOrderFree = false;
+        let isOrderReported = false;
         // The last checkout frame seen, which the capture build keeps.
         let lastCheckout: Document | null = null;
+        // The built-in labels plus the ones the checkout names itself, from its latest pass.
+        let checkoutLabels: EpicLabels = labels;
         // Whether the checkout drew a button: at the deadline, one that never did is unfinished, not refused.
         let hasCheckoutDrawn = false;
         let getClickedAt = 0;
@@ -510,7 +630,7 @@ export default defineContentScript({
 
         // Only the user can pass a captcha, so its tab comes forward and the popup says so.
         async function announceCaptcha() {
-            console.warn('[claimer] Epic wants a captcha solved; waiting for the user');
+            console.info('[claimer] Epic wants a captcha solved; waiting for the user');
             traceStep('captcha');
             captchaNotice = showNotice(t('captchaNotice'), `⚠ ${t('captchaTabTitle')}: `);
             await reportHealth('captcha', 'healthEpicCaptcha', withReloadNote('') || undefined);
@@ -536,12 +656,16 @@ export default defineContentScript({
             while (Date.now() < deadline) {
                 const roots = getSearchRoots();
                 const checkout = checkoutDocuments(roots, document);
-                if (checkout.length > 0) lastCheckout = checkout[0];
+                if (checkout.length > 0) {
+                    lastCheckout = checkout[0];
+                    checkoutLabels = withCheckoutLabels(labels, checkout);
+                }
                 hasCheckoutDrawn ||= isCheckoutDrawn(checkout);
 
                 const done = readEpicPurchaseDone(document, roots, ownedAtGet, labels);
                 if (done) {
                     traceStep(done);
+                    reportOrderPlaced();
                     return { kind: 'done' };
                 }
 
@@ -575,16 +699,20 @@ export default defineContentScript({
                     continue;
                 }
 
-                const step = await orderStep(checkout, labels, clickedSteps);
+                const step = await orderStep(checkout, checkoutLabels, clickedSteps);
                 if (step === 'refused') return { kind: 'refused' };
-                if (step === 'clicked') deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                if (step === 'clicked') {
+                    reportOrderPlaced();
+                    deadline = checkoutDeadlineAfterClick(deadline, Date.now());
+                }
                 if (step !== 'none') continue;
 
                 const consent = isOrderFree && !clickedSteps.has(CONSENT_STEP)
-                    ? findConfirmButton(roots, labels.consent)
+                    // The checkout's own texts count only in the checkout: a store page's button may read the same.
+                    ? findConfirmButton(checkout, checkoutLabels.consent) ?? findConfirmButton(roots, labels.consent)
                     : null;
                 if (consent) {
-                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots(), document), labels) === 'go on';
+                    const isOrderUnchanged = () => orderAfterClick(checkoutDocuments(getSearchRoots(), document), checkoutLabels) === 'go on';
                     if (await clickOnce(consent, CONSENT_STEP, clickedSteps, isOrderUnchanged)) {
                         deadline = checkoutDeadlineAfterClick(deadline, Date.now());
                     }
@@ -593,6 +721,13 @@ export default defineContentScript({
 
                 await showStalledCheckout();
                 await wait(250);
+            }
+            // A slowed background tab's last pause can take seconds: the order may have finished during it.
+            const doneLate = readEpicPurchaseDone(document, getSearchRoots(), ownedAtGet, labels);
+            if (doneLate) {
+                traceStep(doneLate);
+                reportOrderPlaced();
+                return { kind: 'done' };
             }
             const end = purchaseEndAtDeadline(lastOrderReading, hasCheckoutDrawn,
                 { orderClicked: isOrderFree, captchaPending: isCaptchaPending });

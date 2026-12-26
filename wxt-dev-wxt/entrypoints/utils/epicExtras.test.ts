@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { epicExtraSources, EpicExtraSource, loadEpicExtraGames } from './epicExtras';
+import { epicExtraSources, EpicExtraSource, keptFromFailedSources, loadEpicExtraGames, storedGamesStillOn } from './epicExtras';
 import { NetworkError, StoreChangedError } from './network';
 import { Platforms } from '../enums/platforms';
 
 const NOW = new Date('2026-11-30T12:15:00Z');
 const game = (title: string) => ({ title, link: `https://store.epicgames.com/en-US/p/${title}`, img: '', platform: Platforms.Epic });
-const source = (name: string, load: EpicExtraSource['load']): EpicExtraSource => ({ name, load });
+const source = (name: string, load: EpicExtraSource['load']): EpicExtraSource => ({ name, load, lists: () => true });
 const okFetch = vi.fn(async () => new Response('{}'));
 
 describe('epicExtraSources', () => {
@@ -40,7 +40,7 @@ describe('loadEpicExtraGames', () => {
     expect(extras.failures).toEqual([]);
   });
 
-  it("still lists Android's giveaways when iOS fails", async () => {
+  it("still lists Android's giveaways when iOS fails, and names the source that failed", async () => {
     const refused = new StoreChangedError("Epic's iOS store answered 400");
 
     const extras = await loadEpicExtraGames([
@@ -50,6 +50,7 @@ describe('loadEpicExtraGames', () => {
 
     expect(extras.games.map((g) => g.title)).toEqual(['sticker-android']);
     expect(extras.failures).toEqual([refused]);
+    expect(extras.failedSources.map((s) => s.name)).toEqual(["Epic's iOS store"]);
   });
 
   // "Failed to fetch" alone wouldn't say which of Epic's requests it was.
@@ -101,5 +102,53 @@ describe('loadEpicExtraGames', () => {
     expect(extras.failures[0]).toBeInstanceOf(NetworkError);
     expect((extras.failures[0] as Error).message).toMatch(/^Epic's store search: .*0\.02 ?s/);
     expect(signal?.aborted).toBe(true);
+  });
+});
+
+describe('the games each source lists', () => {
+  const android = { ...game('sticker-android'), mobilePlatform: 'android' as const };
+  const ios = { ...game('sticker-ios'), mobilePlatform: 'ios' as const };
+  const sale = { ...game('pinlody'), epicSale: true };
+  const curated = game('home');
+
+  // Last week's curated game must not stay on show behind a failed search.
+  it("the store search lists its own sales, each mobile store its own platform's games, none the curated ones", () => {
+    const [search, androidStore, iosStore] = epicExtraSources({ searchSales: true, mobilePlatforms: ['android', 'ios'] }, NOW);
+
+    expect([curated, sale, android, ios].filter(search.lists)).toEqual([sale]);
+    expect([curated, sale, android, ios].filter(androidStore.lists)).toEqual([android]);
+    expect([curated, sale, android, ios].filter(iosStore.lists)).toEqual([ios]);
+  });
+
+  it("keeps a failed source's games and only those", () => {
+    const [search] = epicExtraSources({ searchSales: true, mobilePlatforms: ['android'] }, NOW);
+
+    expect(keptFromFailedSources([sale, android], [search])).toEqual([sale]);
+    expect(keptFromFailedSources([sale, android], [])).toEqual([]);
+  });
+});
+
+describe('storedGamesStillOn', () => {
+  const ending = (title: string, endDate?: string) => ({ ...game(title), ...(endDate ? { endDate } : {}) });
+
+  it('keeps the games whose offer ends after now', () => {
+    const on = ending('on', '2026-12-03T16:00:00.000Z');
+
+    expect(storedGamesStillOn([on, ending('ended', '2026-11-30T12:00:00.000Z')], NOW)).toEqual([on]);
+  });
+
+  // Behind a source that keeps failing, an undated game would stay on show for good.
+  it('drops a game without a readable end date', () => {
+    expect(storedGamesStillOn([ending('undated'), ending('garbled', 'soon')], NOW)).toEqual([]);
+  });
+
+  it("drops an entry that isn't Epic's", () => {
+    expect(storedGamesStillOn([{ ...ending('steam', '2026-12-03T16:00:00.000Z'), platform: Platforms.Steam }], NOW)).toEqual([]);
+  });
+
+  it('reads nothing from a stored value that is not a game list', () => {
+    expect(storedGamesStillOn(null, NOW)).toEqual([]);
+    expect(storedGamesStillOn({ title: 'x' }, NOW)).toEqual([]);
+    expect(storedGamesStillOn([null, 'x', { title: 'no link', endDate: '2026-12-03T16:00:00.000Z' }], NOW)).toEqual([]);
   });
 });

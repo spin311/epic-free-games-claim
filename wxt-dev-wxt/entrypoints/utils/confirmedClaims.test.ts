@@ -28,6 +28,36 @@ describe('recordConfirmedClaim', () => {
     expect(await getStorageItem(CLAIM_HISTORY_KEY)).toEqual([{ ...julai, claimedAt: NOW.toISOString() }]);
   });
 
+  // A Steam card took its mark only from the ownership list, so a claim that went through kept "Claim" (#435).
+  it('marks a confirmed Steam claim in the Steam list', async () => {
+    const party = { title: 'Vampire Party', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/5711280/Vampire_Party/', img: '' };
+    const other = { title: 'Other Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Other_Game/', img: '' };
+    await setStorageItem('steamGames', [party, other]);
+
+    await recordConfirmedClaim({ platform: Platforms.Steam }, 'https://store.steampowered.com/app/5711280/Vampire_Party/?snr=1_7', NOW);
+
+    expect(await getStorageItem('steamGames')).toEqual([{ ...party, claimed: true }, other]);
+  });
+
+  // GOG's card waited for the next run's giveaway status, a day later, which a 401 or 404 never gave (#426).
+  it('marks a confirmed GOG claim in the GOG list', async () => {
+    const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+    await setStorageItem('gogGames', [deadAge]);
+
+    await recordConfirmedClaim({ platform: Platforms.GOG }, 'https://www.gog.com/de/game/dead_age_2', NOW);
+
+    expect(await getStorageItem('gogGames')).toEqual([{ ...deadAge, claimed: true }]);
+  });
+
+  it('marks nothing in the GOG list for a page that names another game', async () => {
+    const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+    await setStorageItem('gogGames', [deadAge]);
+
+    await recordConfirmedClaim({ platform: Platforms.GOG }, 'https://www.gog.com/en/game/other_game', NOW);
+
+    expect(await getStorageItem('gogGames')).toEqual([deadAge]);
+  });
+
   it('loses no count when claims overlap', async () => {
     await Promise.all([1, 2, 3].map(() => recordConfirmedClaim({ platform: Platforms.Steam, title: 'A game' }, undefined, NOW)));
 

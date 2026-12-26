@@ -143,3 +143,22 @@ it("still reports a checkout whose buttons it can't read as changed", async () =
   expect(sent.map(({ action }) => action)).toEqual(['reportHealth', 'closeTab']);
   expect(sent[0].data).toMatchObject({ problem: 'changed', detailKey: 'healthEpicOrderUnchecked' });
 });
+
+// Firefox slows a hidden tab's timers: the pause before the deadline lasted 4 s, and Epic's dialog after a finished
+// order came up during it (Dec 25 2026, Calico: "124s in all; showing: dialog with "Close"").
+it('counts an order that finished during the last pause before the deadline', async () => {
+  const sent = await runClaimTab({
+    isHidden: true,
+    stallAnswer: 'left',
+    onGetClicked: () => setTimeout(() => {
+      document.body.insertAdjacentHTML('beforeend',
+        '<section role="dialog"><h2 id="launcher-onboard-install-prompt-title">Final Step</h2><button>Close</button></section>');
+      vi.setSystemTime(Date.now() + 4_000);
+    }, 119_900),
+  });
+
+  expect(sent.map(({ action }) => action)).toEqual(['showStalledCheckout', 'reportHealth', 'closeTab']);
+  expect(sent[1].data?.problem).toBeUndefined();
+  expect(sent[1].data?.note).toContain('launcher prompt');
+  expect(sent[1].afterMs).toBeGreaterThanOrEqual(120_000);
+});

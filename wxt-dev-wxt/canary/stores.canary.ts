@@ -35,6 +35,8 @@ import { fetchSteamAiDisclosures, parseSteamCountry } from '@/entrypoints/utils/
 import { GOG_HOMEPAGE_URL, GOG_STATUS_URL, parseGiveawayFromHomepage } from '@/entrypoints/utils/gogGiveaway';
 import { fetchFreebies, INDIEGALA_FREEBIES_URL } from '@/entrypoints/utils/indieGalaGiveaway';
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from '@/entrypoints/utils/primeGamingApi';
+import { FAB_BLADE_URL, fabListingUid, parseFabFreeContent } from '@/entrypoints/utils/fabGiveaway';
+import { pickFreeOffer, readsAsFabListing } from '@/entrypoints/utils/fabLicense';
 import { fetchWithRetry } from '@/entrypoints/utils/network';
 
 const PAGE_HYDRATION_TIMEOUT_MS = 45_000;
@@ -98,6 +100,20 @@ function skipIfBlocked(response: Response, store: string, skip: () => void): voi
   if (response.status !== 403 && response.status !== 429) return;
   warnSkipped(`${store} refused the canary (${response.status}); its check was skipped`);
   skip();
+}
+
+// Epic can let the canary's browser load its page and still refuse a request made from it (Dec 20 2026).
+// The extension's readers turn that refusal into null or an error, so the check reads it here.
+function refusalRecorder(fetchImpl: typeof fetch): { fetch: typeof fetch; refused: () => Response | undefined } {
+  let refused: Response | undefined;
+  return {
+    fetch: async (input, init) => {
+      const response = await fetchImpl(input, init);
+      if (response.status === 403 || response.status === 429) refused = response;
+      return response;
+    },
+    refused: () => refused,
+  };
 }
 
 let epicFreeGameLinks: Promise<string[]> | null = null;
@@ -172,7 +188,12 @@ describe('Epic store search and mobile store', () => {
   // the query or answers without a game list.
   it('store search answers the free-sales query', async (ctx) => {
     await onEpicStorePage(ctx.skip, async (page) => {
-      const games = await fetchEpicFreeSales(fetchFromPage(page));
+      const recorder = refusalRecorder(fetchFromPage(page));
+      const games = await fetchEpicFreeSales(recorder.fetch).catch((error: unknown) => {
+        const refused = recorder.refused();
+        if (refused) skipIfBlocked(refused, 'Epic', ctx.skip);
+        throw error;
+      });
 
       for (const game of games) expect(epicProductKey(game.link), `product key of ${game.link}`).not.toBeNull();
     });
@@ -181,7 +202,12 @@ describe('Epic store search and mobile store', () => {
   // Without it a sale blocked in the user's country is claimed anyway and meets Epic's region gate (#153).
   it("store's front page names the visitor's country", async (ctx) => {
     await onEpicStorePage(ctx.skip, async (page) => {
-      expect(await fetchEpicVisitorCountry(fetchFromPage(page)), 'x-egs-edge-ip-country').toMatch(/^[A-Z]{2}$/);
+      const recorder = refusalRecorder(fetchFromPage(page));
+      const country = await fetchEpicVisitorCountry(recorder.fetch);
+      const refused = recorder.refused();
+      if (country === null && refused) skipIfBlocked(refused, 'Epic', ctx.skip);
+
+      expect(country, 'x-egs-edge-ip-country').toMatch(/^[A-Z]{2}$/);
     });
   });
 
@@ -191,6 +217,7 @@ describe('Epic store search and mobile store', () => {
     await onEpicStorePage(ctx.skip, async (page) => {
       for (const platform of EPIC_MOBILE_PLATFORMS) {
         const response = await fetchFromPage(page)(epicMobileDiscoverUrl(platform));
+        skipIfBlocked(response, 'Epic', ctx.skip);
         expect(response.status, `${platform} discover page status`).toBe(200);
         const data = (await response.json()) as { data?: { type?: string }[] };
         expect(data.data?.some((module) => module?.type === 'freeGame'), `${platform} free-games shelf`).toBe(true);
@@ -272,6 +299,78 @@ describe('IndieGala', () => {
     const freebies = await fetchFreebies(async () => response);
 
     expect(freebies.length).toBeGreaterThan(0);
+  });
+});
+
+const FAB_LISTINGS_URL = 'https://www.fab.com/i/listings/';
+const FAB_STATES_URL = 'https://www.fab.com/i/users/me/listings-states?listing_ids=';
+// Frostscape: a listing that exists, for the sign-in check in a period with nothing free.
+const FAB_FIXTURE_UID = 'd998e898-995e-4287-a765-7f60df233438';
+const FAB_MAX_LISTING_READS = 3;
+
+type FabBlade = { response: Response; uids: string[] };
+
+// One blade read for the three checks, so a run asks Fab once.
+let fabBlade: Promise<FabBlade> | null = null;
+
+// A 5xx or an HTML page fails with its status, not with a JSON SyntaxError.
+async function readFabJson(response: Response, what: string): Promise<unknown> {
+  const type = response.headers.get('content-type') ?? '';
+  if (response.status !== 200 || !type.includes('json')) {
+    throw new Error(`${what} answered ${response.status} (${type || 'no content type'})`);
+  }
+  return response.json();
+}
+
+function readFabBlade(): Promise<FabBlade> {
+  fabBlade ??= (async () => {
+    const response = await storeFetch(FAB_BLADE_URL, { headers: { Accept: 'application/json' } });
+    if (response.status === 403 || response.status === 429) return { response, uids: [] };
+    const games = parseFabFreeContent(await readFabJson(response, "Fab's free content list"));
+    return { response, uids: games.flatMap((game) => fabListingUid(game.link) ?? []) };
+  })();
+  return fabBlade;
+}
+
+describe('Fab', () => {
+  // An empty period parses to [], which is normal, so the licence check below proves the shape.
+  it('lists the period with the parser the extension uses', async (ctx) => {
+    const { response } = await readFabBlade();
+    skipIfBlocked(response, 'Fab', ctx.skip);
+
+    expect(response.status).toBe(200);
+  });
+
+  // Exactly 401, the only answer a claim reads as signed out. Only a 200 counts as signed in.
+  it('answers listings-states signed out with 401', async (ctx) => {
+    const { response: blade, uids } = await readFabBlade();
+    skipIfBlocked(blade, 'Fab', ctx.skip);
+
+    const response = await storeFetch(`${FAB_STATES_URL}${uids[0] ?? FAB_FIXTURE_UID}`, {
+      headers: { Accept: 'application/json' },
+    });
+    skipIfBlocked(response, 'Fab', ctx.skip);
+
+    expect(response.status).toBe(401);
+  });
+
+  // Only what a claim needs, read with the extension's own checks.
+  it('gives each listed asset a readable price and a free licence with an offer id', async (ctx) => {
+    const { response: blade, uids } = await readFabBlade();
+    skipIfBlocked(blade, 'Fab', ctx.skip);
+    if (uids.length === 0) {
+      warnSkipped('Fab lists nothing free right now; its licence check was skipped');
+      ctx.skip();
+    }
+
+    for (const uid of uids.slice(0, FAB_MAX_LISTING_READS)) {
+      const response = await storeFetch(`${FAB_LISTINGS_URL}${uid}`, { headers: { Accept: 'application/json' } });
+      skipIfBlocked(response, 'Fab', ctx.skip);
+      const listing = await readFabJson(response, `Fab's listing ${uid}`);
+
+      expect(readsAsFabListing(listing, uid), `a licence of ${uid} with a readable price`).toBe(true);
+      expect(pickFreeOffer(listing, 'professional'), `a licence of ${uid} at discountedPrice 0 with an offer id`).not.toBeNull();
+    }
   });
 });
 

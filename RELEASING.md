@@ -31,13 +31,14 @@ an update from breaking what already works for them.
     fails on what rules 1 and 2 forbid. A change made on purpose goes in `ACCEPTED_CHANGES` in
     `release/manifestGuard.ts`, with its reason.
   - Popup: a fresh install opens the popup and both tabs, and fails on any error in the popup or the
-    background, or on content wider than the popup.
+    background, or on content wider than the popup. In Chromium it opens in every catalog's language too, with games,
+    a sign-out and a warning on show, and fails on anything cut off or left untranslated.
   - Update: Firefox installs the store's version, stores a long-time user's data (`release/userState.ts`)
     and updates to the build. It fails when a stored key changed or went missing (other than those
     `MAY_CHANGE_ON_UPDATE` names, each with its reason), or when the popup doesn't show the stored games.
     Chrome can't run an update under automation; the update code is the same.
-  - Claims: `npm run offline-claims` runs whole Epic, Steam, GOG and IndieGala claims in Chromium against local
-    stand-ins for the stores. It shows that the claim code works on the pages it knows, not that the stores
+  - Claims: `npm run offline-claims` runs whole Epic, Steam, GOG, IndieGala and Prime Gaming claims in Chromium against
+    local stand-ins for the stores. It shows that the claim code works on the pages it knows, not that the stores
     still serve them: the canary and the live claim do that.
 
 To run them locally, from `wxt-dev-wxt/`: `npm run build && npm run build:firefox && npm run release-check && npm run offline-claims`.
@@ -53,7 +54,11 @@ They need Firefox installed and `npx playwright install chromium`.
    that stops before the order proves nothing about the order. For Epic, `npm run live-claim` copies the
    Chrome build to `~/.fgc-test/build` and starts Google Chrome on the lasting test profile with no debugging
    connection, since Epic's checks catch one. You load the build there once ("Load unpacked"), sign in and
-   press "Claim now"; the script reads the result from the extension's storage on disk. It exits 0 only when
+   press "Claim now"; the script reads the result from the extension's storage on disk. It waits for that "Claim
+   now" run (a scheduled run when Chrome starts doesn't count), and when Chrome is already open on the test profile
+   with the same build it watches that window instead of starting one. Chrome keeps running the background script it
+   loaded before, restarts included, while the version number stays the same: the script says so until you press
+   Reload on the extension's card, and fails a run made on the old one. It exits 0 only when
    a claim was confirmed and no problem is left, and 2 when the account already had every game. If Epic
    blocks the test (a captcha that won't pass, Cloudflare's check), the release waits until it runs.
    On a pass it prints `live-claim: PASS <version> build <hash>`: paste that line into the pull request's
@@ -72,8 +77,9 @@ They need Firefox installed and `npx playwright install chromium`.
    the user's own Chrome loads.
    A release that changes Epic's claim code runs the capture build first (`npm run build:capture`, then
    `npm run live-claim -- dist/chrome-mv3-capture`): its claim tabs save each checkout page and stop before
-   ordering, so the production build's live claim still has the games to claim. Add the checked captures to
-   `entrypoints/tests/fixtures/epic-checkout/` (see its README).
+   ordering, so the production build's live claim still has the games to claim. Fab's -100% sales go through the
+   same checkout, so a release that changes Fab's checkout does both too, with Fab switched on. Add the checked
+   captures to `entrypoints/tests/fixtures/epic-checkout/` (see its README).
    For popup changes, also Firefox for Android.
 5. Build the zips from the merged commit (`npm run zip`, `npm run zip:firefox`), and the sources zip
    Firefox Add-ons asks for.

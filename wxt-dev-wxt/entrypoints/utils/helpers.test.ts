@@ -1,6 +1,37 @@
-import { describe, it, expect, afterEach } from 'vitest';
-import { getRndInteger, isVisible, waitForPageLoad, findButtonByText, findDeviceNotSupportedContinue, findAdultCheckConfirm, findEpicGetButton, isEpicGameOwned, isCaptchaShown, sameOriginFrameDocuments } from './helpers';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { withTimeout, getRndInteger, isVisible, waitForPageLoad, findButtonByText, findDeviceNotSupportedContinue, findAdultCheckConfirm, findEpicGetButton, isEpicGameOwned, isCaptchaShown, sameOriginFrameDocuments } from './helpers';
 import { BUILT_IN_EPIC_LABELS } from './epicLabels';
+
+describe('withTimeout', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('answers what the call answers in time', async () => {
+    await expect(withTimeout(Promise.resolve(4), 5_000)).resolves.toBe(4);
+    await expect(withTimeout(Promise.reject(new Error('gone')), 5_000)).rejects.toThrow('gone');
+  });
+
+  it('fails once the time passes without an answer, and not before', async () => {
+    vi.useFakeTimers();
+    let isSettled = false;
+    const call = withTimeout(new Promise(() => {}), 5_000).catch((error: unknown) => {
+      isSettled = true;
+      return error;
+    });
+
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(isSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await call).toEqual(new Error('No answer in 5000 ms'));
+  });
+
+  it('leaves no timer behind once answered', async () => {
+    vi.useFakeTimers();
+    await withTimeout(Promise.resolve(1), 5_000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
 
 describe('getRndInteger', () => {
   it('returns a value within [min, max] inclusive', () => {

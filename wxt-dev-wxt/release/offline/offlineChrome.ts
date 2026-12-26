@@ -9,7 +9,7 @@ import { type FakeStore, startStoreServer } from './storeServer';
 const POLL_MS = 500;
 const ALL_STORES_OFF = { epicCheck: false, steamCheck: false, gogCheck: false, indieGalaCheck: false, primeGamingCheck: false };
 
-type StoreFlag = Exclude<keyof typeof ALL_STORES_OFF, 'primeGamingCheck'>;
+type StoreFlag = keyof typeof ALL_STORES_OFF;
 export type Stored = Record<string, any>;
 
 export interface OfflineChrome {
@@ -47,7 +47,7 @@ export async function waitUntil<T>(what: string, read: () => Promise<T> | T, tim
 
 // The built extension in Chromium, with every address on the internet resolved to the stand-ins' server.
 // Closing it fails the test on a request the stand-ins don't know and on an uncaught background error.
-async function startOfflineChrome(stores: readonly FakeStore[], flags: readonly StoreFlag[]): Promise<OfflineChrome> {
+async function startOfflineChrome(stores: readonly FakeStore[], settings: Stored): Promise<OfflineChrome> {
   const build = grantedBuild();
   const server = await startStoreServer(stores);
   const cleanUp = async () => {
@@ -68,7 +68,7 @@ async function startOfflineChrome(stores: readonly FakeStore[], flags: readonly 
         '--ignore-certificate-errors',
       ],
     });
-    return await controls(context, server.unknownRequests, flags, cleanUp);
+    return await controls(context, server.unknownRequests, settings, cleanUp);
   } catch (error) {
     await context?.close();
     await cleanUp();
@@ -77,21 +77,23 @@ async function startOfflineChrome(stores: readonly FakeStore[], flags: readonly 
 }
 
 // Closes Chrome when the test ends, so a failure at closing fails the test too.
-export async function openWith(test: TestContext, store: FakeStore, flag: StoreFlag): Promise<OfflineChrome> {
-  const chrome = await startOfflineChrome([store], [flag]);
+export async function openWith(
+  test: TestContext, stores: FakeStore | readonly FakeStore[], flag: StoreFlag, settings: Stored = {},
+): Promise<OfflineChrome> {
+  const chrome = await startOfflineChrome([stores].flat(), { [flag]: true, ...settings });
   test.onTestFinished(() => chrome.close());
   return chrome;
 }
 
 async function controls(
-  context: BrowserContext, unknownRequests: string[], flags: readonly StoreFlag[], cleanUp: () => Promise<void>,
+  context: BrowserContext, unknownRequests: string[], settings: Stored, cleanUp: () => Promise<void>,
 ): Promise<OfflineChrome> {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 30_000 });
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
   const stored = () => popup.evaluate('chrome.storage.local.get()') as Promise<Stored>;
   await waitUntil('the install to finish', async () => (await stored()).firstClaimAt);
-  const switches = { ...ALL_STORES_OFF, ...Object.fromEntries(flags.map((flag) => [flag, true])), welcomePending: false };
+  const switches = { ...ALL_STORES_OFF, ...settings, welcomePending: false };
   await popup.evaluate(`chrome.storage.local.set(${JSON.stringify(switches)})`);
 
   // A run writes this line last. Counted, since a run can start and end between two looks at `isClaiming`.

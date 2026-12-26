@@ -9,6 +9,7 @@ export type LoginState = boolean | null;
 export const LOGIN_STATE_KEYS: Record<Platforms, string> = {
     [Platforms.Epic]: "epicLoggedIn",
     [Platforms.Steam]: "steamLoggedIn",
+    [Platforms.Fab]: "fabLoggedIn",
     [Platforms.GOG]: "gogLoggedIn",
     [Platforms.IndieGala]: "indieGalaLoggedIn",
     [Platforms.PrimeGaming]: "primeGamingLoggedIn",
@@ -107,9 +108,34 @@ export async function detectLoginState(
     }
 }
 
+export const EPIC_SIGN_IN_RECHECK_KEY = "epicSignInRecheckAt";
+// Epic's store tokens last 8 hours, so a daily run checks each time and an hourly one twice a day.
+export const EPIC_SIGN_IN_RECHECK_MS = 12 * 60 * 60_000;
+
+// An unreadable time, or one in the future (the clock set back), counts as never checked.
+export function isSignInRecheckDue(lastCheckAt: unknown, now: Date): boolean {
+    const at = typeof lastCheckAt === "string" ? Date.parse(lastCheckAt) : NaN;
+    if (Number.isNaN(at) || at > now.getTime()) return true;
+    return now.getTime() - at >= EPIC_SIGN_IN_RECHECK_MS;
+}
+
 export async function recordLoginState(platform: Platforms, state: LoginState): Promise<void> {
     if (state === null) return;
     await setStorageItem(LOGIN_STATE_KEYS[platform], state);
+}
+
+// For a page that can't prove a sign-out (a luna.amazon.com page while the session is on the country's
+// site). Never throws.
+export async function recordSignInFromPage(
+    platform: Platforms,
+    doc: Document = document,
+    timeoutMs: number = DETECT_TIMEOUT_MS
+): Promise<void> {
+    try {
+        if ((await detectLoginState(platform, doc, timeoutMs)) === true) await recordLoginState(platform, true);
+    } catch (error: unknown) {
+        console.error(`[loginState] ${platform} detection failed:`, error);
+    }
 }
 
 // Detection must never delay or fail a claim, so errors are logged and swallowed.
@@ -125,4 +151,24 @@ export async function detectAndRecordLoginState(
         console.error(`[loginState] ${platform} detection failed:`, error);
         return null;
     }
+}
+
+// A sign-in takes less than the recheck's 2-minute throttle, so for a while after a popup "Log in" link opens, every
+// popup opening asks that store again: its "Log in" goes as soon as the sign-in counts. Only that store, and only
+// until it is recorded signed in, so the other stores' lookups keep the throttle.
+export const LOGIN_LINK_OPENED_KEY = "loginLinkOpened";
+export const LOGIN_LINK_RECHECK_WINDOW_MS = 10 * 60_000;
+
+export function markLoginLinkOpened(platform: Platforms, now: Date = new Date()): void {
+    setStorageItem(LOGIN_LINK_OPENED_KEY, { platform, at: now.toISOString() })
+        .catch((e: unknown) => console.error("Saving the Log in link's time failed:", e));
+}
+
+// A time in the future (the clock set back) or one that doesn't read counts as no link.
+export function recentLoginLinkStore(stored: unknown, now: Date): Platforms | null {
+    if (!stored || typeof stored !== "object") return null;
+    const { platform, at } = stored as { platform?: unknown; at?: unknown };
+    if (typeof at !== "string" || !Object.values(Platforms).includes(platform as Platforms)) return null;
+    const elapsed = now.getTime() - Date.parse(at);
+    return elapsed >= 0 && elapsed <= LOGIN_LINK_RECHECK_WINDOW_MS ? platform as Platforms : null;
 }

@@ -4,10 +4,12 @@ import {
   EPIC_FREE_GAMES_URL,
   EPIC_SOON_RETRY_MS,
   epicRetryIntervalMs,
+  shouldRecheckEpicClaims,
   shouldResetEpicUnavailable,
   epicProductKey,
   forgetEpicClaimAttempt,
   withEpicClaimStatus,
+  withoutRegionBlocked,
   formatEpicFreeGame,
   isEpicIosGiveaway,
   mergeEpicGames,
@@ -114,6 +116,15 @@ describe('resolveEpicSlug', () => {
   it('returns an empty string when no slug is available', () => {
     expect(resolveEpicSlug({ title: 'X' } as any)).toBe('');
   });
+
+  it('reads the "[]" Epic sends for an unrevealed mystery game as no slug', () => {
+    expect(resolveEpicSlug({ productSlug: '[]', catalogNs: { mappings: [] }, offerMappings: [] } as any)).toBe('');
+  });
+
+  it('takes the next slug when an earlier one is "[]"', () => {
+    const el = { productSlug: 'deathloop', offerMappings: [{ pageSlug: '[]' }] } as any;
+    expect(resolveEpicSlug(el)).toBe('deathloop');
+  });
 });
 
 describe('formatEpicFreeGame link building', () => {
@@ -133,6 +144,11 @@ describe('formatEpicFreeGame link building', () => {
     const link = formatEpicFreeGame({ title: 'X' } as any, false).link;
     expect(link).not.toMatch(/\/p\/?$/);
     expect(link).toBe(EPIC_FREE_GAMES_URL);
+  });
+
+  it('links an unrevealed mystery game to the free games page', () => {
+    const el = { title: 'Mystery Game 11', productSlug: '[]', urlSlug: 'holidaysale-mysterygame11-2026' } as any;
+    expect(formatEpicFreeGame(el, true).link).toBe(EPIC_FREE_GAMES_URL);
   });
 });
 
@@ -252,6 +268,29 @@ describe('withEpicClaimStatus', () => {
   });
 });
 
+describe('withoutRegionBlocked', () => {
+  const game = (title: string, extra: object = {}, platform = Platforms.Epic) => ({ title, link: title, img: '', platform, ...extra });
+
+  it('drops an Epic game marked unavailable that is not claimed', () => {
+    expect(withoutRegionBlocked([game('blocked', { unavailable: true })])).toEqual([]);
+  });
+
+  it('keeps a marked game that is claimed', () => {
+    const claimed = game('owned', { unavailable: true, claimed: true });
+    expect(withoutRegionBlocked([claimed])).toEqual([claimed]);
+  });
+
+  it('keeps unmarked games', () => {
+    const open = game('open');
+    expect(withoutRegionBlocked([open])).toEqual([open]);
+  });
+
+  it('keeps another store\'s game even when marked', () => {
+    const steam = game('steam', { unavailable: true }, Platforms.Steam);
+    expect(withoutRegionBlocked([steam])).toEqual([steam]);
+  });
+});
+
 describe('mergeEpicGames', () => {
   const game = (title: string, link: string) => ({ title, link, img: '', platform: Platforms.Epic });
   const curated = [game('Bread and Fred', 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362')];
@@ -330,6 +369,18 @@ describe('epicRetryIntervalMs', () => {
   it('retries in a day a game with no end date or an unreadable one', () => {
     expect(epicRetryIntervalMs({}, last)).toBe(24 * 60 * 60 * 1000);
     expect(epicRetryIntervalMs({ endDate: 'soon' }, last)).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe('shouldRecheckEpicClaims', () => {
+  it('is for Firefox users coming from before 4.3.4', () => {
+    expect(['4.1.1', '4.2.0', '4.3.3'].map((version) => shouldRecheckEpicClaims(version, true))).toEqual([true, true, true]);
+    expect(['4.3.4', '4.3.10', '4.4.0', '5.0.0'].map((version) => shouldRecheckEpicClaims(version, true))).toEqual([false, false, false, false]);
+  });
+
+  it('is not for Chrome, or an unknown version', () => {
+    expect(shouldRecheckEpicClaims('4.3.3', false)).toBe(false);
+    expect(shouldRecheckEpicClaims(undefined, true)).toBe(false);
   });
 });
 

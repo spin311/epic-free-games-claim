@@ -63,6 +63,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Następna gra Epic za $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic często wymaga captchy po więcej niż 3 odebraniach w 5 minut, więc kolejne czeka."
+  },
   "lastCheckJustNow": {
     "message": "Sprawdzono przed chwilą"
   },
@@ -136,6 +148,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "następne o $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "następne $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "następne po uruchomieniu przeglądarki"
+  },
+  "nextCheckSoon": {
+    "message": "następne sprawdzenie wkrótce"
+  },
   "gameNewTag": {
     "message": "Nowa"
   },
@@ -174,6 +223,9 @@
   },
   "autoClaimSwitch": {
     "message": "Automatyczne odbieranie"
+  },
+  "autoCheckSwitch": {
+    "message": "Automatyczne sprawdzanie"
   },
   "autoClaimPaused": {
     "message": "wstrzymane"
@@ -244,6 +296,9 @@
   "scheduleAtLabel": {
     "message": "o"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Sprawdza też, gdy tylko pojawi się kolejna darmowa gra Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Codzienne sprawdzanie czeka na tę godzinę. Jeśli przeglądarka będzie wtedy zamknięta, sprawdzanie odbędzie się po jej otwarciu tego samego dnia."
   },
@@ -263,7 +318,7 @@
     "message": "Co 12 godzin"
   },
   "frequencyDaily": {
-    "message": "Raz dziennie"
+    "message": "Codziennie"
   },
   "storesLabel": {
     "message": "Sklepy"
@@ -278,11 +333,17 @@
     "message": "Zaloguj się"
   },
   "signedOutNotice": {
-    "message": "$STORE$: brak zalogowania, więc nie można odebrać darmowych gier z tego sklepu.",
+    "message": "$STORE$: brak zalogowania.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic ciągle Cię wylogowuje. Przy wpisywaniu hasła zaznacz „Zapamiętaj mnie”."
+  },
+  "epicSignOutHintLink": {
+    "message": "Dlaczego?"
   },
   "loginSignedOutTooltip": {
     "message": "Podczas ostatniego sprawdzania konto nie było zalogowane, więc nie można odbierać darmowych gier. Kliknij, aby się zalogować."
@@ -372,6 +433,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Odbieranie w sklepie $STORE$ przerwano, zanim gra trafiła do biblioteki. Kliknij „Odbierz teraz” albo poczekaj na kolejną próbę przy następnym sprawdzaniu.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ wymaga najpierw Twojego działania na stronie gry, np. potwierdzenia wieku lub przejścia kontroli bezpieczeństwa. Zrób to w otwartej karcie, a odbieranie zakończy się samo, albo potem kliknij „Odbierz” na kafelku gry.",
     "placeholders": {
@@ -432,6 +502,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic wyświetlił kontrolę bezpieczeństwa („Potwierdź, że jesteś człowiekiem”) zamiast strony gry"
   },
+  "healthFabSecurityCheck": {
+    "message": "Sprawdzanie przeglądarki przez Fab nie zostało ukończone."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab sprawdza niektóre przeglądarki, zanim odpowie. Otwórz fab.com w karcie, poczekaj na koniec sprawdzania, a potem kliknij „Odbierz teraz”."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab sprawdza niektóre przeglądarki, zanim odpowie. Otwórz fab.com w karcie, poczekaj na koniec sprawdzania, a potem kliknij „Sprawdź teraz”."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Konto tego sklepu nie jest jeszcze połączone z Amazonem."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon wymaga najpierw połączenia konta sklepu, do którego należy gra. Otwórz stronę gry na Amazonie, połącz tam konto, a potem kliknij „Odbierz teraz”."
+  },
+  "healthFabTerms": {
+    "message": "Umowa licencyjna Fab nie jest jeszcze zaakceptowana."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab najpierw prosi o zaakceptowanie swojej umowy licencyjnej. Na fab.com dodaj do biblioteki jeden darmowy zasób, zaakceptuj umowę wyświetloną przez Fab, a potem kliknij „Odbierz teraz”."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab najpierw prosi o zaakceptowanie swojej umowy licencyjnej. Na fab.com dodaj do biblioteki jeden darmowy zasób, zaakceptuj umowę wyświetloną przez Fab, a potem kliknij „Odbierz” na kafelku zasobu."
+  },
+  "healthOpenFab": {
+    "message": "Otwórz fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Min. ocena"
   },
@@ -484,6 +581,18 @@
   "epicIos": {
     "message": "Gry na iOS (tylko UE)"
   },
+  "fabAssets": {
+    "message": "Zasoby Fab"
+  },
+  "fabLicense": {
+    "message": "Licencja"
+  },
+  "fabLicenseProfessional": {
+    "message": "Profesjonalne"
+  },
+  "fabLicensePersonal": {
+    "message": "Osobiste"
+  },
   "accessRequestFailed": {
     "message": "Przeglądarka nie zezwoliła rozszerzeniu na dostęp do $SITE$. Włącz dostęp do tej witryny w ustawieniach rozszerzenia i spróbuj ponownie.",
     "placeholders": {
@@ -499,6 +608,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: zrób to, o co prosi ta strona, a odbieranie zakończy się samo."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: odbieranie ruszy samo. Nie trzeba niczego klikać."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -510,6 +622,9 @@
   },
   "healthRetry": {
     "message": "Spróbuj ponownie"
+  },
+  "healthDismiss": {
+    "message": "Ukryj"
   },
   "indieGalaWheel": {
     "message": "Koło fortuny"
@@ -605,20 +720,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "Ukryj"
   },
-  "comingNextShow": {
-    "message": "Pokaż"
+  "gameUnhideButton": {
+    "message": "Przywróć"
+  },
+  "hiddenTitle": {
+    "message": "Ukryte ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Ukryte gry są nadal odbierane."
   },
   "gameClaimedPrime": {
     "message": "Odebrano"
   },
   "gameInLibrary": {
     "message": "W bibliotece"
-  },
-  "gameUnavailableRegion": {
-    "message": "Niedostępna w Twoim regionie"
   },
   "gameOpenButton": {
     "message": "Otwórz"
@@ -823,10 +944,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Jest darmowe i tworzę je w wolnym czasie. Wsparcie pozwala utrzymać je w działaniu, gdy sklepy coś zmieniają."
+    "message": "Jest darmowe i tworzę je w wolnym czasie. Wsparcie pozwala utrzymać je w działaniu, gdy sklepy coś zmieniają. Wesprzyj jednorazowo lub co miesiąc."
   },
   "sponsorCardButton": {
-    "message": "Wesprzyj od $$2"
+    "message": "Wesprzyj"
   },
   "footerContact": {
     "message": "Kontakt"
@@ -843,20 +964,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "W Ustawieniach, w sekcji „$GROUP$”, możesz wyłączyć odbieranie gier ze Steam z oświadczeniem o SI, treściami dla dorosłych, niską oceną lub wybranymi tagami.",
+  "whatsNewFabAssets": {
+    "message": "Odbieraj darmowe zasoby Fab: włącz „$SETTING$” pod Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Pominięta gra zostaje na Twojej liście i nadal możesz ją odebrać na jej kafelku."
+  "whatsNewHideGames": {
+    "message": "Ukryj gry, których nie chcesz widzieć. Nadal będą odbierane."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Sprawdzanie nie zawiesza się już, gdy sklep nie odpowiada."
+  "whatsNewDismiss": {
+    "message": "Ostrzeżenie sklepu możesz ukryć po przeczytaniu."
   },
   "whatsNewGotIt": {
     "message": "Rozumiem"
@@ -906,14 +1024,14 @@
   "skipRulesTitle": {
     "message": "Pomijanie gier"
   },
+  "skipRulesTip": {
+    "message": "Darmowe gry ze Steam pasujące do tego, co tu wybierzesz, nie są odbierane automatycznie. Nadal możesz je odebrać w karcie Darmowe gry."
+  },
   "skipRulesOn": {
     "message": "Włączone"
   },
   "skipRulesOff": {
     "message": "Wyłączone"
-  },
-  "skipRulesHint": {
-    "message": "Tylko gry ze Steam."
   },
   "skipAiDisclosed": {
     "message": "Oświadczenie o użyciu SI"

@@ -56,18 +56,13 @@ describe("what's new text", () => {
     expect(lines.every((line) => line.trim().length > 0)).toBe(true);
   });
 
-  it('names the Skip games group exactly as Settings shows it', () => {
-    const [skipGames] = whatsNewLines();
-    expect(skipGames).toContain('"Skip games"');
+  it('names the Fab switch exactly as Settings shows it', () => {
+    const [fab] = whatsNewLines();
+    expect(fab).toContain('"Fab assets"');
   });
 
-  it('says a skipped game can still be claimed from its card', () => {
-    const [, skipped] = whatsNewLines();
-    expect(skipped).toContain('claim it from its card');
-  });
-
-  it("says a check no longer gets stuck on a store that doesn't answer", () => {
-    const [, , stuck] = whatsNewLines();
-    expect(stuck).toContain('no longer gets stuck');
+  it('says a hidden game is still claimed', () => {
+    const [, hide] = whatsNewLines();
+    expect(hide).toContain('still claimed');
   });
 });

@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Sonraki Epic oyunu: $TIME$ sonra",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic, 5 dakikada 3'ten fazla alımdan sonra çoğu zaman captcha ister, bu yüzden sıradaki bekler."
+  },
   "lastCheckJustNow": {
     "message": "Son kontrol: az önce"
   },
@@ -100,6 +112,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "sonraki: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "sonraki: $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "sonraki: tarayıcı açılınca"
+  },
+  "nextCheckSoon": {
+    "message": "sonraki kontrol yakında"
+  },
   "gameNewTag": {
     "message": "Yeni"
   },
@@ -138,6 +187,9 @@
   },
   "autoClaimSwitch": {
     "message": "Otomatik alım"
+  },
+  "autoCheckSwitch": {
+    "message": "Otomatik kontrol"
   },
   "autoClaimPaused": {
     "message": "duraklatıldı"
@@ -190,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "saat"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Epic'in sıradaki ücretsiz oyunu çıkar çıkmaz da kontrol eder."
+  },
   "scheduleHourTooltip": {
     "message": "Günün kontrolü bu saati bekler; tarayıcı o saatte kapalıysa o gün tekrar açtığınızda çalışır."
   },
@@ -209,7 +264,7 @@
     "message": "12 saatte bir"
   },
   "frequencyDaily": {
-    "message": "Günde 1"
+    "message": "Her gün"
   },
   "storesLabel": {
     "message": "Mağazalar"
@@ -224,13 +279,19 @@
     "message": "Giriş yap"
   },
   "signedOutNotice": {
-    "message": "$STORE$: Oturum açmadığınız için ücretsiz oyunlar alınamıyor.",
+    "message": "$STORE$: oturum açılmadı.",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic oturumunuzu sürekli kapatıyor. Şifrenizi girerken \"Beni hatırla\" kutusunu işaretleyin."
+  },
+  "epicSignOutHintLink": {
+    "message": "Neden?"
   },
   "loginSignedOutTooltip": {
     "message": "Son alma denemesinde giriş yapılmamıştı: ücretsiz oyunlar alınamaz. Giriş yapmak için tıklayın."
@@ -320,6 +381,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$ üzerindeki bir alma işlemi oyun eklenmeden durdu. \"Şimdi al\" düğmesine basın, ya da bir sonraki çalışmada tekrar denenir.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ mağazası önce bir oyun sayfasında bir şey yapmanızı istiyor, örneğin yaşınızı onaylamanızı veya güvenlik kontrolünü geçmenizi. Açık sekmede yapın, alım kendiliğinden tamamlanır, ya da yaptıktan sonra oyunun kartındaki \"Al\" düğmesine basın.",
     "placeholders": {
@@ -380,6 +450,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic, oyun sayfası yerine bir güvenlik kontrolü gösterdi (\"İnsan olduğunuzu doğrulayın\")"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab'in tarayıcı doğrulaması tamamlanmadı."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab bazı tarayıcıları yanıt vermeden önce doğrular. fab.com'u bir sekmede açın, doğrulamanın bitmesini bekleyin, sonra \"Şimdi al\" düğmesine basın."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab bazı tarayıcıları yanıt vermeden önce doğrular. fab.com'u bir sekmede açın, doğrulamanın bitmesini bekleyin, sonra \"Kontrol et\" düğmesine basın."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Bu mağazanın hesabı henüz Amazon'a bağlı değil."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon önce oyunun mağaza hesabının bağlanmasını istiyor. Oyunun Amazon'daki sayfasını açın, hesabı orada bağlayın, sonra \"Şimdi al\" düğmesine basın."
+  },
+  "healthFabTerms": {
+    "message": "Fab'in lisans sözleşmesi henüz kabul edilmedi."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab önce lisans sözleşmesini kabul etmenizi istiyor. fab.com'da kitaplığınıza ücretsiz bir varlık ekleyin, Fab'in gösterdiği sözleşmeyi kabul edin, sonra \"Şimdi al\" düğmesine basın."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab önce lisans sözleşmesini kabul etmenizi istiyor. fab.com'da kitaplığınıza ücretsiz bir varlık ekleyin, Fab'in gösterdiği sözleşmeyi kabul edin, sonra varlığın kartındaki \"Al\" düğmesine basın."
+  },
+  "healthOpenFab": {
+    "message": "fab.com'u aç"
+  },
   "steamMinRatingLabel": {
     "message": "Min. puan"
   },
@@ -432,6 +529,18 @@
   "epicIos": {
     "message": "iOS oyunları (yalnızca AB)"
   },
+  "fabAssets": {
+    "message": "Fab varlıkları"
+  },
+  "fabLicense": {
+    "message": "Lisans"
+  },
+  "fabLicenseProfessional": {
+    "message": "Profesyonel"
+  },
+  "fabLicensePersonal": {
+    "message": "Kişisel"
+  },
   "accessRequestFailed": {
     "message": "Tarayıcı, bu uzantının $SITE$ sitesini kullanmasına izin vermedi. Tarayıcının uzantı ayarlarından bu sitede uzantıya izin verin ve tekrar deneyin.",
     "placeholders": {
@@ -447,6 +556,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: Sayfada istenen işlemi tamamlayın. Oyun otomatik olarak alınacak."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: Oyun otomatik olarak alınacak. Hiçbir şeye tıklamanıza gerek yok."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -458,6 +570,9 @@
   },
   "healthRetry": {
     "message": "Tekrar dene"
+  },
+  "healthDismiss": {
+    "message": "Gizle"
   },
   "indieGalaWheel": {
     "message": "Şans Çarkı"
@@ -553,20 +668,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "Gizle"
   },
-  "comingNextShow": {
+  "gameUnhideButton": {
     "message": "Göster"
+  },
+  "hiddenTitle": {
+    "message": "Gizlenenler ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Gizlenen oyunlar yine de alınır."
   },
   "gameClaimedPrime": {
     "message": "Alındı"
   },
   "gameInLibrary": {
     "message": "Kütüphanede"
-  },
-  "gameUnavailableRegion": {
-    "message": "Bölgenizde kullanılamıyor"
   },
   "gameOpenButton": {
     "message": "Aç"
@@ -735,10 +856,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Bu ücretsiz uzantıyı boş zamanlarımda geliştiriyorum. Bağışlarınız, mağazalardaki değişikliklere rağmen uzantının çalışmaya devam etmesini sağlıyor."
+    "message": "Bu ücretsiz uzantıyı boş zamanlarımda geliştiriyorum. Bağışlarınız, mağazalardaki değişikliklere rağmen uzantının çalışmaya devam etmesini sağlıyor. Tek seferlik veya aylık."
   },
   "sponsorCardButton": {
-    "message": "Bağış yap ($$2+)"
+    "message": "Bağış yap"
   },
   "footerContact": {
     "message": "İletişim"
@@ -755,20 +876,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Ayarlardaki \"$GROUP$\" bölümünden üretken yapay zekâ kullanımı beyan edilen, yetişkinlere yönelik içerik barındıran, puanı belirlediğiniz sınırın altında kalan veya seçtiğiniz etiketlere sahip Steam oyunlarının otomatik olarak alınmasını engelleyebilirsiniz.",
+  "whatsNewFabAssets": {
+    "message": "Fab'in ücretsiz varlıklarını alın: Epic Games altında \"$SETTING$\" seçeneğini açın.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Atlanan bir oyun listenizde kalır ve kartından yine de alabilirsiniz."
+  "whatsNewHideGames": {
+    "message": "Görmek istemediğiniz oyunları gizleyin. Yine de alınırlar."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Bir mağaza yanıt vermediğinde kontrol artık takılı kalmıyor."
+  "whatsNewDismiss": {
+    "message": "Bir mağazanın uyarısını okuduktan sonra gizleyebilirsiniz."
   },
   "whatsNewGotIt": {
     "message": "Anladım"
@@ -818,14 +936,14 @@
   "skipRulesTitle": {
     "message": "Oyunları atla"
   },
+  "skipRulesTip": {
+    "message": "Burada seçtiklerinize uyan ücretsiz Steam oyunları otomatik olarak alınmaz. Bunları yine de Ücretsiz Oyunlar sekmesinden alabilirsiniz."
+  },
   "skipRulesOn": {
     "message": "Açık"
   },
   "skipRulesOff": {
     "message": "Kapalı"
-  },
-  "skipRulesHint": {
-    "message": "Yalnızca Steam oyunları için."
   },
   "skipAiDisclosed": {
     "message": "Üretken yapay zekâ kullanım beyanı"

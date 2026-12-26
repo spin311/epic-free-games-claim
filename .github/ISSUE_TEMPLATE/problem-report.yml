@@ -25,7 +25,7 @@ body:
     id: store
     attributes:
       label: Store
-      description: Epic Games, Steam, GOG, IndieGala, Prime Gaming, or "popup" / "other".
+      description: Epic Games, Fab, Steam, GOG, IndieGala, Prime Gaming, or "popup" / "other".
   - type: textarea
     id: what-happened
     attributes:

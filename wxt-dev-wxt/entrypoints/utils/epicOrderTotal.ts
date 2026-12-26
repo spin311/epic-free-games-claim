@@ -42,7 +42,8 @@ export function parseOrderTotal(text: string | null | undefined): OrderTotal | n
     return /^0+$/.test(amounts[0].replace(/\D/g, "")) ? "free" : "paid";
 }
 
-const CHECKOUT_PATH = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:checkout|purchase)(?:\/|$)/;
+// Fab (www.fab.com) serves the same checkout at /payment/web/purchase, also in a same-origin frame.
+const CHECKOUT_PATH = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/|payment\/[\w-]+\/)?(?:checkout|purchase)(?:\/|$)/;
 
 export function isCheckoutPath(pathname: string): boolean {
     return CHECKOUT_PATH.test(pathname);

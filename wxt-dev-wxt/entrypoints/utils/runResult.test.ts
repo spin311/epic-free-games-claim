@@ -7,6 +7,7 @@ import { getStorageItem, setStorageItem } from '../hooks/useStorage';
 import {
   BADGE_SEEN_COUNTER_KEY,
   claimedSince,
+  hasPendingRedemptions,
   markBadgeSeen,
   RunResult,
   runResultBadge,
@@ -93,6 +94,11 @@ describe('storeNeedsYou', () => {
     expect(storeNeedsYou(null, null, true)).toBe(false);
     expect(storeNeedsYou(null, null, null)).toBe(false);
   });
+
+  it('is false for a sign-out list-only mode leaves out, but true for a problem', () => {
+    expect(storeNeedsYou(null, null, false, false)).toBe(false);
+    expect(storeNeedsYou(changed, null, false, false)).toBe(true);
+  });
 });
 
 describe('markBadgeSeen', () => {
@@ -108,5 +114,31 @@ describe('markBadgeSeen', () => {
 
     expect(await getStorageItem(BADGE_SEEN_COUNTER_KEY)).toBe(7);
     expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '' });
+  });
+});
+
+describe('hasPendingRedemptions', () => {
+  const entry = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://example.com/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
+
+  it('is false when nothing is stored', () => {
+    expect(hasPendingRedemptions(undefined)).toBe(false);
+    expect(hasPendingRedemptions(null)).toBe(false);
+  });
+
+  it('is false when the value is not a list', () => {
+    expect(hasPendingRedemptions(entry)).toBe(false);
+    expect(hasPendingRedemptions('x')).toBe(false);
+  });
+
+  it('is false for an empty list', () => {
+    expect(hasPendingRedemptions([])).toBe(false);
+  });
+
+  it('is false when every entry is invalid', () => {
+    expect(hasPendingRedemptions([null, 'x', { ...entry, platform: 'Nope' }, { ...entry, code: '', redeemUrl: '' }])).toBe(false);
+  });
+
+  it('is true when one entry is valid', () => {
+    expect(hasPendingRedemptions([null, entry])).toBe(true);
   });
 });

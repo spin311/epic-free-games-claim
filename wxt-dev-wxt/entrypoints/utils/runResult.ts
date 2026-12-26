@@ -6,6 +6,7 @@ import { activeProblem, PlatformHealth } from "@/entrypoints/utils/health.ts";
 import { readCounter } from "@/entrypoints/utils/helpers.ts";
 import { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { AccessGroup, isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
+import { readPendingRedemption } from "@/entrypoints/utils/pendingRedemptions.ts";
 
 // `counter` as it was when the popup was last opened: the badge shows the
 // claims since then.
@@ -43,9 +44,20 @@ export function waitingGames(games: readonly FreeGame[], now: Date = new Date())
     return withoutEnded(games, now).filter((game) => !game.future && game.claimed !== true && game.unavailable !== true);
 }
 
-// The same rule that makes the popup's store row ask for the user.
-export function storeNeedsYou(check: PlatformHealth | null, claim: PlatformHealth | null, loginState: LoginState): boolean {
-    return activeProblem(check) !== null || activeProblem(claim) !== null || loginState === false;
+// The same rule that makes the popup's store row ask for the user. A sign-out counts while list-only's isSignOutShown
+// says so.
+export function storeNeedsYou(
+    check: PlatformHealth | null,
+    claim: PlatformHealth | null,
+    loginState: LoginState,
+    isSignOutShown: boolean = true,
+): boolean {
+    return activeProblem(check) !== null || activeProblem(claim) !== null || (loginState === false && isSignOutShown);
+}
+
+// A code that waits to be redeemed keeps the "!" until the user clears it.
+export function hasPendingRedemptions(value: unknown): boolean {
+    return Array.isArray(value) && value.some((entry) => readPendingRedemption(entry) !== null);
 }
 
 export function lacksRegionalAccess(regionalHost: unknown, granted: ReadonlySet<AccessGroup>): boolean {

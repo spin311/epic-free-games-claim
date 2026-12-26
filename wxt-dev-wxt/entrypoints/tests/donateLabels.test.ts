@@ -15,7 +15,7 @@ const DONATE_KEYS = ['sponsorPill', 'sponsorPillTooltip', 'sponsorCardButton', '
 describe('Donate labels', () => {
   it('says Donate in English', () => {
     expect(catalogs.en.sponsorPill.message).toBe('Donate');
-    expect(catalogs.en.sponsorCardButton.message).toBe('Donate from $$2');
+    expect(catalogs.en.sponsorCardButton.message).toBe('Donate');
   });
 
   it.each(Object.keys(catalogs))('%s names no GitHub Sponsors button and has no milestone tooltip', (locale) => {

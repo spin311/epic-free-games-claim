@@ -1,0 +1,923 @@
+{
+  "assetFormats": [
+    {
+      "assetFormatType": {
+        "code": "unreal-engine",
+        "extensions": [
+          "uasset",
+          "uproject",
+          "uplugin"
+        ],
+        "icon": "unreal-engine",
+        "name": "Unreal Engine",
+        "groupName": "Game Engine Formats"
+      },
+      "containsPack": false
+    }
+  ],
+  "availableInEurope": true,
+  "averageRating": 0.0,
+  "category": {
+    "name": "Forest & Jungle",
+    "path": "environments/forest-jungle",
+    "slug": "environments--forest-jungle",
+    "uid": "b66dbb5d-4792-4ce7-a24c-8d7c8b88af7c"
+  },
+  "changelogs": [
+    {
+      "content": "Initial release",
+      "publishedAt": "2024-12-21T11:26:19.885965Z",
+      "uid": "fb0b2f4b-ca51-4353-8e71-b62a5df0c311"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2025-06-17T17:53:10.533119Z",
+      "uid": "e071828d-d880-4ea0-bc4d-6683eba87ee0"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2025-11-18T16:48:06.022448Z",
+      "uid": "6d0926e0-49c4-487a-bc40-c8d72d6624b7"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2026-05-04T15:19:16.099274Z",
+      "uid": "34ca6fb9-3475-43cd-87ec-40bbe31dfccc"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2026-06-22T11:14:45.801801Z",
+      "uid": "16de0ea0-5232-44b2-ba64-e2008719bff7"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2026-08-19T02:22:11.149027Z",
+      "uid": "fa2d633c-cc43-4ed5-b45f-4659370ab96f"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2026-11-03T16:11:02.937465Z",
+      "uid": "28f1943d-0f41-4be4-babf-175614d800ff"
+    },
+    {
+      "content": "No notes provided for this update.",
+      "publishedAt": "2026-12-14T18:23:20.985317Z",
+      "uid": "ad813ecc-ebc5-470a-b299-4d51935eba68"
+    }
+  ],
+  "commentThreadStatus": null,
+  "createdAt": "2024-12-19T20:24:18.869075Z",
+  "description": "<h4><strong>❄︎ Forests Shaped by Snow</strong></h4><p></p><p><strong>Frostscape</strong><em> is a compact forest environment pack for Unreal Engine. Build scenes with Western Hemlock trees, supporting vegetation and rocky terrain, then adjust the snow and wind to suit your environment.</em></p><p></p><h5><span class=\"fabkit-prose-color--yellow\"><strong>Included assets</strong></span></h5><ul><li><p>Western Hemlock trees in various sizes.</p></li><li><p>Vegetation and ground scatter for the forest floor.</p></li><li><p>Rocks and cliffs to shape the surrounding terrain.</p></li></ul><p></p><h5><span class=\"fabkit-prose-color--yellow\"><strong>Snow &amp; wind control</strong></span></h5><p><strong>One snow system across the environment.</strong> <em>Snow settings work across the pack’s objects and materials, keeping the scene consistent as you make changes.</em></p><p></p><p><strong>Wind animated with Pivot Painter 2.0.</strong><em> Both snow and wind can be adjusted in real time, so you can see their effect while working on your scene.</em></p><p></p><p><a target=\"_blank\" href=\"https://www.youtube.com/watch?v=jDkxVk3i2kQ\" rel=\"noopener noreferrer nofollow\"><strong>Watch the video ↗</strong></a> · <a target=\"_blank\" href=\"https://www.cropcraftstudios.com/frostscape#fsstart\" rel=\"noopener noreferrer nofollow\"><strong>Documentation ↗</strong></a><br>Email support: support@example.com</p><p></p><p>────────────────────────</p><p></p><h5><strong>More from CropCraft Studios</strong></h5><ul><li><p><a target=\"_blank\" href=\"https://www.fab.com/listings/5ee39f3c-ed3f-4e40-8eea-bdb470ad7682\" rel=\"noopener noreferrer nofollow\"><strong>Red Pine Biome ↗</strong></a>&nbsp;&nbsp;Mediterranean pine forests and regional vegetation.</p></li><li><p><a target=\"_blank\" href=\"https://www.fab.com/listings/f3a67f08-36dd-4755-b179-0f64e327b3f4\" rel=\"noopener noreferrer nofollow\"><strong>AgriCore ↗</strong></a>&nbsp;&nbsp;Crops and mushrooms with growth stages and PCG fields.</p></li><li><p><a target=\"_blank\" href=\"https://www.fab.com/listings/66beac76-f9d5-45cf-837d-05641df4e91c\" rel=\"noopener noreferrer nofollow\"><strong>Medieval Farmstead Builder ↗</strong></a>&nbsp;&nbsp;Modular village buildings, stalls and props.</p></li></ul><p><em>These are separate products and are not included in Frostscape.</em></p><p></p><p><a target=\"_blank\" href=\"https://www.fab.com/sellers/CropCraft%20Studios\" rel=\"noopener noreferrer nofollow\"><strong>Browse all CropCraft Studios packs on Fab ↗</strong></a></p>",
+  "externalUrl": null,
+  "faqs": [],
+  "firstPublishedAt": "2024-12-21T11:26:19.885965Z",
+  "hasPromotionalContent": false,
+  "isAiForbidden": true,
+  "isAiGenerated": false,
+  "isMature": false,
+  "isQuixelClaimable": false,
+  "licenses": [
+    {
+      "isCc": false,
+      "isCc0": false,
+      "group": "standard",
+      "listingLicenseId": "a7ada932-03c9-430f-82c1-f69ab77cb5a5",
+      "name": "Personal",
+      "offerId": "86cc7f1333974d3b8ce21c06ee9ca590",
+      "priceTier": {
+        "currencyCode": "EUR",
+        "price": 32.52,
+        "priceTierId": "45da1a2f292a46c78dab0c98c5181e9a_USD_3499_1701881394547",
+        "discountedPrice": 0.0,
+        "discountType": "PERCENTAGE",
+        "discountSettings": {
+          "discountPercentage": 100.0
+        },
+        "discountStartDate": "2026-12-15T15:00:00Z",
+        "discountEndDate": "2026-12-29T14:59:00Z",
+        "lowestPriorPrice": 16.25,
+        "effectiveDiscountPercentage": 100
+      },
+      "slug": "personal",
+      "uid": "eec3bdd5-ba7a-45a8-b15d-67462b9630f6"
+    },
+    {
+      "isCc": false,
+      "isCc0": false,
+      "group": "standard",
+      "listingLicenseId": "b133b8bc-0c96-4e6e-9f40-80eaac95fbd2",
+      "name": "Professional",
+      "offerId": "f68ab0b6d7814ebcb9e2b8661c511f74",
+      "priceTier": {
+        "currencyCode": "EUR",
+        "price": 65.05,
+        "priceTierId": "45da1a2f292a46c78dab0c98c5181e9a_USD_6999_1701881409414",
+        "discountedPrice": 0.0,
+        "discountType": "PERCENTAGE",
+        "discountSettings": {
+          "discountPercentage": 100.0
+        },
+        "discountStartDate": "2026-12-15T15:00:00Z",
+        "discountEndDate": "2026-12-29T14:59:00Z",
+        "lowestPriorPrice": 32.52,
+        "effectiveDiscountPercentage": 100
+      },
+      "slug": "professional",
+      "uid": "eec3bdd5-ba7a-45a8-b15d-67462b9630f9"
+    }
+  ],
+  "listingType": "3d-model",
+  "medias": [
+    {
+      "images": [
+        {
+          "uid": "03a2fd42-bab6-4c5e-aac3-f371d17641e0",
+          "width": 144,
+          "height": 81,
+          "size": 14348,
+          "url": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/03a2fd42-bab6-4c5e-aac3-f371d17641e0.jpg"
+        },
+        {
+          "uid": "fb411b7b-b3cd-4fc0-96ea-1c6ef092ecbb",
+          "width": 160,
+          "height": 90,
+          "size": 18496,
+          "url": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/fb411b7b-b3cd-4fc0-96ea-1c6ef092ecbb.jpg"
+        },
+        {
+          "uid": "493c2724-989c-4323-a817-250c360a2c10",
+          "width": 320,
+          "height": 180,
+          "size": 32606,
+          "url": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/493c2724-989c-4323-a817-250c360a2c10.jpg"
+        },
+        {
+          "uid": "598a81e2-c6b5-463c-9ee3-a9b0d0fd0d07",
+          "width": 640,
+          "height": 360,
+          "size": 85487,
+          "url": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/598a81e2-c6b5-463c-9ee3-a9b0d0fd0d07.jpg"
+        },
+        {
+          "uid": "72e1457e-40fd-41af-8ffa-e27ee6e66191",
+          "width": 960,
+          "height": 540,
+          "size": 169818,
+          "url": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/72e1457e-40fd-41af-8ffa-e27ee6e66191.jpg"
+        },
+        {
+          "uid": "ab5d1ae6-fd35-4d12-89c9-736a54af3250",
+          "width": 1280,
+          "height": 720,
+          "size": 285440,
+          "url": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/ab5d1ae6-fd35-4d12-89c9-736a54af3250.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/d49cb274-facc-4324-b551-2aac3c2088d8/da961904-564f-4b5c-8f45-35bc3b64f76e.jpg",
+      "name": "da961904-564f-4b5c-8f45-35bc3b64f76e.jpg",
+      "position": 0,
+      "previewUid": "d49cb274-facc-4324-b551-2aac3c2088d8",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "e813ce67-acc0-45ee-b3cc-29d0bb04e074"
+    },
+    {
+      "images": [
+        {
+          "uid": "83433527-56da-4dad-85ba-68c1cd052843",
+          "width": 144,
+          "height": 81,
+          "size": 14562,
+          "url": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/83433527-56da-4dad-85ba-68c1cd052843.jpg"
+        },
+        {
+          "uid": "4c97ecb9-537d-49d8-b8a5-b215129ae8cc",
+          "width": 160,
+          "height": 90,
+          "size": 20341,
+          "url": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/4c97ecb9-537d-49d8-b8a5-b215129ae8cc.jpg"
+        },
+        {
+          "uid": "775d8611-064c-4a2f-8244-2cb88ca8083d",
+          "width": 320,
+          "height": 180,
+          "size": 40122,
+          "url": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/775d8611-064c-4a2f-8244-2cb88ca8083d.jpg"
+        },
+        {
+          "uid": "abe03d4a-6819-48df-a2d3-4f162eebdbdd",
+          "width": 640,
+          "height": 360,
+          "size": 115677,
+          "url": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/abe03d4a-6819-48df-a2d3-4f162eebdbdd.jpg"
+        },
+        {
+          "uid": "600dcf1d-483f-49bb-acf8-21864de9651f",
+          "width": 960,
+          "height": 540,
+          "size": 234622,
+          "url": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/600dcf1d-483f-49bb-acf8-21864de9651f.jpg"
+        },
+        {
+          "uid": "55ff8dd1-0e57-4e09-b697-f4f991e12de2",
+          "width": 1280,
+          "height": 720,
+          "size": 394314,
+          "url": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/55ff8dd1-0e57-4e09-b697-f4f991e12de2.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/dbeebc68-3f6b-4c37-ba06-76c7068d918b/17231abd-994e-4763-8f35-a770f9faa3b3.jpg",
+      "name": "17231abd-994e-4763-8f35-a770f9faa3b3.jpg",
+      "position": 1,
+      "previewUid": "dbeebc68-3f6b-4c37-ba06-76c7068d918b",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "663e34cd-d707-4141-8e51-4a79435313f8"
+    },
+    {
+      "images": [
+        {
+          "uid": "e0f0a551-d600-4669-a62a-5efca914b7d4",
+          "width": 144,
+          "height": 81,
+          "size": 14414,
+          "url": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/e0f0a551-d600-4669-a62a-5efca914b7d4.jpg"
+        },
+        {
+          "uid": "99733157-facb-4ee7-a22b-6f3a3a3cbe04",
+          "width": 160,
+          "height": 90,
+          "size": 19043,
+          "url": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/99733157-facb-4ee7-a22b-6f3a3a3cbe04.jpg"
+        },
+        {
+          "uid": "b6aa3b96-af78-4aa7-9578-f9eca0429af5",
+          "width": 320,
+          "height": 180,
+          "size": 34973,
+          "url": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/b6aa3b96-af78-4aa7-9578-f9eca0429af5.jpg"
+        },
+        {
+          "uid": "f5ad4551-f3ea-4f17-bf98-89bb5d165cfb",
+          "width": 640,
+          "height": 360,
+          "size": 95122,
+          "url": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/f5ad4551-f3ea-4f17-bf98-89bb5d165cfb.jpg"
+        },
+        {
+          "uid": "ff8e587b-d9b8-43a6-bb60-08f0975fec53",
+          "width": 960,
+          "height": 540,
+          "size": 190247,
+          "url": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/ff8e587b-d9b8-43a6-bb60-08f0975fec53.jpg"
+        },
+        {
+          "uid": "ba09f106-f9a8-4623-87f6-5df0ff1664f9",
+          "width": 1280,
+          "height": 720,
+          "size": 320005,
+          "url": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/ba09f106-f9a8-4623-87f6-5df0ff1664f9.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/9920d73c-a506-4418-b717-3f87fec0636b/087c24cd-8019-4065-b764-45f25ed7d61d.jpg",
+      "name": "087c24cd-8019-4065-b764-45f25ed7d61d.jpg",
+      "position": 2,
+      "previewUid": "9920d73c-a506-4418-b717-3f87fec0636b",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "4e386896-3557-4005-bb0d-90acdd244664"
+    },
+    {
+      "images": [
+        {
+          "uid": "c358e6b3-b4aa-4c18-9878-559040651a41",
+          "width": 144,
+          "height": 81,
+          "size": 14711,
+          "url": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/c358e6b3-b4aa-4c18-9878-559040651a41.jpg"
+        },
+        {
+          "uid": "2c246999-5f84-45d8-9eed-726464f651b9",
+          "width": 160,
+          "height": 90,
+          "size": 20570,
+          "url": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/2c246999-5f84-45d8-9eed-726464f651b9.jpg"
+        },
+        {
+          "uid": "16245103-b22e-467a-8194-4ca977a1a20a",
+          "width": 320,
+          "height": 180,
+          "size": 40870,
+          "url": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/16245103-b22e-467a-8194-4ca977a1a20a.jpg"
+        },
+        {
+          "uid": "6134165f-7831-4471-ac1d-a39f4f548e50",
+          "width": 640,
+          "height": 360,
+          "size": 117588,
+          "url": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/6134165f-7831-4471-ac1d-a39f4f548e50.jpg"
+        },
+        {
+          "uid": "e3737df2-806a-4486-a439-206507ca0df0",
+          "width": 960,
+          "height": 540,
+          "size": 239242,
+          "url": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/e3737df2-806a-4486-a439-206507ca0df0.jpg"
+        },
+        {
+          "uid": "a647233a-81af-410a-8c5b-28de4a0dfa78",
+          "width": 1280,
+          "height": 720,
+          "size": 402616,
+          "url": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/a647233a-81af-410a-8c5b-28de4a0dfa78.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/ca512454-ce0d-4a62-a302-080c87f732fb/4b9213d5-169a-4519-8b3f-5185e2e133ec.jpg",
+      "name": "4b9213d5-169a-4519-8b3f-5185e2e133ec.jpg",
+      "position": 3,
+      "previewUid": "ca512454-ce0d-4a62-a302-080c87f732fb",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "7bbc577f-02d4-4f35-a24f-dfb2f1bc6e12"
+    },
+    {
+      "images": [
+        {
+          "uid": "b5757052-f163-4b38-9607-682870bb48cf",
+          "width": 144,
+          "height": 81,
+          "size": 14383,
+          "url": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/b5757052-f163-4b38-9607-682870bb48cf.jpg"
+        },
+        {
+          "uid": "43be5aaf-5c35-494a-81d5-11396171b9ac",
+          "width": 160,
+          "height": 90,
+          "size": 19049,
+          "url": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/43be5aaf-5c35-494a-81d5-11396171b9ac.jpg"
+        },
+        {
+          "uid": "2e6af786-0f1e-4bf0-b9b5-973584815d73",
+          "width": 320,
+          "height": 180,
+          "size": 34414,
+          "url": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/2e6af786-0f1e-4bf0-b9b5-973584815d73.jpg"
+        },
+        {
+          "uid": "689957e9-a11c-4b24-9162-01d5beb83d19",
+          "width": 640,
+          "height": 360,
+          "size": 83519,
+          "url": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/689957e9-a11c-4b24-9162-01d5beb83d19.jpg"
+        },
+        {
+          "uid": "3ba8a730-0198-4993-8cbf-cb6bffe02f6e",
+          "width": 960,
+          "height": 540,
+          "size": 149021,
+          "url": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/3ba8a730-0198-4993-8cbf-cb6bffe02f6e.jpg"
+        },
+        {
+          "uid": "61bde5b1-b644-4c0b-ac7f-964b64c2324a",
+          "width": 1280,
+          "height": 720,
+          "size": 230397,
+          "url": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/61bde5b1-b644-4c0b-ac7f-964b64c2324a.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/22d51cae-01aa-4c3f-8315-5c8dca755e81/b983dbda-8b1e-47dc-8a18-879b7024eed5.jpg",
+      "name": "b983dbda-8b1e-47dc-8a18-879b7024eed5.jpg",
+      "position": 4,
+      "previewUid": "22d51cae-01aa-4c3f-8315-5c8dca755e81",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "6320d06b-3902-440d-9ca3-2f87584407a3"
+    },
+    {
+      "images": [
+        {
+          "uid": "53e8dd09-0d50-4f18-ae8f-c7a45955de45",
+          "width": 144,
+          "height": 81,
+          "size": 14362,
+          "url": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/53e8dd09-0d50-4f18-ae8f-c7a45955de45.jpg"
+        },
+        {
+          "uid": "68984c0c-0a71-4372-925c-aa85830e7bfc",
+          "width": 160,
+          "height": 90,
+          "size": 17892,
+          "url": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/68984c0c-0a71-4372-925c-aa85830e7bfc.jpg"
+        },
+        {
+          "uid": "0f75e21e-ae2c-48df-9d08-295768f0845c",
+          "width": 320,
+          "height": 180,
+          "size": 30467,
+          "url": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/0f75e21e-ae2c-48df-9d08-295768f0845c.jpg"
+        },
+        {
+          "uid": "5c0c196f-f36c-4d31-974e-9e59876107da",
+          "width": 640,
+          "height": 360,
+          "size": 76581,
+          "url": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/5c0c196f-f36c-4d31-974e-9e59876107da.jpg"
+        },
+        {
+          "uid": "cff3f9c3-88c8-48f4-b95d-52b7491fb48c",
+          "width": 960,
+          "height": 540,
+          "size": 148359,
+          "url": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/cff3f9c3-88c8-48f4-b95d-52b7491fb48c.jpg"
+        },
+        {
+          "uid": "45d38f04-8110-4767-97e9-a4f76526888b",
+          "width": 1280,
+          "height": 720,
+          "size": 244605,
+          "url": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/45d38f04-8110-4767-97e9-a4f76526888b.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/64338036-128a-4b44-9d67-9578ea20d459/db9d4de6-24c8-4cab-86ce-dc495d211f39.jpg",
+      "name": "db9d4de6-24c8-4cab-86ce-dc495d211f39.jpg",
+      "position": 5,
+      "previewUid": "64338036-128a-4b44-9d67-9578ea20d459",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "39d0b4f2-4d6d-46ca-b251-efce57c4316b"
+    },
+    {
+      "images": [
+        {
+          "uid": "b3799cac-7bf8-4394-8027-8bdd5cb424c5",
+          "width": 144,
+          "height": 81,
+          "size": 14366,
+          "url": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/b3799cac-7bf8-4394-8027-8bdd5cb424c5.jpg"
+        },
+        {
+          "uid": "2c9c1672-0055-4e7e-8bca-6e97917d3517",
+          "width": 160,
+          "height": 90,
+          "size": 18432,
+          "url": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/2c9c1672-0055-4e7e-8bca-6e97917d3517.jpg"
+        },
+        {
+          "uid": "aec12b07-728b-44de-bf0f-9a042d42c0d8",
+          "width": 320,
+          "height": 180,
+          "size": 32438,
+          "url": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/aec12b07-728b-44de-bf0f-9a042d42c0d8.jpg"
+        },
+        {
+          "uid": "9725077c-49d7-4b3e-b3c1-40c325687d72",
+          "width": 640,
+          "height": 360,
+          "size": 84884,
+          "url": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/9725077c-49d7-4b3e-b3c1-40c325687d72.jpg"
+        },
+        {
+          "uid": "d3c92e96-3212-48eb-bddc-875586bd7476",
+          "width": 960,
+          "height": 540,
+          "size": 167971,
+          "url": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/d3c92e96-3212-48eb-bddc-875586bd7476.jpg"
+        },
+        {
+          "uid": "8c1f4916-9f84-496a-a0e5-dbe152279a1d",
+          "width": 1280,
+          "height": 720,
+          "size": 279345,
+          "url": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/8c1f4916-9f84-496a-a0e5-dbe152279a1d.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/b1928f02-269b-446e-8b49-dee3b1f93fb5/2206b8e6-33f7-4184-9e0f-d3686e579664.jpg",
+      "name": "2206b8e6-33f7-4184-9e0f-d3686e579664.jpg",
+      "position": 6,
+      "previewUid": "b1928f02-269b-446e-8b49-dee3b1f93fb5",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "5137fb91-7398-40f7-abce-de103b3ba51f"
+    },
+    {
+      "images": [
+        {
+          "uid": "82f56999-ab83-4ec1-a09c-194790e460dc",
+          "width": 144,
+          "height": 81,
+          "size": 14591,
+          "url": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/82f56999-ab83-4ec1-a09c-194790e460dc.jpg"
+        },
+        {
+          "uid": "cebdaa17-b58b-43d0-96a0-6c72ce1f95c3",
+          "width": 160,
+          "height": 90,
+          "size": 20700,
+          "url": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/cebdaa17-b58b-43d0-96a0-6c72ce1f95c3.jpg"
+        },
+        {
+          "uid": "2f72c5d8-31e4-4d41-976e-b8682af942d5",
+          "width": 320,
+          "height": 180,
+          "size": 41202,
+          "url": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/2f72c5d8-31e4-4d41-976e-b8682af942d5.jpg"
+        },
+        {
+          "uid": "ac7982c7-9623-4484-af30-4891a25d6220",
+          "width": 640,
+          "height": 360,
+          "size": 114969,
+          "url": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/ac7982c7-9623-4484-af30-4891a25d6220.jpg"
+        },
+        {
+          "uid": "3853afee-d007-4f38-8c71-f43b483ba9f5",
+          "width": 960,
+          "height": 540,
+          "size": 220260,
+          "url": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/3853afee-d007-4f38-8c71-f43b483ba9f5.jpg"
+        },
+        {
+          "uid": "1fdb5290-ad5b-4093-8e70-deb9e4e14c41",
+          "width": 1280,
+          "height": 720,
+          "size": 347393,
+          "url": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/1fdb5290-ad5b-4093-8e70-deb9e4e14c41.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/cfa6805a-6acf-4694-89cc-37f6052b5e1b/a682f75e-b9bc-4d82-815d-5faae65db7e8.jpg",
+      "name": "a682f75e-b9bc-4d82-815d-5faae65db7e8.jpg",
+      "position": 7,
+      "previewUid": "cfa6805a-6acf-4694-89cc-37f6052b5e1b",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "1c505722-973a-4d66-a467-0fe4491f6c65"
+    },
+    {
+      "images": [
+        {
+          "uid": "f7d42735-7654-4952-9146-23568e452681",
+          "width": 144,
+          "height": 81,
+          "size": 14655,
+          "url": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/f7d42735-7654-4952-9146-23568e452681.jpg"
+        },
+        {
+          "uid": "d259c9fa-f956-48dc-a9af-38d70d6e15e3",
+          "width": 160,
+          "height": 90,
+          "size": 20920,
+          "url": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/d259c9fa-f956-48dc-a9af-38d70d6e15e3.jpg"
+        },
+        {
+          "uid": "20941c5c-00c3-47ff-bf48-81d7299c3a26",
+          "width": 320,
+          "height": 180,
+          "size": 42279,
+          "url": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/20941c5c-00c3-47ff-bf48-81d7299c3a26.jpg"
+        },
+        {
+          "uid": "adf97a97-627a-489a-acb0-25b875ef9517",
+          "width": 640,
+          "height": 360,
+          "size": 124660,
+          "url": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/adf97a97-627a-489a-acb0-25b875ef9517.jpg"
+        },
+        {
+          "uid": "8b2396a1-750f-416d-a9ff-f5f21c3676ec",
+          "width": 960,
+          "height": 540,
+          "size": 256100,
+          "url": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/8b2396a1-750f-416d-a9ff-f5f21c3676ec.jpg"
+        },
+        {
+          "uid": "0b88d887-2c1c-4d8f-9787-d5056deacfaa",
+          "width": 1280,
+          "height": 720,
+          "size": 432543,
+          "url": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/0b88d887-2c1c-4d8f-9787-d5056deacfaa.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/d72ccac6-86ec-4a5f-be1d-96ee812663c5/4d256bfa-cf67-4974-9c78-ca75c44d72b9.jpg",
+      "name": "4d256bfa-cf67-4974-9c78-ca75c44d72b9.jpg",
+      "position": 8,
+      "previewUid": "d72ccac6-86ec-4a5f-be1d-96ee812663c5",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "b3335382-4d4b-4e4f-b755-f171d48a78df"
+    },
+    {
+      "images": [
+        {
+          "uid": "93c54b35-b131-43c0-bc7b-a035f1798e65",
+          "width": 144,
+          "height": 81,
+          "size": 14582,
+          "url": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/93c54b35-b131-43c0-bc7b-a035f1798e65.jpg"
+        },
+        {
+          "uid": "2a3fbe7e-2195-499d-b941-ef525066eb5d",
+          "width": 160,
+          "height": 90,
+          "size": 20731,
+          "url": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/2a3fbe7e-2195-499d-b941-ef525066eb5d.jpg"
+        },
+        {
+          "uid": "2605e9cc-9d04-40ac-bffc-f817153f2a17",
+          "width": 320,
+          "height": 180,
+          "size": 41701,
+          "url": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/2605e9cc-9d04-40ac-bffc-f817153f2a17.jpg"
+        },
+        {
+          "uid": "3288d70e-af2b-4ddd-8d0e-8ae41540b28b",
+          "width": 640,
+          "height": 360,
+          "size": 122008,
+          "url": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/3288d70e-af2b-4ddd-8d0e-8ae41540b28b.jpg"
+        },
+        {
+          "uid": "0d5d4362-ec01-4314-9343-6330195dda30",
+          "width": 960,
+          "height": 540,
+          "size": 249061,
+          "url": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/0d5d4362-ec01-4314-9343-6330195dda30.jpg"
+        },
+        {
+          "uid": "41a307e2-3898-40e9-a16b-f4c1a8f191a4",
+          "width": 1280,
+          "height": 720,
+          "size": 418482,
+          "url": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/41a307e2-3898-40e9-a16b-f4c1a8f191a4.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/450f64b4-a0e3-4051-bc2b-adce0f41f84c/61d11f36-02f9-42d9-a45a-ed19f6b025f3.jpg",
+      "name": "61d11f36-02f9-42d9-a45a-ed19f6b025f3.jpg",
+      "position": 9,
+      "previewUid": "450f64b4-a0e3-4051-bc2b-adce0f41f84c",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "74a0059f-4553-4069-84fb-9fe8303a8962"
+    },
+    {
+      "images": [
+        {
+          "uid": "2cda67ae-d8ae-4597-b6c2-9fd20582515a",
+          "width": 144,
+          "height": 81,
+          "size": 14284,
+          "url": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/2cda67ae-d8ae-4597-b6c2-9fd20582515a.jpg"
+        },
+        {
+          "uid": "8daffae2-d51e-417b-89cf-ba6515571ec3",
+          "width": 160,
+          "height": 90,
+          "size": 18374,
+          "url": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/8daffae2-d51e-417b-89cf-ba6515571ec3.jpg"
+        },
+        {
+          "uid": "99480ed9-eba2-4056-9724-3ba37ec9e35d",
+          "width": 320,
+          "height": 180,
+          "size": 31816,
+          "url": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/99480ed9-eba2-4056-9724-3ba37ec9e35d.jpg"
+        },
+        {
+          "uid": "61ed53a9-598e-438e-b7ff-f6388a702ed3",
+          "width": 640,
+          "height": 360,
+          "size": 72739,
+          "url": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/61ed53a9-598e-438e-b7ff-f6388a702ed3.jpg"
+        },
+        {
+          "uid": "d10a5c8f-8a97-48aa-9221-0d7eafd78eb7",
+          "width": 960,
+          "height": 540,
+          "size": 125822,
+          "url": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/d10a5c8f-8a97-48aa-9221-0d7eafd78eb7.jpg"
+        },
+        {
+          "uid": "36039d07-7bd5-431a-bdda-314fe2236be2",
+          "width": 1280,
+          "height": 720,
+          "size": 189618,
+          "url": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/36039d07-7bd5-431a-bdda-314fe2236be2.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/ed9ee0ae-0265-4b4c-880a-5141fea06107/940efb80-bf2c-4cd7-9631-aebd2ca342d6.jpg",
+      "name": "940efb80-bf2c-4cd7-9631-aebd2ca342d6.jpg",
+      "position": 10,
+      "previewUid": "ed9ee0ae-0265-4b4c-880a-5141fea06107",
+      "processingStatus": "succeeded",
+      "type": "image",
+      "uid": "cacb1023-5c51-4c79-8a26-4e1e9a9c2121"
+    }
+  ],
+  "productType": "3d-model",
+  "promotionRequestId": "11c588a7-be49-4b3a-969f-8320a82ec1f9",
+  "publishedAt": "2026-12-14T18:23:20.985317Z",
+  "ratings": {
+    "averageRating": 5.0,
+    "rating5": 6,
+    "rating4": 0,
+    "rating3": 0,
+    "rating2": 0,
+    "rating1": 0,
+    "rating5Percent": 100.0,
+    "rating4Percent": 0.0,
+    "rating3Percent": 0.0,
+    "rating2Percent": 0.0,
+    "rating1Percent": 0.0,
+    "total": 6
+  },
+  "reviewCount": 0,
+  "startingPrice": {
+    "currencyCode": "EUR",
+    "price": 32.52,
+    "priceTierId": "45da1a2f292a46c78dab0c98c5181e9a_USD_3499_1701881394547",
+    "discountedPrice": 0.0,
+    "discountType": "PERCENTAGE",
+    "discountSettings": {
+      "discountPercentage": 100.0
+    },
+    "discountStartDate": "2026-12-15T15:00:00Z",
+    "discountEndDate": "2026-12-29T14:59:00Z",
+    "lowestPriorPrice": 16.25,
+    "effectiveDiscountPercentage": 100
+  },
+  "tags": [
+    {
+      "name": "Dynamic",
+      "slug": "dynamic",
+      "uid": "8e1daf63-3049-40fe-8b5b-35092bd32325"
+    },
+    {
+      "name": "Forest",
+      "slug": "forest",
+      "uid": "ce0abda8-968f-4046-967f-d7ff632d84a2"
+    },
+    {
+      "name": "Landscape",
+      "slug": "landscape",
+      "uid": "12a522e9-2cf5-4f6f-8a50-6b9cfaddfc55"
+    },
+    {
+      "name": "Level",
+      "slug": "level",
+      "uid": "8f2cd337-060b-438b-8d2d-62808026db6f"
+    },
+    {
+      "name": "Nature",
+      "slug": "nature",
+      "uid": "8d858676-26d9-4329-b3f7-0b3a4107b7f9"
+    },
+    {
+      "name": "Northern",
+      "slug": "northern",
+      "uid": "e3a77a19-0b62-44af-9670-498a9acb2a90"
+    },
+    {
+      "name": "Photorealistic",
+      "slug": "photorealistic",
+      "uid": "7485c72b-1f18-499f-8c65-0fdf1e2a21d0"
+    },
+    {
+      "name": "Environment",
+      "slug": "environment",
+      "uid": "8c584304-8d10-44ca-8982-685cae643973"
+    },
+    {
+      "name": "Realistic",
+      "slug": "realistic",
+      "uid": "93b0d3f1-a96c-4d68-9d44-69a313519e32"
+    },
+    {
+      "name": "Seasonal",
+      "slug": "seasonal",
+      "uid": "38585186-577e-4666-acb3-aeb60e3bc297"
+    },
+    {
+      "name": "Snow",
+      "slug": "snow",
+      "uid": "2e4b792b-895d-4db0-a02c-f3404afea7a7"
+    },
+    {
+      "name": "Tree",
+      "slug": "tree",
+      "uid": "365e087d-8586-4b06-94e8-69c855e5f0aa"
+    },
+    {
+      "name": "Vegetation",
+      "slug": "vegetation",
+      "uid": "7b1e3cb7-1c5f-4454-8b89-70aab49afcb6"
+    },
+    {
+      "name": "Weather",
+      "slug": "weather",
+      "uid": "883cd7ed-e240-45bf-b355-d22fd2f613f7"
+    },
+    {
+      "name": "Wind",
+      "slug": "wind",
+      "uid": "6e068f87-7f27-4dd9-a956-d31426010712"
+    },
+    {
+      "name": "Winter",
+      "slug": "winter",
+      "uid": "ab84d47d-6822-46a1-958a-ea372bedea70"
+    }
+  ],
+  "thumbnails": [
+    {
+      "images": [
+        {
+          "uid": "7c9447bc-5921-4efd-96a8-5c3ce75ee8bd",
+          "width": 144,
+          "height": 81,
+          "size": 2387,
+          "url": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/7c9447bc-5921-4efd-96a8-5c3ce75ee8bd.jpg"
+        },
+        {
+          "uid": "b56df39d-acc6-4c59-bd02-ab9b256b5695",
+          "width": 160,
+          "height": 90,
+          "size": 7998,
+          "url": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/b56df39d-acc6-4c59-bd02-ab9b256b5695.jpg"
+        },
+        {
+          "uid": "488a8ead-3bae-489c-913e-fcba9583fd06",
+          "width": 320,
+          "height": 180,
+          "size": 26476,
+          "url": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/488a8ead-3bae-489c-913e-fcba9583fd06.jpg"
+        },
+        {
+          "uid": "7a476adb-47d6-4d3c-ab57-da1d14494f97",
+          "width": 640,
+          "height": 360,
+          "size": 94917,
+          "url": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/7a476adb-47d6-4d3c-ab57-da1d14494f97.jpg"
+        },
+        {
+          "uid": "e7f9ff65-a073-4f34-beb5-a372fd2710c2",
+          "width": 960,
+          "height": 540,
+          "size": 204040,
+          "url": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/e7f9ff65-a073-4f34-beb5-a372fd2710c2.jpg"
+        },
+        {
+          "uid": "9cfc680a-596c-4ace-8009-d279314222bc",
+          "width": 1280,
+          "height": 720,
+          "size": 348399,
+          "url": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/9cfc680a-596c-4ace-8009-d279314222bc.jpg"
+        }
+      ],
+      "manifestDash": null,
+      "manifestHls": null,
+      "mediaUrl": "https://media.fab.com/image_previews/gallery_images/30422cd7-ce88-424d-975c-5f33ad3eb0e0/5ea497d8-2f74-488c-880d-772f09e162bc.jpg",
+      "name": "5ea497d8-2f74-488c-880d-772f09e162bc.jpg",
+      "position": null,
+      "previewUid": "30422cd7-ce88-424d-975c-5f33ad3eb0e0",
+      "processingStatus": "succeeded",
+      "type": "thumbnail",
+      "uid": "8f52cce1-8d1a-4a9f-b242-dfb6809d4eef"
+    }
+  ],
+  "title": "Frostscape",
+  "uid": "d998e898-995e-4287-a765-7f60df233438",
+  "user": {
+    "account": "basic",
+    "avatars": {},
+    "coverImageUrl": "https://cdn1.epicgames.com/fab/seller/o-mqgqfqrlyqhcyrj7vuuvxu2b5g4zqm/cover/d693344d.jpg",
+    "hasCompletedSellerOnboarding": true,
+    "isAiRestricted": false,
+    "planDetail": null,
+    "profileImageUrl": "https://cdn1.epicgames.com/fab/seller/o-mqgqfqrlyqhcyrj7vuuvxu2b5g4zqm/profile/647fb967.png",
+    "profileUrl": "https://www.fab.com/sellers/CropCraft%20Studios",
+    "sellerName": "CropCraft Studios",
+    "uid": "de7190b8-fb44-479f-ac4a-bdf7b3f8394b"
+  },
+  "visibilityStatus": "PUBLIC"
+}

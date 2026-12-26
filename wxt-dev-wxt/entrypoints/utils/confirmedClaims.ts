@@ -5,12 +5,15 @@ import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
 import {EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus} from "@/entrypoints/utils/epicGames.ts";
 import {logActivity, logError, pageAddress} from "@/entrypoints/utils/activityLog.ts";
+import {FAB_GAMES_KEY} from "@/entrypoints/utils/fabGiveaway.ts";
+import {steamAppId} from "@/entrypoints/utils/steamOwnership.ts";
 import {
     addClaimRecord,
     CLAIM_HISTORY_KEY,
     ClaimConfirmed,
     claimRecord,
     findClaimedGame,
+    pageIdentity,
     readClaimHistory,
     seedClaimHistory,
 } from "@/entrypoints/utils/claimHistory.ts";
@@ -18,6 +21,7 @@ import {
 export const GAME_LIST_KEYS: Record<Platforms, string> = {
     [Platforms.Epic]: "epicGames",
     [Platforms.Steam]: "steamGames",
+    [Platforms.Fab]: FAB_GAMES_KEY,
     [Platforms.GOG]: "gogGames",
     [Platforms.IndieGala]: "indieGalaGames",
     [Platforms.PrimeGaming]: "primeGamingGames",
@@ -42,10 +46,29 @@ async function addToClaimHistory(claim: ClaimConfirmed, url: string | undefined,
     await updateStorageItem<unknown>(CLAIM_HISTORY_KEY, (stored) => addClaimRecord(readClaimHistory(stored), record));
 }
 
+// Otherwise a Steam or GOG card's mark comes only from the store's own lookup at the next check (#435, #426).
+// Matched by the claim tab's address: Steam's links differ in `?snr=` and slug, GOG's in locale.
+const CLAIM_MARK_IDENTITY: Partial<Record<Platforms, (link: string) => string | number | null>> = {
+    [Platforms.Steam]: steamAppId,
+    [Platforms.GOG]: pageIdentity,
+};
+
+async function markListedClaim(platform: Platforms, url: string | undefined): Promise<void> {
+    const identity = CLAIM_MARK_IDENTITY[platform];
+    const claimed = identity && url ? identity(url) : null;
+    if (!identity || claimed === null) return;
+    const isClaimed = (game: FreeGame) => identity(game.link) === claimed;
+    await updateStorageItem<FreeGame[]>(GAME_LIST_KEYS[platform], (stored) => {
+        if (!Array.isArray(stored) || !stored.some((game) => isClaimed(game) && game.claimed !== true)) return stored;
+        return stored.map((game) => isClaimed(game) ? { ...game, claimed: true } : game);
+    });
+}
+
 // Background only: the one place that counts a confirmed claim, so two tabs confirming at once
 // can't lose one. The count comes last: a tab whose report fails counts the claim itself.
 export async function recordConfirmedClaim(claim: ClaimConfirmed, url: string | undefined, now: Date = new Date()): Promise<void> {
     await addToClaimHistory(claim, url, now).catch((error: unknown) => logError("claimHistory", error, now));
+    await markListedClaim(claim.platform, url).catch((error: unknown) => logError("claimMark", error, now));
     await updateStorageItem<unknown>("counter", (stored) => readCounter(stored) + 1);
 }
 

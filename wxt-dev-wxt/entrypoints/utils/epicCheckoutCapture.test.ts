@@ -11,6 +11,7 @@ import {
   IP_PLACEHOLDER,
   IPV6_PLACEHOLDER,
   NAME_PLACEHOLDER,
+  REMOVED_VALUE,
   saveCheckoutCapture,
 } from './epicCheckoutCapture';
 import { readOrder } from './epicOrderTotal';
@@ -71,6 +72,31 @@ describe('checkoutSnapshot', () => {
     const snapshot = checkoutSnapshot(live);
     expect(snapshot).toContain('add.to.library');
     expect(snapshot).not.toContain('secret');
+  });
+
+  it("removes the account id and the client keys from the messages script's page state", () => {
+    const live = plainPage(`<script>window.i18n={messageProperties:{"add.to.library":"Add to library"}};
+      window.state={"identityId":"0123456789abcdef0123456789abcdef","adyenClientKey":"test-adyen-key",
+      "statsigClientKey":"test-statsig-key","quoted":"{\\"identityId\\":\\"fedcba9876543210fedcba9876543210\\"}"}</script>`);
+    const snapshot = checkoutSnapshot(live);
+    expect(snapshot).not.toMatch(/0123456789abcdef|fedcba9876543210|test-adyen-key|test-statsig-key/);
+    expect(snapshot).toContain(`"identityId":"${REMOVED_VALUE}"`);
+    expect(snapshot).toContain(`"adyenClientKey":"${REMOVED_VALUE}"`);
+    expect(snapshot).toContain(`\\"identityId\\":\\"${REMOVED_VALUE}\\"`);
+    expect(snapshot).toContain('add.to.library');
+  });
+
+  it("removes the purchase token the messages script sets, and Cloudflare's beacon token, and keeps texts keyed like them", () => {
+    const live = plainPage(`<script>window.__locale = "en-US"; window.purchaseToken = "0123456789abcdef0123456789abcdef";
+      window.i18n={messageProperties:{"errors.invalid_token":"Payment session expired"}}</script>
+      <script data-cf-beacon='{"version":"2024.11.0","token":"fedcba9876543210fedcba9876543210"}'></script>`);
+    const snapshot = checkoutSnapshot(live);
+    expect(snapshot).not.toMatch(/0123456789abcdef|fedcba9876543210/);
+    expect(snapshot).toContain(`window.purchaseToken = "${REMOVED_VALUE}"`);
+    expect(parse(snapshot).querySelector('[data-cf-beacon]')!.getAttribute('data-cf-beacon')).toBe(
+      `{"version":"2024.11.0","token":"${REMOVED_VALUE}"}`,
+    );
+    expect(snapshot).toContain('"errors.invalid_token":"Payment session expired"');
   });
 
   it('scrubs IPv6 addresses', () => {

@@ -15,9 +15,13 @@ import {
   readGogSession,
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
+  storeGogGiveaway,
+  withKnownGogMark,
 } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
+import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
+import { fakeBrowser } from 'wxt/testing';
 
 describe('buildRedeemUrl', () => {
   it('builds a gog.com/redeem URL carrying the code as a query param', () => {
@@ -343,9 +347,24 @@ describe('fetchOwnedGameIds', () => {
   });
 
   it('returns null on a non-OK response', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
+    const fetchImpl = vi.fn().mockResolvedValue(response(500, { message: 'Server error' }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  // Signed out is no error for Chrome's Errors page, which lists every console.warn.
+  it('returns null without a warning when signed out', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    info.mockRestore();
   });
 
   it('returns null when the payload has no owned array', async () => {
@@ -427,5 +446,45 @@ describe('waitForRedeemConfirmation', () => {
 
     await expect(waitForRedeemConfirmation(null, fetchOwned, noSuccessScreen, vi.fn(async () => {}), 3000, 1000)).resolves.toBe(false);
     expect(fetchOwned).not.toHaveBeenCalled();
+  });
+});
+
+describe('withKnownGogMark', () => {
+  const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+
+  it('keeps the listed mark when the status said nothing', () => {
+    expect(withKnownGogMark(deadAge, [{ ...deadAge, claimed: true }])).toEqual({ ...deadAge, claimed: true });
+  });
+
+  it("lets the status's answer stand", () => {
+    expect(withKnownGogMark({ ...deadAge, claimed: false }, [{ ...deadAge, claimed: true }])).toEqual({ ...deadAge, claimed: false });
+  });
+
+  // Without a slug every giveaway's link is GOG's home page.
+  it('carries no mark from one slugless giveaway to the next', () => {
+    const last = { title: 'Last Week', platform: Platforms.GOG, link: GOG_HOME_URL, img: '', claimed: true };
+    const next = { title: 'This Week', platform: Platforms.GOG, link: GOG_HOME_URL, img: '' };
+
+    expect(withKnownGogMark(next, [last])).toEqual(next);
+  });
+
+  it('reads no mark from a stored value that is not a list', () => {
+    expect(withKnownGogMark(deadAge, { claimed: true })).toEqual(deadAge);
+    expect(withKnownGogMark(null, [{ ...deadAge, claimed: true }])).toBeNull();
+  });
+});
+
+describe('storeGogGiveaway', () => {
+  const deadAge = { title: 'Dead Age 2', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/dead_age_2', img: '' };
+
+  it('stores the giveaway with its kept mark, and none when no giveaway runs', async () => {
+    fakeBrowser.reset();
+    await setStorageItem('gogGames', [{ ...deadAge, claimed: true }]);
+
+    await expect(storeGogGiveaway(deadAge)).resolves.toEqual({ ...deadAge, claimed: true });
+    expect(await getStorageItem('gogGames')).toEqual([{ ...deadAge, claimed: true }]);
+
+    await expect(storeGogGiveaway(null)).resolves.toBeNull();
+    expect(await getStorageItem('gogGames')).toEqual([]);
   });
 });

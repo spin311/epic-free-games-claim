@@ -15,7 +15,7 @@ export function gameKey(game: FreeGame): string {
     return `${game.platform}|${game.link}|${game.title}`;
 }
 
-// Games are never dropped for leaving the list: "Claim now" empties the lists while it runs. Null
+// Games are never dropped for leaving the list, so one that comes back isn't new again. Null
 // when nothing changes, so an empty list (maybe not loaded yet) starts no record.
 export function rememberSeen(seen: unknown, keys: readonly string[]): string[] | null {
     const known = Array.isArray(seen) ? seen.filter((key): key is string => typeof key === "string") : [];

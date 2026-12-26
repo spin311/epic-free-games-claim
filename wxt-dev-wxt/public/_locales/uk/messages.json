@@ -63,6 +63,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Наступна гра Epic через $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic часто вимагає капчу після понад 3 отримань за 5 хвилин, тому наступне чекає."
+  },
   "lastCheckJustNow": {
     "message": "Перевірено щойно"
   },
@@ -136,6 +148,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "наступна о $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "наступна: $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "наступна під час запуску браузера"
+  },
+  "nextCheckSoon": {
+    "message": "незабаром наступна перевірка"
+  },
   "gameNewTag": {
     "message": "Нове"
   },
@@ -174,6 +223,9 @@
   },
   "autoClaimSwitch": {
     "message": "Автозбір"
+  },
+  "autoCheckSwitch": {
+    "message": "Автоперевірка"
   },
   "autoClaimPaused": {
     "message": "на паузі"
@@ -244,6 +296,9 @@
   "scheduleAtLabel": {
     "message": "о"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Також перевіряє, щойно з’являється наступна безкоштовна гра Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Щоденна перевірка чекає на цю годину. Якщо браузер тоді закритий, вона відбудеться під час наступного запуску того ж дня."
   },
@@ -263,7 +318,7 @@
     "message": "Кожні 12 годин"
   },
   "frequencyDaily": {
-    "message": "Раз на день"
+    "message": "Щодня"
   },
   "storesLabel": {
     "message": "Магазини"
@@ -278,13 +333,19 @@
     "message": "Увійти"
   },
   "signedOutNotice": {
-    "message": "$STORE$: вхід не виконано, тому безплатні ігри забрати не можна.",
+    "message": "$STORE$: вхід не виконано.",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic знову і знову завершує ваш сеанс. Під час введення пароля позначте «Запам'ятати мене»."
+  },
+  "epicSignOutHintLink": {
+    "message": "Чому?"
   },
   "loginSignedOutTooltip": {
     "message": "Під час останнього отримання ігор вхід не було виконано, тому забрати їх не можна. Натисніть, щоб увійти."
@@ -374,6 +435,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Отримання гри в $STORE$ зупинилося до того, як її було додано. Натисніть «Забрати», або спроба повториться під час наступної перевірки.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ просить спершу виконати дію на сторінці гри, наприклад підтвердити вік або пройти перевірку безпеки. Зробіть це у відкритій вкладці, і отримання завершиться саме, або натисніть «Забрати» на картці гри після цього.",
     "placeholders": {
@@ -434,6 +504,33 @@
   "healthEpicSecurityCheck": {
     "message": "Замість сторінки гри Epic показав перевірку безпеки («Підтвердьте, що ви людина»)"
   },
+  "healthFabSecurityCheck": {
+    "message": "Перевірка браузера на Fab не завершилася."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab перевіряє деякі браузери, перш ніж відповісти. Відкрийте fab.com у вкладці, дочекайтеся кінця перевірки, потім натисніть «Забрати»."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab перевіряє деякі браузери, перш ніж відповісти. Відкрийте fab.com у вкладці, дочекайтеся кінця перевірки, потім натисніть «Перевірити»."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Обліковий запис цього магазину ще не пов'язано з Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon просить спершу пов'язати обліковий запис магазину гри. Відкрийте сторінку гри на Amazon, пов'яжіть там обліковий запис, потім натисніть «Забрати»."
+  },
+  "healthFabTerms": {
+    "message": "Ліцензійну угоду Fab ще не прийнято."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab спершу просить прийняти його ліцензійну угоду. На fab.com додайте до бібліотеки один безкоштовний асет, прийміть угоду, яку покаже Fab, потім натисніть «Забрати»."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab спершу просить прийняти його ліцензійну угоду. На fab.com додайте до бібліотеки один безкоштовний асет, прийміть угоду, яку покаже Fab, потім натисніть «Забрати» на картці асета."
+  },
+  "healthOpenFab": {
+    "message": "Відкрити fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Мін. рейтинг"
   },
@@ -486,6 +583,18 @@
   "epicIos": {
     "message": "Ігри для iOS (лише ЄС)"
   },
+  "fabAssets": {
+    "message": "Асети Fab"
+  },
+  "fabLicense": {
+    "message": "Ліцензія"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Браузер не дозволив розширенню доступ до $SITE$. Дозвольте розширенню працювати на цьому сайті в налаштуваннях розширень браузера та спробуйте ще раз.",
     "placeholders": {
@@ -501,6 +610,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: виконайте те, що просить ця сторінка, і отримання гри завершиться саме."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: отримання гри продовжиться саме. Нічого натискати не потрібно."
+  },
   "captchaTabTitle": {
     "message": "Капча"
   },
@@ -512,6 +624,9 @@
   },
   "healthRetry": {
     "message": "Повторити"
+  },
+  "healthDismiss": {
+    "message": "Сховати"
   },
   "indieGalaWheel": {
     "message": "Колесо фортуни"
@@ -607,20 +722,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "Сховати"
   },
-  "comingNextShow": {
-    "message": "Показати"
+  "gameUnhideButton": {
+    "message": "Повернути"
+  },
+  "hiddenTitle": {
+    "message": "Приховані ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Приховані ігри все одно забираються."
   },
   "gameClaimedPrime": {
     "message": "Отримано"
   },
   "gameInLibrary": {
     "message": "У бібліотеці"
-  },
-  "gameUnavailableRegion": {
-    "message": "Недоступно у вашому регіоні"
   },
   "gameOpenButton": {
     "message": "Відкрити"
@@ -825,10 +946,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Безплатно й зроблено у вільний час. Донати допомагають лагодити розширення, коли магазини змінюються."
+    "message": "Безплатно й зроблено у вільний час. Донати допомагають лагодити розширення, коли магазини змінюються. Разовий або щомісячний донат."
   },
   "sponsorCardButton": {
-    "message": "Донат від $$2"
+    "message": "Підтримати"
   },
   "footerContact": {
     "message": "Контакти"
@@ -845,20 +966,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Скористайтеся розділом «$GROUP$» в налаштуваннях, щоб не отримувати ігри Steam із заявою про генеративний ШІ, вмістом для дорослих, низьким рейтингом або вибраними вами позначками.",
+  "whatsNewFabAssets": {
+    "message": "Отримуйте безкоштовні асети Fab: увімкніть «$SETTING$» під Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Пропущена гра залишається в списку, і її все одно можна отримати з картки."
+  "whatsNewHideGames": {
+    "message": "Ховайте ігри, які не хочете бачити. Розширення все одно їх отримує."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Перевірка більше не зависає, коли магазин не відповідає."
+  "whatsNewDismiss": {
+    "message": "Попередження магазину можна сховати, коли ви його прочитали."
   },
   "whatsNewGotIt": {
     "message": "Зрозуміло"
@@ -908,14 +1026,14 @@
   "skipRulesTitle": {
     "message": "Пропускати ігри"
   },
+  "skipRulesTip": {
+    "message": "Безплатні ігри Steam, що відповідають вибраному тут, не забираються автоматично. Їх можна забрати на вкладці «Роздачі»."
+  },
   "skipRulesOn": {
     "message": "Увімкнено"
   },
   "skipRulesOff": {
     "message": "Вимкнено"
-  },
-  "skipRulesHint": {
-    "message": "Лише для ігор Steam."
   },
   "skipAiDisclosed": {
     "message": "Заява про генеративний ШІ"

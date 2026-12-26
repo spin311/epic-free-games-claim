@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Game Epic tiếp theo sau $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic thường yêu cầu captcha sau hơn 3 lần nhận trong 5 phút, nên lần tiếp theo phải chờ."
+  },
   "lastCheckJustNow": {
     "message": "Vừa kiểm tra"
   },
@@ -100,6 +112,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "lần tới lúc $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "lần tới $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "lần tới khi mở trình duyệt"
+  },
+  "nextCheckSoon": {
+    "message": "sắp kiểm tra lần tới"
+  },
   "gameNewTag": {
     "message": "Mới"
   },
@@ -138,6 +187,9 @@
   },
   "autoClaimSwitch": {
     "message": "Tự động nhận"
+  },
+  "autoCheckSwitch": {
+    "message": "Tự động kiểm tra"
   },
   "autoClaimPaused": {
     "message": "đã tạm dừng"
@@ -190,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "lúc"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Cũng kiểm tra ngay khi game miễn phí tiếp theo của Epic ra mắt."
+  },
   "scheduleHourTooltip": {
     "message": "Lần kiểm tra trong ngày sẽ chờ đến giờ này; nếu lúc đó trình duyệt đang đóng, nó sẽ chạy khi bạn mở lại trong ngày."
   },
@@ -209,7 +264,7 @@
     "message": "Mỗi 12 giờ"
   },
   "frequencyDaily": {
-    "message": "Mỗi ngày một lần"
+    "message": "Mỗi ngày"
   },
   "storesLabel": {
     "message": "Cửa hàng"
@@ -224,11 +279,17 @@
     "message": "Đăng nhập"
   },
   "signedOutNotice": {
-    "message": "$STORE$: chưa đăng nhập nên không thể nhận game miễn phí của cửa hàng này.",
+    "message": "$STORE$: chưa đăng nhập.",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic liên tục đăng xuất bạn. Hãy đánh dấu \"Ghi nhớ tôi\" khi nhập mật khẩu."
+  },
+  "epicSignOutHintLink": {
+    "message": "Tại sao?"
   },
   "loginSignedOutTooltip": {
     "message": "Chưa đăng nhập ở lần nhận gần nhất nên không thể nhận game miễn phí. Bấm để đăng nhập."
@@ -318,6 +379,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Một lần nhận trên $STORE$ đã dừng trước khi game được thêm. Bấm \"Nhận ngay\", hoặc sẽ thử lại ở lần kiểm tra tiếp theo.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ cần bạn làm một bước trên trang game trước, ví dụ xác nhận tuổi hoặc vượt qua bước kiểm tra bảo mật. Hãy làm trong thẻ đang mở và việc nhận sẽ tự hoàn tất, hoặc bấm \"Nhận\" ở game đó trong mục Game miễn phí sau khi xong.",
     "placeholders": {
@@ -378,6 +448,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic hiện bước kiểm tra bảo mật (\"Xác minh bạn là con người\") thay cho trang game"
   },
+  "healthFabSecurityCheck": {
+    "message": "Bước kiểm tra trình duyệt của Fab chưa hoàn tất."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab kiểm tra một số trình duyệt trước khi phản hồi. Hãy mở fab.com trong một thẻ, đợi bước kiểm tra xong, rồi bấm \"Nhận ngay\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab kiểm tra một số trình duyệt trước khi phản hồi. Hãy mở fab.com trong một thẻ, đợi bước kiểm tra xong, rồi bấm \"Kiểm tra ngay\"."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Tài khoản của cửa hàng này chưa được liên kết với Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon yêu cầu liên kết tài khoản của cửa hàng có trò chơi trước. Mở trang trò chơi trên Amazon, liên kết tài khoản ở đó, rồi bấm \"Nhận ngay\"."
+  },
+  "healthFabTerms": {
+    "message": "Bạn chưa chấp nhận thỏa thuận giấy phép của Fab."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab yêu cầu bạn chấp nhận thỏa thuận giấy phép của họ trước. Trên fab.com, hãy thêm một tài nguyên miễn phí vào thư viện, chấp nhận thỏa thuận mà Fab hiển thị, rồi bấm \"Nhận ngay\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab yêu cầu bạn chấp nhận thỏa thuận giấy phép của họ trước. Trên fab.com, hãy thêm một tài nguyên miễn phí vào thư viện, chấp nhận thỏa thuận mà Fab hiển thị, rồi bấm \"Nhận\" ở tài nguyên đó trong mục Game miễn phí."
+  },
+  "healthOpenFab": {
+    "message": "Mở fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Đánh giá tối thiểu"
   },
@@ -430,6 +527,18 @@
   "epicIos": {
     "message": "Game iOS (chỉ ở EU)"
   },
+  "fabAssets": {
+    "message": "Tài nguyên Fab"
+  },
+  "fabLicense": {
+    "message": "Giấy phép"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Trình duyệt không cho phép tiện ích này dùng $SITE$. Hãy cho phép tiện ích trên trang đó trong phần cài đặt tiện ích của trình duyệt rồi thử lại.",
     "placeholders": {
@@ -445,6 +554,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: hãy làm theo yêu cầu của trang này, việc nhận game sẽ tự hoàn tất."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: việc nhận game sẽ tự tiếp tục. Bạn không cần nhấn gì cả."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -456,6 +568,9 @@
   },
   "healthRetry": {
     "message": "Thử lại"
+  },
+  "healthDismiss": {
+    "message": "Bỏ qua"
   },
   "indieGalaWheel": {
     "message": "Vòng quay may mắn"
@@ -551,20 +666,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "Ẩn"
   },
-  "comingNextShow": {
-    "message": "Hiện"
+  "gameUnhideButton": {
+    "message": "Bỏ ẩn"
+  },
+  "hiddenTitle": {
+    "message": "Đã ẩn ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Trò chơi đã ẩn vẫn được nhận."
   },
   "gameClaimedPrime": {
     "message": "Đã nhận"
   },
   "gameInLibrary": {
     "message": "Đã có trong thư viện"
-  },
-  "gameUnavailableRegion": {
-    "message": "Không khả dụng ở khu vực của bạn"
   },
   "gameOpenButton": {
     "message": "Mở"
@@ -733,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Miễn phí và được làm trong thời gian rảnh của tôi. Các khoản quyên góp giúp tiện ích tiếp tục chạy khi các cửa hàng thay đổi."
+    "message": "Miễn phí và được làm trong thời gian rảnh của tôi. Các khoản quyên góp giúp tiện ích tiếp tục chạy khi các cửa hàng thay đổi. Quyên góp một lần hoặc hằng tháng."
   },
   "sponsorCardButton": {
-    "message": "Quyên góp từ 2 USD"
+    "message": "Quyên góp"
   },
   "footerContact": {
     "message": "Liên hệ"
@@ -753,20 +874,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Dùng \"$GROUP$\" trong Cài đặt để không nhận game Steam có nội dung tạo bởi AI, nội dung người lớn, đánh giá thấp hoặc các thẻ bạn chọn.",
+  "whatsNewFabAssets": {
+    "message": "Nhận tài nguyên miễn phí của Fab: bật \"$SETTING$\" trong mục Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Game bị bỏ qua vẫn ở trong danh sách của bạn và bạn vẫn có thể bấm Nhận ở game đó."
+  "whatsNewHideGames": {
+    "message": "Ẩn những game bạn không muốn thấy. Chúng vẫn được nhận."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Lần kiểm tra không còn bị treo khi một cửa hàng không phản hồi."
+  "whatsNewDismiss": {
+    "message": "Bỏ qua cảnh báo của cửa hàng sau khi bạn đã đọc."
   },
   "whatsNewGotIt": {
     "message": "Đã hiểu"
@@ -825,14 +943,14 @@
   "skipRulesTitle": {
     "message": "Bỏ qua game"
   },
+  "skipRulesTip": {
+    "message": "Game Steam miễn phí khớp với lựa chọn của bạn ở đây sẽ không được nhận tự động. Bạn vẫn có thể nhận chúng trong thẻ Game miễn phí."
+  },
   "skipRulesOn": {
     "message": "Bật"
   },
   "skipRulesOff": {
     "message": "Tắt"
-  },
-  "skipRulesHint": {
-    "message": "Chỉ áp dụng cho game Steam."
   },
   "skipAiDisclosed": {
     "message": "Công bố nội dung tạo bởi AI"

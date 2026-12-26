@@ -3,10 +3,12 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
 import type { LoginState } from "@/entrypoints/utils/loginState.ts";
+import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
 
 // GOG's store client calls these two for its giveaway button: the status
 // (whether this account has claimed it) and the claim itself.
 export const GOG_HOME_URL = "https://www.gog.com/";
+export const GOG_GAMES_KEY = "gogGames";
 export const GOG_STATUS_URL = "https://www.gog.com/giveaway/status";
 export const GOG_CLAIM_URL = "https://www.gog.com/giveaway/claim";
 // English for gog.content.ts, which finds the form's buttons by label: a bare /redeem follows
@@ -155,6 +157,25 @@ export async function fetchGiveaway(fetchImpl: typeof fetch = fetch): Promise<Gi
     return { unauthorized: false, game: game ? { ...game, claimed: isClaimed } : null, isClaimed };
 }
 
+// The game carries `claimed` only when the status answered 200. A 401 (the worker's request may lack the
+// cookie) or a 404 tells nothing, so the listed giveaway keeps its mark, a confirmed claim's included. The
+// title too, since a giveaway without a slug links to GOG's home page.
+export function withKnownGogMark(game: FreeGame | null, listed: unknown): FreeGame | null {
+    if (!game || game.claimed !== undefined || !Array.isArray(listed)) return game;
+    const wasClaimed = listed.some((entry: FreeGame | null) =>
+        entry?.link === game.link && entry.title === game.title && entry.claimed === true);
+    return wasClaimed ? { ...game, claimed: true } : game;
+}
+
+// The giveaway the homepage lists, with its kept mark; none running clears the last one.
+export async function storeGogGiveaway(game: FreeGame | null): Promise<FreeGame | null> {
+    const stored = await updateStorageItem<FreeGame[]>(GOG_GAMES_KEY, (listed) => {
+        const kept = withKnownGogMark(game, listed);
+        return kept ? [kept] : [];
+    });
+    return stored?.[0] ?? null;
+}
+
 // Asked from a gog.com page, where the status answers 401 only when signed out
 // (404 while no giveaway runs). Anything else tells nothing.
 export async function readGogSession(fetchImpl: typeof fetch = fetch): Promise<LoginState> {
@@ -207,6 +228,10 @@ export async function fetchOwnedGameIds(fetchImpl: typeof fetch = fetch): Promis
             credentials: "include",
             headers: { Accept: "application/json" },
         });
+        if (response.status === 401 || response.status === 403) {
+            console.info("[gog] owned-games lookup: signed out");
+            return null;
+        }
         if (!response.ok) {
             console.warn(`[gog] owned-games lookup responded ${response.status}`);
             return null;

@@ -96,11 +96,11 @@ describe('readOrder on pages cut differently', () => {
 });
 
 describe('isCheckoutPath', () => {
-  it.each(['/checkout', '/purchase', '/en-US/purchase', '/checkout/abc'])('accepts %s', (path) => {
+  it.each(['/checkout', '/purchase', '/en-US/purchase', '/checkout/abc', '/payment/web/purchase'])('accepts %s', (path) => {
     expect(isCheckoutPath(path)).toBe(true);
   });
 
-  it.each(['/', '/p/some-game', '/en-US/p/purchase-simulator'])('rejects %s', (path) => {
+  it.each(['/', '/p/some-game', '/en-US/p/purchase-simulator', '/payment/web', '/listings/purchase'])('rejects %s', (path) => {
     expect(isCheckoutPath(path)).toBe(false);
   });
 });

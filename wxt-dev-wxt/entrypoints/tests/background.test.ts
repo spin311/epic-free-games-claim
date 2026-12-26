@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
 import { background, LOGIN_RECHECK_AT_KEY } from '../background';
+import { LOGIN_LINK_OPENED_KEY } from '../utils/loginState';
 import { areDatesDifferent } from '../utils/scheduling';
 import { Platforms } from '../enums/platforms';
 import { getStorageItem, setStorageItem } from '../hooks/useStorage';
@@ -13,14 +14,24 @@ import { GOG_HOME_URL, fetchGiveaway } from '../utils/gogGiveaway';
 import { fetchFreebiesPage, INDIEGALA_FREEBIES_URL } from '../utils/indieGalaGiveaway';
 import { AccessGroup } from '../utils/optionalAccess';
 import { fetchWithRetry } from '../utils/network';
-import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk } from '../utils/health';
+import * as health from '../utils/health';
+import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk, setAsideHealth } from '../utils/health';
+import type { FreeGame } from '../types/freeGame';
 import { NetworkError, StoreChangedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
 import { storage } from '#imports';
+import { t } from '../utils/i18n';
 import { LAST_CHECK_AT_KEY } from '../utils/newGames';
-import { CLAIM_PROGRESS_KEY } from '../utils/claimProgress';
+import { CLAIM_PROGRESS_KEY, EPIC_NEXT_CLAIM_AT_KEY } from '../utils/claimProgress';
+import { FAB_BLADE_URL, FAB_FREE_PAGE_URL, fabListingUid } from '../utils/fabGiveaway';
+import { FAB_CHECKOUT_FLAG } from '../utils/fabCheckout';
+import { epicExtraSources, type EpicExtras } from '../utils/epicExtras';
+import { fabRequestInMainWorld, type FabPageRequest, type FabPageResponse } from '../utils/fabPageRequest';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Passthrough spies: only the recheckLogins suite swaps in answers.
 vi.mock('../utils/gogGiveaway', async (importOriginal) => {
@@ -410,6 +421,290 @@ describe('first claim wait', () => {
   });
 });
 
+describe('the unlock check', () => {
+  const minute = 60_000;
+  const startInHours = (hours: number) => new Date(Date.now() + hours * 60 * minute).toISOString();
+  const futureGame = (startDate: string) => ({ title: 'Game', platform: 'epic', link: 'https://example.com', startDate });
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  function countingRunner() {
+    const runner = Object.create(background);
+    const state = { claims: 0 };
+    runner.getFreeGamesAndSetOpenedFlag = async () => { state.claims++; };
+    return { runner, state };
+  }
+
+  it('is set after a run for the upcoming game start plus 1 to 6 minutes', async () => {
+    const start = startInHours(2);
+    await setStorageItem('futureGames', [futureGame(start)]);
+    const runner = Object.create(background);
+
+    await runner.getFreeGamesList(true, async () => {});
+
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(alarm).toBeDefined();
+    expect(alarm!.scheduledTime).toBeGreaterThanOrEqual(Date.parse(start) + minute);
+    expect(alarm!.scheduledTime).toBeLessThanOrEqual(Date.parse(start) + 6 * minute);
+  });
+
+  it('is recreated on start, since Firefox keeps no alarms', async () => {
+    const start = startInHours(3);
+    await setStorageItem('futureGames', [futureGame(start)]);
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('epicUnlock'))?.scheduledTime).toBeGreaterThanOrEqual(Date.parse(start) + minute);
+  });
+
+  it('is cleared when Auto-claim is off', async () => {
+    await setStorageItem('futureGames', [futureGame(startInHours(3))]);
+    await setStorageItem('active', false);
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('is cleared and not set on "On browser start"', async () => {
+    await setStorageItem('futureGames', [futureGame(startInHours(3))]);
+    await setStorageItem('claimFrequency', 'browser_start');
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('is cleared when no upcoming game is left', async () => {
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('firing runs a check without comparing times when a game is in its unlock window', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(1);
+  });
+
+  it('firing waits 5 minutes while a run is going', async () => {
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
+  });
+
+  function blockedRunner() {
+    const runner = Object.create(background);
+    const state = { claims: 0, release: () => {} };
+    runner.getFreeGamesAndSetOpenedFlag = async () => {
+      state.claims++;
+      await new Promise<void>((resolve) => { state.release = resolve; });
+    };
+    return { runner, state };
+  }
+
+  it('firing while a scheduled check runs starts nothing and retries in 5 minutes', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    const { runner, state } = blockedRunner();
+    const scheduled = runner.checkIfActiveAndDue();
+    await vi.waitFor(() => expect(state.claims).toBe(1));
+
+    await runner.handleUnlockAlarm();
+    state.release();
+    await scheduled;
+
+    expect(state.claims).toBe(1);
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
+  });
+
+  it('a scheduled check started during the unlock check starts no second run', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    const { runner, state } = blockedRunner();
+    const unlock = runner.handleUnlockAlarm();
+    await vi.waitFor(() => expect(state.claims).toBe(1));
+
+    await runner.checkIfActiveAndDue();
+    state.release();
+    await unlock;
+
+    expect(state.claims).toBe(1);
+  });
+
+  it('firing during the first-claim wait runs nothing', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    await setStorageItem('firstClaimAt', new Date(Date.now() + 20 * minute).toISOString());
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('firing with Auto-claim off runs nothing', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    await setStorageItem('active', false);
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('firing after a run already listed the game runs nothing and keeps next week\'s alarm', async () => {
+    const nextStart = startInHours(24 * 7);
+    await setStorageItem('futureGames', [futureGame(nextStart)]);
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+    expect((await fakeBrowser.alarms.get('epicUnlock'))?.scheduledTime).toBeGreaterThanOrEqual(Date.parse(nextStart) + minute);
+  });
+
+  it('firing after a run listed the game with no other game ahead runs nothing and sets no alarm', async () => {
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('firing with Epic claiming off runs nothing and clears the alarm', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    await setStorageItem('epicCheck', false);
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.now() + 5 * minute });
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('firing in a lagging-feed window still runs', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(40))]);
+    const { runner, state } = countingRunner();
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(1);
+  });
+
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * minute).toISOString();
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * minute).toISOString();
+
+  it('a schedule alarm during a Claim now run starts no second run', async () => {
+    await setStorageItem('lastOpened', hoursAgo(3));
+    await setStorageItem('claimFrequency', 'hourly');
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.checkIfActiveAndDue();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('the unlock alarm during a Claim now run starts no second run', async () => {
+    const { runner, state } = countingRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleUnlockAlarm();
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('Claim now arriving while a schedule check reads storage leaves one run', async () => {
+    await setStorageItem('lastOpened', hoursAgo(3));
+    const { runner, state } = countingRunner();
+
+    const scheduled = runner.checkAndClaimIfDue('hourly');
+    runner.isRunInProgress = true;
+    await scheduled;
+
+    expect(state.claims).toBe(0);
+  });
+
+  it('Claim now arriving while the unlock alarm reads storage leaves one run and retries in 5 minutes', async () => {
+    await setStorageItem('futureGames', [futureGame(minutesAgo(2))]);
+    const { runner, state } = countingRunner();
+
+    const unlock = runner.handleUnlockAlarm();
+    runner.isRunInProgress = true;
+    await unlock;
+
+    expect(state.claims).toBe(0);
+    const alarm = await fakeBrowser.alarms.get('epicUnlock');
+    expect(Math.abs(alarm!.scheduledTime - (Date.now() + 5 * minute))).toBeLessThan(5000);
+  });
+
+  it('keeps a pending alarm that is later than a worker start would make it', async () => {
+    const start = Date.now() - minute;
+    await setStorageItem('futureGames', [futureGame(new Date(start).toISOString())]);
+    const pending = start + 3 * minute;
+    await fakeBrowser.alarms.create('epicUnlock', { when: pending });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('epicUnlock'))?.scheduledTime).toBe(pending);
+  });
+
+  it('replaces a pending alarm with an earlier time', async () => {
+    const start = startInHours(1);
+    await setStorageItem('futureGames', [futureGame(start)]);
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.parse(start) + 3 * 60 * minute });
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect((await fakeBrowser.alarms.get('epicUnlock'))!.scheduledTime).toBeLessThanOrEqual(Date.parse(start) + 6 * minute);
+  });
+
+  it('sets no alarm while Epic claiming is off', async () => {
+    await setStorageItem('futureGames', [futureGame(startInHours(3))]);
+    await setStorageItem('epicCheck', false);
+    const runner = Object.create(background);
+
+    await runner.initializeAlarms();
+
+    expect(await fakeBrowser.alarms.get('epicUnlock')).toBeUndefined();
+  });
+
+  it('is not made due by an unlock while Epic claiming is off', async () => {
+    await setStorageItem('lastOpened', minutesAgo(10));
+    await setStorageItem('claimFrequency', 'hourly');
+    await setStorageItem('futureGames', [futureGame(minutesAgo(5))]);
+    const { runner, state } = countingRunner();
+
+    await runner.checkIfActiveAndDue();
+    expect(state.claims).toBe(1);
+
+    await setStorageItem('epicCheck', false);
+    await runner.checkIfActiveAndDue();
+    expect(state.claims).toBe(1);
+  });
+});
+
 describe('ending the first claim wait', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -471,7 +766,7 @@ describe('ending the first claim wait', () => {
     await runner.getFreeGamesList(true, async () => { runner.storeChecksThisRun = 1; });
 
     expect(await getStorageItem('lastOpened')).toBeNull();
-    expect(clear).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalledWith('firstClaim');
   });
 
   it('ends the wait after the alarm already cleared firstClaimAt', async () => {
@@ -578,6 +873,20 @@ describe('claim hour (Once Daily)', () => {
     expect(checks()).toBe(0);
 
     vi.setSystemTime(new Date(2026, 10, 6, 18, 0, 5));
+    await runner.checkIfActiveAndDue();
+    expect(checks()).toBe(1);
+  });
+
+  it('an hourly check runs 59 minutes after the last run and not after 54', async () => {
+    const lastRun = (minutes: number) => new Date(Date.now() - minutes * 60 * 1000).toISOString();
+    await setStorageItem('claimFrequency', 'hourly');
+    const { runner, checks } = dueRunner();
+
+    await setStorageItem('lastOpened', lastRun(54));
+    await runner.checkIfActiveAndDue();
+    expect(checks()).toBe(0);
+
+    await setStorageItem('lastOpened', lastRun(59));
     await runner.checkIfActiveAndDue();
     expect(checks()).toBe(1);
   });
@@ -734,6 +1043,7 @@ function primeOffer(title: string, isClaimed: boolean | null, externalPlatform: 
     isClaimed,
     isLive: true,
     canClaim: null,
+    needsAccountLink: false,
     externalPlatform,
   };
 }
@@ -825,7 +1135,7 @@ describe('checkPrimeGaming', () => {
     const runner = Object.create(background);
     const offer = (id: string) => ({
       game: { title: `Offer ${id}`, platform: Platforms.PrimeGaming, link: `https://luna.amazon.com/claims/${id}/dp/x`, img: '' },
-      isClaimed: null, isLive: true, canClaim: null, externalPlatform: null,
+      isClaimed: null, isLive: true, canClaim: null, needsAccountLink: false, externalPlatform: null,
     });
     runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [offer('a'), offer('b')] });
     const opened: string[] = [];
@@ -865,6 +1175,18 @@ describe('checkPrimeGaming', () => {
     expect(await getStorageItem<boolean>('primeGamingLoggedIn')).toBe(true);
     // Signed in alone would read "Logged in" in the popup, as if all were fine.
     expect(await getStorageItem<boolean>('primeGamingHasPrime')).toBe(false);
+  });
+
+  // The lookup carries no offers without Prime: last week's must not stay listed.
+  it('empties the Prime Gaming list for a signed-in account without Prime', async () => {
+    await setStorageItem('primeGamingGames', [{ title: 'Old offer', platform: Platforms.PrimeGaming, link: PRIME_GAMING_HOME_URL, img: '' }]);
+    const runner = Object.create(background);
+    runner.loadPrimeLookup = async () => ({ status: 'no-prime' });
+    runner.openTabAndSendActionToContent = async () => {};
+
+    await runner.checkPrimeGaming(true, false);
+
+    expect(await getStorageItem('primeGamingGames')).toEqual([]);
   });
 
   // A different account may sign in next; its membership isn't known yet.
@@ -971,7 +1293,10 @@ describe('claimPrimeOffers', () => {
     await setStorageItem('primeGamingClaimGog', true);
     const runner = Object.create(background);
     const claimed: string[][] = [];
-    runner.claimGames = async (games: { title: string }[]) => { claimed.push(games.map((g) => g.title)); };
+    runner.claimGames = async (games: FreeGame[], _continue: unknown, { beforeOpen }: { beforeOpen: (game: FreeGame) => Promise<void> }) => {
+      claimed.push(games.map((g) => g.title));
+      for (const game of games) await beforeOpen(game);
+    };
     const offers = [primeOffer('Zoria', false, 'GOG')];
 
     await runner.claimPrimeOffers(offers);
@@ -992,9 +1317,168 @@ describe('claimPrimeOffers', () => {
 
     expect(claimed).toEqual([['Zoria'], ['Zoria']]);
   });
+
+  describe('problems a claim tab cannot report itself', () => {
+    const DAY = 24 * 60 * 60_000;
+    const claimHealth = () => getStorageItem<PlatformHealth>('primeGamingClaimHealth');
+
+    async function primeRunner() {
+      await setStorageItem('primeGamingClaimEpic', true);
+      await setStorageItem('primeGamingClaimGog', true);
+      const runner = Object.create(background);
+      runner.showProblemBadge = async () => {};
+      const claimed: string[] = [];
+      runner.claimGames = async (games: FreeGame[]) => { claimed.push(...games.map((g) => g.title)); };
+      return { runner, claimed };
+    }
+
+    const unlinked = (title: string) => ({ ...primeOffer(title, false, 'Epic'), needsAccountLink: true });
+    const endingIn = (title: string, days: number) => {
+      const offer = primeOffer(title, false, 'GOG');
+      return { ...offer, game: { ...offer.game, endDate: new Date(Date.now() + days * DAY).toISOString() } };
+    };
+
+    it('holds an offer whose store is not linked, warns, and claims the others', async () => {
+      const { runner, claimed } = await primeRunner();
+
+      await runner.claimPrimeOffers([unlinked('Hue'), primeOffer('Zoria', false, 'GOG')]);
+
+      expect(claimed).toEqual(['Zoria']);
+      expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthPrimeLinkAccount', game: 'Hue/dp/x' });
+      expect(await getStorageItem('primeGamingClaimAttempts')).toEqual({});
+    });
+
+    it('opens it on "Claim now", since Amazon\'s page is where the account gets linked', async () => {
+      const { runner, claimed } = await primeRunner();
+
+      await runner.claimPrimeOffers([unlinked('Hue')], true);
+
+      expect(claimed).toEqual(['Hue']);
+    });
+
+    it('does not bring back a link warning the user dismissed, until another game needs it', async () => {
+      const { runner } = await primeRunner();
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+      expect(activeProblem(await claimHealth())).toBeNull();
+
+      await runner.claimPrimeOffers([unlinked('Weakless')]);
+      expect(activeProblem(await claimHealth())?.game).toBe('Weakless/dp/x');
+    });
+
+    it('keeps a warning when another offer is claimed, and resolves it when its own is', async () => {
+      const { runner } = await primeRunner();
+      runner.showRunResult = async () => {};
+      const ok = (title: string) => runner.handleMessage(
+        { target: 'background', action: 'reportHealth', data: { platform: Platforms.PrimeGaming, offerUrl: primeOffer(title, false, 'Epic').game.link } }, {});
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+
+      await ok('Zoria');
+      expect(activeProblem(await claimHealth())?.detailKey).toBe('healthPrimeLinkAccount');
+      await ok('Hue');
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('warns once per try when two offers keep failing, so Dismiss holds', async () => {
+      const { runner } = await primeRunner();
+      const offers = [primeOffer('Hue', false, 'GOG'), primeOffer('Zoria', false, 'GOG')];
+      const attempts = Object.fromEntries(offers.map(({ game }) => [game.link, new Date(Date.now() - DAY / 2).toISOString()]));
+      await setStorageItem('primeGamingClaimAttempts', attempts);
+      await runner.claimPrimeOffers(offers);
+      expect(activeProblem(await claimHealth())?.problem).toBe('unfinished');
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+
+      await runner.claimPrimeOffers(offers);
+      await runner.claimPrimeOffers(offers);
+
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('still reports a failed try while another offer waits for its link, and keeps that warning dismissed', async () => {
+      const { runner } = await primeRunner();
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+      await triedAgo(DAY / 2);
+      const offers = [unlinked('Hue'), primeOffer('Zoria', false, 'GOG')];
+
+      await runner.claimPrimeOffers(offers);
+      expect(activeProblem(await claimHealth())?.game).toBe('Zoria/dp/x');
+      await setAsideHealth(Platforms.PrimeGaming, 'claim', 'dismissed');
+      await runner.claimPrimeOffers(offers);
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('calls no try failed that its tab left for a sign-in or Prime', async () => {
+      const { runner } = await primeRunner();
+      await triedAgo(DAY / 2);
+      await runner.handleMessage({ target: 'background', action: 'primeClaimNotTried', data: { offerUrl: primeOffer('Zoria', false, 'GOG').game.link } }, {});
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+      expect(await claimHealth()).toBeNull();
+    });
+
+    it('clears a warning once Amazon lists its offer as claimed', async () => {
+      const { runner } = await primeRunner();
+      await runner.claimPrimeOffers([unlinked('Hue')]);
+
+      const claimedOffer = primeOffer('Hue', true, 'Epic');
+      await runner.claimPrimeOffers([{ ...claimedOffer, game: { ...claimedOffer.game, claimed: true } }], false, undefined, false);
+
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('waits for a GOG sign-in while the offer has days left, and claims it near its end', async () => {
+      const { runner, claimed } = await primeRunner();
+      await setStorageItem('gogCheck', true);
+      await setStorageItem('gogLoggedIn', false);
+
+      await runner.claimPrimeOffers([endingIn('Later', 10), endingIn('Soon', 2), primeOffer('No end date', false, 'GOG')]);
+
+      expect(claimed).toEqual(['Soon', 'No end date']);
+    });
+
+    it.each([
+      ['GOG signed in', { gogCheck: true, gogLoggedIn: true }],
+      ['GOG not checked yet', { gogCheck: true }],
+      ['GOG switched off, whose sign-out shows nowhere', { gogLoggedIn: false, gogCheck: false }],
+    ])('holds no GOG offer with %s', async (_name, stored) => {
+      const { runner, claimed } = await primeRunner();
+      for (const [key, value] of Object.entries(stored)) await setStorageItem(key, value);
+
+      await runner.claimPrimeOffers([endingIn('Later', 10)]);
+
+      expect(claimed).toEqual(['Later']);
+    });
+
+    const triedAgo = (ms: number, title = 'Zoria') =>
+      setStorageItem('primeGamingClaimAttempts', { [primeOffer(title, false, 'GOG').game.link]: new Date(Date.now() - ms).toISOString() });
+
+    it('reports a tried offer Amazon still lists unclaimed when its tab said nothing', async () => {
+      const { runner } = await primeRunner();
+      await triedAgo(DAY / 2);
+
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+
+      expect((await claimHealth())?.lastError).toMatchObject({ problem: 'unfinished', game: 'Zoria/dp/x' });
+    });
+
+    it('leaves a claim that may still be going, and one its tab already reported', async () => {
+      const { runner } = await primeRunner();
+      await triedAgo(60_000);
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+      expect(await claimHealth()).toBeNull();
+
+      await triedAgo(DAY / 2);
+      await runner.handleMessage({ target: 'background', action: 'reportHealth', data: {
+        platform: Platforms.PrimeGaming, problem: 'unfinished', note: 'no Get game button', offerUrl: primeOffer('Zoria', false, 'GOG').game.link } }, {});
+      await runner.claimPrimeOffers([primeOffer('Zoria', false, 'GOG')]);
+      expect((await claimHealth())?.lastError?.detail).toBe('no Get game button');
+    });
+  });
 });
 
-describe('findLunaRedirectHost', () => {
+describe('findLunaLandingHost', () => {
   beforeEach(() => {
     fakeBrowser.reset();
   });
@@ -1010,12 +1494,19 @@ describe('findLunaRedirectHost', () => {
     return { runner, created, removed };
   }
 
-  it('reads the regional site an inactive tab lands on, then closes it', async () => {
+  it('reads the host an inactive tab lands on, then closes it', async () => {
     const { runner, created, removed } = tabRunner('https://luna.amazon.fr/claims/home?g=s');
 
-    expect(await runner.findLunaRedirectHost()).toBe('luna.amazon.fr');
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.fr');
     expect(created).toEqual([{ url: 'https://luna.amazon.com/claims/home', active: false }]);
     expect(removed).toEqual([7]);
+  });
+
+  it('reads luna.amazon.com when Amazon does not redirect', async () => {
+    const { runner } = tabRunner('https://luna.amazon.com/claims/home');
+    runner.lunaLandingSettleMs = 0;
+
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.com');
   });
 
   // Claims tabs Amazon redirected show the user's site for free.
@@ -1033,11 +1524,291 @@ describe('findLunaRedirectHost', () => {
     }
   });
 
+  it('returns null for an empty or missing tab URL', async () => {
+    for (const url of ['', undefined]) {
+      const { runner } = tabRunner('x');
+      vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: 7, url } as never);
+      runner.lunaLandingSettleMs = 0;
+
+      expect(await runner.findLunaLandingHost()).toBeNull();
+    }
+  });
+
+  it('keeps reading after the load, and a regional host seen at any read wins', async () => {
+    const { runner, removed } = tabRunner('https://luna.amazon.com/claims/home');
+    const urls = ['https://luna.amazon.com/claims/home', 'https://luna.amazon.com/claims/home', 'https://luna.amazon.de/claims/home'];
+    let reads = 0;
+    vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation(async () => ({ id: 7, url: urls[Math.min(reads++, urls.length - 1)] }) as never);
+    runner.wait = async () => undefined;
+    runner.lunaLandingSettleMs = 5000;
+
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.de');
+    expect(reads).toBe(3);
+    expect(removed).toEqual([7]);
+  });
+
+  it('reads luna.amazon.com for the whole settle when it stays there', async () => {
+    const { runner } = tabRunner('https://luna.amazon.com/claims/home');
+    const get = vi.spyOn(fakeBrowser.tabs, 'get');
+    get.mockClear();
+    runner.wait = async () => undefined;
+    runner.lunaLandingSettleMs = 5000;
+
+    expect(await runner.findLunaLandingHost()).toBe('luna.amazon.com');
+    expect(get).toHaveBeenCalledTimes(6);
+  });
+
   it('closes the tab when it never loads', async () => {
     const { runner, removed } = tabRunner('about:blank', false);
 
-    await expect(runner.findLunaRedirectHost()).rejects.toThrow(/didn't load/);
+    await expect(runner.findLunaLandingHost()).rejects.toThrow(/didn't load/);
     expect(removed).toEqual([7]);
+  });
+});
+
+describe('a stored Luna site without access', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+  const LOG_LINE = 'luna.amazon.com no longer sends this browser to luna.amazon.de';
+  const hasLogLine = async () => (await readActivityLog()).some((entry) => entry.text.includes(LOG_LINE));
+
+  async function storedSiteRunner(
+    landing: () => Promise<string | null>,
+    opts: { checkedHoursAgo?: number; granted?: AccessGroup[]; site?: string | null; lookup?: (origin?: string) => Promise<unknown> } = {},
+  ) {
+    if (opts.site !== null) await setStorageItem(PRIME_REGIONAL_HOST_KEY, opts.site ?? 'luna.amazon.de');
+    if (opts.checkedHoursAgo !== undefined) await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, hoursAgo(opts.checkedHoursAgo));
+    const runner = Object.create(background);
+    withAccess(runner, opts.granted ?? ['primeGaming']);
+    runner.loadPrimeLookup = opts.lookup ?? (async () => ({ status: 'signed-out', offers: [] }));
+    runner.isRedirectedToRegionalLuna = async () => false;
+    const opened: string[] = [];
+    runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
+    const tabs: number[] = [];
+    runner.findLunaLandingHost = async () => { tabs.push(1); return landing(); };
+    return { runner, tabs, opened };
+  }
+
+  // Amazon stopped redirecting this user: .com answers, signed out, and the site was kept for good.
+  describe("after luna.amazon.com's signed-out answer in a run", () => {
+    it('clears the site and logs it when the daily tab lands on luna.amazon.com itself', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25 });
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(1);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+      expect(await hasLogLine()).toBe(true);
+    });
+
+    it('opens that tab when the stored site has never been checked', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com');
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(1);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+    });
+
+    it('keeps the site when the tab lands on it again', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.de', { checkedHoursAgo: 25 });
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(1);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+      expect(await hasLogLine()).toBe(false);
+    });
+
+    it('keeps the site when the tab fails or lands anywhere else', async () => {
+      for (const landing of [
+        async () => { throw new Error("tab didn't load"); }, async () => null, async () => 'www.amazon.com', async () => 'luna.amazon.fr',
+      ]) {
+        fakeBrowser.reset();
+        const { runner } = await storedSiteRunner(landing, { checkedHoursAgo: 25 });
+
+        await runner.checkPrimeGaming(true);
+
+        expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+      }
+    });
+
+    it('keeps the site and opens no tab inside the daily interval', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 2 });
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+
+    it('stamps the day before the tab opens', async () => {
+      const { runner } = await storedSiteRunner(async () => { throw new Error("tab didn't load"); }, { checkedHoursAgo: 25 });
+
+      await runner.checkPrimeGaming(true);
+
+      expect(Date.now() - new Date((await getStorageItem<string>(LUNA_REGION_CHECKED_AT_KEY))!).getTime()).toBeLessThan(60_000);
+    });
+
+    it('records no sign-out and opens no claims page, even on "Claim now"', async () => {
+      await setStorageItem('primeGamingLoggedIn', true);
+      const { runner, opened } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25 });
+
+      await runner.checkPrimeGaming(true, true);
+
+      expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+      expect(opened).toEqual([]);
+    });
+
+    it('opens no tab for a signed-out user with no stored site', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { site: null });
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(0);
+    });
+
+    it('opens no tab for a granted site', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25, granted: ['primeGaming', 'luna.amazon.de'] });
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+
+    it('keeps a site the user granted while the tab was open', async () => {
+      const { runner } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25 });
+      const grantDuringTab = runner.findLunaLandingHost;
+      runner.findLunaLandingHost = async () => {
+        withAccess(runner, ['primeGaming', 'luna.amazon.de']);
+        return grantDuringTab();
+      };
+
+      await runner.checkPrimeGaming(true);
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+  });
+
+  describe("after the popup recheck's signed-out answer", () => {
+    it('clears the site when the daily tab lands on luna.amazon.com itself', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 25 });
+
+      await runner.recheckPrimeLogin();
+
+      expect(tabs).toHaveLength(1);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+      expect(await hasLogLine()).toBe(true);
+    });
+
+    it('keeps the site when the tab lands on it again', async () => {
+      const { runner } = await storedSiteRunner(async () => 'luna.amazon.de', { checkedHoursAgo: 25 });
+
+      await runner.recheckPrimeLogin();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+
+    it('keeps the site and opens no tab inside the daily interval', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', { checkedHoursAgo: 2 });
+
+      await runner.recheckPrimeLogin();
+
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
+
+    it('opens no second tab the same day after a run opened one', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.de', { checkedHoursAgo: 25 });
+
+      await runner.checkPrimeGaming(true);
+      await runner.recheckPrimeLogin();
+
+      expect(tabs).toHaveLength(1);
+    });
+  });
+
+  // After "Log in" the user is on their country's site, while the lookup asked luna.amazon.com (#454, #470).
+  describe('when the user has their Luna site open', () => {
+    const openTabs = (...hosts: string[]) => vi.spyOn(fakeBrowser.tabs, 'query').mockResolvedValue(
+      hosts.map((host, i) => ({ url: `https://${host}/claims/home`, lastAccessed: i })) as never);
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it.each([
+      ['a signed-out answer', undefined],
+      ['a failed lookup', async () => { throw new NetworkError('Failed to fetch'); }],
+    ])('asks for that site after %s, even inside the daily interval', async (_name, lookup) => {
+      const { runner, tabs } = await storedSiteRunner(async () => null, { site: null, checkedHoursAgo: 2, ...(lookup && { lookup }) });
+      openTabs('luna.amazon.fr', 'luna.amazon.it');
+
+      await runner.recheckPrimeLogin();
+
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.it');
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem('primeGamingLoggedIn')).toBeNull();
+    });
+
+    it('reads the sign-in there when the site is already granted', async () => {
+      const asked: string[] = [];
+      const { runner } = await storedSiteRunner(async () => null, {
+        site: null, granted: ['primeGaming', 'luna.amazon.it'],
+        lookup: async (origin?: string) => {
+          asked.push(origin!);
+          return origin === 'https://luna.amazon.it' ? { status: 'ok', offers: [] } : { status: 'signed-out', offers: [] };
+        },
+      });
+      openTabs('luna.amazon.it');
+
+      await runner.recheckPrimeLogin();
+
+      expect(asked).toEqual(['https://luna.amazon.com', 'https://luna.amazon.it']);
+      expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
+    });
+
+    it('changes nothing when luna.amazon.com is signed in, or no such tab is open', async () => {
+      const { runner } = await storedSiteRunner(async () => null, { site: null, lookup: async () => ({ status: 'ok', offers: [] }) });
+      openTabs('luna.amazon.it');
+      await runner.recheckPrimeLogin();
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+
+      const signedOut = await storedSiteRunner(async () => null, { site: null });
+      openTabs();
+      await signedOut.runner.recheckPrimeLogin();
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBeNull();
+    });
+  });
+
+  // A failure while a site is stored is most likely the redirect to it, so a .com landing there proves little.
+  describe('when the lookup fails with a network error', () => {
+    it.each([false, true])('offers the stored site again and opens no tab, even when the daily check is due (redirecting: %s)', async (isRedirecting) => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', {
+        checkedHoursAgo: 25,
+        lookup: async () => { throw new NetworkError('Failed to fetch'); },
+      });
+      runner.isRedirectedToRegionalLuna = async () => isRedirecting;
+
+      await runner.checkPrimeGaming(true);
+
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+      expect(await hasLogLine()).toBe(false);
+    });
+
+    it('offers it from the popup recheck too, opening no tab', async () => {
+      const { runner, tabs } = await storedSiteRunner(async () => 'luna.amazon.com', {
+        checkedHoursAgo: 25,
+        lookup: async () => { throw new NetworkError('Failed to fetch'); },
+      });
+
+      await runner.recheckPrimeLogin();
+
+      expect(tabs).toHaveLength(0);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.de');
+    });
   });
 });
 
@@ -1056,7 +1827,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       withAccess(runner, opts.granted ?? ['primeGaming']);
       runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
       runner.isRedirectedToRegionalLuna = async () => opts.isRedirecting ?? true;
-      runner.findLunaRedirectHost = async () => { detections.push(1); return opts.target === undefined ? 'luna.amazon.fr' : opts.target; };
+      runner.findLunaLandingHost = async () => { detections.push(1); return opts.target === undefined ? 'luna.amazon.fr' : opts.target; };
       runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
       return { runner, opened, detections };
     }
@@ -1103,8 +1874,9 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
 
     // The redirect is inconsistent, so a lookup that gets luna.amazon.com proves
     // nothing: a known site waiting for its grant is offered without another check.
-    it('offers the known site without checking again, even when the redirect check says no', async () => {
+    it('inside the day, offers the known site without checking again, even when the redirect check says no', async () => {
       await setStorageItem(PRIME_REGIONAL_HOST_KEY, 'luna.amazon.fr');
+      await setStorageItem(LUNA_REGION_CHECKED_AT_KEY, hoursAgo(2));
       const { runner, detections } = regionalRunner({ isRedirecting: false });
 
       await runner.checkPrimeGaming(true);
@@ -1129,7 +1901,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
 
     it('treats a failed detection as no site found', async () => {
       const { runner } = regionalRunner();
-      runner.findLunaRedirectHost = async () => { throw new Error("tab didn't load"); };
+      runner.findLunaLandingHost = async () => { throw new Error("tab didn't load"); };
 
       await runner.checkPrimeGaming(true);
 
@@ -1181,6 +1953,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
       const runner = Object.create(background);
       withAccess(runner, ['primeGaming']);
       runner.loadPrimeLookup = async () => ({ status: 'signed-out', offers: [] });
+      runner.findLunaLandingHost = async () => 'luna.amazon.fr';
       const opened: string[] = [];
       runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
 
@@ -1188,6 +1961,7 @@ describe('checkPrimeGaming fallback (API lookup failed)', () => {
 
       expect(await getStorageItem('primeGamingLoggedIn')).toBe(true);
       expect(await getStorageItem('primeGamingHasPrime')).toBe(true);
+      expect(await getStorageItem(PRIME_REGIONAL_HOST_KEY)).toBe('luna.amazon.fr');
       expect(opened).toEqual([]);
     });
 
@@ -1391,7 +2165,6 @@ describe('manual claim', () => {
   // A second "Claim now" on the same day must still check Prime Gaming.
   it('forces the Prime Gaming check past its day-of-week gate', async () => {
     const runner = Object.create(background);
-    runner.clearGamesList = async () => {};
     const forcedArgs: boolean[] = [];
     runner.runFreeGamesChecks = async (force: boolean) => { forcedArgs.push(force); };
 
@@ -1449,6 +2222,44 @@ describe('manual claim', () => {
 
     expect(gogArgs).toEqual([true, false]);
   });
+
+  it('runFreeGamesChecks forwards force to getFabGamesList', async () => {
+    await setStorageItem('fabCheck', true);
+    const runner = Object.create(background);
+    runner.getEpicGamesList = async () => {};
+    runner.getSteamGamesList = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    const fabArgs: [boolean, boolean][] = [];
+    runner.getFabGamesList = async (shouldClaim: boolean, force: boolean) => { fabArgs.push([shouldClaim, force]); };
+
+    await runner.runFreeGamesChecks(true);
+    await runner.runFreeGamesChecks();
+
+    expect(fabArgs).toEqual([[true, true], [true, false]]);
+  });
+
+  // Each store's listing replaces its own list once it answers; a store that fails keeps its last list and marks,
+  // as on a scheduled run.
+  it('"Claim now" leaves every list as it was until that store\'s own listing answers', async () => {
+    const lists = {
+      epicGames: [{ title: 'Tunic', platform: Platforms.Epic, link: 'https://store.epicgames.com/p/tunic', img: '' }],
+      steamGames: [{ title: 'Owned', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/', img: '', claimed: true }],
+      fabGames: [{ title: 'Frostscape', platform: Platforms.Fab, link: 'https://www.fab.com/listings/d998e898-995e-4287-a765-7f60df233438', img: '' }],
+      gogGames: [{ title: 'Giveaway', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/giveaway', img: '', claimed: true }],
+    };
+    for (const [key, value] of Object.entries(lists)) await setStorageItem(key, value);
+    const runner = Object.create(background);
+    const seen: Record<string, unknown> = {};
+    runner.runFreeGamesChecks = async () => {
+      for (const key of Object.keys(lists)) seen[key] = await getStorageItem(key);
+    };
+
+    await runner.handleMessage({ target: 'background', action: 'claim' });
+
+    expect(seen).toEqual(lists);
+  });
 });
 
 // Only status and body are read from these.
@@ -1457,6 +2268,10 @@ const isOnHost = (url: string, host: string) => new URL(url).hostname === host;
 function respondWith(status: number, body: string) {
   return vi.fn(async () => new Response(body, { status }));
 }
+
+// Fab's free content blade as it answered signed out on Dec 16 2026: three assets.
+const fabBlade = JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'fab', 'free_content_blade.json'), 'utf8'));
 
 // IndieGala's freebies page listing the given freebies (Leaper by default),
 // with the header signed in or out.
@@ -1546,6 +2361,30 @@ describe('login state from the background checks', () => {
 
     expect(await getStorageItem('indieGalaLoggedIn')).toBe(true);
     expect(fetchMock.mock.calls[0]).toEqual([expect.any(String), expect.objectContaining({ credentials: 'include' })]);
+  });
+
+  // Each listing replaces its own list (Claim now no longer empties them first), so a freebie that ended must go.
+  it("empties IndieGala's list when its own page lists no freebie, and claims nothing", async () => {
+    await setStorageItem('indieGalaGames', [{ title: 'Leaper', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/leaper', img: '' }]);
+    vi.stubGlobal('fetch', respondWith(200, indieGalaFreebiesPage(true, [])));
+    const runner = Object.create(background);
+    runner.claimIndieGalaFreebies = vi.fn(async () => {});
+
+    await runner.getIndieGalaGamesList(true);
+
+    expect(await getStorageItem('indieGalaGames')).toEqual([]);
+    expect(runner.claimIndieGalaFreebies).not.toHaveBeenCalled();
+  });
+
+  // A page without IndieGala's header isn't its freebies page, so it proves nothing about the freebies.
+  it("keeps IndieGala's list when the page has neither freebies nor IndieGala's header", async () => {
+    const listed = [{ title: 'Leaper', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/leaper', img: '' }];
+    await setStorageItem('indieGalaGames', listed);
+    vi.stubGlobal('fetch', respondWith(200, '<html><body>Just a moment...</body></html>'));
+
+    await Object.create(background).getIndieGalaGamesList(true);
+
+    expect(await getStorageItem('indieGalaGames')).toEqual(listed);
   });
 
   it('claims new IndieGala freebies in the same run that finds the session again', async () => {
@@ -1685,6 +2524,18 @@ describe('IndieGala claim records', () => {
     const listed = await getStorageItem<{ title: string; claimed?: boolean }[]>('indieGalaGames');
     expect(listed?.map((game) => [game.title, game.claimed === true])).toEqual([['Leaper', true], ['Last Room', false]]);
     expect(claimed).toEqual(loggedIn ? ['Last Room'] : []);
+  });
+
+  // #495: IndieGala refused the background's request (403) on every run, while its tab listed and claimed fine.
+  it.each([['network', null], ['changed', 'changed']] as const)("after a \"%s\" check, a listing tab's freebies leave the warning at %s", async (problem, shown) => {
+    await recordHealthError(Platforms.IndieGala, problem, 'answered 403');
+    const { runner } = trackingRunner();
+    const freeGames = [{ title: 'Leaper', link: LEAPER, platform: Platforms.IndieGala }];
+
+    await runner.handleMessage({ target: 'background', action: 'claimFreeGames', data: { freeGames, loggedIn: true } }, { url: INDIEGALA_FREEBIES_URL } as never);
+
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
+    expect(activeProblem(health)?.problem ?? null).toBe(shown);
   });
 
   // A run writing back the attempts it read would undo a signed-out report in
@@ -2116,7 +2967,7 @@ describe('recheckLogins', () => {
       const { runner } = recheckRunner();
       runner.loadPrimeLookup = async () => { throw new NetworkError('Failed to fetch'); };
       runner.isRedirectedToRegionalLuna = async () => true;
-      runner.findLunaRedirectHost = async () => 'luna.amazon.de';
+      runner.findLunaLandingHost = async () => 'luna.amazon.de';
       return runner;
     }
 
@@ -2145,7 +2996,7 @@ describe('recheckLogins', () => {
       await enableAll();
       const runner = redirectedRunner();
       let tabs = 0;
-      runner.findLunaRedirectHost = async () => { tabs += 1; return 'luna.amazon.de'; };
+      runner.findLunaLandingHost = async () => { tabs += 1; return 'luna.amazon.de'; };
 
       await Promise.all([runner.recheckPrimeLogin(), runner.recheckPrimeLogin()]);
 
@@ -2222,6 +3073,50 @@ describe('recheckLogins', () => {
     expect(calls.gog).toBe(2);
   });
 
+  // A sign-in takes less than the throttle's 2 minutes, so the popup opened after it said "Log in" still (Fab, Dec 21 2026).
+  it("rechecks the store whose Log in link opened at every opening for 10 minutes, and only that store", async () => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ gog: { unauthorized: true }, indieGala: null });
+    const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
+    await runner.recheckLogins(NOW);
+    await setStorageItem(LOGIN_LINK_OPENED_KEY, { platform: Platforms.GOG, at: at(10).toISOString() });
+
+    // Each opening within 2 minutes of the last one, so the throttle holds throughout.
+    for (const seconds of [30, 120, 210, 300, 390, 480, 570, 600]) await runner.recheckLogins(at(seconds));
+    expect(calls).toMatchObject({ gog: 9, indieGala: 1 });
+
+    await runner.recheckLogins(at(660));
+    expect(calls).toMatchObject({ gog: 9, indieGala: 1 });
+  });
+
+  it('stops rechecking within the window once that store is recorded signed in', async () => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ indieGala: null });
+    await setStorageItem(LOGIN_LINK_OPENED_KEY, { platform: Platforms.GOG, at: NOW.toISOString() });
+    await runner.recheckLogins(NOW);
+
+    await runner.recheckLogins(new Date(NOW.getTime() + 30_000));
+    await runner.recheckLogins(new Date(NOW.getTime() + 60_000));
+
+    expect(await getStorageItem('gogLoggedIn')).toBe(true);
+    expect(calls).toMatchObject({ gog: 1, indieGala: 1 });
+  });
+
+  it.each([
+    ['a time that does not read', { platform: Platforms.GOG, at: 'not a date' }],
+    ['a time ahead of the clock', { platform: Platforms.GOG, at: '2099-01-01T00:00:00.000Z' }],
+    ['a store it does not know', { platform: 'Nowhere', at: NOW.toISOString() }],
+    ['a bare time', NOW.toISOString()],
+  ])('keeps the throttle for a Log in link stamp with %s', async (_name, stamp) => {
+    await enableAll();
+    const { runner, calls } = recheckRunner({ gog: { unauthorized: true } });
+    await runner.recheckLogins(NOW);
+    await setStorageItem(LOGIN_LINK_OPENED_KEY, stamp);
+
+    await runner.recheckLogins(new Date(NOW.getTime() + 30_000));
+    expect(calls.gog).toBe(1);
+  });
+
   it('skips while a run is going', async () => {
     await enableAll();
     const { runner, calls } = recheckRunner();
@@ -2264,7 +3159,8 @@ describe('recheckLogins', () => {
 
 describe('claimGames resilience', () => {
   // A card's pick outside list-only mode can still have its Epic checkout open when a run begins.
-  it("waits for a card's pick before a run's claims, but a pick doesn't wait for itself", async () => {
+  // Only Epic's claims check out with Epic, so only they wait for it.
+  it("waits for a card's pick before a run's Epic claims, but not before its other stores' claims, and a pick doesn't wait for itself", async () => {
     const opened: string[] = [];
     const runner = Object.create(background);
     runner.openTabAndSendActionToContent = async (url: string) => { opened.push(url); };
@@ -2272,16 +3168,22 @@ describe('claimGames resilience', () => {
     runner.setBadgeText = async () => {};
     let finishPick = () => {};
     runner.pickQueue = new Promise<void>((resolve) => { finishPick = resolve; });
-    const game = (slug: string) => ({ title: slug, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${slug}/` });
+    const steamGame = (id: string) => ({ title: id, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${id}/` });
+    const epicGame = { title: 'a', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/a' };
 
-    await runner.claimGames([game('1')] as any, undefined, { pickedByUser: true });
-    const run = runner.claimGames([game('2')] as any);
+    await runner.claimGames([steamGame('1')] as any, undefined, { pickedByUser: true });
+    const epicRun = runner.claimGames([epicGame] as any);
+    const steamRun = runner.claimGames([steamGame('2')] as any);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(opened).toEqual(['https://store.steampowered.com/app/1/']);
+    expect(opened).toEqual(['https://store.steampowered.com/app/1/', 'https://store.steampowered.com/app/2/']);
 
     finishPick();
-    await run;
-    expect(opened).toEqual(['https://store.steampowered.com/app/1/', 'https://store.steampowered.com/app/2/']);
+    await Promise.all([epicRun, steamRun]);
+    expect(opened).toEqual([
+      'https://store.steampowered.com/app/1/',
+      'https://store.steampowered.com/app/2/',
+      expect.stringContaining('store.epicgames.com/en-US/p/a'),
+    ]);
   });
 
   it('opens every game even when an earlier claim throws', async () => {
@@ -2568,6 +3470,17 @@ describe('Steam ownership', () => {
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/dynamicstore/userdata/'), expect.objectContaining({ credentials: 'include' }));
   });
 
+  // Steam answers it with max-age=3600: a cached copy missed a game claimed within the hour (#419, #435).
+  it('reads the ownership list past the browser cache', async () => {
+    const fetchMock = stubSteam({ rgOwnedApps: [] });
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getSteamGamesList(true);
+
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/dynamicstore/userdata/'), expect.objectContaining({ cache: 'no-store' }));
+  });
+
   // Ownership is a nicety on top of the listing: losing it must not cost a claim.
   it('still lists and claims when the ownership lookup fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
@@ -2611,6 +3524,194 @@ describe('Steam ownership', () => {
 
     const stored = await getStorageItem<{ claimed?: boolean }[]>('steamGames');
     expect(stored?.map((g) => g.claimed)).toEqual([true, true]);
+  });
+
+  // #426: a claimed game showed "Claim" again after a run whose request went without the session.
+  describe('an empty ownership answer', () => {
+    const storedMarks = async () =>
+      (await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames'))?.map((g) => [g.title, g.claimed ?? false]);
+
+    it('is what Steam answers without the session, so the last known marks stay on show', async () => {
+      await setStorageItem('steamGames', [
+        { title: 'Owned Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Owned_Game/', img: '', claimed: true },
+        { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
+      ]);
+      stubSteam({ rgOwnedApps: [] });
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+      await runner.getSteamGamesList(true, true);
+
+      expect(await storedMarks()).toEqual([['Owned Game', true], ['New Game', true]]);
+      expect(claimed).toEqual(['Owned Game', 'New Game']);
+    });
+
+    // An account that owns nothing answers the same: marks stored for another account must not cost it a free game.
+    it("still claims a game marked for another account, once a day", async () => {
+      await setStorageItem('steamGames', [
+        { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
+      ]);
+      stubSteam({ rgOwnedApps: [] });
+      const runner = Object.create(background);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+      await runner.getSteamGamesList(true);
+      await runner.getSteamGamesList(true);
+
+      expect(await storedMarks()).toEqual([['Owned Game', false], ['New Game', true]]);
+      expect(claimed).toEqual(['Owned Game', 'New Game']);
+    });
+
+    // The same game's link comes with `?snr=` from a search tab and with another slug from Steam's search.
+    it('keeps a mark whose stored link differs from the listed one', async () => {
+      await setStorageItem('steamGames', [
+        { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/new_game/?snr=1_7_7_2300', img: '', claimed: true },
+      ]);
+      stubSteam({ rgOwnedApps: [] });
+      const runner = Object.create(background);
+      runner.claimGames = async () => {};
+
+      await runner.getSteamGamesList(true);
+
+      expect(await storedMarks()).toEqual([['Owned Game', false], ['New Game', true]]);
+    });
+  });
+
+  // A refund, or another account signed in.
+  it('takes a mark away when the answer lists apps without the game', async () => {
+    await setStorageItem('steamGames', [
+      { title: 'New Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/30/New_Game/', img: '', claimed: true },
+    ]);
+    stubSteam({ rgOwnedApps: [10] });
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getSteamGamesList(true);
+
+    const stored = await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames');
+    expect(stored?.map((g) => [g.title, g.claimed ?? false])).toEqual([['Owned Game', true], ['New Game', false]]);
+  });
+
+  // A search tab's rows carry no ownership answer.
+  describe("a Steam search tab's listing", () => {
+    it('keeps the last known marks on show and claims as before', async () => {
+      await setStorageItem('steamGames', [
+        { title: 'Owned Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10/Owned_Game/', img: '', claimed: true },
+      ]);
+      const runner = Object.create(background);
+      withAccess(runner, []);
+      const claimed: string[] = [];
+      runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+      const tabRow = (title: string, link: string) => ({ title, platform: Platforms.Steam, link, img: '' });
+
+      await runner.handleMessage({
+        target: 'background',
+        action: 'claimFreeGames',
+        data: {
+          loggedIn: true,
+          freeGames: [
+            tabRow('Owned Game', 'https://store.steampowered.com/app/10/Owned_Game/?snr=1_7_7_230_150_1'),
+            tabRow('New Game', 'https://store.steampowered.com/app/30/New_Game/?snr=1_7_7_230_150_1'),
+          ],
+        },
+      });
+
+      const stored = await getStorageItem<{ title: string; claimed?: boolean }[]>('steamGames');
+      expect(stored?.map((g) => [g.title, g.claimed ?? false])).toEqual([['Owned Game', true], ['New Game', false]]);
+      expect(claimed).toEqual(['Owned Game', 'New Game']);
+    });
+  });
+});
+
+describe('adding a free Steam game', () => {
+  const page = 'https://store.steampowered.com/app/5711280/Vampire_Party/';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function stubOwnership(...answers: number[][]) {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ rgOwnedApps: answers.shift() ?? [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  function runnerWithoutWaits() {
+    const runner = Object.create(background);
+    runner.wait = async () => {};
+    return runner;
+  }
+
+  it("answers what the page's request got", async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([{ result: 'sent' }] as never);
+    const fetchMock = stubOwnership();
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('sent');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // #404, #423, #427: the page was gone before Steam answered, and the game was in the library after all.
+  it('answers "sent" when the page is gone but the game is in the library', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error('Frame with ID 0 was removed.'));
+    stubOwnership([5711280]);
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('sent');
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain(
+      "Steam claim store.steampowered.com/app/5711280/Vampire_Party/: Add to Account failed, but the game is in the library",
+    );
+  });
+
+  it('looks once more after a moment, since the library can lag', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([{ result: 'failed' }] as never);
+    const fetchMock = stubOwnership([], [5711280]);
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('sent');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers "failed" when the game is not in the library either', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error('Frame with ID 0 was removed.'));
+    stubOwnership([], []);
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('failed');
+  });
+
+  it('answers "failed" when the library cannot be read', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([{ result: 'failed' }] as never);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"unexpected": true}', { status: 200 })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('failed');
+  });
+
+  it('leaves "no-form" and "signed-out" as they are', async () => {
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript');
+    const fetchMock = stubOwnership([5711280], [5711280]);
+
+    executeScript.mockResolvedValueOnce([{ result: 'no-form' }] as never);
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('no-form');
+    executeScript.mockResolvedValueOnce([{ result: 'signed-out' }] as never);
+    await expect(runnerWithoutWaits().steamAddFreeLicense(7, 2031830, page)).resolves.toBe('signed-out');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("passes the claim tab's address from the message", async () => {
+    const runner = runnerWithoutWaits();
+    runner.steamAddFreeLicense = vi.fn(async () => 'sent');
+
+    await runner.handleMessage(
+      { target: 'background', action: 'steamAddFreeLicense', data: { subId: 2031830 } },
+      { tab: { id: 7 }, url: page },
+    );
+
+    expect(runner.steamAddFreeLicense).toHaveBeenCalledWith(7, 2031830, page);
   });
 });
 
@@ -3020,6 +4121,86 @@ describe('a store with nothing free', () => {
 
     await runner.getGogGamesList(true, true);
     expect(claimCalls).toBe(2);
+  });
+});
+
+// A claimed GOG giveaway kept "Claim" in Free Games: its mark came only from the next run's status (#426).
+describe('GOG claimed marks', () => {
+  const DEAD_AGE = 'https://www.gog.com/en/game/dead_age_2';
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Its claim tab confirms as GOG's content script does: no title, the tab's own address.
+  function confirmingRunner() {
+    const runner = Object.create(background);
+    runner.claimGames = async (games: { link: string }[]) => {
+      for (const game of games) {
+        await runner.handleMessage({ target: 'background', action: 'claimConfirmed', data: { platform: Platforms.GOG } }, { url: game.link } as never);
+      }
+    };
+    return runner;
+  }
+
+  const storedMark = async () => (await getStorageItem<{ claimed?: boolean }[]>('gogGames'))?.map((game) => game.claimed);
+
+  it('marks the giveaway claimed as soon as its claim tab confirms', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+
+    await confirmingRunner().getGogGamesList(true);
+
+    expect(await storedMark()).toEqual([true]);
+  });
+
+  // The worker's request may go without the session cookie.
+  it("keeps the mark through the worker's 401", async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
+
+    await expect(Object.create(background).getGogGamesList(false)).rejects.toThrow();
+
+    expect(await storedMark()).toEqual([true]);
+  });
+
+  // The status answers 404 while it knows no running giveaway, though the homepage lists one.
+  it('keeps the mark through a 404, and opens no claim tab for the game', async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}'));
+    const runner = Object.create(background);
+    let claimCalls = 0;
+    runner.claimGames = async () => { claimCalls++; };
+
+    await runner.getGogGamesList(true, true);
+
+    expect(await storedMark()).toEqual([true]);
+    expect(claimCalls).toBe(0);
+  });
+
+  it("follows the status's 200, which can take a mark away", async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(200, '{"isClaimed":false}'));
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getGogGamesList(true);
+
+    expect(await storedMark()).toEqual([false]);
+  });
+
+  it("doesn't carry the last giveaway's mark to a new one", async () => {
+    await setStorageItem('gogGames', [{ title: 'Old Game', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/old_game', img: '', claimed: true }]);
+    vi.stubGlobal('fetch', gogRespondWith(404, '{"message":"No active giveaway"}'));
+    const runner = Object.create(background);
+    runner.claimGames = async () => {};
+
+    await runner.getGogGamesList(true);
+
+    expect(await storedMark()).toEqual([undefined]);
   });
 });
 
@@ -3469,6 +4650,93 @@ function recordClaimBatches(runner: typeof background): string[][] {
   return claimed;
 }
 
+// This week's Epic list was mostly the store search's -100% sales: saved alone, the curated list hid them for as long
+// as the search took (up to 15 s, on every run), and after a failed search until a later run's search answered.
+describe("Epic's stored list while its extra sources are asked", () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const tomorrow = () => new Date(Date.now() + 24 * 60 * 60_000).toISOString();
+  const yesterday = () => new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+  const curatedBefore = (slug: string, endDate: string) => ({ title: slug, platform: Platforms.Epic, link: epicLink(slug), img: '', endDate });
+  const sale = (slug: string, endDate: string) => ({ ...curatedBefore(slug, endDate), epicSale: true });
+  const titles = async () => ((await getStorageItem<{ title: string }[]>('epicGames')) ?? []).map((game) => game.title);
+  const answered = (games: EpicExtras['games'], failedSources: EpicExtras['failedSources'] = [], failures: unknown[] = []): EpicExtras =>
+    ({ games, failures, failedSources });
+
+  function listingRunner(extras: Promise<EpicExtras>) {
+    const runner = Object.create(background);
+    const claimedFrom: string[][] = [];
+    runner.loadEpicExtras = () => extras;
+    runner.claimEpicGames = async (listed: { title: string }[]) => { claimedFrom.push(listed.map((game) => game.title)); };
+    runner.tidyEpicListing = async () => {};
+    return { runner, claimedFrom };
+  }
+
+  it("keeps the last listing's sales on show while the store search is asked again", async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    const pinlody = sale('pinlody-0befd9', tomorrow());
+    await setStorageItem('epicGames', [pinlody]);
+    let answer: (extras: EpicExtras) => void = () => {};
+    const { runner } = listingRunner(new Promise((resolve) => { answer = resolve; }));
+
+    const listing = runner.getEpicGamesList(false, false, true);
+    await vi.waitFor(async () => expect(await titles()).toContain('home-19212a'));
+
+    expect(await titles()).toEqual(['home-19212a', 'pinlody-0befd9']);
+    answer(answered([pinlody]));
+    await listing;
+    expect(await titles()).toEqual(['home-19212a', 'pinlody-0befd9']);
+  });
+
+  it("drops a sale the search no longer lists once every source answered", async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicGames', [sale('pinlody-0befd9', tomorrow())]);
+    const { runner } = listingRunner(Promise.resolve(answered([])));
+
+    await runner.getEpicGamesList(false, false, true);
+
+    expect(await titles()).toEqual(['home-19212a']);
+  });
+
+  it("keeps a failed source's games that are still on until it answers again, and claims only what answered", async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    const [search] = epicExtraSources({ searchSales: true, mobilePlatforms: ['android'] }, new Date());
+    const failure = new NetworkError("Epic's store search: Failed to fetch");
+    const sticker = (slug: string) => ({ ...curatedBefore(slug, tomorrow()), mobilePlatform: 'android' as const });
+    await setStorageItem('epicGames', [
+      curatedBefore('pulled-early-111aaa', tomorrow()), sale('pinlody-0befd9', tomorrow()), sale('ended-123abc', yesterday()),
+      sticker('old-sticker-android-aaaaaa'),
+    ]);
+    const { runner, claimedFrom } = listingRunner(Promise.resolve(answered([sticker('sticker-android-bbbbbb')], [search], [failure])));
+
+    await expect(runner.getEpicGamesList(true)).rejects.toBe(failure);
+
+    expect(await titles()).toEqual(['home-19212a', 'sticker-android-bbbbbb', 'pinlody-0befd9']);
+    expect(claimedFrom).toEqual([['home-19212a', 'sticker-android-bbbbbb']]);
+  });
+
+  it('keeps every stored sale and giveaway still on when it could not tell which sources to ask', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unreadable = new Error('permissions unreadable');
+    await setStorageItem('epicGames', [sale('pinlody-0befd9', tomorrow()), { ...curatedBefore('sticker-ios-cccccc', tomorrow()), mobilePlatform: 'ios' }]);
+    const runner = Object.create(background);
+    runner.readGrantedAccess = async () => { throw unreadable; };
+    runner.tidyEpicListing = async () => {};
+
+    await expect(runner.getEpicGamesList(false, false, true)).rejects.toBe(unreadable);
+
+    expect(await titles()).toEqual(['home-19212a', 'pinlody-0befd9', 'sticker-ios-cccccc']);
+  });
+});
+
 describe('getEpicGamesList claiming', () => {
   beforeEach(() => {
     fakeBrowser.reset();
@@ -3508,6 +4776,19 @@ describe('getEpicGamesList claiming', () => {
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
   });
 
+  // #491: "Claim now" did nothing for a game whose page was open, and no log line said why.
+  it('logs once a day that a game is left alone while its page is open', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    const { runner, claimed } = epicRunner(['p/home-19212a']);
+
+    await runner.getEpicGamesList(true, true);
+    await runner.getEpicGamesList(true, true);
+
+    expect(claimed[0]).toEqual([epicLink('sker-ritual-aac702')]);
+    const notes = (await readActivityLog()).filter((entry) => entry.text.includes('not claimed while open in a tab: home-19212a'));
+    expect(notes).toHaveLength(1);
+  });
+
   it('retries an unconfirmed game at most once a day on automatic runs', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a'));
     const { runner, claimed } = epicRunner();
@@ -3529,9 +4810,10 @@ describe('getEpicGamesList claiming', () => {
   });
 
   // Each claim tab would only land on Epic's login page.
-  it('claims nothing automatically while Epic reports the account signed out', async () => {
+  it('claims nothing automatically while Epic reports the account signed out and its sign-in was checked lately', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a'));
     await setStorageItem('epicLoggedIn', false);
+    await setStorageItem('epicSignInRecheckAt', new Date(Date.now() - 60 * 60_000).toISOString());
     const { runner, claimed } = epicRunner();
 
     await runner.getEpicGamesList(true);
@@ -3540,6 +4822,117 @@ describe('getEpicGamesList claiming', () => {
 
     await runner.getEpicGamesList(true, true);
     expect(claimed).toHaveLength(1);
+  });
+
+  // A page load renews a "remember me" session, but a run that opens no tab never loads one: a stale
+  // sign-out kept Epic unclaimed until the user visited Epic (#430, #436).
+  // The check's tab reads the header itself: the stored sign-out is cleared as it opens, so a tab that reads
+  // nothing (an Epic /site/ page, a slow header) doesn't stop the run on the old answer.
+  function recheckRunner(onOpen: (opened: number) => Promise<void> = async () => {}) {
+    const { runner } = epicRunner();
+    const opened: { link: string; loggedIn: unknown }[] = [];
+    runner.openClaimTab = async (game: { link: string }) => {
+      opened.push({ link: game.link, loggedIn: await getStorageItem('epicLoggedIn') });
+      await onOpen(opened.length);
+      return undefined;
+    };
+    return { runner, opened };
+  }
+
+  it('checks the sign-in with the first claim tab while Epic has been recorded signed out for 12 hours', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicLoggedIn', false);
+    await setStorageItem('epicSignInRecheckAt', new Date(Date.now() - 13 * 60 * 60_000).toISOString());
+    const { runner, opened } = recheckRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(opened).toEqual([
+      { link: epicLink('home-19212a'), loggedIn: null },
+      { link: epicLink('sker-ritual-aac702'), loggedIn: null },
+    ]);
+    expect(Date.now() - Date.parse(String(await getStorageItem('epicSignInRecheckAt')))).toBeLessThan(60_000);
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain(
+      'Epic Games: recorded signed out, so the first claim tab checks the sign-in again',
+    );
+  });
+
+  it('opens no more claim tabs once the check finds Epic still signed out', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = recheckRunner(async () => setStorageItem('epicLoggedIn', false));
+
+    await runner.getEpicGamesList(true);
+
+    expect(opened.map((tab) => tab.link)).toEqual([epicLink('home-19212a')]);
+  });
+
+  it('keeps the check and the recorded sign-out when list-only mode stops the run before a tab opens', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = recheckRunner();
+    runner.readListOnly = async () => true;
+
+    await runner.getEpicGamesList(true);
+
+    expect(opened).toEqual([]);
+    expect(await getStorageItem('epicSignInRecheckAt')).toBeFalsy();
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  it('leaves a recorded sign-out alone when "Claim now" opens the tabs', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, opened } = recheckRunner();
+
+    await runner.getEpicGamesList(true, true);
+
+    expect(opened).toEqual([{ link: epicLink('home-19212a'), loggedIn: false }]);
+    expect(await getStorageItem('epicSignInRecheckAt')).toBeFalsy();
+  });
+
+  it('checks the sign-in with a claim tab when it was never checked', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(claimed).toEqual([[epicLink('home-19212a')]]);
+  });
+
+  it('reads an unreadable check time as never checked', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    await setStorageItem('epicSignInRecheckAt', 'not a date');
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(claimed).toEqual([[epicLink('home-19212a')]]);
+  });
+
+  it('spends no check while recorded signed out with nothing left to claim', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', false);
+    await setStorageItem('epicClaimed', ['p/home-19212a']);
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(claimed).toEqual([]);
+    expect(await getStorageItem('epicSignInRecheckAt')).toBeFalsy();
+  });
+
+  it('spends no check while signed in', async () => {
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', true);
+    const { runner, claimed } = epicRunner();
+
+    await runner.getEpicGamesList(true);
+
+    expect(claimed).toEqual([[epicLink('home-19212a')]]);
+    expect(await getStorageItem('epicSignInRecheckAt')).toBeFalsy();
   });
 
   it('logs the games left for their daily retry', async () => {
@@ -3790,6 +5183,35 @@ describe('getEpicGamesList claiming', () => {
     });
   });
 
+  describe('the update to 4.3.4', () => {
+    const claimedLink = 'https://store.epicgames.com/en-US/p/a-111111';
+    const otherLink = 'https://store.epicgames.com/en-US/p/b-222222';
+    const now = new Date().toISOString();
+
+    beforeEach(async () => {
+      vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.action, 'setBadgeBackgroundColor').mockResolvedValue(undefined as never);
+      vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      await setStorageItem('epicClaimed', ['p/a-111111']);
+      await setStorageItem('epicClaimAttempts', { [claimedLink]: now, [otherLink]: now });
+    });
+
+    it('lets the next run check the games marked claimed again, and leaves the others waiting', async () => {
+      await Object.create(background).recheckEpicClaims();
+
+      expect(await getStorageItem('epicClaimed')).toEqual([]);
+      expect(await getStorageItem('epicClaimAttempts')).toEqual({ [otherLink]: now });
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('Epic Games: 1 game marked claimed is checked again');
+    });
+
+    it('changes nothing in Chrome', async () => {
+      await Object.create(background).handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(await getStorageItem('epicClaimed')).toEqual(['p/a-111111']);
+      expect(await getStorageItem('epicClaimAttempts')).toEqual({ [claimedLink]: now, [otherLink]: now });
+    });
+  });
+
   it('records no priced checkout for a page that is no product page', async () => {
     const { runner } = epicRunner();
 
@@ -3862,8 +5284,9 @@ describe('getEpicGamesList claiming', () => {
   });
 });
 
-// Several Epic checkouts at once met a captcha on nearly every claim, so Epic's
-// claim tabs open one at a time, each waited for, with a random pause between.
+// Several Epic checkouts at once met a captcha on nearly every claim, and so did a fourth
+// order within 5 minutes: Epic's claim tabs open one at a time, 15 s after the last checkout,
+// at most 3 orders in any 5 minutes.
 describe('Epic claims, one at a time', () => {
   const MINUTE = 60_000;
   // Chrome ends an MV3 worker idle for about 30 s; a timer doesn't count.
@@ -3885,25 +5308,78 @@ describe('Epic claims, one at a time', () => {
     vi.unstubAllGlobals();
   });
 
-  // `wait` moves a virtual clock. A tab stays open `openForMs(url)` (Infinity: until given
-  // up on); an Epic one reports clicking "Get" unless `startsCheckout(url)` says no.
-  function pacedRunner(openForMs: (url: string) => number = () => MINUTE, startsCheckout: (url: string) => boolean = () => true) {
+  // `wait` moves a virtual clock, which is also the runner's `now`. A tab stays open `openForMs(url)`
+  // (Infinity: until given up on); an Epic one reports clicking "Get" and placing its order as it
+  // opens, unless `startsCheckout(url)` says no. Waits that overlap (a run's and a gate tab's watch) would each
+  // move the clock, so with `isScheduled` a wait sleeps until `runAll` moves the clock to its end, earliest
+  // first; `at(time, action)` runs an action at a time of its own.
+  function pacedRunner(
+    openForMs: (url: string) => number = () => MINUTE,
+    startsCheckout: (url: string) => boolean = () => true,
+    { isScheduled = false }: { isScheduled?: boolean } = {},
+  ) {
     const runner = Object.create(background);
     let clock = 0;
+    let order = 0;
+    const sleepers: { at: number; order: number; wake: () => void }[] = [];
+    const failures: unknown[] = [];
     let nextTabId = 100;
     const closesAt = new Map<number, number>();
     const opened: { url: string; at: number }[] = [];
     const apiCalls: number[] = [];
+    // Its own, so a gate tab's state can't carry over to the next test.
+    runner.epicCheckoutTabs = new Set<number>();
+    runner.epicClaimWaitNotes = new Map<number, string>();
+    runner.epicWindowWaitEnds = new Map();
+    runner.epicGateTabs = new Set<number>();
+    runner.tabsAtGate = new Set<number>();
+    runner.tabsAtCheck = new Map<number, string | null>();
+    runner.tabsToShow = [];
+    runner.tabInFront = null;
+    runner.gateCheckoutWatches = new Map();
+    runner.gateTurnWaits = new Map();
+    runner.gateWarningsSetAside = new Set<number>();
+    runner.gateWarningSince = new Map<number, number>();
     runner.setBadgeText = async () => {};
     runner.openEpicProductKeys = async () => new Set();
-    runner.wait = async (ms: number) => { clock += ms; };
+    // A wait loop that never ends fails instead of hanging the suite.
+    const checkClock = () => {
+      if (clock > 3 * 60 * MINUTE) throw new Error('the virtual clock ran past 3 hours');
+    };
+    runner.wait = isScheduled
+      ? (ms: number) => new Promise<void>((wake) => { sleepers.push({ at: clock + ms, order: order++, wake }); })
+      : async (ms: number) => {
+        clock += ms;
+        checkClock();
+      };
+    runner.now = () => clock;
+    const at = (time: number, action: () => unknown) => {
+      sleepers.push({ at: time, order: order++, wake: () => { Promise.resolve().then(action).catch((e: unknown) => failures.push(e)); } });
+    };
+    const settle = async () => {
+      for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
+    };
+    const runAll = async () => {
+      for (;;) {
+        await settle();
+        if (failures.length > 0) throw failures[0];
+        if (sleepers.length === 0) return;
+        sleepers.sort((a, b) => a.at - b.at || a.order - b.order);
+        const next = sleepers.shift()!;
+        clock = Math.max(clock, next.at);
+        checkClock();
+        next.wake();
+      }
+    };
     runner.openTabAndSendActionToContent = async (url: string) => {
       apiCalls.push(clock);
       opened.push({ url, at: clock });
       const tabId = nextTabId++;
       closesAt.set(tabId, clock + openForMs(url));
       if (isOnHost(url, 'store.epicgames.com') && startsCheckout(url)) {
-        await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: tabId }, url } as never);
+        const sender = { tab: { id: tabId }, url } as never;
+        await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, sender);
+        await runner.handleMessage({ target: 'background', action: 'epicOrderPlaced' }, sender);
       }
       return tabId;
     };
@@ -3918,8 +5394,10 @@ describe('Epic claims, one at a time', () => {
       return { os: 'mac', arch: 'arm' };
     }) as never);
     spies.push(keepAlive);
-    return { runner, opened, apiCalls, keepAlive, now: () => clock };
+    return { runner, opened, apiCalls, keepAlive, closesAt, now: () => clock, at, runAll };
   }
+  const sixGames = ['a', 'b', 'c', 'd', 'e', 'f'].map((slug) => epicGame(slug));
+  const nextClaimAt = () => getStorageItem(EPIC_NEXT_CLAIM_AT_KEY);
 
   // A stalled checkout's tab is brought forward for a claim the user started (see 'showing a stalled checkout').
   describe('remembering which claim tabs the user started', () => {
@@ -3951,7 +5429,7 @@ describe('Epic claims, one at a time', () => {
     });
   });
 
-  it('opens the next Epic game only once the tab before it has closed, then after a pause of 30 to 90 seconds', async () => {
+  it('opens the next Epic game only once the tab before it has closed, then after a pause of 15 seconds', async () => {
     const { runner, opened, now } = pacedRunner(() => 5 * MINUTE);
 
     await runner.claimGames([epicGame('a'), epicGame('b'), epicGame('c')]);
@@ -3959,34 +5437,300 @@ describe('Epic claims, one at a time', () => {
     expect(opened.map((tab) => new URL(tab.url).pathname)).toEqual(['/en-US/p/a', '/en-US/p/b', '/en-US/p/c']);
     for (let i = 1; i < opened.length; i++) {
       const pause = opened[i].at - (opened[i - 1].at + 5 * MINUTE);
-      expect(pause).toBeGreaterThanOrEqual(30_000);
-      expect(pause).toBeLessThanOrEqual(90_000);
+      expect(pause).toBe(15_000);
     }
     // The last claim tab is waited for too: the run stays in progress until it closes.
     expect(now()).toBeGreaterThanOrEqual(opened[2].at + 5 * MINUTE);
   });
 
-  it.each([[0, 30_000], [0.999_999_9, 90_000]])('pauses for a random time between Epic claims (random %s: %s ms)', async (random, pauseMs) => {
-    spies.push(vi.spyOn(Math, 'random').mockReturnValue(random));
-    const { runner, opened } = pacedRunner(() => 5 * MINUTE);
-
-    await runner.claimGames([epicGame('a'), epicGame('b')]);
-
-    expect(opened[1].at - 5 * MINUTE).toBe(pauseMs);
-  });
-
-  it('gives a claim tab that never closes 15 minutes, then goes on to the next game', async () => {
+  // The 15 s run from a checkout's end, and a tab still open has not ended.
+  it('gives a claim tab that never closes 15 minutes, then goes on to the next game 3 s later', async () => {
     const { runner, opened } = pacedRunner(() => Infinity);
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
     expect(opened).toHaveLength(2);
     const pause = opened[1].at - 15 * MINUTE;
-    expect(pause).toBeGreaterThanOrEqual(30_000);
-    expect(pause).toBeLessThanOrEqual(90_000);
+    expect(pause).toBe(3_000);
     expect(await logTexts()).toContain(
       'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on'
     );
+  });
+
+  // A 20 s tab's close is seen at the next 3 s poll, 21 s after it opened.
+  it('opens 3 Epic games 15 s after each close, the fourth once the first order is 5 minutes old, then 15 s apart again', async () => {
+    const { runner, opened } = pacedRunner(() => 20_000);
+
+    await runner.claimGames(sixGames);
+
+    expect(opened.map((tab) => tab.at)).toEqual([0, 36_000, 72_000, 300_000, 336_000, 372_000]);
+  });
+
+  it('makes an extension API call at least every 10 seconds through a window wait of 4 minutes', async () => {
+    const { runner, opened, apiCalls } = pacedRunner(() => 6_000);
+
+    await runner.claimGames(sixGames.slice(0, 4));
+
+    expect(opened[3].at - (opened[2].at + 6_000)).toBeGreaterThanOrEqual(4 * MINUTE);
+    expect(longestGap(apiCalls)).toBeLessThan(MAX_API_GAP_MS);
+  });
+
+  // The popup counts down to it (a card's pick waits outside a run too).
+  it('stores when the next Epic game opens while it waits for the order window, and only then', async () => {
+    const { runner, keepAlive, now } = pacedRunner(() => 20_000);
+    const seen: { at: number; nextClaimAt: unknown }[] = [];
+    keepAlive.mockImplementation((async () => {
+      seen.push({ at: now(), nextClaimAt: await nextClaimAt() });
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    await runner.claimGames(sixGames.slice(0, 4));
+
+    const spacingWaits = seen.filter((entry) => entry.at < 72_000);
+    const windowWait = seen.filter((entry) => entry.at >= 72_000);
+    expect(spacingWaits.length).toBeGreaterThan(0);
+    expect(spacingWaits.every((entry) => entry.nextClaimAt === null)).toBe(true);
+    expect(windowWait.length).toBeGreaterThan(60);
+    expect(windowWait.every((entry) => entry.nextClaimAt === 300_000)).toBe(true);
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it("makes a card's pick 2 minutes after a run's three orders wait for the order window", async () => {
+    const { runner, opened, now } = pacedRunner(() => 20_000);
+    await runner.claimGames(sixGames.slice(0, 3));
+    await runner.wait(72_000 + 2 * MINUTE - now());
+
+    await runner.claimGames([epicGame('d')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([0, 36_000, 72_000, 300_000]);
+  });
+
+  it.each([
+    ['list-only mode was switched on', 'listOnly', true, 'stopped because list-only mode was switched on'],
+    ['Epic was recorded signed out', 'epicLoggedIn', false, 'stopped after a claim tab found the account signed out'],
+  ])('opens no claim tab after a window wait during which %s, and ends the wait at once', async (_, key, value, note) => {
+    const { runner, opened, keepAlive, now } = pacedRunner(() => 20_000);
+    keepAlive.mockImplementation((async () => {
+      if ((await nextClaimAt()) !== null) await setStorageItem(key, value);
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    await runner.claimEpicGames(sixGames.slice(0, 4), false);
+
+    expect(opened).toHaveLength(3);
+    expect(await logTexts()).toContain(`Epic Games: ${note}; 1 not opened`);
+    expect(now()).toBeLessThan(2 * MINUTE);
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it("waits while another claim's tab holds the checkout, and opens once that tab is gone", async () => {
+    const { runner, opened, closesAt } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+    closesAt.set(7, 30_000);
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([30_000]);
+  });
+
+  it('keeps the 15 s after a holding tab that clicked "Get" and is gone', async () => {
+    const { runner, opened, closesAt } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+    closesAt.set(7, 30_000);
+    await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: 7 } } as never);
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([45_000]);
+  });
+
+  // The user closed it while the worker slept, so nothing saw it close.
+  it('frees the checkout slot held by a tab that is no longer open', async () => {
+    const { runner, opened } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([0]);
+  });
+
+  it("makes a card's pick wait for the claim tab a run has open, and 15 s more", async () => {
+    const { runner, opened } = pacedRunner(() => 20_000);
+
+    await Promise.all([
+      runner.claimGames([epicGame('a')]),
+      runner.claimGames([epicGame('b')], undefined, { pickedByUser: true }),
+    ]);
+
+    expect(opened).toHaveLength(2);
+    expect(opened[1].at - opened[0].at).toBeGreaterThanOrEqual(20_000 + 15_000);
+  });
+
+  it('gives the checkout slot to one claim at a time', async () => {
+    const { runner, keepAlive } = pacedRunner();
+    const heldBy: unknown[] = [];
+    keepAlive.mockImplementation((async () => {
+      heldBy.push(runner.epicCheckoutHolder);
+      runner.epicCheckoutHolder = null;
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+    const noStop = async () => null;
+
+    const turns = await Promise.all([runner.waitForEpicTurn(noStop), runner.waitForEpicTurn(noStop)]);
+
+    expect(heldBy).toEqual(['opening']);
+    expect(turns.map((turn) => turn.note).sort()).toEqual(['0 orders in 5 min', 'waited 3 s for another Epic claim; 0 orders in 5 min']);
+  });
+
+  it("says in the wait note how long it waited for another claim's tab, and how long after that checkout it came", async () => {
+    const { runner, closesAt } = pacedRunner();
+    runner.epicCheckoutHolder = 7;
+    closesAt.set(7, 30_000);
+    await runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: 7 } } as never);
+
+    const turn = await runner.waitForEpicTurn(async () => null);
+
+    expect(turn.note).toBe('waited 30 s for another Epic claim; 15 s after the last checkout; 0 orders in 5 min');
+  });
+
+  // The reports tune the spacing from these gaps, so they carry one even when nothing waited.
+  it('says how long after the last checkout a claim came, also without a wait, while that checkout is within 5 minutes', async () => {
+    const { runner } = pacedRunner();
+    runner.lastEpicCheckoutEndedAt = -40_000;
+
+    expect((await runner.waitForEpicTurn(async () => null)).note).toBe('40 s after the last checkout; 0 orders in 5 min');
+
+    runner.epicCheckoutHolder = null;
+    runner.lastEpicCheckoutEndedAt = -301_000;
+    expect((await runner.waitForEpicTurn(async () => null)).note).toBe('0 orders in 5 min');
+  });
+
+  // A wait already past, kept by a claim that never got to end it, would hide the live one's countdown.
+  it("shows the countdown of the order-window wait still to come, not one already past", async () => {
+    const { runner } = pacedRunner();
+    runner.epicWindowWaitEnds = new Map<object, number>([[{}, -1_000]]);
+
+    await runner.showEpicWindowWait({}, 200_000);
+    expect(await nextClaimAt()).toBe(200_000);
+
+    runner.epicWindowWaitEnds = new Map<object, number>([[{}, -1_000]]);
+    await runner.storeEpicNextClaimAt();
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it('says in the wait note how long it waited for the order window', async () => {
+    await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+    const { runner } = pacedRunner();
+
+    const turn = await runner.waitForEpicTurn(async () => null);
+
+    expect(turn.note).toBe('waited 4:58 for the order window; 3 orders in 5 min');
+  });
+
+  // A clock set back after a checkout stamped its end in the future.
+  it('waits no more than 15 s after a checkout that ended later than now', async () => {
+    const { runner, opened } = pacedRunner();
+    runner.lastEpicCheckoutEndedAt = 10 * MINUTE;
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([15_000]);
+  });
+
+  it("keeps Epic's next claim time while another window wait goes on after one stopped", async () => {
+    await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+    const { runner, keepAlive, now } = pacedRunner();
+    const seenAfterStop: unknown[] = [];
+    let isFirstStopped = false;
+    keepAlive.mockImplementation((async () => {
+      if (isFirstStopped) seenAfterStop.push(await nextClaimAt());
+      return { os: 'mac', arch: 'arm' };
+    }) as never);
+
+    const first = runner.waitForEpicTurn(async () => (now() >= 30_000 ? 'list only' : null))
+        .finally(() => { isFirstStopped = true; });
+    const [stopped, taken] = await Promise.all([first, runner.waitForEpicTurn(async () => null)]);
+
+    expect(stopped.stop).toBe('list only');
+    expect(taken.stop).toBeNull();
+    expect(seenAfterStop.length).toBeGreaterThan(0);
+    expect(seenAfterStop.every((value) => value === 298_000)).toBe(true);
+    expect(await nextClaimAt()).toBeNull();
+  });
+
+  it("still opens the claim tab when storing Epic's next claim time fails", async () => {
+    spies.push(vi.spyOn(console, 'error').mockImplementation(() => {}));
+    await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+    const write = storage.setItem.bind(storage);
+    spies.push(vi.spyOn(storage, 'setItem').mockImplementation((async (key: string, value: unknown) => {
+      if (key === `local:${EPIC_NEXT_CLAIM_AT_KEY}` && value !== null) throw new Error('storage full');
+      return write(key as never, value as never);
+    }) as never));
+    const { runner, opened } = pacedRunner();
+
+    await runner.claimGames([epicGame('a')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([298_000]);
+    expect((await logTexts()).some((text) => text.startsWith('error in storeEpicNextClaimAt: Error: storage full'))).toBe(true);
+  });
+
+  it.each<[string, (runner: typeof background) => Promise<unknown>]>([
+    ['its tab fails to open', (runner) => {
+      const open = runner.openTabAndSendActionToContent;
+      runner.openTabAndSendActionToContent = async () => { throw new Error('No tab'); };
+      return runner.claimGames([epicGame('a')], undefined, { pickedByUser: true })
+          .finally(() => { runner.openTabAndSendActionToContent = open; });
+    }],
+    ['opening it throws', (runner) =>
+      runner.claimGames([epicGame('a')], undefined, { beforeOpen: async () => { throw new Error('boom'); } }).catch(() => {})],
+  ])('frees the checkout slot when %s, so the next claim is not held', async (_, failedClaim) => {
+    spies.push(vi.spyOn(console, 'error').mockImplementation(() => {}));
+    const { runner, opened, now } = pacedRunner();
+    await failedClaim(runner);
+    const failedAt = now();
+
+    await runner.claimGames([epicGame('b')], undefined, { pickedByUser: true });
+
+    expect(opened.map((tab) => tab.at)).toEqual([failedAt]);
+  });
+
+  // Problem reports carry it, so 4.4's reports show whether a wait came before a captcha.
+  it("starts a claim tab's note with the wait before it, in its health and its log line", async () => {
+    const { runner, opened } = pacedRunner(() => 6_000);
+    const reports = [
+      { platform: Platforms.Epic, problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished', note: 'Get 0s > captcha 4s' },
+      { platform: Platforms.Epic, note: 'Get 0s > Add to library 2s' },
+    ];
+    const isTabOpen = runner.isTabOpen;
+    const reported = new Set<number>();
+    runner.isTabOpen = async (tabId: number) => {
+      if (!reported.has(tabId)) {
+        reported.add(tabId);
+        const sender = { tab: { id: tabId }, url: opened.at(-1)!.url } as never;
+        await runner.handleMessage({ target: 'background', action: 'reportHealth', data: reports[reported.size - 1] }, sender);
+      }
+      return isTabOpen.call(runner, tabId);
+    };
+
+    await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+    const health = await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+    expect(health?.lastError?.detail).toBe('0 orders in 5 min; Get 0s > captcha 4s');
+    const texts = await logTexts();
+    expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/a: unfinished healthEpicCheckoutUnfinished (0 orders in 5 min; Get 0s > captcha 4s)');
+    expect(texts).toContain('Epic Games claim store.epicgames.com/en-US/p/b: OK (15 s after the last checkout; 1 order in 5 min; Get 0s > Add to library 2s)');
+  });
+
+  it("adds no wait note to a report from a tab whose claim is no longer waited for", async () => {
+    const { runner } = pacedRunner(() => 6_000);
+    await runner.claimGames([epicGame('a')]);
+
+    await runner.handleMessage(
+      { target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, note: 'Get 0s' } },
+      { tab: { id: 100 }, url: epicLink('a') } as never,
+    );
+
+    expect(await logTexts()).toContain('Epic Games claim store.epicgames.com/en-US/p/a: OK (Get 0s)');
   });
 
   it('goes on soon after the user closes a claim tab', async () => {
@@ -3994,8 +5738,8 @@ describe('Epic claims, one at a time', () => {
 
     await runner.claimGames([epicGame('a'), epicGame('b')]);
 
-    expect(opened[1].at).toBeGreaterThanOrEqual(20_000 + 30_000);
-    expect(opened[1].at).toBeLessThanOrEqual(20_000 + 10_000 + 90_000);
+    expect(opened[1].at).toBeGreaterThanOrEqual(20_000 + 15_000);
+    expect(opened[1].at).toBeLessThanOrEqual(20_000 + 3_000 + 15_000);
   });
 
   // openTabAndSendActionToContent closes a tab whose page never loaded.
@@ -4032,8 +5776,7 @@ describe('Epic claims, one at a time', () => {
 
     expect(opened[1].at).toBe(9_000);
     const pause = opened[2].at - (opened[1].at + 6_000);
-    expect(pause).toBeGreaterThanOrEqual(30_000);
-    expect(pause).toBeLessThanOrEqual(90_000);
+    expect(pause).toBe(15_000);
   });
 
   // A claim run can take minutes; switching list-only mode on during it
@@ -4280,8 +6023,1115 @@ describe('Epic claims, one at a time', () => {
     await run(runner);
 
     expect(opened).toHaveLength(2);
-    expect(opened[1].at - 2 * MINUTE).toBeGreaterThanOrEqual(30_000);
-    expect(opened[1].at - 2 * MINUTE).toBeLessThanOrEqual(90_000);
+    expect(opened[1].at - 2 * MINUTE).toBe(15_000);
+  });
+
+  // A gate (date of birth, age verification, parental PIN) waits for the user without holding the other Epic
+  // games. Past it, the tab asks for its turn before "Get", so two checkouts still never run at once.
+  describe("a game behind one of Epic's gates", () => {
+    type GateReport = { hasBeenVisible?: boolean; wasShown?: boolean; since?: number; note?: string };
+    const gateWaiting = (runner: typeof background, tabId: number, data: GateReport = {}) =>
+      runner.handleMessage(
+        { target: 'background', action: 'epicGateWaiting', data: { hasBeenVisible: false, wasShown: false, ...data } },
+        { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never,
+      );
+    const captchaAsks = (runner: typeof background, tabId: number, url?: string) =>
+      runner.handleMessage({ target: 'background', action: 'bringTabToFront' }, { tab: { id: tabId, windowId: 3 }, url } as never);
+    // What tabs.get answers for a tab: open while the test's clock is before its close, at its own address.
+    const tabAddresses = (addresses: Map<number, string>, closesAt: Map<number, number>) =>
+      vi.mocked(fakeBrowser.tabs.get).mockImplementation((async (tabId: number) => {
+        if ((closesAt.get(tabId) ?? 0) <= 0) throw new Error(`No tab with id: ${tabId}.`);
+        return { id: tabId, url: addresses.get(tabId) };
+      }) as never);
+    const gateLeft = (runner: typeof background, tabId: number) =>
+      runner.handleMessage({ target: 'background', action: 'epicGateLeft' }, { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never);
+    const askTurn = (runner: typeof background, tabId: number) =>
+      runner.handleMessage({ target: 'background', action: 'epicCheckoutTurn' }, { tab: { id: tabId, windowId: 3 }, url: epicLink('a') } as never);
+    const checkoutStarted = (runner: typeof background, tabId: number) =>
+      runner.handleMessage({ target: 'background', action: 'epicCheckoutStarted' }, { tab: { id: tabId } } as never);
+
+    // The claim tab of /p/a meets a gate: it clicks no "Get" and stays open for the user. It says so once the run
+    // waits for it (its page loads first), at the run's first check, and `atGate` runs then. `shown` lists the
+    // tabs brought forward. The watch over a gate tab's checkout is left out: its 3 s steps would move the shared
+    // virtual clock under the run's own waits ('watching a gate tab's checkout' tests it).
+    function gateRunner(
+      atGate: (runner: typeof background, tabId: number) => Promise<unknown> = async () => {},
+      options: { isScheduled?: boolean } = {},
+    ) {
+      const paced = pacedRunner((url) => (url.includes('/p/a') ? Infinity : 20_000), (url) => !url.includes('/p/a'), options);
+      const { runner } = paced;
+      runner.watchGateCheckout = async () => {};
+      const shown: number[] = [];
+      spies.push(vi.spyOn(fakeBrowser.tabs, 'update').mockImplementation((async (tabId: number) => { shown.push(tabId); }) as never));
+      spies.push(vi.spyOn(fakeBrowser.windows, 'update').mockResolvedValue(undefined as never));
+      const gateTabs = new Set<number>();
+      const open = runner.openTabAndSendActionToContent;
+      runner.openTabAndSendActionToContent = async (url: string) => {
+        const tabId = await open(url);
+        if (url.includes('/p/a')) gateTabs.add(tabId);
+        return tabId;
+      };
+      const isTabOpen = runner.isTabOpen;
+      runner.isTabOpen = async (tabId: number) => {
+        if (gateTabs.delete(tabId)) {
+          await gateWaiting(runner, tabId);
+          await atGate(runner, tabId);
+        }
+        return isTabOpen.call(runner, tabId);
+      };
+      return { ...paced, shown };
+    }
+
+    // The run sees the gate at its next check, 3 s after the tab opened, then goes on after the 3 s spacing.
+    it("stops waiting for a run's tab at a gate, and opens the next game 3 s later, with no 15 s spacing", async () => {
+      const { runner, opened } = gateRunner();
+
+      await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+      expect(opened.map((tab) => tab.at)).toEqual([0, 6_000]);
+      expect(await logTexts()).toContain('Epic Games claim store.epicgames.com/en-US/p/a: waits for the user at a gate, so the next game goes on');
+    });
+
+    // The run sees a tab's gate at its next 3 s check, so a user quick at the gate can be in checkout by then.
+    it('leaves the checkout with a gate tab that got its turn before the run saw it wait', async () => {
+      const { runner, opened, closesAt } = gateRunner(async (runner, tabId) => {
+        closesAt.set(tabId, 60_000);
+        await askTurn(runner, tabId);
+        await checkoutStarted(runner, tabId);
+      });
+
+      await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+      expect(opened.map((tab) => tab.at)).toEqual([0, 75_000]);
+    });
+
+    it('ends the run without waiting for a gate tab it moved past, and frees the checkout for it', async () => {
+      const { runner, now } = gateRunner();
+
+      await runner.claimGames([epicGame('a')]);
+
+      expect(now()).toBe(3_000);
+      expect(runner.epicCheckoutHolder).toBeNull();
+      expect(runner.epicGateTabs.has(100)).toBe(true);
+    });
+
+    it('brings the first gate tab forward, and a second one only once the first is removed', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      closesAt.set(7, Infinity);
+      closesAt.set(8, Infinity);
+
+      await gateWaiting(runner, 7);
+      await gateWaiting(runner, 8);
+      expect(shown).toEqual([7]);
+
+      closesAt.set(7, 0);
+      await runner.handleTabRemoved(7);
+      expect(shown).toEqual([7, 8]);
+      expect(runner.tabsAtGate.has(7)).toBe(false);
+      expect(runner.tabsAtGate.has(8)).toBe(true);
+    });
+
+    // A tab tells the background again every 20 s while the user is at its gate.
+    it('neither brings a shown gate tab forward again nor moves a waiting one back in line when they report again', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+
+      for (const tabId of [7, 8, 9, 7, 8]) await gateWaiting(runner, tabId);
+
+      expect(shown).toEqual([7]);
+      expect(runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)).toEqual([8, 9]);
+    });
+
+    it('leaves the checkout with the tab holding it when another gate tab reports again', async () => {
+      const { runner } = gateRunner();
+      await gateWaiting(runner, 8);
+      await askTurn(runner, 7);
+
+      await gateWaiting(runner, 8);
+
+      expect(runner.epicCheckoutHolder).toBe(7);
+    });
+
+    // A stopped worker comes back with nothing in memory; the user may have closed the tab it showed meanwhile.
+    it('learns a gate tab again from its next report after the worker restarted, and shows it', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await gateWaiting(runner, 8);
+      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
+      closesAt.set(7, 0);
+
+      await gateWaiting(runner, 8);
+
+      expect(shown).toEqual([7, 8]);
+      expect(runner.epicGateTabs.has(8)).toBe(true);
+    });
+
+    // Chrome slows timers in a tab hidden over 5 minutes to about one a minute, which can outlast the worker.
+    it('takes a gate tab the user has seen back as the shown one after a restart, without bringing it forward', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
+
+      await gateWaiting(runner, 7, { hasBeenVisible: true });
+      await gateWaiting(runner, 8);
+
+      expect(shown).toEqual([7]);
+      expect(runner.tabInFront).toBe(7);
+      expect(runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)).toEqual([8]);
+    });
+
+    it("shows the next waiting gate tab when the shown one's page is left, without ending a checkout", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      for (const tabId of [7, 8, 9]) await gateWaiting(runner, tabId);
+      await checkoutStarted(runner, 7);
+
+      await gateLeft(runner, 7);
+
+      expect(shown).toEqual([7, 8]);
+      expect(runner.tabInFront).toBe(8);
+      expect(runner.tabsAtGate.has(7)).toBe(false);
+      expect(runner.lastEpicCheckoutEndedAt).toBeNull();
+      expect(await logTexts()).toContain("Epic Games claim store.epicgames.com/en-US/p/a: the user left the page at Epic's gate");
+    });
+
+    it('answers whether a gate tab is shown or waits its turn', async () => {
+      const { runner, closesAt } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+
+      expect(await gateWaiting(runner, 7)).toEqual({ place: 'shown', isWarningSetAside: false });
+      expect(await gateWaiting(runner, 8)).toEqual({ place: 'queued', isWarningSetAside: false });
+      expect(await gateWaiting(runner, 7)).toEqual({ place: 'shown', isWarningSetAside: false });
+    });
+
+    // Chrome slows a hidden tab's timers to about one a minute, which can outlast the worker between two reports.
+    it('brings no gate tab forward after a restart when it says it was shown, even if it was never visible', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      Object.assign(runner, { epicGateTabs: new Set(), tabsAtGate: new Set(), tabInFront: null, tabsToShow: [] });
+
+      expect(await gateWaiting(runner, 7, { wasShown: true })).toMatchObject({ place: 'shown' });
+      expect(await gateWaiting(runner, 8, { wasShown: true })).toMatchObject({ place: 'queued' });
+
+      expect(shown).toEqual([7]);
+    });
+
+    // A PIN being typed must not lose its tab to the next game's captcha, nor a captcha to the next gate.
+    it('queues a captcha tab while a gate tab is in front, and shows it once the gate tab asks for its turn', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+
+      await captchaAsks(runner, 8);
+      expect(shown).toEqual([7]);
+
+      await askTurn(runner, 7);
+      expect(shown).toEqual([7, 8]);
+      expect(runner.tabInFront).toBe(8);
+    });
+
+    it("doesn't show a gate tab while a captcha tab is in front, and shows it once that tab closes", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await captchaAsks(runner, 8);
+
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'queued' });
+      expect(shown).toEqual([8]);
+
+      closesAt.set(8, 0);
+      await runner.handleTabRemoved(8);
+      expect(shown).toEqual([8, 7]);
+    });
+
+    it('shows the next tab when the captcha tab in front leaves its page mid-checkout', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      runner.handleEpicPageLeft = async () => {};
+      await captchaAsks(runner, 8);
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'queued' });
+
+      await runner.handleMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note: 'Get 0s > captcha 2s' } }, { tab: { id: 8 }, url: epicLink('b') } as never);
+
+      expect(shown).toEqual([8, 7]);
+    });
+
+    // A user who takes a captcha tab to another page leaves it open with no script that would say so.
+    it("doesn't let a captcha tab whose page the user changed block a gate tab", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const addresses = new Map([[8, epicLink('b')]]);
+      tabAddresses(addresses, closesAt);
+      await captchaAsks(runner, 8, epicLink('b'));
+      addresses.set(8, 'https://www.youtube.com/watch?v=x');
+
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'shown' });
+
+      expect(shown).toEqual([8, 7]);
+      expect(runner.tabsAtCheck.has(8)).toBe(false);
+    });
+
+    // Cloudflare's check reloads its own page, with a query of its own.
+    it('keeps the front with a Cloudflare tab whose page reloaded at the same address', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const addresses = new Map([[8, `${epicLink('b')}?lang=en-US`]]);
+      tabAddresses(addresses, closesAt);
+      await captchaAsks(runner, 8, `${epicLink('b')}?lang=en-US`);
+      addresses.set(8, `${epicLink('b')}?__cf_chl_tk=abc#top`);
+
+      expect(await gateWaiting(runner, 7)).toMatchObject({ place: 'queued' });
+      expect(shown).toEqual([8]);
+    });
+
+    it('passes over a queued captcha tab whose page the user changed when the next tab is shown', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const addresses = new Map([[8, epicLink('b')]]);
+      tabAddresses(addresses, closesAt);
+      await gateWaiting(runner, 7);
+      await captchaAsks(runner, 8, epicLink('b'));
+      await gateWaiting(runner, 9);
+      addresses.set(8, 'https://www.youtube.com/');
+
+      await askTurn(runner, 7);
+
+      expect(shown).toEqual([7, 9]);
+      expect(runner.tabInFront).toBe(9);
+      expect(runner.tabsAtCheck.has(8)).toBe(false);
+    });
+
+    // A tab closed while the worker was stopped sends no removal: the next report finds it gone.
+    it('shows a waiting gate tab at its next report once the tab in front is gone, and says so', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await gateWaiting(runner, 8);
+      closesAt.set(7, 0);
+
+      expect(await gateWaiting(runner, 8)).toMatchObject({ place: 'shown' });
+      expect(shown).toEqual([7, 8]);
+      expect(runner.tabsToShow).toEqual([]);
+    });
+
+    // Showing the next tab waits on tabs.get, during which another tab can report.
+    it('keeps one tab in front and the other in line when a tab closes while another reports', async () => {
+      const { runner, closesAt } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await captchaAsks(runner, 8);
+      const get = vi.mocked(fakeBrowser.tabs.get).getMockImplementation()!;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      vi.mocked(fakeBrowser.tabs.get).mockImplementation((async (tabId: number) => {
+        if (tabId === 8) await held;
+        return get(tabId);
+      }) as never);
+      closesAt.set(7, 0);
+      const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+      const removal = runner.handleTabRemoved(7);
+      await settle();
+      const report = gateWaiting(runner, 9);
+      await settle();
+      release();
+      await Promise.all([removal, report]);
+
+      expect([runner.tabInFront, ...runner.tabsToShow.map((tab: { tabId: number }) => tab.tabId)]).toEqual([8, 9]);
+    });
+
+    // tabs.get for the next tab in line is under way when that tab asks for its turn.
+    it("doesn't bring forward a tab in line that stopped waiting while the front was being handed on", async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      await gateWaiting(runner, 7);
+      await gateWaiting(runner, 8);
+      const get = vi.mocked(fakeBrowser.tabs.get).getMockImplementation()!;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      vi.mocked(fakeBrowser.tabs.get).mockImplementation((async (tabId: number) => {
+        if (tabId === 8) await held;
+        return get(tabId);
+      }) as never);
+      closesAt.set(7, 0);
+      const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+      const removal = runner.handleTabRemoved(7);
+      await settle();
+      const turn = askTurn(runner, 8);
+      await settle();
+      release();
+      await Promise.all([removal, turn]);
+
+      expect(shown).toEqual([7]);
+      expect(runner.tabInFront).toBeNull();
+    });
+
+    // A browser call that never answers would hold up every later change to the tab in front.
+    describe('a tab call that never answers', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it.each(['tabs', 'windows'] as const)("doesn't hold up the next report when bringing a tab forward hangs in %s.update", async (api) => {
+        const { runner, closesAt } = gateRunner();
+        [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+        vi.mocked(fakeBrowser[api].update).mockImplementation((() => new Promise(() => {})) as never);
+
+        const first = gateWaiting(runner, 7);
+        const second = gateWaiting(runner, 8);
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(await first).toMatchObject({ place: 'shown' });
+        expect(await second).toMatchObject({ place: 'queued' });
+      });
+
+      it('takes a tab in front whose address never comes as no longer waiting', async () => {
+        const { runner, closesAt, shown } = gateRunner();
+        [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+        await gateWaiting(runner, 7);
+        const get = vi.mocked(fakeBrowser.tabs.get).getMockImplementation()!;
+        vi.mocked(fakeBrowser.tabs.get).mockImplementation(((tabId: number) => (tabId === 7 ? new Promise(() => {}) : get(tabId))) as never);
+
+        const report = gateWaiting(runner, 8);
+        await vi.advanceTimersByTimeAsync(5_000);
+
+        expect(await report).toMatchObject({ place: 'shown' });
+        expect(shown).toEqual([7, 8]);
+      });
+    });
+
+    it('brings the captcha tab in front forward again when it asks again', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      closesAt.set(8, Infinity);
+
+      await captchaAsks(runner, 8);
+      await captchaAsks(runner, 8);
+
+      expect(shown).toEqual([8, 8]);
+    });
+
+    // tabs.onRemoved wakes the worker for every tab closed in the browser.
+    it('listens for tab removals only while a tab waits at a gate or for the user', async () => {
+      const { runner, closesAt } = gateRunner();
+      [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+      const isListening = () => fakeBrowser.tabs.onRemoved.hasListeners();
+      expect(isListening()).toBe(false);
+
+      await gateWaiting(runner, 7);
+      expect(isListening()).toBe(true);
+      await captchaAsks(runner, 8);
+
+      closesAt.set(7, 0);
+      await fakeBrowser.tabs.onRemoved.trigger(7, { windowId: 3, isWindowClosing: false });
+      await vi.waitFor(() => expect(runner.epicGateTabs.has(7)).toBe(false));
+      expect(isListening()).toBe(true);
+
+      closesAt.set(8, 0);
+      await runner.handleTabRemoved(8);
+      expect(isListening()).toBe(false);
+    });
+
+    it("listens for tab removals while a claim tab's wait note waits for its reports", async () => {
+      const { runner } = pacedRunner((url) => (url.includes('/p/a') ? 6_000 : 20_000));
+      const seen: boolean[] = [];
+      const wait = runner.wait;
+      runner.wait = async (ms: number) => { seen.push(fakeBrowser.tabs.onRemoved.hasListeners()); return wait(ms); };
+
+      await runner.claimGames([epicGame('a')]);
+
+      expect(seen).toContain(true);
+      expect(fakeBrowser.tabs.onRemoved.hasListeners()).toBe(false);
+    });
+
+    it('takes a left gate tab out of the line, so it is not brought forward later', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      for (const tabId of [7, 8, 9]) await gateWaiting(runner, tabId);
+
+      await gateLeft(runner, 8);
+      closesAt.set(7, 0);
+      await runner.handleTabRemoved(7);
+
+      expect(shown).toEqual([7, 9]);
+    });
+
+    it.each<[string, number, number | null]>([
+      ['frees the checkout a left gate tab holds', 7, null],
+      ["leaves another tab's checkout alone", 9, 9],
+    ])('%s, and starts no 15 s', async (_, holder, holderAfter) => {
+      const { runner, closesAt } = gateRunner();
+      closesAt.set(holder, Infinity);
+      await gateWaiting(runner, 7);
+      runner.epicCheckoutHolder = holder;
+      await checkoutStarted(runner, holder);
+
+      await gateLeft(runner, 7);
+
+      expect(runner.epicCheckoutHolder).toBe(holderAfter);
+      expect(runner.lastEpicCheckoutEndedAt).toBeNull();
+    });
+
+    // The run sees a tab's gate at its next 3 s check: a tab left by then is still not waited for.
+    it("doesn't hold the run for a tab whose gate page was left before the run saw it wait", async () => {
+      const { runner, opened } = gateRunner((runner, tabId) => gateLeft(runner, tabId));
+
+      await runner.claimGames([epicGame('a'), epicGame('b')]);
+
+      expect(opened.map((tab) => tab.at)).toEqual([0, 6_000]);
+    });
+
+    // A PIN being typed must not lose its tab; a tab past its gate only waits for its turn.
+    it('lets a stalled checkout come forward over a selected gate tab once that tab is past its gate', async () => {
+      const { runner, closesAt } = gateRunner();
+      closesAt.set(100, Infinity);
+      runner.epicCheckoutHolder = 100;
+      spies.push(vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockResolvedValue({ id: 3, focused: false } as never));
+      spies.push(vi.spyOn(fakeBrowser.tabs, 'query').mockResolvedValue([{ id: 7, windowId: 3, active: true }] as never));
+      const showStalled = () =>
+        runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 100, windowId: 3 } } as never);
+
+      await gateWaiting(runner, 7);
+      expect(await showStalled()).toBe('left');
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 3_000 });
+      expect(await showStalled()).toBe('shown');
+    });
+
+    it('skips a waiting gate tab that was closed before its time came', async () => {
+      const { runner, closesAt, shown } = gateRunner();
+      [7, 8, 9].forEach((tabId) => closesAt.set(tabId, Infinity));
+      for (const tabId of [7, 8, 9]) await gateWaiting(runner, tabId);
+
+      closesAt.set(8, 0);
+      await runner.handleTabRemoved(8);
+      closesAt.set(7, 0);
+      await runner.handleTabRemoved(7);
+
+      expect(shown).toEqual([7, 9]);
+    });
+
+    it.each<[string, number | 'opening']>([
+      ["a run's tab holds the checkout", 100],
+      ["a run's tab is opening", 'opening'],
+    ])('answers a gate tab asking for its turn with a wait while %s', async (_, holder) => {
+      const { runner, closesAt } = gateRunner();
+      closesAt.set(100, Infinity);
+      runner.epicCheckoutHolder = holder;
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 3_000 });
+      expect(runner.epicCheckoutHolder).toBe(holder);
+    });
+
+    it("answers with the order window's wait after three orders in 5 minutes, and shows it in the popup", async () => {
+      await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+      const { runner } = gateRunner();
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 298_000 });
+      expect(await nextClaimAt()).toBe(298_000);
+      expect(runner.epicCheckoutHolder).toBeNull();
+    });
+
+    it('gives the checkout to a gate tab with nothing to wait for', async () => {
+      const { runner } = gateRunner();
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 0 });
+      expect(runner.epicCheckoutHolder).toBe(7);
+    });
+
+    // Its run's note told the wait before its tab opened, minutes and orders ago.
+    it("gives a gate tab's reports the wait for its own turn, from its first ask, with the orders at its turn", async () => {
+      await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+      const { runner } = gateRunner();
+      runner.epicClaimWaitNotes.set(7, '0 orders in 5 min');
+      await gateWaiting(runner, 7);
+      await askTurn(runner, 7);
+      await runner.wait(150_000);
+      await askTurn(runner, 7);
+      await runner.wait(148_000);
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 0 });
+      await runner.handleMessage(
+        { target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, note: 'Get 0s' } },
+        { tab: { id: 7 }, url: epicLink('a') } as never,
+      );
+
+      expect(await logTexts()).toContain('Epic Games claim store.epicgames.com/en-US/p/a: OK (waited 4:58 for the order window; 3 orders in 5 min; Get 0s)');
+    });
+
+    it("says in a gate tab's note how long it waited for another tab's checkout, and how long after it it came", async () => {
+      const { runner, closesAt } = gateRunner();
+      closesAt.set(100, 30_000);
+      runner.epicCheckoutHolder = 100;
+      await checkoutStarted(runner, 100);
+      await askTurn(runner, 7);
+      await runner.wait(30_000);
+      runner.endEpicCheckout(100, 'closed');
+      await askTurn(runner, 7);
+      await runner.wait(15_000);
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 0 });
+      expect(runner.epicClaimWaitNotes.get(7)).toBe('waited 30 s for another Epic claim; 15 s after the last checkout; 0 orders in 5 min');
+    });
+
+    // A clock set back after a checkout stamped its end in the future.
+    it('answers no more than 15 s after a checkout that ended later than now', async () => {
+      const { runner } = gateRunner();
+      runner.lastEpicCheckoutEndedAt = 10 * MINUTE;
+
+      expect(await askTurn(runner, 7)).toEqual({ waitMs: 15_000 });
+    });
+
+    it.each<[string, (runner: typeof background) => Promise<unknown>]>([
+      ['it waits for another tab instead', async (runner) => {
+        runner.epicCheckoutHolder = 'opening';
+        await runner.wait(298_000);
+        await askTurn(runner, 7);
+      }],
+      ['it gets its turn', async (runner) => {
+        await runner.wait(298_000);
+        await askTurn(runner, 7);
+      }],
+      ['its tab is removed', (runner) => runner.handleTabRemoved(7)],
+    ])("drops a gate tab's countdown once %s", async (_, then) => {
+      await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+      const { runner } = gateRunner();
+      await gateWaiting(runner, 7);
+      await askTurn(runner, 7);
+
+      await then(runner);
+
+      expect(await nextClaimAt()).toBeNull();
+    });
+
+    // A stale end, already past, would hide another wait's countdown.
+    it("drops a claim's countdown once it waits for a gate tab's checkout instead of the order window", async () => {
+      await setStorageItem('epicRecentOrders', [-2_000, -1_000, 0]);
+      const { runner, keepAlive, closesAt, now } = gateRunner();
+      closesAt.set(7, 330_000);
+      const wait = runner.wait;
+      let isAsked = false;
+      runner.wait = async (ms: number) => {
+        await wait(ms);
+        if (!isAsked && now() >= 298_000) {
+          isAsked = true;
+          await askTurn(runner, 7);
+        }
+      };
+      const seenWhileHeld: unknown[] = [];
+      keepAlive.mockImplementation((async () => {
+        if (runner.epicCheckoutHolder === 7) seenWhileHeld.push(await nextClaimAt());
+        return { os: 'mac', arch: 'arm' };
+      }) as never);
+
+      await runner.waitForEpicTurn(async () => null);
+
+      expect(seenWhileHeld.length).toBeGreaterThan(0);
+      expect(seenWhileHeld.every((value) => value === null)).toBe(true);
+    });
+
+    it.each([
+      ['started a checkout', true, 45_000],
+      ['never clicked "Get"', false, 30_000],
+    ])("holds a run's next Epic tab while a gate tab has the checkout, until that tab, which %s, is removed", async (_, isStarted, openedAt) => {
+      const { runner, opened, closesAt, now } = gateRunner();
+      closesAt.set(7, 30_000);
+      await gateWaiting(runner, 7);
+      await askTurn(runner, 7);
+      if (isStarted) await checkoutStarted(runner, 7);
+      const wait = runner.wait;
+      let isRemoved = false;
+      runner.wait = async (ms: number) => {
+        await wait(ms);
+        if (!isRemoved && now() >= 30_000) {
+          isRemoved = true;
+          await runner.handleTabRemoved(7);
+        }
+      };
+
+      await runner.claimGames([epicGame('b')]);
+
+      expect(opened.map((tab) => tab.at)).toEqual([openedAt]);
+    });
+
+    it('frees the checkout a removed gate tab held, and starts the 15 s from its removal', async () => {
+      const { runner } = gateRunner();
+      await gateWaiting(runner, 7);
+      await askTurn(runner, 7);
+      await checkoutStarted(runner, 7);
+      runner.epicClaimWaitNotes.set(7, '0 orders in 5 min');
+      await runner.wait(50_000);
+
+      await runner.handleTabRemoved(7);
+
+      expect(runner.epicCheckoutHolder).toBeNull();
+      expect(runner.lastEpicCheckoutEndedAt).toBe(50_000);
+      expect(runner.epicGateTabs.has(7)).toBe(false);
+      expect(runner.epicCheckoutTabs.has(7)).toBe(false);
+      expect(runner.epicClaimWaitNotes.has(7)).toBe(false);
+    });
+
+    // Its own claim's wait sees it close.
+    it("only drops the wait note of a removed tab that met no gate", async () => {
+      const { runner } = gateRunner();
+      runner.epicCheckoutHolder = 9;
+      await checkoutStarted(runner, 9);
+      runner.epicClaimWaitNotes.set(9, '0 orders in 5 min');
+
+      await runner.handleTabRemoved(9);
+
+      expect(runner.epicCheckoutHolder).toBe(9);
+      expect(runner.lastEpicCheckoutEndedAt).toBeNull();
+      expect(runner.epicClaimWaitNotes.has(9)).toBe(false);
+    });
+
+    it("keeps a gate tab's wait note for its report after the run moved on, until the tab is removed", async () => {
+      const { runner } = gateRunner();
+      await runner.claimGames([epicGame('a')]);
+
+      await runner.handleMessage(
+        { target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, note: 'Get 0s' } },
+        { tab: { id: 100 }, url: epicLink('a') } as never,
+      );
+      await runner.handleTabRemoved(100);
+
+      expect(await logTexts()).toContain('Epic Games claim store.epicgames.com/en-US/p/a: OK (0 orders in 5 min; Get 0s)');
+      expect(runner.epicClaimWaitNotes.has(100)).toBe(false);
+    });
+
+    it('takes the checkout back from a tab that meets a gate again after its turn', async () => {
+      const { runner } = gateRunner();
+      await gateWaiting(runner, 7);
+      await askTurn(runner, 7);
+
+      await gateWaiting(runner, 7);
+
+      expect(runner.epicCheckoutHolder).toBeNull();
+    });
+
+    // The next game's OK clears Epic's claim warning, while a gate tab waits up to 30 minutes.
+    describe("keeping a gate's warning while its tab waits", () => {
+      const START = Date.UTC(2026, 11, 19, 15, 0);
+      const claimHealth = () => getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim'));
+      const report = (runner: typeof background, tabId: number, data: object, slug = 'a') =>
+        runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform: Platforms.Epic, ...data } }, { tab: { id: tabId }, url: epicLink(slug) } as never);
+      const gateReport = { problem: 'action', detailKey: 'healthEpicGate', note: 'date of birth' };
+      const at = (seconds: number) => vi.setSystemTime(START + seconds * 1000);
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        at(0);
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("records the gate's warning again at the tab's next report once a later game's OK cleared it", async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        runner.epicClaimWaitNotes.set(7, '0 orders in 5 min');
+        runner.showRunResult = vi.fn(async () => {});
+        await report(runner, 7, gateReport);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        at(30);
+        await report(runner, 8, { note: 'Get 0s' }, 'b');
+        expect(activeProblem(await claimHealth())).toBeNull();
+        const badgeChecks = vi.mocked(runner.showRunResult).mock.calls.length;
+
+        at(40);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+
+        expect(activeProblem(await claimHealth())).toMatchObject({
+          problem: 'action', detailKey: 'healthEpicGate', detail: '0 orders in 5 min; date of birth', game: 'p/a',
+        });
+        expect(runner.showRunResult).toHaveBeenCalledTimes(badgeChecks + 1);
+      });
+
+      it('leaves the badge to the run during one', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        runner.showRunResult = vi.fn(async () => {});
+        await recordHealthOk(Platforms.Epic, new Date(START + 1000), 'claim');
+        runner.isRunInProgress = true;
+        at(40);
+
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+
+        expect(activeProblem(await claimHealth())?.problem).toBe('action');
+        expect(runner.showRunResult).not.toHaveBeenCalled();
+      });
+
+      // Dismiss and the switch going off are the user's own; a later error drops the record's mark of them.
+      it.each([
+        ['Dismiss', (runner: typeof background) => runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Epic } }, {} as never)],
+        ["Epic's switch going off", (runner: typeof background) => runner.handleStoreSwitchOff(Platforms.Epic)],
+      ])('keeps a gate warning set aside by %s through a later error and OK, and a restarted worker', async (_, setAside) => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        runner.showRunResult = vi.fn(async () => {});
+        await report(runner, 7, gateReport);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        at(10);
+        await setAside(runner);
+        expect(activeProblem(await claimHealth())).toBeNull();
+
+        at(15);
+        await report(runner, 8, { problem: 'captcha', note: 'Get 0s > captcha 1s' }, 'b');
+        at(16);
+        await report(runner, 9, { note: 'Get 0s' }, 'c');
+        at(20);
+        expect(await gateWaiting(runner, 7, { since: START, note: 'date of birth' })).toMatchObject({ isWarningSetAside: true });
+        expect(activeProblem(await claimHealth())).toBeNull();
+
+        runner.gateWarningsSetAside = new Set<number>();
+        at(40);
+        await gateWaiting(runner, 7, { note: 'date of birth' });
+        expect(activeProblem(await claimHealth())).toBeNull();
+      });
+
+      // The popup's Dismiss sets aside only up to the warning its dialog showed.
+      it("keeps the warning of a gate tab that first reported after the warning Dismiss was pressed on", async () => {
+        const { runner, closesAt } = gateRunner();
+        [7, 8].forEach((tabId) => closesAt.set(tabId, Infinity));
+        runner.showRunResult = vi.fn(async () => {});
+        await report(runner, 7, gateReport);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+        const shownAt = (await claimHealth())?.lastError?.at;
+        at(20);
+        await gateWaiting(runner, 8, { since: START + 20_000, note: 'age verification' });
+        at(30);
+        await runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Epic, at: shownAt } }, {} as never);
+        expect(activeProblem(await claimHealth())).toBeNull();
+
+        at(35);
+        await report(runner, 9, { problem: 'captcha', note: 'Get 0s > captcha 1s' }, 'b');
+        at(40);
+        await report(runner, 10, { note: 'Get 0s' }, 'c');
+        at(60);
+        expect(await gateWaiting(runner, 7, { since: START, note: 'date of birth' })).toMatchObject({ isWarningSetAside: true });
+        expect(await gateWaiting(runner, 8, { since: START + 20_000, note: 'age verification' })).toMatchObject({ isWarningSetAside: false });
+
+        expect(activeProblem(await claimHealth())).toMatchObject({ problem: 'action', detail: 'age verification' });
+      });
+
+      it("forgets a gate tab's first report time once the tab closes", async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        await gateWaiting(runner, 7, { since: START });
+
+        await runner.handleTabRemoved(7);
+
+        expect(runner.gateWarningSince.has(7)).toBe(false);
+      });
+
+      it('leaves the gate warnings alone when another store is dismissed', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        await gateWaiting(runner, 7, { since: START, note: 'date of birth' });
+
+        await runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data: { platform: Platforms.Steam } }, {} as never);
+
+        expect(runner.gateWarningsSetAside.has(7)).toBe(false);
+      });
+
+      it('records nothing for a report without the time of its first one', async () => {
+        const { runner, closesAt } = gateRunner();
+        closesAt.set(7, Infinity);
+        await recordHealthOk(Platforms.Epic, new Date(START), 'claim');
+        at(40);
+
+        await gateWaiting(runner, 7, { note: 'date of birth' });
+
+        expect((await claimHealth())?.lastError).toBeNull();
+      });
+    });
+
+    // No claim waits for a gate tab's own checkout, so the background watches it: that keeps Chrome's worker up
+    // (a restarted one would forget who holds the checkout) and frees the checkout when the tab closes.
+    describe("watching a gate tab's checkout", () => {
+      const stillOpenLine = 'Epic Games claim store.epicgames.com/en-US/p/a: tab still open after 15 minutes, so the next claim goes on';
+
+      function watchRunner() {
+        const gate = gateRunner(undefined, { isScheduled: true });
+        delete (gate.runner as { watchGateCheckout?: unknown }).watchGateCheckout;
+        return gate;
+      }
+      const stillOpenLines = async () => (await logTexts()).filter((text) => text === stillOpenLine);
+
+      it('makes an API call at least every 3 s until the tab closes, then frees the checkout and shows the next gate tab', async () => {
+        const { runner, apiCalls, closesAt, shown, now, runAll } = watchRunner();
+        closesAt.set(7, 2 * MINUTE);
+        closesAt.set(8, Infinity);
+        await gateWaiting(runner, 7);
+        await gateWaiting(runner, 8);
+
+        await askTurn(runner, 7);
+        await checkoutStarted(runner, 7);
+        await runAll();
+
+        expect(runner.epicCheckoutHolder).toBeNull();
+        expect(now()).toBe(2 * MINUTE);
+        expect(longestGap(apiCalls)).toBeLessThanOrEqual(3_000);
+        expect(runner.lastEpicCheckoutEndedAt).toBe(2 * MINUTE);
+        expect(shown).toEqual([7, 8]);
+      });
+
+      // After a worker restart while the user was at the gate, nothing remembers the tab met one.
+      it('frees the checkout of a tab the worker had not seen at a gate', async () => {
+        const { runner, closesAt, runAll } = watchRunner();
+        closesAt.set(7, 30_000);
+
+        await askTurn(runner, 7);
+        await runAll();
+
+        expect(runner.epicCheckoutHolder).toBeNull();
+      });
+
+      it("stops at 15 minutes with the checkout freed, and logs the tab like a run's claim tab", async () => {
+        const { runner, closesAt, now, runAll } = watchRunner();
+        closesAt.set(7, Infinity);
+        await gateWaiting(runner, 7);
+
+        await askTurn(runner, 7);
+        await checkoutStarted(runner, 7);
+        await runAll();
+
+        expect(await stillOpenLines()).toHaveLength(1);
+        expect(now()).toBe(15 * MINUTE);
+        expect(runner.epicCheckoutHolder).toBeNull();
+        expect(runner.lastEpicCheckoutEndedAt).toBeNull();
+      });
+
+      it('starts no second watch when a tab it watches asks for its turn again', async () => {
+        const { runner, closesAt, now, runAll } = watchRunner();
+        closesAt.set(7, Infinity);
+
+        await askTurn(runner, 7);
+        await askTurn(runner, 7);
+        await runAll();
+
+        expect(now()).toBe(15 * MINUTE);
+        expect(await stillOpenLines()).toHaveLength(1);
+      });
+
+      // Past a second gate the tab asks again: that checkout is a new turn, with 15 minutes of its own.
+      it('ends the watch when its tab meets a second gate, and watches its next turn for a fresh 15 minutes', async () => {
+        const { runner, closesAt, at, runAll } = watchRunner();
+        closesAt.set(7, 18 * MINUTE);
+        await gateWaiting(runner, 7);
+        await askTurn(runner, 7);
+        at(5 * MINUTE, async () => {
+          await gateWaiting(runner, 7);
+          await askTurn(runner, 7);
+          await checkoutStarted(runner, 7);
+        });
+        let holderAt16Minutes: unknown;
+        at(16 * MINUTE, () => { holderAt16Minutes = runner.epicCheckoutHolder; });
+
+        await runAll();
+
+        expect(holderAt16Minutes).toBe(7);
+        expect(runner.epicCheckoutHolder).toBeNull();
+        expect(runner.lastEpicCheckoutEndedAt).toBe(18 * MINUTE);
+        expect(await stillOpenLines()).toHaveLength(0);
+      });
+
+      it("holds a run's next Epic game while a gate tab's watched checkout goes on, and spaces it 15 s from the close", async () => {
+        const { runner, opened, closesAt, runAll } = watchRunner();
+        closesAt.set(7, MINUTE);
+        await gateWaiting(runner, 7);
+        await askTurn(runner, 7);
+        await checkoutStarted(runner, 7);
+
+        await Promise.all([runner.claimGames([epicGame('b')]), runAll()]);
+
+        expect(opened.map((tab) => tab.at)).toEqual([MINUTE + 15_000]);
+      });
+    });
+  });
+
+  // #183: Epic's claims can take many minutes, and the other stores no longer wait for them.
+  describe("Epic's track beside the other stores", () => {
+    const steamGame = (id: string) =>
+      ({ title: id, platform: Platforms.Steam, link: `https://store.steampowered.com/app/${id}/`, img: '' });
+    const storeOf = (url: string) => (isOnHost(url, 'store.epicgames.com') ? 'Epic' : 'Steam');
+
+    // Each store's listing stubbed: it lists `afterMs` into the run (on the virtual clock) and claims `games`.
+    function tracksRunner(...args: Parameters<typeof pacedRunner>) {
+      const paced = pacedRunner(...args);
+      const { runner, now, runAll } = paced;
+      const listedAt: Record<string, number> = {};
+      const listing = (store: string, games: object[], afterMs = 0) =>
+        async function (this: typeof background, shouldClaim: boolean) {
+          if (afterMs > 0) await this.wait(afterMs);
+          listedAt[store] = now();
+          if (shouldClaim) await this.claimGames(games as never);
+        };
+      runner.getEpicGamesList = listing('Epic', []);
+      runner.getSteamGamesList = listing('Steam', []);
+      runner.checkGog = async () => {};
+      runner.checkIndieGalaWheel = async () => {};
+      runner.getIndieGalaGamesList = async () => {};
+      runner.checkPrimeGaming = async () => {};
+      const runToEnd = async () => {
+        let endedAt = -1;
+        await Promise.all([
+          runner.getFreeGamesList(true, undefined, 'Claim now').then(() => { endedAt = now(); }),
+          runAll(),
+        ]);
+        return endedAt;
+      };
+      // What the popup's header reads as each claim tab opens.
+      const progressAtTabs: { at: number; store: string; progress: unknown }[] = [];
+      const open = runner.openTabAndSendActionToContent;
+      runner.openTabAndSendActionToContent = async (url: string) => {
+        progressAtTabs.push({ at: now(), store: storeOf(url), progress: await getStorageItem(CLAIM_PROGRESS_KEY) });
+        return open(url);
+      };
+      return { ...paced, listing, listedAt, runToEnd, progressAtTabs };
+    }
+    const runLine = async () => (await logTexts()).filter((text) => text.startsWith('run (')).at(-1);
+
+    it("lists and claims Steam's games in the first minute while a captcha holds an Epic claim tab for 10 minutes, and ends the run once that tab closes", async () => {
+      const { runner, opened, listing, listedAt, runToEnd } = tracksRunner(
+        (url) => (isOnHost(url, 'store.epicgames.com') ? 10 * MINUTE : MINUTE), undefined, { isScheduled: true },
+      );
+      runner.getEpicGamesList = listing('Epic', [epicGame('a')]);
+      runner.getSteamGamesList = listing('Steam', [steamGame('1')]);
+
+      const endedAt = await runToEnd();
+
+      expect(listedAt.Steam).toBeLessThan(MINUTE);
+      const tabTimes = (store: string) => opened.filter((tab) => storeOf(tab.url) === store).map((tab) => tab.at);
+      expect(tabTimes('Steam')).toEqual([0]);
+      expect(tabTimes('Epic')).toEqual([0]);
+      expect(endedAt).toBeGreaterThanOrEqual(10 * MINUTE);
+      expect(await runLine()).toBe('run (Claim now): Epic Games OK, Steam OK; 2 claim tabs');
+    });
+
+    it("lists Epic first in the run's log line though the other stores finished first", async () => {
+      const { runner, listing, runToEnd } = tracksRunner(undefined, undefined, { isScheduled: true });
+      await setStorageItem('gogCheck', true);
+      runner.getEpicGamesList = listing('Epic', [], MINUTE);
+      runner.checkGog = async function (this: typeof background) { await this.recordStoreOk(Platforms.GOG); };
+      runner.checkPrimeGaming = async function (this: typeof background) {
+        await this.recordStoreFailure(Platforms.PrimeGaming, new NetworkError('Failed to fetch'));
+      };
+
+      await runToEnd();
+
+      expect(await runLine()).toBe('run (Claim now): Epic Games OK, Steam OK, GOG OK, Prime Gaming network');
+    });
+
+    it("keeps Epic's count in the header while Steam's claims open their tabs and end", async () => {
+      const { runner, at, listing, runToEnd, progressAtTabs } = tracksRunner(
+        (url) => (isOnHost(url, 'store.epicgames.com') ? 20_000 : MINUTE), undefined, { isScheduled: true },
+      );
+      runner.getEpicGamesList = listing('Epic', [epicGame('a'), epicGame('b'), epicGame('c')]);
+      runner.getSteamGamesList = listing('Steam', [steamGame('1'), steamGame('2')], 40_000);
+      let afterSteam: unknown = 'unread';
+      at(50_000, async () => { afterSteam = await getStorageItem(CLAIM_PROGRESS_KEY); });
+
+      await runToEnd();
+
+      expect(progressAtTabs).toEqual([
+        { at: 0, store: 'Epic', progress: { current: 1, total: 3 } },
+        { at: 36_000, store: 'Epic', progress: { current: 2, total: 3 } },
+        { at: 40_000, store: 'Steam', progress: { current: 2, total: 3 } },
+        { at: 43_000, store: 'Steam', progress: { current: 2, total: 3 } },
+        { at: 72_000, store: 'Epic', progress: { current: 3, total: 3 } },
+      ]);
+      expect(afterSteam).toEqual({ current: 2, total: 3 });
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
+    it("shows Steam's count while Epic isn't claiming, gives way to Epic's, and shows it again once Epic's claims end", async () => {
+      const { runner, listing, runToEnd, progressAtTabs } = tracksRunner(() => 1_000, () => false, { isScheduled: true });
+      runner.getEpicGamesList = listing('Epic', [epicGame('a'), epicGame('b')], 1_000);
+      runner.getSteamGamesList = listing('Steam', ['1', '2', '3', '4', '5'].map(steamGame));
+
+      await runToEnd();
+
+      expect(progressAtTabs).toEqual([
+        { at: 0, store: 'Steam', progress: { current: 1, total: 5 } },
+        { at: 1_000, store: 'Epic', progress: { current: 1, total: 2 } },
+        { at: 3_000, store: 'Steam', progress: { current: 1, total: 2 } },
+        { at: 6_000, store: 'Steam', progress: { current: 1, total: 2 } },
+        { at: 7_000, store: 'Epic', progress: { current: 2, total: 2 } },
+        { at: 9_000, store: 'Steam', progress: { current: 2, total: 2 } },
+        { at: 12_000, store: 'Steam', progress: { current: 5, total: 5 } },
+      ]);
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
+    // One game has no count to show ("Claiming…"), so it takes the line from no one.
+    it("shows Steam's count while the tab of Epic's one game is open", async () => {
+      const { runner, at, listing, runToEnd, progressAtTabs } = tracksRunner(() => MINUTE, undefined, { isScheduled: true });
+      runner.getEpicGamesList = listing('Epic', [epicGame('a')], 1_000);
+      runner.getSteamGamesList = listing('Steam', ['1', '2', '3'].map(steamGame));
+      let whileEpicOpen: unknown = 'unread';
+      at(5_000, async () => { whileEpicOpen = await getStorageItem(CLAIM_PROGRESS_KEY); });
+
+      await runToEnd();
+
+      expect(progressAtTabs).toEqual([
+        { at: 0, store: 'Steam', progress: { current: 1, total: 3 } },
+        { at: 1_000, store: 'Epic', progress: { current: 1, total: 3 } },
+        { at: 3_000, store: 'Steam', progress: { current: 2, total: 3 } },
+        { at: 6_000, store: 'Steam', progress: { current: 3, total: 3 } },
+      ]);
+      expect(whileEpicOpen).toEqual({ current: 2, total: 3 });
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
+    it("writes no count for Epic's one game that comes first, and shows Steam's while its tab is open", async () => {
+      const { runner, at, listing, runToEnd, progressAtTabs } = tracksRunner(() => MINUTE, undefined, { isScheduled: true });
+      runner.getEpicGamesList = listing('Epic', [epicGame('a')]);
+      runner.getSteamGamesList = listing('Steam', ['1', '2', '3'].map(steamGame), 1_000);
+      let whileEpicOpen: unknown = 'unread';
+      at(5_000, async () => { whileEpicOpen = await getStorageItem(CLAIM_PROGRESS_KEY); });
+
+      await runToEnd();
+
+      expect(progressAtTabs).toEqual([
+        { at: 0, store: 'Epic', progress: null },
+        { at: 1_000, store: 'Steam', progress: { current: 1, total: 3 } },
+        { at: 4_000, store: 'Steam', progress: { current: 2, total: 3 } },
+        { at: 7_000, store: 'Steam', progress: { current: 3, total: 3 } },
+      ]);
+      expect(whileEpicOpen).toEqual({ current: 2, total: 3 });
+      expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
+    });
+
+    // A store's own failure is recorded by runStoreCheck; this is a throw past it.
+    it.each([
+      ["the other stores' track", Platforms.Steam, 'other stores track', Platforms.Epic, epicGame('a')],
+      ["Epic's track", Platforms.Epic, 'Epic track', Platforms.Steam, steamGame('1')],
+    ])('goes on with the other track when %s throws, and logs the error', async (_, failing, track, other, otherGame) => {
+      const { runner, opened, listing, runToEnd } = tracksRunner(undefined, undefined, { isScheduled: true });
+      const listings = { [Platforms.Epic]: 'getEpicGamesList', [Platforms.Steam]: 'getSteamGamesList' } as Record<Platforms, string>;
+      runner[listings[other]] = listing(other, [otherGame], MINUTE);
+      const runStoreCheck = runner.runStoreCheck;
+      runner.runStoreCheck = async function (this: typeof background, platform: Platforms, ...rest: unknown[]) {
+        if (platform === failing) throw new Error(`${platform} broke`);
+        return runStoreCheck.call(this, platform, ...rest);
+      };
+
+      await runToEnd();
+
+      expect(opened.map((tab) => ({ url: tab.url, at: tab.at }))).toEqual([
+        { url: expect.stringContaining(new URL(otherGame.link).pathname), at: MINUTE },
+      ]);
+      expect((await logTexts()).some((text) => text.startsWith(`error in ${track}: Error: ${failing} broke`))).toBe(true);
+      expect(await runLine()).toBe(`run (Claim now): ${other} OK; 1 claim tab`);
+    });
   });
 });
 
@@ -4909,22 +7759,19 @@ describe('overlapping runs', () => {
     const runs: string[] = [];
     runner.runFreeGamesChecks = async () => { runs.push('all'); await gate; };
     runner.getEpicGamesList = async () => { runs.push('epic'); };
-    runner.clearGamesList = vi.fn(async () => {});
     return { runner, runs, release: () => release() };
   }
 
-  it("ignores \"Claim now\" while a run is in progress, leaving the lists alone", async () => {
+  it('ignores "Claim now" while a run is in progress', async () => {
     const { runner, runs, release } = busyRunner();
     const first = runner.handleMessage({ target: 'background', action: 'claim' });
     await vi.waitFor(() => expect(runs).toEqual(['all']));
-    runner.clearGamesList.mockClear();
 
     await runner.handleMessage({ target: 'background', action: 'claim' });
     release();
     await first;
 
     expect(runs).toEqual(['all']);
-    expect(runner.clearGamesList).not.toHaveBeenCalled();
   });
 
   it('ignores "Try again" while a run is in progress', async () => {
@@ -4963,7 +7810,6 @@ describe('overlapping runs', () => {
       let release: () => void = () => {};
       const gate = new Promise<void>((resolve) => { release = resolve; });
       const runs: string[] = [];
-      runner.clearGamesList = vi.fn(async () => {});
       runner.runFreeGamesChecks = async () => { runs.push('all'); await gate; };
       runner.getEpicGamesList = async () => { runs.push('epic'); await gate; };
 
@@ -4978,7 +7824,6 @@ describe('overlapping runs', () => {
   it('answers a failed "Claim now" run without an error', async () => {
     const runner = Object.create(background);
     runner.isRunInProgress = false;
-    runner.clearGamesList = vi.fn(async () => {});
     runner.runFreeGamesChecks = async () => { throw new Error('boom'); };
 
     await expect(runner.answerMessage({ target: 'background', action: 'claim' })).resolves.toBeUndefined();
@@ -5000,6 +7845,47 @@ describe('overlapping runs', () => {
     await runner.handleMessage({ target: 'background', action: 'retryEpicClaim' });
 
     expect(runs).toEqual(['all', 'epic']);
+  });
+
+  // A second run started there would reset the run's outcomes before its log line.
+  it('ignores "Claim now" while a run finishes (its notice, badge and log line), and logs the run that finished', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    let runs = 0;
+    runner.runFreeGamesChecks = async function (this: typeof background) {
+      runs++;
+      if (runs > 1) return;
+      await this.recordStoreOk(Platforms.Epic);
+      await this.recordStoreFailure(Platforms.Steam, new NetworkError('Failed to fetch'));
+    };
+    let isSent = false;
+    runner.notifyNewGames = async () => {
+      if (isSent) return;
+      isSent = true;
+      await runner.handleMessage({ target: 'background', action: 'claim' });
+    };
+
+    await runner.handleMessage({ target: 'background', action: 'claim' });
+
+    expect(isSent).toBe(true);
+    expect(runs).toBe(1);
+    expect((await readActivityLog()).map((entry) => entry.text).filter((text) => text.startsWith('run ('))).toEqual([
+      'run (Claim now): Epic Games OK, Steam network',
+    ]);
+    expect(runner.isRunInProgress).toBe(false);
+    expect(await getStorageItem('isClaiming')).toBe(false);
+  });
+
+  it('ends the run even when a step after its checks throws', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    runner.runFreeGamesChecks = async () => {};
+    runner.scheduleUnlockCheck = async () => { throw new Error('alarms gone'); };
+
+    await expect(runner.getFreeGamesList()).rejects.toThrow('alarms gone');
+
+    expect(runner.isRunInProgress).toBe(false);
+    expect(await getStorageItem('isClaiming')).toBe(false);
   });
 
   // A worker stopped mid-run never cleared the stored flag; a new worker has
@@ -5042,6 +7928,79 @@ describe('a run left unfinished', () => {
     expect(runner.clearUnfinishedRun).toHaveBeenCalledOnce();
   });
 
+  // WXT warns, on Chrome's Errors page, at every worker start whose main() returns a promise.
+  it('starts the background synchronously', () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    expect(runner.main()).toBeUndefined();
+  });
+
+  it('logs the alarm setup failing at start as an error', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => { throw new Error('alarms unavailable'); };
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    runner.main();
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+
+    expect(errors).toHaveBeenCalledWith('initializeAlarms failed:', expect.any(Error));
+  });
+
+  // A worker stopped during Epic's order-window wait leaves its end behind; no wait outlives it.
+  it("clears Epic's next claim time when the background starts", async () => {
+    await setStorageItem(EPIC_NEXT_CLAIM_AT_KEY, Date.now() + 3 * 60_000);
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+
+    await runner.main();
+
+    await vi.waitFor(async () => expect(await getStorageItem(EPIC_NEXT_CLAIM_AT_KEY)).toBeNull());
+  });
+
+  // Closing any tab in the browser starts the worker.
+  it("writes nothing for Epic's next claim time when the background starts with none stored", async () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+    const written: unknown[] = [];
+    const writes = [
+      vi.spyOn(fakeBrowser.storage.local, 'set').mockImplementation((async (items: unknown) => { written.push(items); }) as never),
+      vi.spyOn(fakeBrowser.storage.local, 'remove').mockImplementation((async (keys: unknown) => { written.push(keys); }) as never),
+    ];
+    try {
+      await runner.main();
+      for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      writes.forEach((spy) => spy.mockRestore());
+    }
+
+    expect(JSON.stringify(written)).not.toContain(EPIC_NEXT_CLAIM_AT_KEY);
+  });
+
   it('is cleared when the background starts, and logged', async () => {
     await setStorageItem('isClaiming', true);
     await setStorageItem(CLAIM_PROGRESS_KEY, { current: 2, total: 5 });
@@ -5054,6 +8013,48 @@ describe('a run left unfinished', () => {
     expect(await getStorageItem(CLAIM_PROGRESS_KEY)).toBeNull();
     expect((await readActivityLog()).map((entry) => entry.text)).toContain('the last run stopped before it ended');
     expect(fakeBrowser.action.setBadgeText).toHaveBeenCalled();
+  });
+
+  // The browser restarted 12 s into a claim (Dec 25 2026): the game free for that day waited for a retry that
+  // came after it ended.
+  it('lets the Epic game whose tab the stop took be tried again', async () => {
+    const earlier = 'https://store.epicgames.com/en-US/p/bunnyhop-a179fb';
+    const cutShort = 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97';
+    await setStorageItem('isClaiming', true);
+    await setStorageItem('epicClaimAttempts', { [cutShort]: '2026-12-25T09:13:41.215Z', [earlier]: '2026-12-25T08:00:00.000Z' });
+    const runner = Object.create(background);
+    runner.openEpicProductKeys = async () => new Set();
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({ [earlier]: '2026-12-25T08:00:00.000Z' });
+  });
+
+  // A restarted Firefox brings the claim tab back unloaded: nothing in it finishes the claim.
+  it('does not count an unloaded tab as a claim in progress', async () => {
+    const url = 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97';
+    const query = vi.spyOn(fakeBrowser.tabs, 'query');
+    const runner = Object.create(background);
+    try {
+      query.mockResolvedValue([{ url, discarded: true }] as never);
+      expect(await runner.openEpicProductKeys()).toEqual(new Set());
+      query.mockResolvedValue([{ url, discarded: false }] as never);
+      expect(await runner.openEpicProductKeys()).toEqual(new Set(['p/sea-of-stars-c9cf97']));
+    } finally {
+      query.mockRestore();
+    }
+  });
+
+  it('keeps the attempt whose tab is still open after the worker stopped', async () => {
+    const attempts = { 'https://store.epicgames.com/en-US/p/sea-of-stars-c9cf97': '2026-12-25T09:13:41.215Z' };
+    await setStorageItem('isClaiming', true);
+    await setStorageItem('epicClaimAttempts', attempts);
+    const runner = Object.create(background);
+    runner.openEpicProductKeys = async () => new Set(['p/sea-of-stars-c9cf97']);
+
+    await runner.clearUnfinishedRun();
+
+    expect(await getStorageItem('epicClaimAttempts')).toEqual(attempts);
   });
 
   it('leaves a run this background started alone', async () => {
@@ -5202,6 +8203,33 @@ describe('store health', () => {
     expect(activeProblem(await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.GOG]))).toBeNull();
   });
 
+  // Chrome lists console.warn and console.error on the extension's Errors page.
+  it('logs no error or warning for a signed-out GOG account', async () => {
+    vi.stubGlobal('fetch', gogRespondWith(401, '{"message":"Unauthorized"}'));
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.openTabAndSendActionToContent = async () => {};
+
+    await runner.checkGog();
+
+    // Earlier tests' runs may still be logging their own stores here.
+    const aboutGog = (calls: unknown[][]) => calls.filter((args) => args.some((arg) => String(arg).includes('GOG')));
+    expect(aboutGog(errors.mock.calls)).toEqual([]);
+    expect(aboutGog(warnings.mock.calls)).toEqual([]);
+  });
+
+  it('still logs a store check that failed as an error', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runner = Object.create(background);
+
+    await runner.recordStoreFailure(Platforms.Steam, new StoreChangedError('no result list'));
+
+    expect(errors).toHaveBeenCalled();
+  });
+
   it('shows "!" on the toolbar after a run where a store check failed and nothing was claimed', async () => {
     const runner = Object.create(background);
     runner.runFreeGamesChecks = async function (this: typeof background) {
@@ -5249,9 +8277,15 @@ describe('store health', () => {
       expect(await badgeAfterRun(new NetworkError('Failed to fetch'))).toBe('!');
     });
 
-    it('is shown at once for a store that changed, however recently it worked', async () => {
+    it('is hidden for one odd answer from a store that worked', async () => {
       await recordHealthOk(Platforms.Epic, new Date(Date.now() - 2 * HOUR_MS));
 
+      expect(await badgeAfterRun(new StoreChangedError('no game list'))).not.toBe('!');
+    });
+
+    it('is shown once a store\'s odd answer has repeated for 2 hours', async () => {
+      await recordHealthOk(Platforms.Epic, new Date(Date.now() - 4 * HOUR_MS));
+      await recordHealthError(Platforms.Epic, 'changed', 'no game list', new Date(Date.now() - 3 * HOUR_MS));
       expect(await badgeAfterRun(new StoreChangedError('no game list'))).toBe('!');
     });
   });
@@ -5307,6 +8341,23 @@ describe('store health', () => {
     const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.IndieGala]);
     expect(health?.lastError).toMatchObject({ problem: 'network', detail: "IndieGala's freebies page answered 403" });
     expect(opened).toEqual([INDIEGALA_FREEBIES_URL]);
+  });
+
+  it('stores the game a claim tab was about, read from its address', async () => {
+    const runner = Object.create(background);
+    runner.setBadgeText = async () => {};
+    const report = (platform: Platforms, url: string, data: object = {}) =>
+      runner.handleMessage({ target: 'background', action: 'reportHealth', data: { platform, problem: 'unfinished', ...data } }, { url });
+
+    await report(Platforms.Epic, 'https://store.epicgames.com/en-US/p/some-game?x=1', { game: 'p/other' });
+    await report(Platforms.Steam, 'https://store.steampowered.com/agecheck/app/620/');
+    await report(Platforms.GOG, 'https://www.gog.com/en/game/x');
+
+    const lastError = async (platform: Platforms) =>
+      (await getStorageItem<PlatformHealth>(healthKey(platform, 'claim')))?.lastError;
+    expect((await lastError(Platforms.Epic))?.game).toBe('p/some-game');
+    expect((await lastError(Platforms.Steam))?.game).toBe('620');
+    expect(await lastError(Platforms.GOG)).not.toHaveProperty('game');
   });
 
   it('records what a claim tab reports and flags a problem on the toolbar', async () => {
@@ -5636,6 +8687,27 @@ describe('showing a stalled checkout', () => {
     expect(calls).toContainEqual(['update', 7, { active: true }]);
   });
 
+  // One gate tab in front at a time, and a PIN being typed must not lose its tab.
+  it('leaves the tab in the background while the selected tab waits for the user at a gate', async () => {
+    const runner = Object.create(background);
+    runner.tabsAtGate = new Set([4]);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([['query', { active: true, windowId: 3 }]]);
+  });
+
+  it('leaves the tab in the background while the selected tab waits for the user to solve a captcha', async () => {
+    const runner = Object.create(background);
+    runner.tabsAtCheck = new Map([[4, null]]);
+
+    const answer = await runner.handleMessage({ target: 'background', action: 'showStalledCheckout' }, { tab: { id: 7, windowId: 3, active: false } });
+
+    expect(answer).toBe('left');
+    expect(calls).toEqual([['query', { active: true, windowId: 3 }]]);
+  });
+
   it("leaves the tab in the background when it can't tell whether the user is in the browser", async () => {
     vi.spyOn(fakeBrowser.windows, 'getLastFocused').mockRejectedValue(new Error('No window') as never);
     const runner = Object.create(background);
@@ -5807,7 +8879,7 @@ describe('listing after install', () => {
     const runner = Object.create(background);
     runner.loadEpicExtras = async (isEpicOn: boolean) => {
       asked.push(isEpicOn);
-      return { games: [], failures: [] };
+      return { games: [], failures: [], failedSources: [] };
     };
     runner.fetchStore = async () => new Response(JSON.stringify({ data: { Catalog: { searchStore: { elements: [] } } } }));
     runner.claimEpicGames = async () => { throw new Error('must not claim'); };
@@ -5847,18 +8919,18 @@ describe('list-only mode', () => {
     runner.checkIndieGalaWheel = async (shouldSpin: boolean) => { calls.push(`wheel:${shouldSpin}`); };
     runner.getIndieGalaGamesList = async (shouldClaim: boolean) => { calls.push(`indiegala:${shouldClaim}`); };
     runner.checkPrimeGaming = async (shouldCheck: boolean, _force: boolean, shouldClaim: boolean) => { calls.push(`prime:${shouldCheck}:${shouldClaim}`); };
-    runner.clearGamesList = async () => {};
     return { runner, calls };
   }
 
   // Every store's check stubbed but the one under test, which runs for real;
   // claim tabs and any other tab are recorded.
-  function storeRunner(keep: 'epic' | 'steam' | 'gog' | 'indiegala' | 'prime') {
+  function storeRunner(keep: 'epic' | 'steam' | 'fab' | 'gog' | 'indiegala' | 'prime') {
     const runner = Object.create(background);
     runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
     const checks: Record<typeof keep, string[]> = {
       epic: ['getEpicGamesList'],
       steam: ['getSteamGamesList'],
+      fab: ['getFabGamesList'],
       gog: ['checkGog'],
       indiegala: ['getIndieGalaGamesList', 'checkIndieGalaWheel'],
       prime: ['checkPrimeGaming'],
@@ -5885,19 +8957,26 @@ describe('list-only mode', () => {
     expect(calls).toEqual(['epic:false:true', 'steam:false', 'gog:false', 'wheel:false', 'indiegala:false', 'prime:true:false']);
   });
 
-  // Epic's claims can take minutes, time enough to switch it on.
-  it('claims at none of the stores still to come once it is switched on during a run', async () => {
+  // Epic's claims can take minutes, time enough to switch it on. Steam was asked as the run began, beside Epic.
+  it("claims at none of the other track's stores still to come once it is switched on during Epic's", async () => {
     await switchEveryStoreOn();
     await setStorageItem('listOnly', false);
     const { runner, calls } = listingRunner();
+    let switchedOn = () => {};
+    const isSwitchedOn = new Promise<void>((resolve) => { switchedOn = resolve; });
     runner.getEpicGamesList = async (shouldClaim: boolean, _force: boolean, listExtras: boolean) => {
       calls.push(`epic:${shouldClaim}:${listExtras}`);
       await setStorageItem('listOnly', true);
+      switchedOn();
+    };
+    runner.getSteamGamesList = async (shouldClaim: boolean) => {
+      calls.push(`steam:${shouldClaim}`);
+      await isSwitchedOn;
     };
 
     await runner.runFreeGamesChecks();
 
-    expect(calls).toEqual(['epic:true:true', 'steam:false', 'gog:false', 'wheel:false', 'indiegala:false', 'prime:true:false']);
+    expect(calls).toEqual(['epic:true:true', 'steam:true', 'gog:false', 'wheel:false', 'indiegala:false', 'prime:true:false']);
   });
 
   it('claims as before once it is switched off', async () => {
@@ -5959,6 +9038,52 @@ describe('list-only mode', () => {
     expect([claimed, opened]).toEqual([[], []]);
     expect(await getStorageItem('indieGalaClaimAttempts')).toBeNull();
     expect(await getStorageItem('indieGalaWheelLastCheck')).toBeNull();
+  });
+
+  it("stores Fab's period with health OK, and an empty period as an empty list", async () => {
+    await setStorageItem('fabCheck', true);
+    await setStorageItem('fabClaimed', ['d998e898-995e-4287-a765-7f60df233438']);
+    const fetchMock = respondWith(200, JSON.stringify(fabBlade));
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner, claimed, opened } = storeRunner('fab');
+
+    await runner.runFreeGamesChecks();
+
+    const listed = await getStorageItem<{ title: string; claimed?: boolean }[]>('fabGames');
+    expect(listed?.map((g) => [g.title, g.claimed === true])).toEqual([
+      ['Inspection System Pro by Moonville', false], ['Frostscape', true], ['VLGS 2D Sidescroller Framework', false],
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(FAB_BLADE_URL, expect.objectContaining({ credentials: 'omit' }));
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastOkAt).toEqual(expect.any(String));
+    expect([claimed, opened]).toEqual([[], []]);
+
+    const earlier = { problem: 'network', detail: "Fab's free content list answered 503", at: '2026-12-15T10:00:00.000Z', since: '2026-12-15T10:00:00.000Z' };
+    await setStorageItem(HEALTH_KEYS[Platforms.Fab], { lastOkAt: null, lastError: earlier });
+    vi.stubGlobal('fetch', respondWith(200, JSON.stringify({ ...fabBlade, tiles: [] })));
+
+    await runner.runFreeGamesChecks();
+
+    expect(await getStorageItem('fabGames')).toEqual([]);
+    const health = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]);
+    expect(health?.lastOkAt).toEqual(expect.any(String));
+    expect(health?.lastError).toEqual(earlier);
+  });
+
+  it('leaves Fab alone while Epic Games is off or fab.com is not granted', async () => {
+    await setStorageItem('fabCheck', true);
+    const fetchMock = respondWith(200, JSON.stringify(fabBlade));
+    vi.stubGlobal('fetch', fetchMock);
+    const { runner } = storeRunner('fab');
+
+    withAccess(runner, ['gog', 'indieGala', 'primeGaming', 'epicStore', 'epicMobile']);
+    await runner.runFreeGamesChecks();
+    await setStorageItem('epicCheck', false);
+    withAccess(runner, ['fab']);
+    await runner.runFreeGamesChecks();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabGames')).toBeNull();
+    expect(await getStorageItem(HEALTH_KEYS[Platforms.Fab])).toBeNull();
   });
 
   it("lists Prime Gaming's offers and claims none, so no code is revealed", async () => {
@@ -6734,5 +9859,1897 @@ describe('skip rules', () => {
     const result = await runner.readRunResult();
 
     expect(result.waitingCount).toBe(1);
+  });
+});
+
+describe('a sign-out in list-only mode', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it("needs the user only for a day after that store's card was claimed", async () => {
+    const runner = Object.create(background);
+    withAccess(runner, []);
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('steamLoggedIn', false);
+
+    expect((await runner.readRunResult()).needsYou).toBe(true);
+
+    await setStorageItem('listOnly', true);
+    expect((await runner.readRunResult()).needsYou).toBe(false);
+
+    await setStorageItem('cardClaimAt', { [Platforms.Steam]: new Date().toISOString() });
+    expect((await runner.readRunResult()).needsYou).toBe(true);
+  });
+});
+
+describe('a code that waits to be redeemed', () => {
+  const waiting = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://example.com/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('keeps needsYou true with no store problem, and clears it with the list', async () => {
+    const runner = Object.create(background);
+    withAccess(runner, []);
+    await setStorageItem('pendingRedemptions', [waiting]);
+
+    expect((await runner.readRunResult()).needsYou).toBe(true);
+
+    await setStorageItem('pendingRedemptions', []);
+
+    expect((await runner.readRunResult()).needsYou).toBe(false);
+  });
+});
+
+describe('claim warnings after an update, and a store switched off', () => {
+  const warnAt = (platform: Platforms, stage: 'check' | 'claim') =>
+    recordHealthError(platform, 'captcha', 'x', new Date(), stage);
+  const healthOf = async (platform: Platforms, stage: 'check' | 'claim') =>
+    await getStorageItem<PlatformHealth>(healthKey(platform, stage));
+  const badge = () => vi.mocked(fakeBrowser.action.setBadgeText as never) as unknown as ReturnType<typeof vi.fn>;
+  const lastBadgeText = () => badge().mock.calls.at(-1)?.[0]?.text;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  describe('the update', () => {
+    const updateRunner = () => Object.create(background);
+
+    // Fab's too: a reload of the 4.4 test build kept a "Store changed" from before the licence-agreement fix (Dec 21 2026).
+    it('sets aside the Epic, Steam and Fab claim warnings, leaves check warnings, and logs it', async () => {
+      await warnAt(Platforms.Epic, 'claim');
+      await warnAt(Platforms.Steam, 'claim');
+      await warnAt(Platforms.Fab, 'claim');
+      await warnAt(Platforms.Epic, 'check');
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('update');
+      expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedWhy).toBe('update');
+      expect((await healthOf(Platforms.Fab, 'claim'))?.dismissedWhy).toBe('update');
+      expect((await healthOf(Platforms.Epic, 'check'))?.dismissedAt).toBeUndefined();
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain('claim warnings from 4.3.3 set aside after the update');
+    });
+
+    it('logs nothing about it when there is nothing to set aside', async () => {
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect((await readActivityLog()).map((entry) => entry.text)).toEqual([`updated from 4.3.3 to ${fakeBrowser.runtime.getManifest().version}`]);
+    });
+
+    it('shows the update text when nothing needs the user', async () => {
+      await warnAt(Platforms.Epic, 'claim');
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).toBe(t('badgeUpdated'));
+    });
+
+    it('shows "!" when a check warning still needs the user', async () => {
+      await warnAt(Platforms.Epic, 'check');
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).toBe('!');
+    });
+
+    it('shows "!" for a recorded sign-out', async () => {
+      await setStorageItem('epicLoggedIn', false);
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).toBe('!');
+    });
+
+    it('shows the update text when the run result cannot be worked out', async () => {
+      const runner = updateRunner();
+      runner.readRunResult = async () => { throw new Error('boom'); };
+
+      await runner.handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(lastBadgeText()).toBe(t('badgeUpdated'));
+    });
+
+    it('sets the second record aside when the first fails', async () => {
+      await warnAt(Platforms.Steam, 'claim');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValueOnce(new Error('quota'));
+
+      await updateRunner().handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedWhy).toBe('update');
+      const log = (await readActivityLog()).map((entry) => entry.text);
+      expect(log).toContainEqual(expect.stringMatching(/^error in setAsideClaimWarningsAfterUpdate/));
+      expect(log).toContain('claim warnings from 4.3.3 set aside after the update');
+    });
+
+    it('goes on with the update when setting aside fails, and logs the error', async () => {
+      const runner = updateRunner();
+      const uninstall = vi.spyOn(fakeBrowser.runtime, 'setUninstallURL' as never).mockResolvedValue(undefined as never);
+      uninstall.mockClear();
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValueOnce(new Error('quota'));
+
+      await runner.handleInstall({ reason: 'update', previousVersion: '4.3.3' });
+
+      expect(uninstall).toHaveBeenCalledTimes(1);
+      expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in setAsideClaimWarningsAfterUpdate/));
+    });
+  });
+
+  describe('the storage listener', () => {
+    function listenerRunner() {
+      const runner = Object.create(background);
+      for (const name of ['handleCounterChange', 'handleNotifySwitch', 'handlePrimeSwitchOn', 'handleStoreSwitchOff']) {
+        runner[name] = vi.fn().mockResolvedValue(undefined);
+      }
+      return runner;
+    }
+
+    it('still calls the counter, notify and Prime handlers under their conditions', async () => {
+      const runner = listenerRunner();
+
+      await runner.handleStorageChange({
+        counter: { newValue: 2, oldValue: 1 },
+        notifyNewGames: { newValue: true },
+        primeGamingCheck: { newValue: true, oldValue: false },
+      }, 'local');
+
+      expect(runner.handleCounterChange).toHaveBeenCalledTimes(1);
+      expect(runner.handleNotifySwitch).toHaveBeenCalledWith(true);
+      expect(runner.handlePrimeSwitchOn).toHaveBeenCalledTimes(1);
+      expect(runner.handleStoreSwitchOff).not.toHaveBeenCalled();
+    });
+
+    it('calls none of them for another area, or for Prime that was on already', async () => {
+      const runner = listenerRunner();
+
+      await runner.handleStorageChange({ counter: { newValue: 2 }, steamCheck: { newValue: false } }, 'sync');
+      await runner.handleStorageChange({ primeGamingCheck: { newValue: true, oldValue: true } }, 'local');
+
+      expect(runner.handleCounterChange).not.toHaveBeenCalled();
+      expect(runner.handlePrimeSwitchOn).not.toHaveBeenCalled();
+      expect(runner.handleStoreSwitchOff).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('an Epic sign-in that turned into a sign-out', () => {
+    const changed = async (newValue: unknown, oldValue: unknown) => {
+      await Object.create(background).handleStorageChange({ epicLoggedIn: { newValue, oldValue } }, 'local');
+    };
+
+    it('is recorded with its time', async () => {
+      await setStorageItem('epicSignOuts', null);
+
+      await changed(false, true);
+
+      const record = await getStorageItem<string[]>('epicSignOuts');
+      expect(record).toHaveLength(1);
+      expect(Date.now() - Date.parse(record![0])).toBeLessThan(60_000);
+    });
+
+    // The 12-hour recheck clears the stored sign-out before its tab reads the header again: a sign-out
+    // found then was already recorded.
+    it('is not recorded from no answer, or from a sign-out stored again', async () => {
+      await setStorageItem('epicSignOuts', null);
+
+      await changed(false, null);
+      await changed(false, undefined);
+      await changed(false, false);
+      await changed(true, false);
+
+      expect(await getStorageItem('epicSignOuts')).toBeNull();
+    });
+  });
+
+  describe('a store switched off', () => {
+    const flags = [
+      ['steamCheck', Platforms.Steam],
+      ['epicCheck', Platforms.Epic],
+      ['fabCheck', Platforms.Fab],
+      ['gogCheck', Platforms.GOG],
+      ['indieGalaCheck', Platforms.IndieGala],
+      ['primeGamingCheck', Platforms.PrimeGaming],
+    ] as const;
+
+    const changed = async (key: string, newValue: boolean, oldValue: boolean) => {
+      await Object.create(background).handleStorageChange({ [key]: { newValue, oldValue } }, 'local');
+    };
+
+    it.each(flags)('%s going false sets aside both its records', async (key, platform) => {
+      await warnAt(platform, 'check');
+      await warnAt(platform, 'claim');
+
+      await changed(key, false, true);
+
+      expect((await healthOf(platform, 'check'))?.dismissedWhy).toBe('storeOff');
+      expect((await healthOf(platform, 'claim'))?.dismissedWhy).toBe('storeOff');
+      expect((await readActivityLog()).map((entry) => entry.text)).toContain(`${platform} warnings set aside: its switch went off`);
+    });
+
+    it.each(flags)('%s going true sets nothing aside', async (key, platform) => {
+      await warnAt(platform, 'check');
+      await warnAt(platform, 'claim');
+
+      await changed(key, true, false);
+
+      expect((await healthOf(platform, 'check'))?.dismissedAt).toBeUndefined();
+      expect((await healthOf(platform, 'claim'))?.dismissedAt).toBeUndefined();
+    });
+
+    // Fab is a store under Epic: Epic's switch going off turns it off too.
+    it("epicCheck going false sets Fab's records aside as well", async () => {
+      await setStorageItem('fabCheck', true);
+      await warnAt(Platforms.Fab, 'check');
+      await warnAt(Platforms.Fab, 'claim');
+
+      await changed('epicCheck', false, true);
+
+      expect((await healthOf(Platforms.Fab, 'check'))?.dismissedWhy).toBe('storeOff');
+      expect((await healthOf(Platforms.Fab, 'claim'))?.dismissedWhy).toBe('storeOff');
+      const lines = (await readActivityLog()).map((entry) => entry.text);
+      expect(lines).toContain("Fab warnings set aside: Epic's switch went off");
+      expect(lines).not.toContain('Fab warnings set aside: its switch went off');
+    });
+
+    it('sets Fab aside once when Epic and Fab go off in one change', async () => {
+      const runner = Object.create(background);
+      runner.handleStoreSwitchOff = vi.fn().mockResolvedValue(undefined);
+
+      await runner.handleStorageChange({ epicCheck: { newValue: false, oldValue: true }, fabCheck: { newValue: false, oldValue: true } }, 'local');
+
+      expect(runner.handleStoreSwitchOff.mock.calls).toEqual([[Platforms.Epic], [Platforms.Fab]]);
+    });
+
+    it('leaves the other stores alone and logs nothing when nothing was set aside', async () => {
+      await warnAt(Platforms.Steam, 'claim');
+
+      await changed('gogCheck', false, true);
+
+      expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedAt).toBeUndefined();
+      expect(await readActivityLog()).toEqual([]);
+    });
+
+    it('clears a "!" that came from a recorded sign-out of the store switched off', async () => {
+      await setStorageItem('gogLoggedIn', false);
+      await setStorageItem('gogCheck', true);
+      const runner = Object.create(background);
+      await runner.showRunResult();
+      expect(lastBadgeText()).toBe('!');
+      await setStorageItem('gogCheck', false);
+
+      await runner.handleStoreSwitchOff(Platforms.GOG);
+
+      expect(lastBadgeText()).not.toBe('!');
+      expect(await readActivityLog()).toEqual([]);
+    });
+
+    it('sets the second record aside when the first fails', async () => {
+      await warnAt(Platforms.Epic, 'claim');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValueOnce(new Error('quota'));
+
+      await Object.create(background).handleStoreSwitchOff(Platforms.Epic);
+
+      expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('storeOff');
+      expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in handleStoreSwitchOff/));
+    });
+
+    it('logs a failure and does not throw', async () => {
+      const runner = Object.create(background);
+      runner.showRunResult = async () => { throw new Error('boom'); };
+      await warnAt(Platforms.Epic, 'claim');
+
+      await expect(runner.handleStoreSwitchOff(Platforms.Epic)).resolves.toBeUndefined();
+
+      expect((await readActivityLog()).map((entry) => entry.text)).toContainEqual(expect.stringMatching(/^error in handleStoreSwitchOff/));
+    });
+
+    it('works the badge out again outside a run, not during one', async () => {
+      const runner = Object.create(background);
+      const shown = vi.spyOn(runner, 'showRunResult').mockResolvedValue(undefined);
+      await warnAt(Platforms.Epic, 'claim');
+
+      runner.isRunInProgress = true;
+      await runner.handleStoreSwitchOff(Platforms.Epic);
+      expect(shown).not.toHaveBeenCalled();
+
+      await warnAt(Platforms.Steam, 'claim');
+      runner.isRunInProgress = false;
+      await runner.handleStoreSwitchOff(Platforms.Steam);
+      expect(shown).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe('dismissHealthWarning', () => {
+  const warnAt = (platform: Platforms, stage: 'check' | 'claim') =>
+    recordHealthError(platform, 'captcha', 'x', new Date(), stage);
+  const healthOf = async (platform: Platforms, stage: 'check' | 'claim') =>
+    await getStorageItem<PlatformHealth>(healthKey(platform, stage));
+  const dismiss = (data: unknown, runner = Object.create(background)) =>
+    runner.handleMessage({ target: 'background', action: 'dismissHealthWarning', data });
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('sets aside both stages of the store, leaves the others, and logs it', async () => {
+    await warnAt(Platforms.Epic, 'check');
+    await warnAt(Platforms.Epic, 'claim');
+    await warnAt(Platforms.Steam, 'claim');
+
+    await dismiss({ platform: Platforms.Epic });
+
+    expect((await healthOf(Platforms.Epic, 'check'))?.dismissedWhy).toBe('dismissed');
+    expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('dismissed');
+    expect((await healthOf(Platforms.Steam, 'claim'))?.dismissedAt).toBeUndefined();
+    expect((await readActivityLog()).map((entry) => entry.text)).toContain(`${Platforms.Epic} warning dismissed`);
+  });
+
+  it('keeps an error newer than the one the dialog showed', async () => {
+    const shown = await recordHealthError(Platforms.Epic, 'captcha', 'x', new Date(Date.now() - 60_000), 'claim');
+    await warnAt(Platforms.Epic, 'check');
+
+    await dismiss({ platform: Platforms.Epic, at: shown.lastError?.at });
+
+    expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedWhy).toBe('dismissed');
+    expect((await healthOf(Platforms.Epic, 'check'))?.dismissedAt).toBeUndefined();
+  });
+
+  it.each([{ platform: 'Nope' }, { platform: 5 }, {}, undefined])('ignores %j', async (data) => {
+    await warnAt(Platforms.Epic, 'claim');
+
+    await dismiss(data);
+
+    expect((await healthOf(Platforms.Epic, 'claim'))?.dismissedAt).toBeUndefined();
+    expect(await readActivityLog()).toEqual([]);
+  });
+
+  it('works the badge out again outside a run, not during one', async () => {
+    const runner = Object.create(background);
+    const shown = vi.spyOn(runner, 'showRunResult').mockResolvedValue(undefined);
+    await warnAt(Platforms.Epic, 'claim');
+
+    runner.isRunInProgress = true;
+    await dismiss({ platform: Platforms.Epic }, runner);
+    expect(shown).not.toHaveBeenCalled();
+
+    runner.isRunInProgress = false;
+    await dismiss({ platform: Platforms.Epic }, runner);
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('claim warning of a game that is gone or settled', () => {
+  const CLAIM_KEY = healthKey(Platforms.Epic, 'claim');
+  const STEAM_CLAIM_KEY = healthKey(Platforms.Steam, 'claim');
+  const STEAM_PAGE = (ids: number[]) => `<div id="search_result_container">${ids.map((id) =>
+    `<a class="search_result_row" href="https://store.steampowered.com/app/${id}/G/"><span class="title">G${id}</span></a>`).join('')}</div>`;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function epicRunner() {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.claimGames = async () => {};
+    runner.openEpicProductKeys = async () => new Set();
+    return runner;
+  }
+
+  const claimHealth = async (key = CLAIM_KEY) => await getStorageItem<PlatformHealth>(key);
+  const warn = (problem: 'captcha' | 'notFree' | 'unfinished', game?: string) =>
+    recordHealthError(Platforms.Epic, problem, 'x', new Date(), 'claim', game);
+
+  describe('Epic, list only', () => {
+    it('sets aside the warning of a game that is no longer listed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha', 'p/last-weeks-game');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+      expect((await readActivityLog()).at(-1)?.text).toBe('Epic Games claim warning set aside: its game (p/last-weeks-game) is no longer listed or is settled');
+    });
+
+    it.each([
+      ['claimed', async () => setStorageItem('epicClaimed', ['p/home-19212a'])],
+      ['unavailable here', async () => setStorageItem('epicUnavailable', ['p/home-19212a'])],
+    ])('sets aside the warning of a listed game that is %s', async (_name, settle) => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await settle();
+      await warn('unfinished', 'p/home-19212a');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    });
+
+    it('sets aside the warning of a listed game Epic marks not available', async () => {
+      vi.stubGlobal('fetch', epicSources({
+        curated: curatedAnswer('bread-and-fred-1db362'),
+        sales: blockedSalesAnswer({ 'bread-and-fred-1db362': ['BR'] }),
+        country: 'BR',
+      }));
+      await warn('captcha', 'p/bread-and-fred-1db362');
+
+      await epicRunner().getEpicGamesList(false, false, true);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    });
+
+    it.each(['captcha', 'notFree'] as const)('keeps a %s warning of a listed, unsettled game', async (problem) => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn(problem, 'p/home-19212a');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedAt).toBeUndefined();
+    });
+
+    it('keeps a warning that names no game', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha');
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect((await claimHealth())?.dismissedAt).toBeUndefined();
+    });
+
+    it('sets nothing aside when an extra source failed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a'), sales: () => new Response('', { status: 400 }) }));
+      await setStorageItem('epicSalesCheck', true);
+      await warn('captcha', 'p/last-weeks-game');
+
+      await expect(epicRunner().getEpicGamesList(false, false, true)).rejects.toThrow();
+
+      expect((await claimHealth())?.dismissedAt).toBeUndefined();
+    });
+
+    it('forgets unavailable games Epic stopped listing', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await setStorageItem('epicUnavailable', ['p/last-weeks-game', 'p/home-19212a']);
+
+      await epicRunner().getEpicGamesList(false);
+
+      expect(await getStorageItem('epicUnavailable')).toEqual(['p/home-19212a']);
+    });
+
+    it('keeps the unavailable marks when an extra source failed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a'), sales: () => new Response('', { status: 400 }) }));
+      await setStorageItem('epicSalesCheck', true);
+      await setStorageItem('epicUnavailable', ['p/last-weeks-game']);
+
+      await expect(epicRunner().getEpicGamesList(false, false, true)).rejects.toThrow();
+
+      expect(await getStorageItem('epicUnavailable')).toEqual(['p/last-weeks-game']);
+    });
+  });
+
+  describe('when the rule cannot run', () => {
+    afterEach(() => {
+      vi.mocked(health.setAsideHealth).mockRestore();
+    });
+
+    it('still lists Epic and claims', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha', 'p/last-weeks-game');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValue(new Error('storage broke'));
+      const runner = epicRunner();
+      const claimGames = vi.fn(async () => {});
+      runner.claimGames = claimGames;
+
+      await runner.getEpicGamesList(true);
+
+      expect(claimGames).toHaveBeenCalledTimes(1);
+    });
+
+    it('still claims on Steam', async () => {
+      await recordHealthError(Platforms.Steam, 'unfinished', 'x', new Date(), 'claim', '77');
+      vi.spyOn(health, 'setAsideHealth').mockRejectedValue(new Error('storage broke'));
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes('/dynamicstore/userdata/')
+              ? new Response(JSON.stringify({ rgOwnedApps: [] }), { status: 200 })
+              : new Response(STEAM_PAGE([10]), { status: 200 })));
+      const runner = Object.create(background);
+      const claimSteamGames = vi.fn(async () => {});
+      runner.claimSteamGames = claimSteamGames;
+
+      await runner.getSteamGamesList(true);
+
+      expect(claimSteamGames).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // A claim tab can report another game between the rule's read of the warning and its write.
+  it('keeps an error for another game recorded after the rule decided', async () => {
+    await warn('captcha', 'p/gone');
+    const runner = epicRunner();
+    runner.openEpicProductKeys = async () => {
+      await warn('unfinished', 'p/home-19212a');
+      return new Set();
+    };
+
+    await runner.setAsideStaleClaimWarning(Platforms.Epic, new Set(['p/home-19212a']), new Set());
+
+    const stored = await claimHealth();
+    expect(stored?.dismissedAt).toBeUndefined();
+    expect(activeProblem(stored)?.game).toBe('p/home-19212a');
+  });
+
+  it('works the badge out again outside a run, not during one', async () => {
+    const runner = epicRunner();
+    const shown = vi.spyOn(runner, 'showRunResult').mockResolvedValue(undefined);
+    await warn('captcha', 'p/gone');
+
+    runner.isRunInProgress = true;
+    await runner.setAsideStaleClaimWarning(Platforms.Epic, new Set(['p/home-19212a']), new Set());
+    expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    expect(shown).not.toHaveBeenCalled();
+
+    await recordHealthError(Platforms.Epic, 'captcha', 'x', new Date(Date.now() + 1000), 'claim', 'p/gone');
+    runner.isRunInProgress = false;
+    await runner.setAsideStaleClaimWarning(Platforms.Epic, new Set(['p/home-19212a']), new Set());
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the warning of a game whose claim tab is open', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+    await warn('captcha', 'p/last-weeks-game');
+    const runner = epicRunner();
+    runner.openEpicProductKeys = async () => new Set(['p/last-weeks-game']);
+
+    await runner.getEpicGamesList(false);
+
+    expect((await claimHealth())?.dismissedAt).toBeUndefined();
+  });
+
+  it('writes epicUnavailable only when pruning removes something', async () => {
+    vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+    await setStorageItem('epicUnavailable', ['p/home-19212a']);
+    const write = vi.spyOn(storage, 'setItem');
+
+    await epicRunner().getEpicGamesList(false);
+
+    expect(write.mock.calls.filter(([key]) => String(key).endsWith('epicUnavailable'))).toEqual([]);
+  });
+
+  describe('Epic, claiming', () => {
+    it('sets aside the warning of a game that is no longer listed', async () => {
+      vi.stubGlobal('fetch', epicSources({ curated: curatedAnswer('home-19212a') }));
+      await warn('captcha', 'p/last-weeks-game');
+
+      await epicRunner().getEpicGamesList(true);
+
+      expect((await claimHealth())?.dismissedWhy).toBe('gameGone');
+    });
+  });
+
+  describe('Steam', () => {
+    function steamRunner(ids: number[], owned: number[] = []) {
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes('/dynamicstore/userdata/')
+              ? new Response(JSON.stringify({ rgOwnedApps: owned }), { status: 200 })
+              : new Response(STEAM_PAGE(ids), { status: 200 })));
+      return Object.create(background);
+    }
+    const steamWarn = (game?: string) => recordHealthError(Platforms.Steam, 'unfinished', 'x', new Date(), 'claim', game);
+
+    it('sets aside the warning of a game no longer listed', async () => {
+      await steamWarn('77');
+
+      await steamRunner([10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+
+    it('sets aside the warning of a listed game the account owns', async () => {
+      await steamWarn('10');
+
+      await steamRunner([10], [10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+
+    it('keeps the warning of a listed game not yet claimed', async () => {
+      await steamWarn('10');
+
+      await steamRunner([10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedAt).toBeUndefined();
+    });
+
+    it('keeps a warning that names no game', async () => {
+      await steamWarn();
+
+      await steamRunner([10]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedAt).toBeUndefined();
+    });
+
+    it('treats an empty list as every game gone', async () => {
+      await steamWarn('10');
+
+      await steamRunner([]).getSteamGamesList(false);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+
+    it("applies the same rule to a store page's list", async () => {
+      await steamWarn('77');
+      const runner = Object.create(background);
+
+      await runner.storeSteamPageList([{ title: 'G10', link: 'https://store.steampowered.com/app/10/G/', img: '', platform: Platforms.Steam }], null);
+
+      expect((await claimHealth(STEAM_CLAIM_KEY))?.dismissedWhy).toBe('gameGone');
+    });
+  });
+});
+
+// A checkout that navigates the tab away ends the claim script (#403, #412). Epic sends a session it no longer
+// accepts from "Get" to its sign-in page: that is a sign-out, not an unfinished claim.
+describe('a claim tab whose page was left', () => {
+  const TAB_ID = 7;
+  const GAME = epicLink('page-left-game');
+  const NOTE = 'Get 0s > page left 5s';
+  const SIGN_IN = 'https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fstore.epicgames.com%2F';
+  const logTexts = async () => (await readActivityLog()).map((entry) => entry.text);
+  const claimError = async () =>
+    (await getStorageItem<PlatformHealth>(healthKey(Platforms.Epic, 'claim')))?.lastError ?? null;
+
+  // `addresses` are what the tab shows on each look; null once it is closed. The last one repeats.
+  function leftTab(addresses: (string | null)[]) {
+    const runner = Object.create(background);
+    let clock = 0;
+    let looks = 0;
+    runner.setBadgeText = async () => {};
+    runner.wait = async (ms: number) => { clock += ms; };
+    vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation((async (tabId: number) => {
+      const url = addresses[Math.min(looks++, addresses.length - 1)];
+      if (url === null) throw new Error(`No tab with id: ${tabId}.`);
+      return { id: tabId, url, status: url === GAME ? 'loading' : 'complete', active: true };
+    }) as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const leave = () => runner.handleMessage(
+      { target: 'background', action: 'epicClaimPageLeft', data: { note: NOTE } },
+      { tab: { id: TAB_ID }, url: GAME } as never,
+    );
+    return { runner, leave, remove, now: () => clock };
+  }
+
+  beforeEach(async () => {
+    await setStorageItem('epicLoggedIn', true);
+    await setStorageItem('epicClaimAttempts', { [GAME]: new Date().toISOString() });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('records Epic signed out, frees the game for the next run and closes the tab on the sign-in page', async () => {
+    const { leave, remove } = leftTab([SIGN_IN]);
+
+    await leave();
+
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+    expect(await getStorageItem('epicClaimAttempts')).toEqual({});
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(await claimError()).toBeNull();
+    expect(await logTexts()).toContain(
+      `Epic Games claim store.epicgames.com/en-US/p/page-left-game: signed out after "Get" (${NOTE}), so not claimed`);
+  });
+
+  // The stalled-checkout fix brought it forward: closing it selects the tab the user was on, as closeTab does.
+  it('selects the user\'s tab again when it closes a brought-forward tab on the sign-in page', async () => {
+    const { runner, leave } = leftTab([SIGN_IN]);
+    runner.stalledCheckoutReturnTabs = new Map([[TAB_ID, 3]]);
+    const update = vi.spyOn(fakeBrowser.tabs, 'update').mockResolvedValue(undefined as never);
+
+    await leave();
+
+    expect(update).toHaveBeenCalledWith(3, { active: true });
+    expect(runner.stalledCheckoutReturnTabs.has(TAB_ID)).toBe(false);
+  });
+
+  it('waits for the tab to move off the game\'s page before it reads where it went', async () => {
+    const { leave } = leftTab([GAME, GAME, GAME, SIGN_IN]);
+
+    await leave();
+
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  // Firefox can show a tab's next page as an empty address or about:blank, marked complete, before it loads.
+  it.each([[''], ['about:blank']])('waits past a tab that shows %j before its next page', async (blank) => {
+    const { leave } = leftTab([blank, SIGN_IN]);
+
+    await leave();
+
+    expect(await getStorageItem('epicLoggedIn')).toBe(false);
+  });
+
+  it('records the claim unfinished, with the page the tab landed on, anywhere else', async () => {
+    const { leave, remove } = leftTab(['https://store.epicgames.com/en-US/?redirected=1']);
+
+    await leave();
+
+    expect(await claimError()).toMatchObject({
+      problem: 'unfinished',
+      detailKey: 'healthEpicCheckoutUnfinished',
+      detail: `${NOTE}; landed on store.epicgames.com/en-US/`,
+    });
+    expect(await getStorageItem('epicLoggedIn')).toBe(true);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('records the claim unfinished when the tab was closed', async () => {
+    const { leave } = leftTab([null]);
+
+    await leave();
+
+    expect(await claimError()).toMatchObject({ problem: 'unfinished', detail: `${NOTE}; tab closed` });
+  });
+
+  it('stops waiting after 10 s and names the page the tab still shows', async () => {
+    const { leave, now } = leftTab([GAME]);
+
+    await leave();
+
+    expect(now()).toBeLessThanOrEqual(10_000);
+    expect(await claimError()).toMatchObject({
+      problem: 'unfinished',
+      detail: `${NOTE}; landed on store.epicgames.com/en-US/p/page-left-game`,
+    });
+  });
+});
+
+// The popup's opening already used recheckLogins' throttle, so "Log in" stayed after "Allow access" until a run
+// (#405): the lookup sees the session only once the country's site is allowed.
+describe('allowing the country\'s Luna site', () => {
+  const SITE = 'luna.amazon.de';
+
+  function grantRunner() {
+    const runner = Object.create(background);
+    withAccess(runner, ['primeGaming', SITE]);
+    const recheck = vi.fn().mockResolvedValue(undefined);
+    runner.runPrimeRecheck = recheck;
+    return { runner, recheck };
+  }
+
+  beforeEach(async () => {
+    await setStorageItem('primeGamingCheck', true);
+    await setStorageItem(PRIME_REGIONAL_HOST_KEY, SITE);
+    await setStorageItem('primeGamingLoggedIn', false);
+  });
+
+  it('runs when the browser reports a grant', async () => {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    runner.completePendingAccessRequest = async () => {};
+    runner.completePendingNotificationsRequest = async () => {};
+    runner.handleLunaSiteGranted = vi.fn(async () => {});
+    let reportGrant: (added: { origins?: string[] }) => void = () => {};
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue({ addListener: (listener: typeof reportGrant) => { reportGrant = listener; } } as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue({ addListener: () => {} } as never);
+    await runner.main();
+
+    reportGrant({ origins: [`https://${SITE}/*`] });
+
+    expect(runner.handleLunaSiteGranted).toHaveBeenCalledWith({ origins: [`https://${SITE}/*`] });
+  });
+
+  it('checks the Prime Gaming sign-in again at once', async () => {
+    const { runner, recheck } = grantRunner();
+
+    await runner.handleLunaSiteGranted({ origins: [`https://${SITE}/*`] });
+
+    expect(recheck).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['another country\'s site', { origins: ['https://luna.amazon.fr/*'] }, async () => {}],
+    ['another store\'s access', { origins: ['https://www.gog.com/*'] }, async () => {}],
+    ['a permission, not a site', { permissions: ['notifications'] }, async () => {}],
+    ['Prime Gaming already signed in', { origins: [`https://${SITE}/*`] }, () => setStorageItem('primeGamingLoggedIn', true)],
+    ['Prime Gaming switched off', { origins: [`https://${SITE}/*`] }, () => setStorageItem('primeGamingCheck', false)],
+  ])('does nothing for %s', async (_name, added, prepare) => {
+    await prepare();
+    const { runner, recheck } = grantRunner();
+
+    await runner.handleLunaSiteGranted(added);
+
+    expect(recheck).not.toHaveBeenCalled();
+  });
+
+  it('does nothing during a run, which reads the sign-in itself', async () => {
+    const { runner, recheck } = grantRunner();
+    runner.isRunInProgress = true;
+
+    await runner.handleLunaSiteGranted({ origins: [`https://${SITE}/*`] });
+
+    expect(recheck).not.toHaveBeenCalled();
+  });
+
+  it('checks again after a recheck already going, which started without the site', async () => {
+    const { runner, recheck } = grantRunner();
+    let finishEarlier = () => {};
+    recheck.mockReturnValueOnce(new Promise<void>((resolve) => { finishEarlier = resolve; }));
+    const earlier = runner.recheckPrimeLogin();
+
+    const granted = runner.handleLunaSiteGranted({ origins: [`https://${SITE}/*`] });
+    await Promise.resolve();
+    expect(recheck).toHaveBeenCalledOnce();
+    finishEarlier();
+    await earlier;
+    await granted;
+
+    expect(recheck).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('recording Epic orders', () => {
+  const KEY = 'epicRecentOrders';
+  const MINUTE = 60_000;
+  const CLOCK = 1_800_000_000_000;
+
+  beforeEach(() => fakeBrowser.reset());
+
+  function runnerAt(time: () => number) {
+    const runner = Object.create(background);
+    runner.now = time;
+    return runner;
+  }
+  const placeOrder = (runner: typeof background) =>
+    runner.handleMessage({ target: 'background', action: 'epicOrderPlaced' }, { tab: { id: 7 } } as never);
+
+  it('stores the time of an order and drops the ones past the window', async () => {
+    await setStorageItem(KEY, [CLOCK - 6 * MINUTE, CLOCK - 2 * MINUTE]);
+
+    await placeOrder(runnerAt(() => CLOCK));
+
+    expect(await getStorageItem(KEY)).toEqual([CLOCK - 2 * MINUTE, CLOCK]);
+  });
+
+  it('keeps both orders when two arrive at once', async () => {
+    let tick = CLOCK;
+    const runner = runnerAt(() => tick++);
+
+    await Promise.all([placeOrder(runner), placeOrder(runner)]);
+
+    expect(await getStorageItem(KEY)).toEqual([CLOCK, CLOCK + 1]);
+  });
+
+  it('replaces a corrupt stored value', async () => {
+    await setStorageItem(KEY, 'not a list');
+
+    await placeOrder(runnerAt(() => CLOCK));
+
+    expect(await getStorageItem(KEY)).toEqual([CLOCK]);
+  });
+
+  it('reads the orders still inside the window', async () => {
+    await setStorageItem(KEY, [CLOCK - 9 * MINUTE, CLOCK - MINUTE, 'x', CLOCK + MINUTE]);
+
+    expect(await runnerAt(() => CLOCK).readEpicOrders()).toEqual([CLOCK - MINUTE]);
+  });
+
+  it('reads no orders when none are stored', async () => {
+    expect(await runnerAt(() => CLOCK).readEpicOrders()).toEqual([]);
+  });
+});
+
+describe('Fab switched on', () => {
+  type Listener = (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, area: string) => void;
+
+  async function startBackground() {
+    const runner = Object.create(background);
+    runner.watchErrors = () => {};
+    runner.syncContentScripts = async () => {};
+    runner.initializeAlarms = async () => {};
+    runner.clearUnfinishedRun = async () => {};
+    const permissionEvent = { addListener: () => {} };
+    vi.spyOn(fakeBrowser.permissions, 'onAdded', 'get').mockReturnValue(permissionEvent as never);
+    vi.spyOn(fakeBrowser.permissions, 'onRemoved', 'get').mockReturnValue(permissionEvent as never);
+    let onChanged: Listener | undefined;
+    vi.spyOn(fakeBrowser.storage.onChanged, 'addListener').mockImplementation(((listener: Listener) => { onChanged = listener; }) as never);
+    const switchedOn = vi.spyOn(runner, 'handleFabSwitchOn');
+    await runner.main();
+    return { onChanged: onChanged!, switchedOn };
+  }
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await setStorageItem('visiblePlatforms', ['Steam']);
+    await setStorageItem('fabCheck', true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('adds Fab to a saved chip list from the background, and leaves an unsaved one unsaved', async () => {
+    for (const oldValue of [false, undefined]) {
+      await setStorageItem('visiblePlatforms', ['Steam']);
+      const { onChanged, switchedOn } = await startBackground();
+
+      onChanged({ fabCheck: { oldValue, newValue: true } }, 'local');
+
+      await vi.waitFor(async () => expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam', 'Fab']));
+      expect(switchedOn).toHaveBeenCalledOnce();
+      expect(await getStorageItem('claimedVisiblePlatforms')).toBeNull();
+    }
+  });
+
+  it('adds Fab only once', async () => {
+    const runner = Object.create(background);
+    await runner.handleFabSwitchOn();
+    await runner.handleFabSwitchOn();
+
+    expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam', 'Fab']);
+  });
+
+  it('does nothing for a switch that was already on, or a change outside local storage', async () => {
+    const { onChanged, switchedOn } = await startBackground();
+
+    onChanged({ fabCheck: { oldValue: true, newValue: true } }, 'local');
+    onChanged({ fabCheck: { oldValue: false, newValue: true } }, 'sync');
+    onChanged({ fabCheck: { oldValue: true, newValue: false } }, 'local');
+
+    expect(switchedOn).not.toHaveBeenCalled();
+    expect(await getStorageItem('visiblePlatforms')).toEqual(['Steam']);
+  });
+});
+
+describe('Fab claims', () => {
+  type Listing = { uid: string; title: string; licenses: { slug: string; offerId: string }[] };
+  const TAB_ID = 41;
+  const listings: Listing[] = fabBlade.tiles.map((tile: { listing: Listing }) => tile.listing);
+  const UIDS = listings.map((listing) => listing.uid);
+  const fabLink = (uid: string) => `https://www.fab.com/listings/${uid}`;
+  const listedAssets = () => listings.map((listing) => ({ title: listing.title, platform: Platforms.Fab, link: fabLink(listing.uid), img: '' }));
+  const answer = (status: number, body: unknown = null): FabPageResponse => ({ status, body, challenged: false });
+
+  // The blade's listings are the week's batch: discounted to 0 from a list price, which Fab sells through its checkout.
+  // Most tests here answer them as listed at 0, which Fab adds to the library; the checkout tests answer the sale.
+  const listedAtZero = (listing: Listing | undefined) => listing && {
+    ...listing,
+    licenses: listing.licenses.map((licence) => ({ ...licence, priceTier: { ...(licence as { priceTier?: object }).priceTier, price: 0 } })),
+  };
+
+  // fab.com signed in, as the probe saw it on Dec 20 2026: listings-states reads the library, add-to-library answers 204.
+  // An account that hasn't accepted Fab's licence agreement accepts it when the accept call answers 2xx.
+  function signedInFab(owned: string[] = [], terms = 'accepted', acceptStatus = 200, { library = new Set(owned), isSale = false } = {}) {
+    let agreement = terms;
+    return (request: FabPageRequest): FabPageResponse => {
+      if (request.kind === 'blade') return answer(200, fabBlade);
+      if (request.kind === 'account') return answer(200, { hasAcceptedBuyerTos: agreement });
+      if (request.kind === 'agreement') return answer(200, { version: '1' });
+      if (request.kind === 'acceptAgreement') {
+        if (acceptStatus < 300) agreement = 'accepted';
+        return answer(acceptStatus);
+      }
+      if (request.kind === 'states') return answer(200, request.uids.map((uid) => ({ uid, acquired: library.has(uid) })));
+      if (request.kind === 'listing') {
+        const listing = listings.find((candidate) => candidate.uid === request.uid);
+        return answer(200, isSale ? listing : listedAtZero(listing));
+      }
+      if (isSale) return answer(400, { detail: { offerId: ['Not free.'] } });
+      library.add(request.uid);
+      return answer(204);
+    };
+  }
+
+  // The title poll is the call without args; a page request carries its request as the one arg.
+  function mockFabTab(respond: (request: FabPageRequest) => FabPageResponse, title = 'Limited-Time Free | Fab') {
+    const requests: FabPageRequest[] = [];
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (injection: { args?: unknown[] }) => {
+      const request = injection.args?.[0] as FabPageRequest | undefined;
+      if (!request) return [{ result: title }];
+      requests.push(request);
+      return [{ result: respond(request) }];
+    }) as never);
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    return { requests, executeScript, create, remove };
+  }
+
+  function fabRunner() {
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.waitForTabToLoad = async () => {};
+    runner.wait = async () => {};
+    runner.claimTabsThisRun = 0;
+    return runner;
+  }
+
+  const claimLines = async () => (await readActivityLog()).map((entry) => entry.text).filter((text) => text.startsWith('Fab claim'));
+  const logLines = async () => (await readActivityLog()).map((entry) => entry.text);
+  const claimHealth = () => getStorageItem<PlatformHealth>(healthKey(Platforms.Fab, 'claim'));
+  const linesFor = (outcome: string) => UIDS.map((uid) => `Fab claim www.fab.com/listings/${uid}: ${outcome}`);
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await setStorageItem('fabCheck', true);
+    vi.stubGlobal('fetch', respondWith(200, JSON.stringify(fabBlade)));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('claims the period in one fab.com tab and records each asset', async () => {
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create).toHaveBeenCalledWith({ url: FAB_FREE_PAGE_URL, active: false });
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(runner.claimTabsThisRun).toBe(1);
+    // The chosen licence, from the listing read just before each POST.
+    expect(requests.filter((request) => request.kind === 'add')).toEqual(listings.map((listing) => ({
+      kind: 'add', uid: listing.uid, offerId: listing.licenses.find((licence) => licence.slug === 'professional')?.offerId,
+    })));
+    expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+    expect((await getStorageItem<{ claimed?: boolean }[]>('fabGames'))?.map((game) => game.claimed)).toEqual([true, true, true]);
+    const history = (await getStorageItem<{ platform: string; title: string }[]>('claimHistory')) ?? [];
+    expect(history.filter((record) => record.platform === Platforms.Fab).map((record) => record.title).sort())
+      .toEqual(listings.map((listing) => listing.title).sort());
+    expect(await getStorageItem('counter')).toBe(3);
+    expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(await claimLines()).toEqual(linesFor('claimed'));
+  });
+
+  // The worker's own requests: the blade, and listings-states for the sign-in check.
+  function stubFabWorker(statesStatus: number) {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).startsWith(fabStatesUrl(''))
+        ? new Response(statesStatus === 200 ? '[]' : '', { status: statesStatus })
+        : new Response(JSON.stringify(fabBlade), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+  const fabStatesUrl = (uid: string) => `https://www.fab.com/i/users/me/listings-states?listing_ids=${uid}`;
+  const statesCalls = (fetchMock: ReturnType<typeof stubFabWorker>) =>
+    fetchMock.mock.calls.filter(([input]) => String(input).startsWith(fabStatesUrl('')));
+
+  it('opens no tab while Fab is recorded signed out and listings-states still says so, unless forced', async () => {
+    await setStorageItem('fabLoggedIn', false);
+    const fetchMock = stubFabWorker(401);
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(statesCalls(fetchMock).map(([input]) => String(input))).toEqual([fabStatesUrl(UIDS[0])]);
+    expect(await getStorageItem('fabLoggedIn')).toBe(false);
+    expect(await logLines()).toContain('Fab: signed out, so nothing claimed');
+
+    await runner.getFabGamesList(true, true);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(statesCalls(fetchMock)).toHaveLength(1);
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  it('learns a sign-in from listings-states on a run while recorded signed out, and claims', async () => {
+    await setStorageItem('fabLoggedIn', false);
+    const fetchMock = stubFabWorker(200);
+    const { create, requests } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(statesCalls(fetchMock)).toEqual([[fabStatesUrl(UIDS[0]),
+      expect.objectContaining({ credentials: 'include', cache: 'no-store', redirect: 'manual' })]]);
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(3);
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  it('asks listings-states nothing on a run while signed in or not yet known', async () => {
+    for (const state of [true, null]) {
+      await setStorageItem('fabLoggedIn', state);
+      const fetchMock = stubFabWorker(200);
+      mockFabTab(signedInFab());
+
+      await fabRunner().getFabGamesList(true, false);
+
+      expect(statesCalls(fetchMock)).toEqual([]);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('carries on signed out when the sign-in check fails, and logs it', async () => {
+    await setStorageItem('fabLoggedIn', false);
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).startsWith(fabStatesUrl(''))) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify(fabBlade), { status: 200 });
+    }));
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+
+    await expect(runner.getFabGamesList(true, false)).resolves.toBeUndefined();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBe(false);
+    expect(await logLines()).toContainEqual(expect.stringMatching(/^error in Fab sign-in check: /));
+    expect(await getStorageItem<unknown[]>('fabGames')).toHaveLength(3);
+  });
+
+  it('keeps the listing as it was and records "changed" when the blade reads wrong', async () => {
+    const before = listedAssets().slice(0, 1);
+    await setStorageItem('fabGames', before);
+    vi.stubGlobal('fetch', respondWith(200, JSON.stringify({ items: [] })));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    runner.runOutcomes = [];
+
+    await runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastError).toMatchObject({ problem: 'changed' });
+    expect(runner.runOutcomes).toEqual([{ platform: Platforms.Fab, outcome: 'changed' }]);
+    expect(await getStorageItem('fabGames')).toEqual(before);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('leaves an asset tried less than a day ago for tomorrow', async () => {
+    await setStorageItem('fabClaimAttempts', { [fabLink(UIDS[0])]: new Date(Date.now() - 60 * 60_000).toISOString() });
+    const { requests } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1], UIDS[2]] });
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[1], UIDS[2]]);
+    expect(Object.keys((await getStorageItem<object>('fabClaimAttempts')) ?? {}).sort()).toEqual(UIDS.map(fabLink).sort());
+    expect(await logLines()).toContain('Fab: 1 asset tried less than a day ago waits for its retry');
+  });
+
+  it('keeps the claimed record to what is listed, whatever case a uid was stored in', async () => {
+    await setStorageItem('fabClaimed', [UIDS[0].toUpperCase(), 'f0000000-0000-4000-8000-000000000000']);
+    const { requests } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1], UIDS[2]] });
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0], UIDS[1], UIDS[2]]);
+    expect((await getStorageItem<{ claimed?: boolean }[]>('fabGames'))?.map((game) => game.claimed)).toEqual([true, true, true]);
+  });
+
+  it('records signed out, clears attempts and shows "!" on a 401', async () => {
+    const { requests, remove } = mockFabTab(() => answer(401));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests).toEqual([{ kind: 'states', uids: UIDS }]);
+    expect(await getStorageItem('fabLoggedIn')).toBe(false);
+    expect(await getStorageItem('fabClaimAttempts')).toEqual({});
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(await getStorageItem('fabClaimed')).toBeNull();
+    expect(await claimHealth()).toBeNull();
+    expect(await claimLines()).toEqual(linesFor('signed-out'));
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  // Fab's own "Add to library" asks for its licence agreement first, and an add without it answered 400 (Dec 21 2026).
+  it("accepts Fab's licence agreement for an account that hasn't, once, then claims", async () => {
+    const { requests } = mockFabTab(signedInFab([], 'not_accepted'));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests.filter((request) => request.kind === 'acceptAgreement')).toEqual([{ kind: 'acceptAgreement', version: '1' }]);
+    expect(await getStorageItem('cardClaimAt')).toBeNull();
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(UIDS.length);
+    expect((await claimHealth())?.lastError ?? null).toBeNull();
+    expect(await logLines()).toContain("Fab: accepted Fab's licence agreement for the account, which Fab asks for before a first claim");
+    expect(await claimLines()).toEqual(linesFor('claimed'));
+  });
+
+  it("asks the user for Fab's licence agreement when accepting it fails, then waits a day", async () => {
+    const { requests, create } = mockFabTab(signedInFab([], 'not_accepted', 403));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(requests.map((request) => request.kind)).toEqual(['states', 'account', 'listing', 'agreement', 'acceptAgreement', 'account']);
+    expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabTerms' });
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(Object.keys(await getStorageItem<Record<string, string>>('fabClaimAttempts') ?? {})).toEqual(UIDS.map(fabLink));
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(await claimLines()).toEqual([
+      `Fab claim www.fab.com/listings/${UIDS[0]}: licence agreement not accepted (accept 403)`,
+      ...linesFor('licence agreement not accepted').slice(1),
+    ]);
+
+    await runner.getFabGamesList(true, false);
+    expect(create).toHaveBeenCalledOnce();
+
+    await runner.getFabGamesList(true, true);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("accepts Fab's licence agreement on a card's pick too", async () => {
+    await setStorageItem('fabGames', listedAssets());
+    const { requests } = mockFabTab(signedInFab([], 'not_accepted'));
+    const runner = fabRunner();
+
+    await runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(UIDS[0]) } });
+
+    expect(requests.map((request) => request.kind)).toEqual(['states', 'account', 'listing', 'agreement', 'acceptAgreement', 'account', 'add', 'states']);
+    expect(Object.keys(await getStorageItem<Record<string, string>>('cardClaimAt') ?? {})).toEqual([Platforms.Fab]);
+  });
+
+  it('records "changed" with the step and status when no asset was claimed', async () => {
+    const signedIn = signedInFab();
+    mockFabTab((request) => request.kind === 'listing' ? answer(404) : signedIn(request));
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect((await claimHealth())?.lastError).toMatchObject({ problem: 'changed', detail: 'listing 404' });
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(await claimLines()).toEqual(linesFor('failed (listing 404)'));
+  });
+
+  it('closes the tab, stamps attempts and shows no warning when the tab is closed mid-claim', async () => {
+    await setStorageItem('gogCheck', true);
+    const { remove } = mockFabTab(() => { throw new Error(`No tab with id: ${TAB_ID}.`); });
+    remove.mockRejectedValue(new Error(`No tab with id: ${TAB_ID}.`) as never);
+    const runner = fabRunner();
+    runner.getEpicGamesList = async () => {};
+    runner.getSteamGamesList = async () => {};
+    runner.checkIndieGalaWheel = async () => {};
+    runner.getIndieGalaGamesList = async () => {};
+    runner.checkPrimeGaming = async () => {};
+    const gogChecks: boolean[] = [];
+    runner.checkGog = async (_force: boolean, shouldClaim: boolean) => { gogChecks.push(shouldClaim); };
+
+    await runner.runFreeGamesChecks();
+
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(Object.keys((await getStorageItem<object>('fabClaimAttempts')) ?? {}).sort()).toEqual(UIDS.map(fabLink).sort());
+    expect(await claimHealth()).toBeNull();
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastOkAt).toEqual(expect.any(String));
+    expect(await claimLines()).toEqual(linesFor('failed (states 0)'));
+    expect(gogChecks).toEqual([true]);
+  });
+
+  it("reports \"action\" when Cloudflare's check stays for 60 s", async () => {
+    vi.useFakeTimers();
+    const { requests, executeScript, remove } = mockFabTab(signedInFab(), 'Just a moment...');
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+
+    const run = runner.runFabClaimTab(listedAssets(), { pickedByUser: false });
+    await vi.advanceTimersByTimeAsync(60_000);
+    await run;
+
+    expect(requests).toEqual([]);
+    // A title poll every 3 s, which is also what keeps Chrome's worker awake.
+    expect(executeScript).toHaveBeenCalledTimes(21);
+    expect((await claimHealth())?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabSecurityCheck' });
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(await claimLines()).toEqual(linesFor('action'));
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it("claims once Cloudflare's check passes", async () => {
+    vi.useFakeTimers();
+    let title = 'Just a moment...';
+    const requests: FabPageRequest[] = [];
+    const respond = signedInFab();
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (injection: { args?: unknown[] }) => {
+      const request = injection.args?.[0] as FabPageRequest | undefined;
+      if (!request) return [{ result: title }];
+      requests.push(request);
+      return [{ result: respond(request) }];
+    }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+
+    const run = runner.runFabClaimTab(listedAssets().slice(0, 1), { pickedByUser: false });
+    await vi.advanceTimersByTimeAsync(6_000);
+    title = 'Limited-Time Free | Fab';
+    await vi.advanceTimersByTimeAsync(10_000);
+    await run;
+
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(1);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0]]);
+  });
+
+  it("waits out Cloudflare's redirect: an unreadable title in an open tab is still the check, and the page it lands on loads first", async () => {
+    vi.useFakeTimers();
+    const events: string[] = [];
+    const titles: (string | Error)[] = ['Just a moment...', new Error('Frame with ID 0 was removed.'), 'Limited-Time Free | Fab'];
+    const respond = signedInFab();
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (injection: { args?: unknown[] }) => {
+      const request = injection.args?.[0] as FabPageRequest | undefined;
+      if (request) {
+        events.push(request.kind);
+        return [{ result: respond(request) }];
+      }
+      events.push('title');
+      const title = titles.length > 1 ? titles.shift()! : titles[0];
+      if (title instanceof Error) throw title;
+      return [{ result: title }];
+    }) as never);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => { events.push('load'); };
+    runner.claimTabsThisRun = 0;
+
+    const run = runner.runFabClaimTab(listedAssets().slice(0, 1), { pickedByUser: false });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await run;
+
+    expect(events.slice(0, 6)).toEqual(['load', 'title', 'title', 'title', 'load', 'states']);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0]]);
+    expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
+  });
+
+  it("reads an unreadable title in an open tab as no check when Cloudflare's title wasn't seen (Chrome's error page)", async () => {
+    vi.useFakeTimers();
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockRejectedValue(new Error('Frame with ID 0 is showing error page') as never);
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({ id: TAB_ID } as never);
+    vi.spyOn(fakeBrowser.tabs, 'remove').mockResolvedValue(undefined as never);
+    const runner = Object.create(background);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+
+    // No timer is advanced: a 60 s wait would leave the run pending.
+    await runner.runFabClaimTab(listedAssets(), { pickedByUser: false });
+
+    expect(executeScript).toHaveBeenCalledTimes(2);
+    expect(await claimHealth()).toBeNull();
+    expect(await claimLines()).toEqual(linesFor('failed (states 0)'));
+  });
+
+  it('keeps the worker awake while a page request waits, and stops once it settles', async () => {
+    vi.useFakeTimers();
+    const executeScript = vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((() =>
+      new Promise((resolve) => setTimeout(() => resolve([{ result: answer(200, []) }]), 10_000))) as never);
+    const runner = Object.create(background);
+    const keepAlive = vi.spyOn(runner, 'keepWorkerAlive').mockResolvedValue(undefined as never);
+    const request: FabPageRequest = { kind: 'states', uids: [UIDS[0]] };
+
+    const response = runner.fabPageRequest(TAB_ID, request);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(await response).toEqual(answer(200, []));
+    expect(executeScript).toHaveBeenCalledWith({ target: { tabId: TAB_ID }, world: 'MAIN', args: [request], func: fabRequestInMainWorld });
+    expect(keepAlive).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(keepAlive).toHaveBeenCalledTimes(3);
+  });
+
+  it("claims a card's pick through the same tab, list-only mode included", async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('fabGames', listedAssets());
+    await setStorageItem('fabClaimed', [UIDS[0].toUpperCase()]);
+    const { requests, create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    const pick = (uid: string) =>
+      runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(uid) } });
+
+    await pick(UIDS[1]);
+    await pick(UIDS[0]);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests[0]).toEqual({ kind: 'states', uids: [UIDS[1]] });
+    expect(requests.filter((request) => request.kind === 'add').map((request) => 'uid' in request && request.uid)).toEqual([UIDS[1]]);
+    expect(await getStorageItem('fabClaimed')).toEqual([UIDS[0].toUpperCase(), UIDS[1]]);
+    expect(await getStorageItem('fabClaimAttempts')).toEqual({ [fabLink(UIDS[1])]: expect.any(String) });
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(await logLines()).toContain(`Fab: claiming www.fab.com/listings/${UIDS[1]}, picked in the popup`);
+  });
+
+  it('stamps no attempt and opens no tab when list-only mode was switched on before the claim step', async () => {
+    await setStorageItem('listOnly', true);
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(await getStorageItem<unknown[]>('fabGames')).toHaveLength(3);
+    expect(await logLines()).toContain('Fab: stopped because list-only mode was switched on; 3 not claimed');
+  });
+
+  it('neither claims a pick nor rechecks the sign-in while Epic is off', async () => {
+    await setStorageItem('epicCheck', false);
+    await setStorageItem('fabGames', listedAssets());
+    const { create } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('[]', { status: 200 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.handleMessage({ target: 'background', action: 'claimListedGame', data: { platform: Platforms.Fab, link: fabLink(UIDS[0]) } });
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(await logLines()).toContain('Fab: a game picked in the popup was not claimed, the store is off or lacks site access');
+    expect(fetchStore).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+  });
+
+  // Signed in on fab.com itself between two "Claim now" runs, the popup still said "Log in" (Dec 24 2026).
+  it.each([
+    ['within the throttle', false],
+    ['during a run', true],
+  ])('rechecks a recorded Fab sign-out at every popup opening, %s', async (_name, isRunInProgress) => {
+    await setStorageItem('fabGames', listedAssets());
+    await setStorageItem('fabLoggedIn', false);
+    await setStorageItem('gogCheck', true);
+    await setStorageItem('loginRecheckAt', '2026-12-20T09:59:30.000Z');
+    const runner = Object.create(background);
+    withAccess(runner, ['fab', 'gog']);
+    runner.isRunInProgress = isRunInProgress;
+    const fetchStore = vi.fn(async (_url: string) => new Response('[]', { status: 200 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(fetchStore).toHaveBeenCalledTimes(1);
+    expect(await getStorageItem('loginRecheckAt')).toBe('2026-12-20T09:59:30.000Z');
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:10Z'));
+    expect(fetchStore).toHaveBeenCalledTimes(1);
+  });
+
+  it('rechecks a Fab sign-in from listings-states', async () => {
+    await setStorageItem('fabGames', listedAssets());
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('', { status: 401 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(fetchStore).toHaveBeenCalledWith(`https://www.fab.com/i/users/me/listings-states?listing_ids=${UIDS[0]}`,
+      { credentials: 'include', cache: 'no-store', redirect: 'manual' });
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+
+    const signedIn = new Response('[]', { status: 200 });
+    const cancel = vi.spyOn(signedIn.body!, 'cancel');
+    fetchStore.mockImplementation(async () => signedIn);
+    await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
+
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+    expect(cancel).toHaveBeenCalledOnce();
+
+    await runner.recheckLogins(new Date('2026-12-20T10:10:00Z'));
+
+    expect(fetchStore).toHaveBeenCalledTimes(2);
+  });
+
+  it("rechecks with a claimed asset's uid when nothing is listed, and asks nothing without one", async () => {
+    await setStorageItem('claimHistory', [
+      { title: 'Steam game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', claimedAt: '2026-12-19T10:00:00.000Z' },
+      { title: 'Fab page', platform: Platforms.Fab, link: 'https://www.fab.com/limited-time-free', claimedAt: '2026-12-19T10:00:00.000Z' },
+      { title: listings[1].title, platform: Platforms.Fab, link: fabLink(UIDS[1].toUpperCase()), claimedAt: '2026-12-18T10:00:00.000Z' },
+    ]);
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('[]', { status: 200 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
+
+    expect(fetchStore).toHaveBeenCalledWith(fabStatesUrl(UIDS[1]), { credentials: 'include', cache: 'no-store', redirect: 'manual' });
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+
+    await setStorageItem('fabLoggedIn', null);
+    await setStorageItem('claimHistory', [{ title: 'Steam game', platform: Platforms.Steam, claimedAt: '2026-12-19T10:00:00.000Z' }]);
+    fetchStore.mockClear();
+    await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
+
+    expect(fetchStore).not.toHaveBeenCalled();
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+  });
+
+  it('records nothing when listings-states redirects', async () => {
+    const runner = Object.create(background);
+    const fetchStore = vi.fn(async () => ({ status: 0, type: 'opaqueredirect', body: null }) as unknown as Response);
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckFabSignIn(UIDS[0]);
+
+    expect(fetchStore).toHaveBeenCalledWith(fabStatesUrl(UIDS[0]), { credentials: 'include', cache: 'no-store', redirect: 'manual' });
+    expect(await getStorageItem('fabLoggedIn')).toBeNull();
+  });
+
+  // A closed tab or a browser without MAIN-world scripting: logged, rate-limited, never thrown.
+  it('logs a page request that gets no answer, once an hour', async () => {
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async () => {
+      throw new Error('Cannot access contents of the page');
+    }) as never);
+    const runner = Object.create(background);
+    const request: FabPageRequest = { kind: 'states', uids: [UIDS[0]] };
+
+    expect(await runner.fabPageRequest(TAB_ID, request)).toEqual(answer(0));
+    expect(await runner.fabPageRequest(TAB_ID, request)).toEqual(answer(0));
+
+    const errors = (await logLines()).filter((line) => line.startsWith('error in Fab page request'));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^error in Fab page request: .*Cannot access contents of the page/);
+  });
+
+  it('reads the period from a fab.com tab when the worker gets 403, and claims in that tab', async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests[0]).toEqual({ kind: 'blade' });
+    expect((await getStorageItem<{ title: string; claimed?: boolean }[]>('fabGames'))?.map((game) => [game.title, game.claimed === true]))
+      .toEqual(listings.map((listing) => [listing.title, true]));
+    expect(requests.filter((request) => request.kind === 'add')).toHaveLength(3);
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastOkAt).toEqual(expect.any(String));
+    expect(runner.claimTabsThisRun).toBe(1);
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it("records the listing as \"action\" when Cloudflare's check stays in the 403 fallback tab for 60 s", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { requests, executeScript, remove } = mockFabTab(signedInFab(), 'Just a moment...');
+    const runner = Object.create(background);
+    runner.fetchStore = (input: RequestInfo | URL, init?: RequestInit) => fetchWithRetry(input, init, []);
+    runner.waitForTabToLoad = async () => {};
+    runner.claimTabsThisRun = 0;
+    runner.runOutcomes = [];
+
+    const check = runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await check;
+
+    expect(requests).toEqual([]);
+    expect(executeScript).toHaveBeenCalledTimes(21);
+    const listingHealth = await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]);
+    expect(listingHealth?.lastOkAt).toBeNull();
+    expect(listingHealth?.lastError).toMatchObject({ problem: 'action', detailKey: 'healthFabSecurityCheck' });
+    expect(activeProblem(listingHealth!)?.problem).toBe('action');
+    expect(runner.runOutcomes).toEqual([{ platform: Platforms.Fab, outcome: 'action' }]);
+    expect(fakeBrowser.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+    expect(await claimHealth()).toBeNull();
+  });
+
+  it("records the listing as \"network\" when the fallback tab's list answers 500", async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { requests, remove } = mockFabTab(() => answer(500));
+    const runner = fabRunner();
+    runner.runOutcomes = [];
+
+    await runner.runStoreCheck(Platforms.Fab, true, () => runner.getFabGamesList(true, false));
+
+    expect(requests).toEqual([{ kind: 'blade' }]);
+    expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Fab]))?.lastError).toMatchObject({ problem: 'network' });
+    expect(runner.runOutcomes).toEqual([{ platform: Platforms.Fab, outcome: 'network' }]);
+    expect(await getStorageItem('fabGames')).toBeNull();
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it('claims nothing in the 403 fallback tab when list-only mode was switched on before the claim step', async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    await setStorageItem('listOnly', true);
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(true, false);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests).toEqual([{ kind: 'blade' }]);
+    expect(await getStorageItem<unknown[]>('fabGames')).toHaveLength(3);
+    expect(await getStorageItem('fabClaimAttempts')).toBeNull();
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(await logLines()).toContain('Fab: stopped because list-only mode was switched on; 3 not claimed');
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  it('only lists from the fab.com tab when the run claims nothing', async () => {
+    vi.stubGlobal('fetch', respondWith(403, 'Forbidden'));
+    const { requests, create, remove } = mockFabTab(signedInFab());
+    const runner = fabRunner();
+
+    await runner.getFabGamesList(false, false);
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(requests).toEqual([{ kind: 'blade' }]);
+    expect((await getStorageItem<{ title: string }[]>('fabGames'))?.map((game) => game.title)).toEqual(listings.map((listing) => listing.title));
+    expect(runner.claimTabsThisRun).toBe(0);
+    expect(remove).toHaveBeenCalledWith(TAB_ID);
+  });
+
+  // The week's batch is a -100% sale: the tab opens each listing's page and its script (fabCheckoutTab.ts) checks out.
+  describe('a -100% sale', () => {
+    type ScriptEnd = { kind: string; note: string } | null;
+    type Script = (uid: string, send: (action: string, data?: unknown) => Promise<unknown>) => Promise<ScriptEnd>;
+    const ORDERED_NOTE = 'licence professional; Buy 0s > Add to library 4s > closed as done 7s';
+
+    // Plays the tab's script: it asks for its task, checks out and reports its end. `tabUrl` is where the tab is after
+    // the script; `lag` is how many reads still show the last page after the tab is sent to a listing; `pageGone` says the
+    // script's page was replaced (the background's check of its flag reads false).
+    type SaleTabOptions = { tabUrl?: (uid: string) => string; lag?: number; pageGone?: boolean };
+    function saleTab(script: Script, { tabUrl, lag = 0, pageGone = false }: SaleTabOptions = {}) {
+      const library = new Set<string>();
+      const { requests, executeScript, create, remove } = mockFabTab(signedInFab([], 'accepted', 200, { library, isSale: true }));
+      const runner = fabRunner();
+      let clock = 0;
+      runner.now = () => clock;
+      runner.wait = async (ms: number) => {
+        clock += ms;
+        if (clock > 60 * 60_000) throw new Error('the virtual clock ran past an hour');
+      };
+      const opened: string[] = [];
+      const tasks: unknown[] = [];
+      let current = FAB_FREE_PAGE_URL;
+      let next: string | null = null;
+      let lagLeft = 0;
+      vi.spyOn(fakeBrowser.tabs, 'update').mockImplementation((async (_id: number, change: { url?: string }) => {
+        if (change.url) {
+          opened.push(change.url);
+          next = change.url;
+          lagLeft = lag;
+        }
+        return { id: TAB_ID } as never;
+      }) as never);
+      vi.spyOn(fakeBrowser.tabs, 'get').mockImplementation((async () => {
+        if (next !== null && lagLeft-- <= 0) {
+          current = next;
+          next = null;
+        }
+        return { id: TAB_ID, windowId: 1, active: false, status: 'complete', url: current };
+      }) as never);
+      const scriptFiles: unknown[] = [];
+      const pageRequests = executeScript.getMockImplementation()!;
+      executeScript.mockImplementation((async (injection: { files?: string[]; args?: unknown[] }) => {
+        if (injection.args?.[0] === FAB_CHECKOUT_FLAG) return [{ result: !pageGone }];
+        if (!injection.files) return pageRequests(injection as never);
+        scriptFiles.push(injection.files);
+        const sender = { tab: { id: TAB_ID, windowId: 1, url: current }, url: current, frameId: 0 };
+        const send = (action: string, data?: unknown) => runner.handleMessage({ target: 'background', action, data }, sender);
+        const task = await send('fabCheckoutTask');
+        tasks.push(task);
+        if (!task) return [];
+        const uid = fabListingUid(current)!;
+        const end = await script(uid, async (action, data) => {
+          if (action === 'epicOrderPlaced') library.add(uid);
+          return send(action, data);
+        });
+        if (tabUrl) current = tabUrl(uid);
+        if (end) await send('fabCheckoutEnd', end);
+        return [];
+      }) as never);
+      return { runner, requests, opened, tasks, scriptFiles, create, remove, library };
+    }
+
+    const orders: Script = async (_uid, send) => {
+      await send('fabCheckoutStarted');
+      await send('epicOrderPlaced');
+      return { kind: 'ordered', note: ORDERED_NOTE };
+    };
+
+    it("checks out each asset on its own page in the claim tab, as Epic orders, and records them claimed", async () => {
+      const { runner, requests, opened, tasks, scriptFiles, remove } = saleTab(orders);
+
+      await runner.getFabGamesList(true, false);
+
+      expect(opened).toEqual(UIDS.map(fabLink));
+      expect(scriptFiles).toEqual(UIDS.map(() => ['/fabCheckoutTab.js']));
+      expect(tasks).toEqual(UIDS.map((uid) => ({ uid, licence: { name: 'Professional', slug: 'professional' } })));
+      expect(requests.filter((request) => request.kind === 'add')).toEqual([]);
+      expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+      expect(await claimHealth()).toEqual({ lastOkAt: expect.any(String), lastError: null });
+      expect(await claimLines()).toEqual(linesFor('claimed'));
+      expect(await getStorageItem<number[]>('epicRecentOrders')).toHaveLength(3);
+      expect(remove).toHaveBeenCalledWith(TAB_ID);
+    });
+
+    it("waits Epic's 15 s after a checkout before the next one, and frees Epic's checkout slot", async () => {
+      const startedAt: number[] = [];
+      const { runner } = saleTab(async (uid, send) => {
+        startedAt.push(runner.now());
+        return orders(uid, send);
+      });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(startedAt[1] - startedAt[0]).toBeGreaterThanOrEqual(15_000);
+      expect(runner.epicCheckoutHolder).toBeNull();
+      expect(runner.fabCheckouts.size).toBe(0);
+    });
+
+    it('answers a task only to the tab checking out', async () => {
+      const runner = fabRunner();
+      const sender = { tab: { id: 99, windowId: 1, url: fabLink(UIDS[0]) }, url: fabLink(UIDS[0]) };
+
+      expect(await runner.handleMessage({ target: 'background', action: 'fabCheckoutTask' }, sender)).toBeNull();
+    });
+
+    it("records Epic's checkout pricing an asset as notFree, with its note, and tries it again in a day", async () => {
+      const { runner } = saleTab(async () => ({ kind: 'notFree', note: 'licence professional; Buy 0s > paid total 120s' }));
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimHealth()).toMatchObject({
+        lastError: { problem: 'notFree', detailKey: 'healthEpicNotFree', detail: 'checkout: licence professional; Buy 0s > paid total 120s' },
+      });
+      expect(await getStorageItem('fabClaimed')).toBeNull();
+      expect(Object.keys((await getStorageItem<Record<string, string>>('fabClaimAttempts')) ?? {})).toHaveLength(3);
+      expect(await claimLines()).toEqual(linesFor('not-free (checkout: licence professional; Buy 0s > paid total 120s)'));
+    });
+
+    it('records a checkout that did not finish as unfinished', async () => {
+      const { runner } = saleTab(async () => ({ kind: 'unfinished', note: 'Buy 0s > no checkout after Buy 120s' }));
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimHealth()).toMatchObject({
+        lastError: { problem: 'unfinished', detailKey: 'healthEpicCheckoutUnfinished', detail: 'checkout: Buy 0s > no checkout after Buy 120s' },
+      });
+    });
+
+    it('records "changed" when the page or checkout no longer reads as it did', async () => {
+      const { runner } = saleTab(async () => ({ kind: 'changed', note: 'no buy button' }));
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimHealth()).toMatchObject({ lastError: { problem: 'changed', detail: 'checkout: no buy button' } });
+    });
+
+    it("records a sign-out when the tab lands on Epic's sign-in page, and stops there", async () => {
+      const { runner, opened } = saleTab(async () => null, { tabUrl: () => 'https://www.epicgames.com/id/login?redirectUrl=x' });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(opened).toEqual([fabLink(UIDS[0])]);
+      expect(await getStorageItem('fabLoggedIn')).toBe(false);
+      expect(await getStorageItem('fabClaimAttempts')).toEqual({});
+    });
+
+    it('shows a captcha as a warning and brings the tab forward, and the claim it finishes clears it', async () => {
+      const shown: number[] = [];
+      const { runner } = saleTab(async (uid, send) => {
+        await send('fabCheckoutStarted');
+        await send('fabCheckoutCaptcha');
+        shown.push(runner.tabInFront);
+        expect((await claimHealth())?.lastError).toMatchObject({ problem: 'captcha', detailKey: 'healthEpicCaptcha' });
+        await send('epicOrderPlaced');
+        return { kind: 'ordered', note: ORDERED_NOTE };
+      });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(shown).toEqual([TAB_ID, TAB_ID, TAB_ID]);
+      expect(runner.tabInFront).toBeNull();
+      expect(activeProblem(await claimHealth())).toBeNull();
+    });
+
+    it('adds the script only once the tab shows the listing, not the page it was on', async () => {
+      const { runner, tasks } = saleTab(orders, { lag: 2 });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(tasks).toEqual(UIDS.map((uid) => ({ uid, licence: { name: 'Professional', slug: 'professional' } })));
+      expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+    });
+
+    it('gives no task to a frame or page other than the listing checking out', async () => {
+      const { runner } = saleTab(async () => null);
+      runner.fabCheckouts.set(TAB_ID, { task: { uid: UIDS[0], licence: null }, settle: () => undefined, isAsked: false });
+      const ask = (url: string, frameId: number) =>
+        runner.handleMessage({ target: 'background', action: 'fabCheckoutTask' }, { tab: { id: TAB_ID, windowId: 1, url }, url, frameId });
+
+      expect(await ask(FAB_FREE_PAGE_URL, 0)).toBeNull();
+      expect(await ask(fabLink(UIDS[1]), 0)).toBeNull();
+      expect(await ask(fabLink(UIDS[0]), 3)).toBeNull();
+      expect(await ask(fabLink(UIDS[0]), 0)).toEqual({ uid: UIDS[0], licence: null });
+    });
+
+    it('gives up on a script that never asks for its task, blanks the tab and frees the slot', async () => {
+      const { runner, tasks } = saleTab(async () => null);
+      runner.giveFabCheckoutTask = () => null;
+      const update = vi.mocked(fakeBrowser.tabs.update);
+
+      await runner.getFabGamesList(true, false);
+
+      expect(tasks).toEqual([null, null, null]);
+      expect(update).toHaveBeenCalledWith(TAB_ID, { url: 'about:blank' });
+      expect(await claimLines()).toEqual(linesFor('unfinished (checkout: checkout script did not start)'));
+      expect(runner.epicCheckoutHolder).toBeNull();
+      expect(runner.fabCheckouts.size).toBe(0);
+    });
+
+    it("ends the wait when the script's page is replaced, and lets the library say whether the order went through", async () => {
+      const { runner } = saleTab(async (_uid, send) => {
+        await send('fabCheckoutStarted');
+        await send('epicOrderPlaced');
+        return null;
+      }, { pageGone: true });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await getStorageItem('fabClaimed')).toEqual(UIDS);
+      expect(await claimLines()).toEqual(linesFor('claimed'));
+      expect(runner.epicCheckoutHolder).toBeNull();
+    });
+
+    it('counts a checkout that read as changed after ordering as claimed when the library has it', async () => {
+      const { runner } = saleTab(async (_uid, send) => {
+        await send('epicOrderPlaced');
+        return { kind: 'changed', note: 'Buy 0s > Add to library 4s > paid order after Add to library 6s' };
+      });
+
+      await runner.getFabGamesList(true, false);
+
+      expect(await claimLines()).toEqual(linesFor('claimed'));
+    });
+
+    it('ignores a captcha message from a tab that is not checking out', async () => {
+      const runner = fabRunner();
+      const sender = { tab: { id: 99, windowId: 1, url: fabLink(UIDS[0]) }, url: fabLink(UIDS[0]) };
+
+      await runner.handleMessage({ target: 'background', action: 'fabCheckoutCaptcha' }, sender);
+
+      expect(await claimHealth()).toBeNull();
+    });
   });
 });

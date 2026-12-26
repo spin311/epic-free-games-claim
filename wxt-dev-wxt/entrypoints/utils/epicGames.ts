@@ -32,6 +32,14 @@ export function shouldResetEpicUnavailable(previousVersion: string | undefined):
   return previousVersion === "4.3.0" || previousVersion === "4.3.1";
 }
 
+// Before 4.3.4 Firefox could take a checkout that was still loading for a finished order (see epicPurchaseDone.ts).
+// Which marks are wrong isn't known, so all are checked again: an owned game's tab only reads "In Library".
+export function shouldRecheckEpicClaims(previousVersion: string | undefined, isFirefox: boolean): boolean {
+  if (!isFirefox || !previousVersion) return false;
+  const [major = 0, minor = 0, patch = 0] = previousVersion.split(".").map(Number);
+  return major < 4 || (major === 4 && (minor < 3 || (minor === 3 && patch < 4)));
+}
+
 // What the link the background builds and the page the claim tab lands on (locale dropped, ?lang
 // added) have in common. Null for anything else, e.g. the free-games hub fallback.
 export function epicProductKey(url: string): string | null {
@@ -50,6 +58,12 @@ export function forgetEpicClaimAttempt(attempts: Readonly<ClaimAttempts>, url: s
   return Object.fromEntries(Object.entries(attempts).filter(([link]) => epicProductKey(link) !== key));
 }
 
+// Epic's claim tabs open one at a time, so the newest attempt is the one a stopped run cut short.
+export function newestClaimAttempt(attempts: Readonly<ClaimAttempts>): string | null {
+  const links = Object.keys(attempts);
+  return links.length === 0 ? null : links.reduce((newest, link) => (attempts[link] > attempts[newest] ? link : newest));
+}
+
 // Claim tabs' records stand in for ownership: Epic has no ownership lookup without a further host
 // permission. A confirmed claim wins over the region gate's mark.
 export function withEpicClaimStatus(
@@ -64,6 +78,11 @@ export function withEpicClaimStatus(
     if (claimed.has(key)) return { ...game, claimed: true };
     return unavailable.has(key) ? { ...game, unavailable: true } : game;
   });
+}
+
+// Epic doesn't sell these here, so nobody in this region can claim them.
+export function withoutRegionBlocked(games: readonly FreeGame[]): FreeGame[] {
+  return games.filter((game) => !(game.platform === Platforms.Epic && game.unavailable === true && game.claimed !== true));
 }
 
 export function readProductKeys(value: unknown): string[] {
@@ -111,7 +130,9 @@ function normalizeEpicSlug(raw: string | undefined | null): string {
   const trimmed = (raw ?? "").trim().replace(/^\/+|\/+$/g, "");
   if (!trimmed) return "";
   // /p/ takes one segment: "cardpocalypse/home" -> "cardpocalypse".
-  return trimmed.split("/")[0] ?? "";
+  const slug = trimmed.split("/")[0] ?? "";
+  // Epic sends "[]" for a mystery game it hasn't revealed, and /p/[] is a 404.
+  return slug === "[]" ? "" : slug;
 }
 
 // During the weekly changeover Epic can report a current and an upcoming free offer for one title;

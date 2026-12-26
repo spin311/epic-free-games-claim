@@ -101,6 +101,48 @@ describe('describeHealth', () => {
     expect(describeHealth(health)).toBe('never OK; not shown yet: changed at 2026-12-17T11:21:00.000Z: healthEpicGetButtonMissing (no buy button)');
   });
 
+  it.each([
+    ['dismissed', 'dismissed'],
+    ['gameGone', 'game no longer listed'],
+    ['update', 'update'],
+    ['storeOff', 'store off'],
+  ] as const)('says a problem set aside as %s was set aside, not "not shown yet"', (why, words) => {
+    const health: PlatformHealth = {
+      lastOkAt: '2026-11-14T01:00:00.000Z',
+      lastError: { problem: 'captcha', detail: 'hCaptcha', at: '2026-11-14T05:30:00.000Z' },
+      dismissedAt: '2026-11-14T06:00:00.000Z',
+      dismissedWhy: why,
+    };
+
+    expect(describeHealth(health)).toBe(
+      `OK (last 2026-11-14T01:00:00.000Z); set aside at 2026-11-14T06:00:00.000Z (${words}): captcha at 2026-11-14T05:30:00.000Z: hCaptcha`,
+    );
+  });
+
+  it.each(['somethingNew', 'toString', undefined])('words a set-aside reason it does not know (%s) as dismissed', (why) => {
+    const health = {
+      lastOkAt: null,
+      lastError: { problem: 'captcha', detail: 'hCaptcha', at: '2026-11-14T05:30:00.000Z' },
+      dismissedAt: '2026-11-14T06:00:00.000Z',
+      dismissedWhy: why,
+    } as unknown as PlatformHealth;
+
+    expect(describeHealth(health)).toBe('never OK; set aside at 2026-11-14T06:00:00.000Z (dismissed): captcha at 2026-11-14T05:30:00.000Z: hCaptcha');
+  });
+
+  it('says never OK when a set-aside problem has no success before it', () => {
+    const health: PlatformHealth = {
+      lastOkAt: null,
+      lastError: { problem: 'captcha', detail: '', detailKey: 'healthEpicCaptcha', at: '2026-11-14T05:30:00.000Z' },
+      dismissedAt: '2026-11-14T06:00:00.000Z',
+      dismissedWhy: 'dismissed',
+    };
+
+    expect(describeHealth(health)).toBe(
+      'never OK; set aside at 2026-11-14T06:00:00.000Z (dismissed): captcha at 2026-11-14T05:30:00.000Z: healthEpicCaptcha',
+    );
+  });
+
   it('treats a problem older than the last success as cleared', () => {
     expect(describeHealth({ ...NETWORK_FAILURE, lastOkAt: '2026-11-15T00:00:00.000Z' })).toBe('OK (last 2026-11-15T00:00:00.000Z)');
   });
@@ -250,6 +292,16 @@ describe('collectDiagnostics', () => {
     expect(text).toContain('first claim alarm 2026-12-04T10:30:00.000Z');
   });
 
+  it('names the unlock check while it is set', async () => {
+    await fakeBrowser.alarms.create('epicUnlock', { when: Date.parse('2026-12-19T16:03:00.000Z') });
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('unlock check 2026-12-19T16:03:00.000Z');
+  });
+
+  it('does not mention an unlock check without the alarm', async () => {
+    expect(await collectDiagnostics(grantedNothing)).not.toContain('unlock check');
+  });
+
   it('does not mention the first claim without a wait or alarm', async () => {
     expect(await collectDiagnostics(grantedNothing)).not.toContain('first claim');
   });
@@ -284,6 +336,21 @@ describe('collectDiagnostics', () => {
     expect(await collectDiagnostics(grantedNothing)).toContain(
       'Epic Games: on, login unknown; -100% sales on, no site access; Android on, no site access; iOS off',
     );
+  });
+
+  // Reports of Epic signed out at every browser start (#430, #444): how often a sign-in didn't last.
+  it("adds how often Epic's sign-in turned into a sign-out in the last 14 days", async () => {
+    await setStorageItem('epicCheck', true);
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    await setStorageItem('epicSignOuts', [new Date(Date.now() - 20 * 24 * 3_600_000).toISOString(), hoursAgo(30), hoursAgo(5)]);
+
+    expect(await collectDiagnostics(grantedNothing)).toContain('iOS off; signed out after a sign-in 2 times in 14 days');
+  });
+
+  it('says nothing about sign-outs while none was recorded', async () => {
+    await setStorageItem('epicCheck', true);
+
+    expect(await collectDiagnostics(grantedNothing)).not.toContain('signed out after a sign-in');
   });
 
   // Epic keeps its claims apart from its list, by product key (epicClaimed), so a
@@ -443,6 +510,38 @@ describe('collectDiagnostics', () => {
 
     expect(await collectDiagnostics(grantedGog)).toContain('GOG: on, login unknown');
   });
+
+  it("gives Fab's switch, sign-in, health and assets, and Fab off while Epic Games is", async () => {
+    const grantedFab = {
+      contains: async ({ origins }: { origins?: string[] }) =>
+        JSON.stringify(origins) === JSON.stringify(ACCESS_GROUP_ORIGINS.fab),
+    };
+    await setStorageItem('fabCheck', true);
+    await setStorageItem('fabLoggedIn', true);
+    await setStorageItem(HEALTH_KEYS[Platforms.Fab], {
+      lastOkAt: null,
+      lastError: { problem: 'changed', detail: "Fab's free content list has no tiles", at: '2026-12-16T05:30:00.000Z' },
+    });
+    await setStorageItem('fabGames', [
+      { title: 'Frostscape', link: 'https://www.fab.com/listings/d998e898-995e-4287-a765-7f60df233438', claimed: true },
+      { title: 'Rocks', link: 'https://www.fab.com/listings/26d11592-c261-4c4f-be68-30f25f0d837d' },
+    ]);
+    await setStorageItem('fabClaimAttempts', { 'https://www.fab.com/listings/26d11592-c261-4c4f-be68-30f25f0d837d': '2026-12-16T05:00:00.000Z' });
+
+    const text = await collectDiagnostics(grantedFab);
+
+    expect(text).toContain([
+      'Fab: on, logged in; licence professional',
+      "  check: changed at 2026-12-16T05:30:00.000Z: Fab's free content list has no tiles (never OK)",
+      '  claim: no record',
+      '  games: Frostscape: claimed; Rocks: tried 2026-12-16T05:00:00.000Z',
+    ].join('\n'));
+    await setStorageItem('fabLicense', 'personal');
+    expect(await collectDiagnostics(grantedFab)).toContain('Fab: on, logged in; licence personal\n');
+    expect(await collectDiagnostics(grantedNothing)).toContain('Fab: on, no site access');
+    await setStorageItem('epicCheck', false);
+    expect(await collectDiagnostics(grantedFab)).toContain('Fab: off');
+  });
 });
 
 describe('report size', () => {
@@ -475,6 +574,13 @@ describe('problem-report issue form', () => {
 
     expect(form).toMatch(/^\s+id: store$/m);
     expect(form).toMatch(/^\s+id: diagnostics$/m);
+  });
+
+  it('names every store in the Store field', () => {
+    const form = readFileSync(fileURLToPath(new URL(`../../../.github/ISSUE_TEMPLATE/${REPORT_TEMPLATE}`, import.meta.url)), 'utf8');
+    const field = form.slice(form.indexOf('id: store'), form.indexOf('id: what-happened'));
+
+    for (const platform of Object.values(Platforms)) expect(field).toContain(platform);
   });
 
   // So a Firefox report can't go out without the pasted diagnostics.

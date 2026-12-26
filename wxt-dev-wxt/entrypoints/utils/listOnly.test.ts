@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { FreeGame } from '@/entrypoints/types/freeGame';
 import { AccessGroup } from '@/entrypoints/utils/optionalAccess';
-import { canClaimFromCard, canOpenFromCard, isListOnly, parseGamePick, pickablePlatforms } from './listOnly';
+import { canClaimFromCard, canOpenFromCard, isListOnly, isSignOutShown, parseGamePick, pickablePlatforms } from './listOnly';
 
-const ALL_GROUPS: ReadonlySet<AccessGroup> = new Set(['gog', 'indieGala', 'primeGaming'] as AccessGroup[]);
+const ALL_GROUPS: ReadonlySet<AccessGroup> = new Set(['gog', 'indieGala', 'primeGaming', 'fab'] as AccessGroup[]);
 
 function game(platform: Platforms, extra: Partial<FreeGame> = {}): FreeGame {
   return { title: 'A game', platform, link: 'https://example.com/a', img: '', ...extra };
@@ -28,6 +28,11 @@ describe('pickablePlatforms', () => {
   it('adds GOG and IndieGala once switched on with their site access', () => {
     const platforms = pickablePlatforms({ gogCheck: true, indieGalaCheck: true, primeGamingCheck: true }, ALL_GROUPS);
     expect([...platforms].sort()).toEqual([Platforms.Epic, Platforms.GOG, Platforms.IndieGala, Platforms.Steam]);
+  });
+
+  it('adds Fab once switched on with its site access, and not without it', () => {
+    expect(pickablePlatforms({ fabCheck: true }, ALL_GROUPS).has(Platforms.Fab as never)).toBe(true);
+    expect(pickablePlatforms({ fabCheck: true }, new Set()).has(Platforms.Fab as never)).toBe(false);
   });
 
   // A claim tab there needs the store's content script, registered only
@@ -112,3 +117,29 @@ describe('parseGamePick', () => {
     expect(parseGamePick(data)).toBeNull();
   });
 });
+
+// List-only mode lists without signing in; a card's Claim needs the sign-in (Dec 21 2026).
+describe('isSignOutShown', () => {
+  const NOW = new Date('2026-12-21T16:00:00.000Z');
+  const claimedAt = (at: string) => ({ [Platforms.Fab]: at });
+
+  it('always shows a sign-out outside list-only mode', () => {
+    expect(isSignOutShown(false, null, Platforms.Fab, NOW)).toBe(true);
+  });
+
+  it("shows one in list-only mode for a day after that store's card was claimed", () => {
+    expect(isSignOutShown(true, claimedAt('2026-12-21T15:59:00.000Z'), Platforms.Fab, NOW)).toBe(true);
+    expect(isSignOutShown(true, claimedAt('2026-12-20T16:00:00.000Z'), Platforms.Fab, NOW)).toBe(true);
+    expect(isSignOutShown(true, claimedAt('2026-12-20T15:59:00.000Z'), Platforms.Fab, NOW)).toBe(false);
+  });
+
+  it.each([
+    ['no card claimed', null],
+    ["another store's card", { [Platforms.Epic]: '2026-12-21T15:59:00.000Z' }],
+    ['a time that does not read', claimedAt('not a date')],
+    ['a time ahead of the clock', claimedAt('2026-12-22T16:00:00.000Z')],
+  ])('leaves it out in list-only mode with %s', (_name, cardClaimAt) => {
+    expect(isSignOutShown(true, cardClaimAt, Platforms.Fab, NOW)).toBe(false);
+  });
+});
+

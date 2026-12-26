@@ -2,6 +2,7 @@
 // Firefox only: it runs a real update (onInstalled "update") when a temporary add-on is installed again,
 // and Chrome's automation can't. The update code is the same for both.
 import { describe, expect, it } from 'vitest';
+import { shouldRecheckEpicClaims } from '@/entrypoints/utils/epicGames.ts';
 import {
   backgroundCrashes,
   builtManifest,
@@ -21,6 +22,7 @@ import { longTimeUserState } from './userState';
 const MAY_CHANGE_ON_UPDATE: Record<string, string> = {
   activityLog: 'the update adds its line',
   loginRecheckAt: 'the popup stamps it each time it opens',
+  epicClaimed: "4.3.4 checks Firefox's claimed marks again (shouldRecheckEpicClaims)",
   badgeSeenCounter: 'the popup marks the claims on the badge seen when it opens',
 };
 
@@ -54,6 +56,8 @@ describe('updating from the store version', () => {
         .filter((key) => JSON.stringify(after[key]) !== JSON.stringify(before[key]))
         .map((key) => `${key}: ${JSON.stringify(before[key])} became ${JSON.stringify(after[key])}`);
       expect(changed, `updating ${store.version} to ${builtVersion}`).toEqual([]);
+
+      if (shouldRecheckEpicClaims(store.version, true)) expect(after.epicClaimed).toEqual([]);
 
       // The stored tab and game list, read by the new popup.
       expect(await driver.executeScript('return document.body.innerText')).toContain('Release Check Game');

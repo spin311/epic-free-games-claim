@@ -1,5 +1,6 @@
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { isLunaRegionalHost } from "@/entrypoints/utils/optionalAccess.ts";
+import { FAB_LOGIN_URL } from "@/entrypoints/utils/fabGiveaway.ts";
 
 // Only sign-in pages: the store's own page or the popup's recheck records the state, and nothing is claimed.
 
@@ -9,6 +10,18 @@ export const EPIC_LOGIN_URL = "https://www.epicgames.com/id/login?redirectUrl=ht
 export const STEAM_LOGIN_URL = "https://store.steampowered.com/login/";
 export const GOG_LOGIN_URL = "https://www.gog.com/en";
 export const INDIEGALA_LOGIN_URL = "https://www.indiegala.com/login";
+
+// "Get" sends a session Epic no longer accepts to store.epicgames.com/login, which redirects here (seen Dec 19 2026).
+export function isEpicSignInPage(url: string): boolean {
+    try {
+        const { protocol, host, pathname } = new URL(url);
+        if (protocol !== "https:") return false;
+        if (host === "www.epicgames.com") return pathname === "/id/login" || pathname.startsWith("/id/login/");
+        return host === "store.epicgames.com" && pathname === "/login";
+    } catch {
+        return false;
+    }
+}
 
 // On the user's own Luna site once a check found it: a .com page can't see a
 // session on e.g. amazon.de, and Amazon's redirect there isn't consistent.
@@ -22,6 +35,8 @@ export function storeLoginUrl(platform: Platforms, primeRegionalHost: unknown): 
             return EPIC_LOGIN_URL;
         case Platforms.Steam:
             return STEAM_LOGIN_URL;
+        case Platforms.Fab:
+            return FAB_LOGIN_URL;
         case Platforms.GOG:
             return GOG_LOGIN_URL;
         case Platforms.IndieGala:

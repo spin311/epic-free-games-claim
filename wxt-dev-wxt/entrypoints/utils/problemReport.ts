@@ -4,13 +4,18 @@ import { getStorageItem, getStorageItems } from "@/entrypoints/hooks/useStorage.
 import { ClaimFrequency } from "@/entrypoints/enums/claimFrequency.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { formatActivity, readActivityLog } from "@/entrypoints/utils/activityLog.ts";
-import { activeProblem, HealthError, healthKey, HealthProblem, PlatformHealth, unresolvedProblem } from "@/entrypoints/utils/health.ts";
+import {
+    activeProblem, HealthError, HealthSetAsideReason, healthKey, HealthProblem, PlatformHealth, setAsideProblem, unresolvedProblem,
+} from "@/entrypoints/utils/health.ts";
 import { EPIC_CLAIMED_KEY, EPIC_UNAVAILABLE_KEY, readProductKeys, withEpicClaimStatus } from "@/entrypoints/utils/epicGames.ts";
-import { ALARM_NAME, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
+import { ALARM_NAME, EPIC_UNLOCK_ALARM, FIRST_CLAIM_ALARM, FIRST_CLAIM_AT_KEY, isActive, OFFLINE_RETRY_ALARM, readClaimHour } from "@/entrypoints/utils/scheduling.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 import { copyToClipboardBestEffort } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { STEAM_CLAIM_ATTEMPTS_KEY } from "@/entrypoints/utils/steamGames.ts";
+import { FAB_CLAIM_ATTEMPTS_KEY, FAB_GAMES_KEY } from "@/entrypoints/utils/fabGiveaway.ts";
+import { FAB_LICENSE_KEY, readFabLicense } from "@/entrypoints/utils/fabLicense.ts";
+import { EPIC_SIGN_OUTS_KEY, recentSignOuts } from "@/entrypoints/utils/epicSignOuts.ts";
 import { PLATFORM_FLAG_KEYS, switchedOnStores } from "@/entrypoints/utils/platformToggles.ts";
 import { describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules } from "@/entrypoints/utils/skipRules.ts";
 import {
@@ -40,6 +45,7 @@ const PROBLEM_TITLES: Record<HealthProblem, string> = {
 const STORE_TOGGLES: Record<Platforms, string> = {
     [Platforms.Steam]: "steamCheck",
     [Platforms.Epic]: "epicCheck",
+    [Platforms.Fab]: "fabCheck",
     [Platforms.GOG]: "gogCheck",
     [Platforms.IndieGala]: "indieGalaCheck",
     [Platforms.PrimeGaming]: "primeGamingCheck",
@@ -48,6 +54,7 @@ const STORE_TOGGLES: Record<Platforms, string> = {
 const STORE_GAMES: Record<Platforms, { games: string; attempts?: string }> = {
     [Platforms.Steam]: { games: "steamGames", attempts: STEAM_CLAIM_ATTEMPTS_KEY },
     [Platforms.Epic]: { games: "epicGames", attempts: "epicClaimAttempts" },
+    [Platforms.Fab]: { games: FAB_GAMES_KEY, attempts: FAB_CLAIM_ATTEMPTS_KEY },
     [Platforms.GOG]: { games: "gogGames" },
     [Platforms.IndieGala]: { games: "indieGalaGames", attempts: "indieGalaClaimAttempts" },
     [Platforms.PrimeGaming]: { games: "primeGamingGames", attempts: "primeGamingClaimAttempts" },
@@ -107,16 +114,31 @@ export function reportClipboardText(diagnostics: string, context?: ReportContext
     return context ? `${reportTitle(context)}\n${diagnostics}` : diagnostics;
 }
 
-// A problem the popup doesn't show yet ("can't reach", a first missing buy button) is still listed, so a
-// report filed for anything else has it.
+// A problem the popup doesn't show, not yet ("can't reach", a first missing buy button) or set aside, is still
+// listed, so a report filed for anything else has it.
 export function describeHealth(health: PlatformHealth | null): string {
     if (!health || (!health.lastOkAt && !health.lastError)) return "no record";
     const lastOk = health.lastOkAt ? `last OK ${health.lastOkAt}` : "never OK";
     const problem = activeProblem(health);
     if (problem) return `${describeProblem(problem)} (${lastOk})`;
-    const notShown = unresolvedProblem(health);
     const ok = health.lastOkAt ? `OK (last ${health.lastOkAt})` : lastOk;
+    const setAside = setAsideProblem(health);
+    if (setAside) return `${ok}; set aside at ${health.dismissedAt} (${setAsideWords(health.dismissedWhy)}): ${describeProblem(setAside)}`;
+    const notShown = unresolvedProblem(health);
     return notShown ? `${ok}; not shown yet: ${describeProblem(notShown)}` : ok;
+}
+
+const SET_ASIDE_WORDS: Record<HealthSetAsideReason, string> = {
+    dismissed: "dismissed",
+    gameGone: "game no longer listed",
+    update: "update",
+    storeOff: "store off",
+};
+
+// A reason this version doesn't know, from a newer one or a damaged record, reads as dismissed.
+function setAsideWords(why: unknown): string {
+    const words: unknown = typeof why === "string" ? SET_ASIDE_WORDS[why as HealthSetAsideReason] : undefined;
+    return typeof words === "string" ? words : SET_ASIDE_WORDS.dismissed;
 }
 
 function describeProblem(error: HealthError): string {
@@ -154,7 +176,7 @@ async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGro
     if (state === "off") {
         return [`${platform}: off`, `  check: ${describeHealth(check)}`, `  claim: ${describeHealth(claim)}`].join("\n");
     }
-    const extras = platform === Platforms.Epic ? `; ${await describeEpicExtras(granted)}` : "";
+    const extras = await describeStoreExtras(platform, granted);
     return [
         `${platform}: ${state}, ${describeLogin(login)}${extras}`,
         `  check: ${describeHealth(check)}`,
@@ -163,13 +185,21 @@ async function describeStore(platform: Platforms, granted: ReadonlySet<AccessGro
     ].join("\n");
 }
 
+async function describeStoreExtras(platform: Platforms, granted: ReadonlySet<AccessGroup>): Promise<string> {
+    if (platform === Platforms.Epic) return `; ${await describeEpicExtras(granted)}`;
+    if (platform === Platforms.Fab) return `; licence ${readFabLicense(await getStorageItem<unknown>(FAB_LICENSE_KEY))}`;
+    return "";
+}
+
 // Defaults as the background applies them: -100% sales on, the mobile platforms off.
 async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<string> {
-    const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck"]);
+    const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck", EPIC_SIGN_OUTS_KEY]);
+    const signOuts = recentSignOuts(flags[EPIC_SIGN_OUTS_KEY], new Date());
     return [
         `-100% sales ${describeToggle("epicSalesCheck", flags.epicSalesCheck !== false, granted)}`,
         `Android ${describeToggle("epicAndroidCheck", flags.epicAndroidCheck === true, granted)}`,
         `iOS ${describeToggle("epicIosCheck", flags.epicIosCheck === true, granted)}`,
+        ...(signOuts > 0 ? [`signed out after a sign-in ${signOuts} ${signOuts === 1 ? "time" : "times"} in 14 days`] : []),
     ].join("; ");
 }
 
@@ -237,14 +267,15 @@ async function describeSchedule(): Promise<string> {
 
 async function describeAlarms(): Promise<string[]> {
     try {
-        const [next, retry, firstClaim] = await Promise.all([
-            browser.alarms.get(ALARM_NAME), browser.alarms.get(OFFLINE_RETRY_ALARM), browser.alarms.get(FIRST_CLAIM_ALARM),
+        const [next, retry, firstClaim, unlock] = await Promise.all([
+            browser.alarms.get(ALARM_NAME), browser.alarms.get(OFFLINE_RETRY_ALARM), browser.alarms.get(FIRST_CLAIM_ALARM), browser.alarms.get(EPIC_UNLOCK_ALARM),
         ]);
         const iso = (alarm: { scheduledTime: number }) => new Date(alarm.scheduledTime).toISOString();
         return [
             `next check ${next ? iso(next) : "none"}`,
             ...(retry ? [`offline retry ${iso(retry)}`] : []),
             ...(firstClaim ? [`first claim alarm ${iso(firstClaim)}`] : []),
+            ...(unlock ? [`unlock check ${iso(unlock)}`] : []),
         ];
     } catch (error: unknown) {
         return [`next check unknown (${messageOf(error)})`];

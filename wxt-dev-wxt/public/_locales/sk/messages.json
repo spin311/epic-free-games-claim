@@ -54,6 +54,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Ďalšia hra Epic za $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic často vyžaduje captchu po viac ako 3 prevzatiach za 5 minút, preto ďalšie počká."
+  },
   "lastCheckJustNow": {
     "message": "Skontrolované práve teraz"
   },
@@ -118,6 +130,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "ďalšia o $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "ďalšia $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "ďalšia pri spustení prehliadača"
+  },
+  "nextCheckSoon": {
+    "message": "ďalšia kontrola čoskoro"
+  },
   "gameNewTag": {
     "message": "Nová"
   },
@@ -156,6 +205,9 @@
   },
   "autoClaimSwitch": {
     "message": "Automatické získavanie"
+  },
+  "autoCheckSwitch": {
+    "message": "Automatická kontrola"
   },
   "autoClaimPaused": {
     "message": "pozastavené"
@@ -217,6 +269,9 @@
   "scheduleAtLabel": {
     "message": "čas:"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Skontroluje aj hneď, ako Epic sprístupní ďalšiu hru zadarmo."
+  },
   "scheduleHourTooltip": {
     "message": "Denná kontrola počká na túto hodinu. Ak je vtedy prehliadač zatvorený, prebehne po jeho otvorení v ten istý deň."
   },
@@ -236,7 +291,7 @@
     "message": "Každých 12 hodín"
   },
   "frequencyDaily": {
-    "message": "Raz denne"
+    "message": "Každý deň"
   },
   "storesLabel": {
     "message": "Obchody"
@@ -251,13 +306,19 @@
     "message": "Prihlásiť sa"
   },
   "signedOutNotice": {
-    "message": "$STORE$: chýba prihlásenie, takže hry zadarmo sa nedajú získať.",
+    "message": "$STORE$: chýba prihlásenie.",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic vás stále odhlasuje. Pri zadávaní hesla začiarknite „Zapamätať si ma“."
+  },
+  "epicSignOutHintLink": {
+    "message": "Prečo?"
   },
   "loginSignedOutTooltip": {
     "message": "Pri poslednom získavaní chýbalo prihlásenie, takže hry zadarmo sa nedajú získať. Kliknutím sa prihlásite."
@@ -347,6 +408,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Získavanie v obchode $STORE$ sa zastavilo skôr, než sa hra pridala na účet. Stlačte „Získať teraz“, inak sa to skúsi pri ďalšej kontrole.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "Obchod $STORE$ chce, aby ste na stránke hry najprv niečo urobili, napríklad potvrdili vek alebo prešli bezpečnostnou kontrolou. Urobte to v otvorenej karte a získavanie sa dokončí samo, alebo potom stlačte „Získať“ na dlaždici hry.",
     "placeholders": {
@@ -407,6 +477,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic namiesto stránky hry zobrazil bezpečnostnú kontrolu („Overte, že ste človek“)"
   },
+  "healthFabSecurityCheck": {
+    "message": "Overenie prehliadača na Fab sa nedokončilo."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab niektoré prehliadače pred odpoveďou overuje. Otvorte fab.com na karte, nechajte overenie dokončiť a potom stlačte „Získať teraz“."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab niektoré prehliadače pred odpoveďou overuje. Otvorte fab.com na karte, nechajte overenie dokončiť a potom stlačte „Skontrolovať“."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Účet tohto obchodu zatiaľ nie je prepojený s Amazonom."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon chce najprv prepojiť účet obchodu, do ktorého hra patrí. Otvorte stránku hry na Amazone, účet tam prepojte a potom stlačte „Získať teraz“."
+  },
+  "healthFabTerms": {
+    "message": "Licenčná zmluva Fab zatiaľ nie je prijatá."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab od vás najprv chce prijatie svojej licenčnej zmluvy. Na fab.com pridajte do knižnice jeden bezplatný asset, prijmite zmluvu, ktorú Fab zobrazí, a potom stlačte „Získať teraz“."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab od vás najprv chce prijatie svojej licenčnej zmluvy. Na fab.com pridajte do knižnice jeden bezplatný asset, prijmite zmluvu, ktorú Fab zobrazí, a potom stlačte „Získať“ na dlaždici assetu."
+  },
+  "healthOpenFab": {
+    "message": "Otvoriť fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Min. hodnotenie"
   },
@@ -459,6 +556,18 @@
   "epicIos": {
     "message": "Hry pre iOS (len EÚ)"
   },
+  "fabAssets": {
+    "message": "Assety z Fab"
+  },
+  "fabLicense": {
+    "message": "Licencia"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Prehliadač tomuto rozšíreniu nedovolil používať $SITE$. Povoľte rozšírenie na tejto stránke v nastaveniach rozšírení prehliadača a skúste to znova.",
     "placeholders": {
@@ -474,6 +583,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: urobte, čo táto stránka žiada, a získavanie sa dokončí samo."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: získavanie bude pokračovať samo. Nemusíte na nič klikať."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -485,6 +597,9 @@
   },
   "healthRetry": {
     "message": "Skúsiť znova"
+  },
+  "healthDismiss": {
+    "message": "Skryť"
   },
   "indieGalaWheel": {
     "message": "Koleso šťastia"
@@ -580,20 +695,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "Skryť"
   },
-  "comingNextShow": {
-    "message": "Zobraziť"
+  "gameUnhideButton": {
+    "message": "Odkryť"
+  },
+  "hiddenTitle": {
+    "message": "Skryté ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Skryté hry sa stále získavajú."
   },
   "gameClaimedPrime": {
     "message": "Získané"
   },
   "gameInLibrary": {
     "message": "V knižnici"
-  },
-  "gameUnavailableRegion": {
-    "message": "Nedostupné vo vašom regióne"
   },
   "gameOpenButton": {
     "message": "Otvoriť"
@@ -780,10 +901,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Je zadarmo a vzniká v mojom voľnom čase. Vďaka príspevkom funguje aj po zmenách v obchodoch."
+    "message": "Je zadarmo a vzniká v mojom voľnom čase. Vďaka príspevkom funguje aj po zmenách v obchodoch. Prispejte jednorazovo alebo mesačne."
   },
   "sponsorCardButton": {
-    "message": "Prispieť od $$2"
+    "message": "Prispieť"
   },
   "footerContact": {
     "message": "Kontakt"
@@ -800,20 +921,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Cez „$GROUP$“ v Nastaveniach vypnete získavanie hier zo Steamu s obsahom vytvoreným AI, obsahom pre dospelých, nízkym hodnotením alebo vybranými štítkami.",
+  "whatsNewFabAssets": {
+    "message": "Získavajte bezplatné assety z Fab: zapnite „$SETTING$“ pod Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Preskočená hra zostane v zozname a stále ju môžete získať z jej dlaždice."
+  "whatsNewHideGames": {
+    "message": "Skryte hry, ktoré nechcete vidieť. Budú sa získavať ďalej."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Kontrola sa už nezasekne, keď obchod neodpovedá."
+  "whatsNewDismiss": {
+    "message": "Upozornenie obchodu môžete po prečítaní skryť."
   },
   "whatsNewGotIt": {
     "message": "Rozumiem"
@@ -863,14 +981,14 @@
   "skipRulesTitle": {
     "message": "Preskakovať hry"
   },
+  "skipRulesTip": {
+    "message": "Hry zadarmo zo Steamu, ktoré zodpovedajú tomu, čo tu vyberiete, sa nezískajú automaticky. Stále ich môžete získať na karte Hry zadarmo."
+  },
   "skipRulesOn": {
     "message": "Zapnuté"
   },
   "skipRulesOff": {
     "message": "Vypnuté"
-  },
-  "skipRulesHint": {
-    "message": "Len hry zo Steamu."
   },
   "skipAiDisclosed": {
     "message": "Obsah vytvorený AI"

@@ -59,6 +59,7 @@ describe('parseEpicFreeSales', () => {
       startDate: '2026-11-17T10:00:00.000Z',
       endDate: '2026-12-02T10:00:00.000Z',
       future: false,
+      epicSale: true,
     });
   });
 

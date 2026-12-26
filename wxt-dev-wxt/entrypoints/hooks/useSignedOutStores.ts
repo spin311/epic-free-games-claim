@@ -1,24 +1,19 @@
 import { useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
-import { useOptionalAccess } from "@/entrypoints/hooks/useOptionalAccess.ts";
+import { useEnabledStores } from "@/entrypoints/hooks/useEnabledStores.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
-import { enabledStores, signedOutStores } from "@/entrypoints/utils/platformToggles.ts";
+import { signedOutStores } from "@/entrypoints/utils/platformToggles.ts";
 
 // Live: a store page can record a sign-in while the popup is open.
 export function useSignedOutStores(): Platforms[] {
-    const steamCheck = useStorageValue<boolean>("steamCheck");
-    const epicCheck = useStorageValue<boolean>("epicCheck");
-    const gogCheck = useStorageValue<boolean>("gogCheck");
-    const indieGalaCheck = useStorageValue<boolean>("indieGalaCheck");
-    const primeGamingCheck = useStorageValue<boolean>("primeGamingCheck");
-    const {granted} = useOptionalAccess();
+    const enabled = useEnabledStores();
     const loginStates: Record<Platforms, LoginState> = {
         [Platforms.Steam]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Steam]),
         [Platforms.Epic]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic]),
+        [Platforms.Fab]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Fab]),
         [Platforms.GOG]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.GOG]),
         [Platforms.IndieGala]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala]),
         [Platforms.PrimeGaming]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming]),
     };
-    const enabled = enabledStores({steamCheck, epicCheck, gogCheck, indieGalaCheck, primeGamingCheck}, granted);
     return signedOutStores(enabled, loginStates);
 }

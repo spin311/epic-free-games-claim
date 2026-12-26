@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "下一个 Epic 游戏：$TIME$ 后",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic 在 5 分钟内领取超过 3 次后常会要求验证码，所以下一次需要等待。"
+  },
   "lastCheckJustNow": {
     "message": "刚刚检查过"
   },
@@ -100,6 +112,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$，$NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "下次 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "下次 $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "下次在浏览器启动时"
+  },
+  "nextCheckSoon": {
+    "message": "即将再次检查"
+  },
   "gameNewTag": {
     "message": "新"
   },
@@ -138,6 +187,9 @@
   },
   "autoClaimSwitch": {
     "message": "自动领取"
+  },
+  "autoCheckSwitch": {
+    "message": "自动检查"
   },
   "autoClaimPaused": {
     "message": "已暂停"
@@ -190,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "时间"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Epic 的下一款免费游戏上线时也会检查。"
+  },
   "scheduleHourTooltip": {
     "message": "当天的检查会等到这个时间；如果那时浏览器没开，会在你当天下次打开浏览器时运行。"
   },
@@ -209,7 +264,7 @@
     "message": "每 12 小时"
   },
   "frequencyDaily": {
-    "message": "每天一次"
+    "message": "每天"
   },
   "storesLabel": {
     "message": "商店"
@@ -224,11 +279,17 @@
     "message": "登录"
   },
   "signedOutNotice": {
-    "message": "$STORE$：未登录，无法领取该商店的免费游戏。",
+    "message": "$STORE$：未登录，无法领取。",
     "description": "Popup, above the tabs: shown for each store that is switched on while the extension found it signed out. $STORE$ is the store's name (Epic Games, Steam, GOG, IndieGala, Prime Gaming). A \"Log in\" link follows it.",
     "placeholders": {
       "store": { "content": "$1", "example": "Epic Games" }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic 总是让你退出登录。输入密码时请勾选“记住我”。"
+  },
+  "epicSignOutHintLink": {
+    "message": "为什么？"
   },
   "loginSignedOutTooltip": {
     "message": "上次领取时未登录，无法领取免费游戏。点击登录。"
@@ -318,6 +379,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$ 上的一次领取在游戏加入前中断了。点“立即领取”，或等下次检查时自动重试。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ 需要你先在游戏页面上完成一步操作，例如确认年龄或通过安全验证。在打开的标签页中完成后会自动继续领取，完成后也可以点游戏卡片上的“领取”。",
     "placeholders": {
@@ -378,6 +448,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic 显示了安全验证（“确认你是真人”），而不是游戏页面"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab 的浏览器验证未完成。"
+  },
+  "healthFabActionHelp": {
+    "message": "Fab 会在响应前验证部分浏览器。请在标签页中打开 fab.com，等待验证完成，然后点“立即领取”。"
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab 会在响应前验证部分浏览器。请在标签页中打开 fab.com，等待验证完成，然后点“立即检查”。"
+  },
+  "healthPrimeLinkAccount": {
+    "message": "此商店的账户尚未与 Amazon 关联。"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon 要求先关联该游戏所属商店的账户。请在 Amazon 上打开游戏页面并关联账户，然后点“立即领取”。"
+  },
+  "healthFabTerms": {
+    "message": "尚未接受 Fab 的许可协议。"
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab 要求你先接受它的许可协议。请在 fab.com 上将一个免费资源加入库中，接受 Fab 显示的协议，然后点“立即领取”。"
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab 要求你先接受它的许可协议。请在 fab.com 上将一个免费资源加入库中，接受 Fab 显示的协议，然后点资源卡片上的“领取”。"
+  },
+  "healthOpenFab": {
+    "message": "打开 fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "最低评价"
   },
@@ -430,6 +527,18 @@
   "epicIos": {
     "message": "iOS 游戏（仅限欧盟）"
   },
+  "fabAssets": {
+    "message": "Fab 资源"
+  },
+  "fabLicense": {
+    "message": "许可证"
+  },
+  "fabLicenseProfessional": {
+    "message": "专业"
+  },
+  "fabLicensePersonal": {
+    "message": "个人"
+  },
   "accessRequestFailed": {
     "message": "浏览器不允许此扩展访问 $SITE$。请在浏览器的扩展设置中允许此扩展访问该网站，然后重试。",
     "placeholders": {
@@ -445,6 +554,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer：按此页面的要求完成后，领取会自动完成。"
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer：领取会自动继续，无需点击任何按钮。"
+  },
   "captchaTabTitle": {
     "message": "验证码"
   },
@@ -456,6 +568,9 @@
   },
   "healthRetry": {
     "message": "重试"
+  },
+  "healthDismiss": {
+    "message": "忽略"
   },
   "indieGalaWheel": {
     "message": "幸运转盘"
@@ -551,20 +666,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "隐藏"
   },
-  "comingNextShow": {
-    "message": "显示"
+  "gameUnhideButton": {
+    "message": "取消隐藏"
+  },
+  "hiddenTitle": {
+    "message": "已隐藏 ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "已隐藏的游戏仍会领取。"
   },
   "gameClaimedPrime": {
     "message": "已领取"
   },
   "gameInLibrary": {
     "message": "已在库中"
-  },
-  "gameUnavailableRegion": {
-    "message": "在你所在的地区不可用"
   },
   "gameOpenButton": {
     "message": "打开"
@@ -733,10 +854,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "免费，由我在业余时间开发。你的捐赠能让它在商店变动后继续可用。"
+    "message": "免费，由我在业余时间开发。你的捐赠能让它在商店变动后继续可用。可一次性或按月捐赠。"
   },
   "sponsorCardButton": {
-    "message": "$$2 起捐赠"
+    "message": "捐赠"
   },
   "footerContact": {
     "message": "联系"
@@ -753,20 +874,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "在设置的“$GROUP$”中，可以不领取含 AI 披露、成人内容、评价较低或带有你所选标签的 Steam 游戏。",
+  "whatsNewFabAssets": {
+    "message": "领取 Fab 的免费资源：在 Epic Games 下打开“$SETTING$”。",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "跳过的游戏仍留在列表中，你仍可在其卡片上领取。"
+  "whatsNewHideGames": {
+    "message": "隐藏你不想看到的游戏，它们仍会被领取。"
   },
-  "whatsNewNoStuckCheck": {
-    "message": "商店无响应时，检查不会再卡住。"
+  "whatsNewDismiss": {
+    "message": "看过商店的警告后，可以将其忽略。"
   },
   "whatsNewGotIt": {
     "message": "知道了"
@@ -825,14 +943,14 @@
   "skipRulesTitle": {
     "message": "跳过游戏"
   },
+  "skipRulesTip": {
+    "message": "符合此处所选条件的 Steam 免费游戏不会自动领取。你仍可在“免费游戏”标签页中领取。"
+  },
   "skipRulesOn": {
     "message": "已开启"
   },
   "skipRulesOff": {
     "message": "已关闭"
-  },
-  "skipRulesHint": {
-    "message": "仅限 Steam 游戏。"
   },
   "skipAiDisclosed": {
     "message": "AI 生成内容披露"

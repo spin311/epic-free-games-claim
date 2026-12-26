@@ -63,6 +63,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "Naslednja igra Epic čez $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic pogosto zahteva captcho po več kot 3 prevzemih v 5 minutah, zato naslednji prevzem počaka."
+  },
   "lastCheckJustNow": {
     "message": "Pravkar preverjeno"
   },
@@ -136,6 +148,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "naslednjič ob $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "naslednjič $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "naslednjič ob zagonu brskalnika"
+  },
+  "nextCheckSoon": {
+    "message": "naslednje preverjanje kmalu"
+  },
   "gameNewTag": {
     "message": "Novo"
   },
@@ -174,6 +223,9 @@
   },
   "autoClaimSwitch": {
     "message": "Samodejni prevzem"
+  },
+  "autoCheckSwitch": {
+    "message": "Samodejno preverjanje"
   },
   "autoClaimPaused": {
     "message": "zaustavljeno"
@@ -244,6 +296,9 @@
   "scheduleAtLabel": {
     "message": "ob"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Preveri tudi takoj, ko je na voljo naslednja brezplačna igra v trgovini Epic."
+  },
   "scheduleHourTooltip": {
     "message": "Dnevno preverjanje počaka na to uro. Če je brskalnik takrat zaprt, se zažene, ko ga isti dan znova odprete."
   },
@@ -263,7 +318,7 @@
     "message": "Vsakih 12 ur"
   },
   "frequencyDaily": {
-    "message": "Enkrat na dan"
+    "message": "Vsak dan"
   },
   "storesLabel": {
     "message": "Trgovine"
@@ -278,13 +333,19 @@
     "message": "Prijava"
   },
   "signedOutNotice": {
-    "message": "$STORE$: niste prijavljeni, zato brezplačnih iger ni mogoče prevzeti.",
+    "message": "$STORE$: niste prijavljeni.",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic vas vedno znova odjavi. Ko vpisujete geslo, označite »Zapomni si me«."
+  },
+  "epicSignOutHintLink": {
+    "message": "Zakaj?"
   },
   "loginSignedOutTooltip": {
     "message": "Ob zadnjem prevzemanju niste bili prijavljeni, zato brezplačnih iger ni mogoče prevzeti. Kliknite za prijavo."
@@ -374,6 +435,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "Prevzem v trgovini $STORE$ se je ustavil, preden je bila igra dodana. Pritisnite »Prevzemi zdaj« ali pa počakajte: ob naslednjem preverjanju bo razširitev poskusila znova.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "Trgovina $STORE$ želi, da na strani igre najprej nekaj naredite, na primer potrdite starost ali opravite varnostno preverjanje. Naredite to v odprtem zavihku in prevzem se bo končal sam, ali pa nato pritisnite »Prevzemi« na kartici igre.",
     "placeholders": {
@@ -434,6 +504,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic je namesto strani igre prikazal varnostno preverjanje (»Preverite, ali ste človek«)"
   },
+  "healthFabSecurityCheck": {
+    "message": "Preverjanje brskalnika, ki ga zahteva Fab, se ni končalo."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab nekatere brskalnike preveri, preden odgovori. Odprite fab.com v zavihku, počakajte, da se preverjanje konča, nato pritisnite »Prevzemi zdaj«."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab nekatere brskalnike preveri, preden odgovori. Odprite fab.com v zavihku, počakajte, da se preverjanje konča, nato pritisnite »Preveri zdaj«."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "Račun te trgovine še ni povezan z Amazonom."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon zahteva, da najprej povežete račun trgovine, ki ji igra pripada. Odprite stran igre na Amazonu, tam povežite račun, nato pritisnite »Prevzemi zdaj«."
+  },
+  "healthFabTerms": {
+    "message": "Licenčna pogodba za Fab še ni sprejeta."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab najprej zahteva, da sprejmete njegovo licenčno pogodbo. Na fab.com v knjižnico dodajte eno brezplačno vsebino, sprejmite pogodbo, ki jo pokaže Fab, nato pritisnite »Prevzemi zdaj«."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab najprej zahteva, da sprejmete njegovo licenčno pogodbo. Na fab.com v knjižnico dodajte eno brezplačno vsebino, sprejmite pogodbo, ki jo pokaže Fab, nato pritisnite »Prevzemi« na kartici vsebine."
+  },
+  "healthOpenFab": {
+    "message": "Odpri fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "Min. ocena"
   },
@@ -486,6 +583,18 @@
   "epicIos": {
     "message": "Igre za iOS (samo EU)"
   },
+  "fabAssets": {
+    "message": "Vsebine Fab"
+  },
+  "fabLicense": {
+    "message": "Licenca"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "Brskalnik tej razširitvi ni dovolil uporabe strani $SITE$. V nastavitvah razširitev v brskalniku dovolite razširitev na tej strani in poskusite znova.",
     "placeholders": {
@@ -501,6 +610,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: naredite, kar zahteva ta stran, in prevzem se bo končal sam."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: prevzem se bo nadaljeval sam. Ničesar vam ni treba klikniti."
+  },
   "captchaTabTitle": {
     "message": "Captcha"
   },
@@ -512,6 +624,9 @@
   },
   "healthRetry": {
     "message": "Poskusi znova"
+  },
+  "healthDismiss": {
+    "message": "Skrij"
   },
   "indieGalaWheel": {
     "message": "Kolo sreče"
@@ -607,20 +722,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "Skrij"
   },
-  "comingNextShow": {
-    "message": "Pokaži"
+  "gameUnhideButton": {
+    "message": "Razkrij"
+  },
+  "hiddenTitle": {
+    "message": "Skrite ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "Skrite igre se še vedno prevzamejo."
   },
   "gameClaimedPrime": {
     "message": "Prevzeto"
   },
   "gameInLibrary": {
     "message": "V knjižnici"
-  },
-  "gameUnavailableRegion": {
-    "message": "Ni na voljo v vaši regiji"
   },
   "gameOpenButton": {
     "message": "Odpri"
@@ -825,10 +946,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "Brezplačna je in nastaja v mojem prostem času. Donacije poskrbijo, da deluje tudi, ko se trgovine spremenijo."
+    "message": "Brezplačna je in nastaja v mojem prostem času. Donacije poskrbijo, da deluje tudi, ko se trgovine spremenijo. Donirajte enkratno ali mesečno."
   },
   "sponsorCardButton": {
-    "message": "Doniraj od $$2"
+    "message": "Doniraj"
   },
   "footerContact": {
     "message": "Kontakt"
@@ -845,20 +966,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "Pod »$GROUP$« v nastavitvah lahko izpustite igre na Steamu z navedeno uporabo UI, vsebino za odrasle, nizko oceno ali izbranimi oznakami.",
+  "whatsNewFabAssets": {
+    "message": "Prevzemite brezplačne vsebine Fab: vklopite »$SETTING$« pod Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "Izpuščena igra ostane na vašem seznamu in jo lahko še vedno prevzamete na njeni kartici."
+  "whatsNewHideGames": {
+    "message": "Skrijte igre, ki jih ne želite videti. Še vedno se prevzamejo."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "Preverjanje se ne zatakne več, ko trgovina ne odgovori."
+  "whatsNewDismiss": {
+    "message": "Opozorilo trgovine lahko skrijete, ko ga preberete."
   },
   "whatsNewGotIt": {
     "message": "Razumem"
@@ -908,14 +1026,14 @@
   "skipRulesTitle": {
     "message": "Izpusti igre"
   },
+  "skipRulesTip": {
+    "message": "Brezplačne igre na Steamu, ki ustrezajo temu, kar izberete tukaj, se ne prevzamejo samodejno. Še vedno jih lahko prevzamete v zavihku Brezplačne igre."
+  },
   "skipRulesOn": {
     "message": "Vklopljeno"
   },
   "skipRulesOff": {
     "message": "Izklopljeno"
-  },
-  "skipRulesHint": {
-    "message": "Samo igre na Steamu."
   },
   "skipAiDisclosed": {
     "message": "Navedena uporaba generativne UI"

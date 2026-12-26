@@ -1,3 +1,6 @@
+import { ClaimFrequency, ClaimFrequencyMinutes } from "@/entrypoints/enums/claimFrequency.ts";
+import type { FreeGame } from "@/entrypoints/types/freeGame.ts";
+
 export function areDatesDifferent(date1: string, date2: string): boolean {
   return !!date1 && new Date(date1).toDateString() !== new Date(date2).toDateString();
 }
@@ -16,11 +19,77 @@ export function nextHourStart(now: Date): Date {
   return next;
 }
 
-export function didEnoughTimePass(lastOpened: string, requiredMinutes: number): boolean {
-  const lastDate = new Date(lastOpened);
-  const now = new Date();
-  const minutesElapsed = (now.getTime() - lastDate.getTime()) / (1000 * 60);
-  return minutesElapsed >= requiredMinutes;
+// The alarm fires seconds short of its period, so an exact comparison skipped about one check in three (#384).
+export const PERIODIC_CHECK_SLACK_MINUTES = 5;
+
+export interface CheckSchedule {
+  frequency: ClaimFrequency;
+  claimHour: number | null;
+}
+
+export function isScheduleDue(schedule: CheckSchedule, lastOpened: string, now: Date): boolean {
+  switch (schedule.frequency) {
+    case ClaimFrequency.DAILY:
+      return isDailyClaimDue(lastOpened, now, schedule.claimHour);
+    case ClaimFrequency.BROWSER_START:
+      return areDatesDifferent(lastOpened, now.toISOString());
+    default: {
+      const minutesElapsed = (now.getTime() - new Date(lastOpened).getTime()) / (1000 * 60);
+      return minutesElapsed >= ClaimFrequencyMinutes[schedule.frequency] - PERIODIC_CHECK_SLACK_MINUTES;
+    }
+  }
+}
+
+export const EPIC_UNLOCK_ALARM = "epicUnlock";
+export const UNLOCK_CHECK_DELAY_MS = 60_000;
+export const UNLOCK_CHECK_SPREAD_MS = 5 * 60_000;
+export const UNLOCK_LAG_RETRY_MS = 15 * 60_000;
+export const UNLOCK_LAG_LIMIT_MS = 60 * 60_000;
+
+// A missing start is stored as 1970, so it never reads as a recent unlock.
+function startTime(game: FreeGame): number | null {
+  const time = game.startDate ? Date.parse(game.startDate) : NaN;
+  return Number.isNaN(time) || time <= 0 ? null : time;
+}
+
+export function hasEpicGameUnlockedSince(futureGames: readonly FreeGame[], lastOpened: string, now: Date): boolean {
+  const since = new Date(lastOpened).getTime();
+  return futureGames.some((game) => {
+    const start = startTime(game);
+    return start !== null && start > since && start + UNLOCK_CHECK_DELAY_MS <= now.getTime();
+  });
+}
+
+// The spread keeps every browser from asking Epic in the same minute when a game unlocks.
+export function nextUnlockCheckAt(
+  futureGames: readonly FreeGame[],
+  now: Date,
+  random: () => number = Math.random,
+): number | null {
+  const times = futureGames.flatMap((game) => {
+    const start = startTime(game);
+    if (start === null) return [];
+    if (start + UNLOCK_CHECK_DELAY_MS > now.getTime()) return [start + UNLOCK_CHECK_DELAY_MS + random() * UNLOCK_CHECK_SPREAD_MS];
+    // Still listed as upcoming after its start: the feed lags, so ask again for a while.
+    return now.getTime() - start < UNLOCK_LAG_LIMIT_MS ? [now.getTime() + UNLOCK_LAG_RETRY_MS] : [];
+  });
+  return times.length > 0 ? Math.min(...times) : null;
+}
+
+export function isEpicUnlockWindowOpen(futureGames: readonly FreeGame[], now: Date): boolean {
+  return futureGames.some((game) => {
+    const start = startTime(game);
+    return start !== null && start + UNLOCK_CHECK_DELAY_MS <= now.getTime() && now.getTime() < start + UNLOCK_LAG_LIMIT_MS;
+  });
+}
+
+export function isCheckDue(
+  schedule: CheckSchedule,
+  lastOpened: string,
+  now: Date,
+  futureGames: readonly FreeGame[],
+): boolean {
+  return isScheduleDue(schedule, lastOpened, now) || hasEpicGameUnlockedSince(futureGames, lastOpened, now);
 }
 
 // Nothing is stored until the user flips the switch, so unset must read as active: otherwise a fresh
@@ -71,4 +140,46 @@ export function isFirstClaimWaiting(lastOpened: unknown, firstClaimAt: unknown, 
   if (typeof firstClaimAt !== "string") return false;
   const at = new Date(firstClaimAt).getTime();
   return !Number.isNaN(at) && now.getTime() < at;
+}
+
+export type NextCheck = { kind: "at"; at: Date } | { kind: "browserStart" };
+
+export interface NextCheckInput {
+  active: unknown;
+  frequency: ClaimFrequency;
+  claimHour: number | null;
+  lastOpened: string | null;
+  firstClaimAt: unknown;
+  alarms: readonly { name: string; scheduledTime: number; periodInMinutes?: number }[];
+  now: Date;
+}
+
+const NEXT_CHECK_LOOKAHEAD_MS = 8 * 24 * 60 * 60 * 1000;
+
+// Works out the next check the way the background decides it: a firing of the schedule's alarm only
+// checks when the schedule is due then, and an unlock or offline-retry alarm checks at once.
+export function nextCheck(input: NextCheckInput): NextCheck | null {
+  const { frequency, claimHour, lastOpened, alarms, now } = input;
+  if (!isActive(input.active)) return null;
+  if (isFirstClaimWaiting(lastOpened, input.firstClaimAt, now)) return { kind: "at", at: new Date(input.firstClaimAt as string) };
+
+  const nowMs = now.getTime();
+  const alarmAt = (name: string) => alarms.find((alarm) => alarm.name === name && alarm.scheduledTime > nowMs)?.scheduledTime;
+  const extra = [OFFLINE_RETRY_ALARM, EPIC_UNLOCK_ALARM].flatMap((name) => alarmAt(name) ?? []);
+  const times = [...extra];
+
+  if (frequency === ClaimFrequency.BROWSER_START) {
+    if (times.length === 0) return { kind: "browserStart" };
+  } else {
+    const check = alarms.find((alarm) => alarm.name === ALARM_NAME);
+    const periodMs = (check?.periodInMinutes ?? 0) * 60_000;
+    const schedule = { frequency, claimHour };
+    for (let at = check?.scheduledTime; at !== undefined && at <= nowMs + NEXT_CHECK_LOOKAHEAD_MS; at = periodMs > 0 ? at + periodMs : undefined) {
+      if (at > nowMs && (!lastOpened || isScheduleDue(schedule, lastOpened, new Date(at)))) {
+        times.push(at);
+        break;
+      }
+    }
+  }
+  return times.length > 0 ? { kind: "at", at: new Date(Math.min(...times)) } : null;
 }

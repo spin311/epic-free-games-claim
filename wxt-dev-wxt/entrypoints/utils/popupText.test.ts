@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { canRetryClaim, cardDescription, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, runStatusLabel, skipLabel } from './popupText';
+import { canRetryClaim, checkTimesLabel, claimedDateLabel, firstClaimLabel, lastCheckLabel, loginDisplay, claimedCountLabel, gameDateLabel, healthHelp, healthTooltip, manualRunLabel, pendingReasonText, platformLabel, epicWaitLabel, runStatusLabel, skipLabel } from './popupText';
 import { HealthDetailKey, HealthError } from './health';
 import { PendingReasonKey, PendingRedemption } from './pendingRedemptions';
 import { Platforms } from '../enums/platforms';
@@ -62,19 +62,6 @@ describe('claimedDateLabel', () => {
 
   it('adds the year for another year\'s claim', () => {
     expect(claimedDateLabel({ claimedAt: localNoon(2025, 12, 13) }, NOW, 'en-US')).toBe('Dec 13, 2025');
-  });
-});
-
-describe('cardDescription', () => {
-  it('is the store\'s description', () => {
-    expect(cardDescription(game({ title: 'Zi', description: 'A classical tank shooter.' }))).toBe('A classical tank shooter.');
-  });
-
-  // Epic's mystery games and some bundles repeat the title.
-  it('is nothing when it only repeats the title', () => {
-    expect(cardDescription(game({ title: 'Mystery Game 2', description: ' mystery game 2. ' }))).toBeNull();
-    expect(cardDescription(game({ title: 'Zi', description: '' }))).toBeNull();
-    expect(cardDescription(game({ title: 'Zi' }))).toBeNull();
   });
 });
 
@@ -190,6 +177,25 @@ describe('healthHelp', () => {
       expect(healthHelp(problem, 'Epic Games', true)).toBe(healthHelp(problem, 'Epic Games'));
     }
   });
+
+  // Fab's tab is always closed and its dialog has no Try again: the user passes the check on fab.com and runs again.
+  it("gives Fab's own steps for its browser check, with the button each mode shows", () => {
+    expect(healthHelp('action', Platforms.Fab))
+      .toBe('Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press "Claim now".');
+    expect(healthHelp('action', Platforms.Fab, true))
+      .toBe('Fab checks some browsers before it answers. Open fab.com in a tab, let the check finish, then press "Check now".');
+    expect(healthHelp('action', Platforms.Epic)).toContain('Try again');
+    expect(healthHelp('changed', Platforms.Fab)).toBe(healthHelp('changed', 'Fab'));
+    expect(healthHelp('changed', Platforms.Fab)).toMatch(/^Fab answered/);
+  });
+
+  // A -100% sale goes through Epic's checkout in Fab's claim tab, which is closed by the time the warning shows.
+  it('names "Claim now" for an unfinished Fab checkout, and the card in list-only mode', () => {
+    expect(healthHelp('unfinished', Platforms.Fab))
+      .toBe('A claim on Fab stopped before the game was added. Press "Claim now", or it\'s tried again on the next run.');
+    expect(healthHelp('unfinished', Platforms.Fab, true)).toContain("Claim on the game's card");
+    expect(healthHelp('unfinished', Platforms.Epic)).toContain('Try again');
+  });
 });
 
 describe('canRetryClaim', () => {
@@ -251,6 +257,23 @@ describe('runStatusLabel', () => {
   // Switched on mid-run, list-only mode lets the claim tab already open finish.
   it('counts them in list-only mode too', () => {
     expect(runStatusLabel(true, { current: 2, total: 5 })).toBe('Claiming 2 of 5');
+  });
+});
+
+describe('epicWaitLabel', () => {
+  const now = new Date(NOW);
+
+  it('is nothing without a stored wait, with a bad one or a past one', () => {
+    expect(epicWaitLabel(undefined, now)).toBeNull();
+    expect(epicWaitLabel('soon', now)).toBeNull();
+    expect(epicWaitLabel(Number.NaN, now)).toBeNull();
+    expect(epicWaitLabel(now.getTime() - 1000, now)).toBeNull();
+    expect(epicWaitLabel(now.getTime(), now)).toBeNull();
+  });
+
+  it('counts down as m:ss', () => {
+    expect(epicWaitLabel(now.getTime() + 220_000, now)).toBe('Next Epic game in 3:40');
+    expect(epicWaitLabel(now.getTime() + 59_000, now)).toBe('Next Epic game in 0:59');
   });
 });
 
@@ -317,5 +340,34 @@ describe('lastCheckLabel', () => {
     expect(lastCheckLabel(null, 0, now)).toBeNull();
     expect(lastCheckLabel('not a date', 0, now)).toBeNull();
     expect(lastCheckLabel(5, 0, now)).toBeNull();
+  });
+});
+
+describe('checkTimesLabel', () => {
+  const now = new Date(2026, 11, 19, 14, 30);
+  const checkedAt = new Date(2026, 11, 19, 14, 5).toISOString();
+
+  it('is null before any check', () => {
+    expect(checkTimesLabel(null, { kind: 'at', at: new Date(2026, 11, 19, 20, 5) }, now, 'en-GB')).toBeNull();
+  });
+
+  it('says only when the check ran when there is no next check', () => {
+    expect(checkTimesLabel(checkedAt, null, now, 'en-GB')).toBe('Checked at 14:05');
+  });
+
+  it('names the time for a next check later today', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'at', at: new Date(2026, 11, 19, 20, 5) }, now, 'en-GB')).toBe('Checked at 14:05, next at 20:05');
+  });
+
+  it('names the day for a next check on another day', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'at', at: new Date(2026, 11, 20, 8, 0) }, now, 'en-GB')).toBe('Checked at 14:05, next on 20 Dec, 08:00');
+  });
+
+  it('says the browser start', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'browserStart' }, now, 'en-GB')).toBe('Checked at 14:05, next when the browser starts');
+  });
+
+  it('says soon for a check due within a minute', () => {
+    expect(checkTimesLabel(checkedAt, { kind: 'at', at: new Date(2026, 11, 19, 14, 30, 40) }, now, 'en-GB')).toBe('Checked at 14:05, next check soon');
   });
 });

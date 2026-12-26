@@ -1,9 +1,11 @@
-import {useState} from "react";
+import {useId, useState} from "react";
 import {useStorage, useStorageValue} from "@/entrypoints/hooks/useStorage.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
+import FoldedSection from "@/entrypoints/components/FoldedSection.tsx";
 import PlatformFilter from "@/entrypoints/components/PlatformFilter.tsx";
+import HideButton from "@/entrypoints/components/HideButton.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
-import {ALL_PLATFORMS, isShownByFilter, platformsWithGames} from "@/entrypoints/utils/platformFilter.ts";
+import {ALL_PLATFORMS, CLAIMED_VISIBLE_PLATFORMS_KEY, isFromStores, platformsWithGames, showsStoreChips} from "@/entrypoints/utils/platformFilter.ts";
 import {
     CLAIM_HISTORY_KEY,
     CLAIMED_SEARCH_MIN,
@@ -17,6 +19,8 @@ import {
 import {readCounter} from "@/entrypoints/utils/helpers.ts";
 import {claimedDateLabel, platformLabel} from "@/entrypoints/utils/popupText.ts";
 import {formatLocale, t} from "@/entrypoints/utils/i18n.ts";
+import {isHiddenGame} from "@/entrypoints/utils/hiddenGames.ts";
+import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
 
 const EXPORT_FILE_NAME = "claimed-games.csv";
 
@@ -33,35 +37,54 @@ function exportCsv(history: readonly ClaimRecord[]) {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function ClaimedRow({record}: {record: ClaimRecord}) {
-    const body = (
-        <>
-            <CardImage img={record.img ?? ""}/>
-            <div className="game-body">
-                <p className="game-title" translate="no">{record.title}</p>
-                <p className="game-meta"><span className="game-store" translate="no">{platformLabel(record)}</span></p>
-            </div>
-            <span className="game-side game-side-date">{claimedDateLabel(record)}</span>
-        </>
-    );
+interface ClaimedRowProps {
+    record: ClaimRecord;
+    onHide?: () => void;
+    onUnhide?: () => void;
+}
+
+function ClaimedRow({record, onHide, onUnhide}: ClaimedRowProps) {
+    const titleId = useId();
     return (
         <li className="game-card claimed-card">
-            {record.link
-                ? <a className="game-link" href={record.link} target="_blank" rel="noopener noreferrer">{body}</a>
-                : <div className="game-link">{body}</div>}
+            <CardImage img={record.img ?? ""}/>
+            <div className="game-body">
+                <div className="game-row">
+                    <p className="game-title" id={titleId} translate="no">
+                        {record.link
+                            ? <a className="game-link" href={record.link} target="_blank" rel="noopener noreferrer" dir="auto">{record.title}</a>
+                            : <span dir="auto">{record.title}</span>}
+                    </p>
+                    {onHide && <HideButton isHidden={false} onClick={onHide} titleId={titleId}/>}
+                    {onUnhide && <HideButton isHidden onClick={onUnhide} titleId={titleId}/>}
+                </div>
+                <div className="game-row game-foot game-meta">
+                    <span className="game-store" translate="no">{platformLabel(record)}</span>
+                    <span>{claimedDateLabel(record)}</span>
+                </div>
+            </div>
         </li>
     );
 }
 
+const rowKey = (record: ClaimRecord, index: number) =>
+    `${record.claimedAt}|${record.platform}|${record.store ?? ""}|${record.title}|${index}`;
+
 function ClaimedList() {
     const history = readClaimHistory(useStorageValue<unknown>(CLAIM_HISTORY_KEY));
     const counter = readCounter(useStorageValue<unknown>("counter"));
-    const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>("claimedVisiblePlatforms", ALL_PLATFORMS);
+    const [visiblePlatforms, setVisiblePlatforms] = useStorage<Platforms[]>(CLAIMED_VISIBLE_PLATFORMS_KEY, ALL_PLATFORMS);
     const [query, setQuery] = useState("");
     const isSearchShown = history.length >= CLAIMED_SEARCH_MIN;
     const chipPlatforms = platformsWithGames(history);
-    const shown = history.filter((record) => isShownByFilter(record, chipPlatforms, visiblePlatforms)
+    const {hidden, hide, unhide} = useHiddenGames();
+    const [showHidden, setShowHidden] = useState(false);
+    const matching = history.filter((record) => isFromStores(record, visiblePlatforms)
         && (!isSearchShown || matchesTitleSearch(record.title, query)));
+    const shown = matching.filter((record) => !isHiddenGame(record, hidden));
+    const hiddenRecords = matching.filter((record) => isHiddenGame(record, hidden));
+    const isSearchMiss = isSearchShown && query.trim() !== "" && matching.length === 0;
+    const isFilteredOut = !isSearchMiss && history.length > 0 && matching.length === 0;
     // The count includes claims from before the list existed.
     const hasUnlisted = counter > history.length;
 
@@ -72,23 +95,32 @@ function ClaimedList() {
                 <input type="search" className="claimed-search" placeholder={t("claimedSearchLabel")} aria-label={t("claimedSearchLabel")}
                        value={query} onChange={(e) => setQuery(e.target.value)}/>
             )}
-            {chipPlatforms.length > 1 && (
+            {showsStoreChips(chipPlatforms, visiblePlatforms) && (
                 <div className="filter-bar">
                     <PlatformFilter platforms={chipPlatforms} visiblePlatforms={visiblePlatforms}
                                     onChange={setVisiblePlatforms} totals={storeTotals(history)}/>
                 </div>
             )}
-            {isSearchShown && query.trim() !== "" && shown.length === 0 && <p className="empty-state">{t("claimedSearchEmpty")}</p>}
+            {isSearchMiss && <p className="empty-state">{t("claimedSearchEmpty")}</p>}
+            {isFilteredOut && <p className="empty-state">{t("gamesFilterEmpty")}</p>}
             {groupByMonth(shown, formatLocale()).map((group) => (
                 <section key={group.key} className="claimed-month" aria-label={group.label}>
                     <h2 className="section-heading">{group.label}</h2>
                     <ul className="game-list">
                         {group.records.map((record, index) => (
-                            <ClaimedRow key={`${record.claimedAt}|${record.platform}|${record.store ?? ""}|${record.title}|${index}`} record={record}/>
+                            <ClaimedRow key={rowKey(record, index)} record={record} onHide={() => hide(record)}/>
                         ))}
                     </ul>
                 </section>
             ))}
+            {hiddenRecords.length > 0 && (
+                <FoldedSection title={t("hiddenTitle", String(hiddenRecords.length))} tip={t("hiddenTip")}
+                               as="ul" isOpen={showHidden} onToggle={() => setShowHidden(!showHidden)}>
+                    {hiddenRecords.map((record, index) => (
+                        <ClaimedRow key={rowKey(record, index)} record={record} onUnhide={() => unhide(record)}/>
+                    ))}
+                </FoldedSection>
+            )}
             {(hasUnlisted || history.length > 0) && (
                 <div className="claimed-footer">
                     {hasUnlisted && <p className="hint">{t("claimedOlderNote")}</p>}

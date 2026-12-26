@@ -6,7 +6,7 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem, getStorageItems, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
-import { detectAndRecordLoginState, recordPrimeMembership } from "@/entrypoints/utils/loginState.ts";
+import { detectAndRecordLoginState, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
 import {
     claimExternalOfferPage,
     claimOfferCard,
@@ -33,6 +33,8 @@ import { buildRedeemUrl } from "@/entrypoints/utils/gogGiveaway.ts";
 import { buildMicrosoftRedeemUrl } from "@/entrypoints/utils/microsoftRedeem.ts";
 import { buildLegacyRedeemUrl, findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { getRndInteger, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
+import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
+import type { HealthDetailKey, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('primegaming');
@@ -43,6 +45,9 @@ export default defineContentScript({
         if (!oncePerPageRun('_myPrimeGamingContentScriptInjected' as keyof Window)) {
             return;
         }
+        // The background's lookup can miss a session this page has; only a sign-in is recorded, since
+        // a luna.amazon.com page shows signed out while the session is on the country's site.
+        void recordSignInFromPage(Platforms.PrimeGaming);
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
         // The offer list renders only under the "Games" tab, which isn't always the default
@@ -69,12 +74,12 @@ export default defineContentScript({
             await waitForPageLoad();
             const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
             if (loginState === false) {
-                console.warn("[primegaming] not signed in; skipping");
+                console.info("[primegaming] not signed in; skipping");
                 await closeCurrentTab();
                 return;
             }
             if (!hasPrimeMembership(document)) {
-                console.warn("[primegaming] no Prime membership detected; skipping");
+                console.info("[primegaming] no Prime membership detected; skipping");
                 await recordPrimeMembership(false);
                 await closeCurrentTab();
                 return;
@@ -93,7 +98,7 @@ export default defineContentScript({
             const externalGames = parseExternalOffers(offerList, allowedExternalPlatforms, location.href);
             const gamesArr: FreeGame[] = [...internalGames, ...externalGames];
             if (gamesArr.length === 0) {
-                console.warn(
+                console.info(
                     `[primegaming] nothing to claim — internal: ${internalGames.length}, ` +
                     `external: ${externalGames.length}, allowed external platforms: ` +
                     `${[...allowedExternalPlatforms].join(', ') || 'none'}`
@@ -168,26 +173,30 @@ export default defineContentScript({
         }
 
         async function claimCurrentExternalOffer() {
+            const offerUrl = location.href;
             try {
-                await claimCurrentExternalOfferUnsafe();
+                await claimCurrentExternalOfferUnsafe(offerUrl);
             } catch (error: unknown) {
                 // Whatever broke, the tab is a dead end with nothing for the user to act on.
                 console.error("[primegaming] claiming an external offer failed:", error);
+                await reportHealth(offerUrl, "unfinished", { note: describeError(error) });
                 await closeCurrentTab();
             }
         }
 
-        async function claimCurrentExternalOfferUnsafe() {
+        async function claimCurrentExternalOfferUnsafe(offerUrl: string) {
             const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
             if (loginState === false) {
+                await reportNotTried(offerUrl);
                 await closeCurrentTab();
                 return;
             }
             // On a non-Prime account "Get game" leads to Prime sign-up, which would
             // otherwise be left open as if it were account linking.
             if (!hasPrimeMembership(document)) {
-                console.warn("[primegaming] no Prime membership detected; not claiming");
+                console.info("[primegaming] no Prime membership detected; not claiming");
                 await recordPrimeMembership(false);
+                await reportNotTried(offerUrl);
                 await closeCurrentTab();
                 return;
             }
@@ -211,20 +220,27 @@ export default defineContentScript({
 
             // Never thrown, so one unlinked platform can't block the rest of the claim run.
             if (outcome === "failed" || outcome === "already-claimed") {
+                if (outcome === "already-claimed") await reportHealth(offerUrl);
+                else await reportHealth(offerUrl, "unfinished", { note: findGetGameButton(document) ? "Get game had no effect" : "no Get game button" });
                 await closeCurrentTab();
                 return;
             }
             if (outcome === "link-required") {
                 // Left open: the tab is now Amazon's account-linking page, which the user
                 // needs to finish linking.
+                await reportHealth(offerUrl, "action", { detailKey: "healthPrimeLinkAccount", note: platform ? EXTERNAL_PLATFORM_STORE_NAMES[platform] : undefined });
                 return;
             }
 
             if (platform === "Epic" || platform === "AmazonGames") {
                 await reportClaimConfirmed({platform: Platforms.PrimeGaming, ...(title ? {title} : {}), store: EXTERNAL_PLATFORM_STORE_NAMES[platform]});
+                await reportHealth(offerUrl);
                 await closeCurrentTab();
                 return;
             }
+
+            // Amazon's part is done: a code that isn't redeemed has its own place in the popup.
+            await reportHealth(offerUrl);
 
             // The platform's redeem page finishes the redemption itself and falls back to the
             // pending list if it doesn't go through.
@@ -244,6 +260,23 @@ export default defineContentScript({
                     return;
                 }
                 location.href = redeemUrl;
+            }
+        }
+
+        // Never throws: the tab must still close, or go on to the redeem page, after it.
+        async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string } = {}) {
+            await tellBackground("reportHealth", { platform: Platforms.PrimeGaming, problem, offerUrl, ...detail });
+        }
+
+        async function reportNotTried(offerUrl: string) {
+            await tellBackground("primeClaimNotTried", { offerUrl });
+        }
+
+        async function tellBackground(action: string, data: Record<string, unknown>) {
+            try {
+                await browser.runtime.sendMessage({ target: "background", action, data });
+            } catch (error: unknown) {
+                console.error("[primegaming] couldn't report the claim outcome:", error);
             }
         }
 

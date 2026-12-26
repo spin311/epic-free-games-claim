@@ -2,8 +2,9 @@ import {useId, useState} from "react";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import type {SkipReason} from "@/entrypoints/utils/skipRules.ts";
-import {cardDescription, gameDateLabel, platformLabel, skipLabel} from "@/entrypoints/utils/popupText.ts";
+import {gameDateLabel, platformLabel, skipLabel} from "@/entrypoints/utils/popupText.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import HideButton from "@/entrypoints/components/HideButton.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
 
 // Prime Gaming's mark is Amazon's "collected" (a code may still need
@@ -23,20 +24,18 @@ interface GameCardProps {
     skipped?: SkipReason | null;
     // A run is going, which the background's claim waits out.
     isRunning?: boolean;
+    onHide?: () => void;
+    onUnhide?: () => void;
 }
 
-// The link and the right column sit side by side: a button inside the link would be invalid
-// markup, and its click would open the page too. The column holds the game's state or its
-// buttons, so "In library" is at the same place on every card.
-function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false}: GameCardProps) {
+// The title's link covers the whole card and the buttons sit above it: a button inside the link would be
+// invalid markup. Hide is always top right, the game's state or its buttons bottom right.
+function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false, onHide, onUnhide}: GameCardProps) {
     const titleId = useId();
-    const description = cardDescription(game);
     const dateLabel = gameDateLabel(game);
-    const reason = skipped ? skipLabel(skipped) : game.unavailable && !game.claimed ? t("gameUnavailableRegion") : null;
     // The background claims in its own tab and never answers when done, so the
     // click only shows as started; a message that never arrived frees the button.
     const [isStarted, setIsStarted] = useState(false);
-    const hasSide = game.claimed === true || canOpen || canClaim;
 
     function claim() {
         setIsStarted(true);
@@ -49,39 +48,43 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
 
     return (
         <div className={`game-card${game.future ? " future" : ""}${game.claimed ? " claimed" : ""}`}>
-            <a className="game-link" href={game.link} target="_blank" rel="noopener noreferrer">
-                <CardImage key={game.img} img={game.img}/>
-                <div className="game-body">
+            <CardImage key={game.img} img={game.img}/>
+            <div className="game-body">
+                <div className="game-row">
                     <p className="game-title" id={titleId}>
                         {/* Names stay as the store wrote them: the browser's page translation renamed games (#167). */}
-                        <span translate="no" dir="auto">{game.title}</span>
-                        {isNew && <> <span className="game-new">{t("gameNewTag")}</span></>}
+                        <a className="game-link" href={game.link} target="_blank" rel="noopener noreferrer"
+                           translate="no" dir="auto">{game.title}</a>
                     </p>
-                    <p className="game-meta">
-                        <span className="game-store" translate="no">{platformLabel(game)}</span>
-                        {dateLabel && <span>{dateLabel}</span>}
-                    </p>
-                    {reason && <p className={`game-reason${skipped ? " game-skipped" : ""}`}>{reason}</p>}
-                    {description && <p className="game-description" dir="auto">{description}</p>}
+                    {onHide && <HideButton isHidden={false} onClick={onHide} titleId={titleId}/>}
+                    {onUnhide && <HideButton isHidden onClick={onUnhide} titleId={titleId}/>}
                 </div>
-            </a>
-            {hasSide && (
-                <div className="game-side">
-                    {game.claimed && <span className="game-claimed">{claimedLabel(game)}</span>}
-                    {canOpen && (
-                        <a className="btn btn-secondary game-action" href={game.link} target="_blank" rel="noopener noreferrer"
-                           aria-describedby={titleId}>
-                            {t("gameOpenButton")}
-                        </a>
-                    )}
-                    {canClaim && (
-                        <button type="button" className="btn btn-secondary game-action" onClick={claim}
-                                disabled={isStarted || isRunning} aria-describedby={titleId}>
-                            {t(isStarted ? "gameClaimStarted" : "gameClaimButton")}
-                        </button>
-                    )}
+                <div className="game-row game-foot">
+                    <div className="game-meta">
+                        <p>
+                            {isNew && <span className="game-new">{t("gameNewTag")}</span>}
+                            <span className="game-store" translate="no">{platformLabel(game)}</span>
+                        </p>
+                        {dateLabel && <p>{dateLabel}</p>}
+                    </div>
+                    <div className="game-state">
+                        {game.claimed && <span className="game-claimed">{claimedLabel(game)}</span>}
+                        {canOpen && (
+                            <a className="btn btn-secondary game-action" href={game.link} target="_blank" rel="noopener noreferrer"
+                               aria-describedby={titleId}>
+                                {t("gameOpenButton")}
+                            </a>
+                        )}
+                        {canClaim && (
+                            <button type="button" className="btn btn-secondary game-action" onClick={claim}
+                                    disabled={isStarted || isRunning} aria-describedby={titleId}>
+                                {t(isStarted ? "gameClaimStarted" : "gameClaimButton")}
+                            </button>
+                        )}
+                    </div>
                 </div>
-            )}
+                {skipped && <p className="game-skipped">{skipLabel(skipped)}</p>}
+            </div>
         </div>
     );
 }

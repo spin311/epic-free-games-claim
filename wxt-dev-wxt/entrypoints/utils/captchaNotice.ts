@@ -1,4 +1,4 @@
-// A banner and a tab-title mark while a captcha waits. Both go when the captcha does or
+// A banner, and a tab-title mark when given one, while a captcha waits. Both go when the captcha does or
 // the claim gives up waiting: the title is never left changed.
 
 export const CAPTCHA_NOTICE_ID = "free-game-claimer-captcha-notice";
@@ -38,7 +38,7 @@ function asRead(title: string): string {
     return title.replace(/\s+/g, " ").trim();
 }
 
-export function showCaptchaNotice(doc: Document, message: string, titlePrefix: string): CaptchaNotice {
+export function showCaptchaNotice(doc: Document, message: string, titlePrefix?: string): CaptchaNotice {
     doc.getElementById(CAPTCHA_NOTICE_ID)?.remove();
     const banner = doc.createElement("div");
     banner.id = CAPTCHA_NOTICE_ID;
@@ -46,6 +46,7 @@ export function showCaptchaNotice(doc: Document, message: string, titlePrefix: s
     banner.textContent = message;
     styleBanner(banner);
     (doc.body ?? doc.documentElement).append(banner);
+    if (titlePrefix === undefined) return { remove: () => banner.remove() };
 
     const mark = asRead(titlePrefix);
     const withoutMark = (title: string) => asRead(title).startsWith(mark) ? asRead(asRead(title).slice(mark.length)) : null;

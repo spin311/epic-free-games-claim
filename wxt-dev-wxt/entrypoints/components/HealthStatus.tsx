@@ -7,6 +7,8 @@ import { canRetryClaim, healthHelp, healthLabel, healthTooltip } from "@/entrypo
 import { openProblemReport } from "@/entrypoints/utils/problemReport.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
 import { t } from "@/entrypoints/utils/i18n.ts";
+import { FAB_FREE_PAGE_URL } from "@/entrypoints/utils/fabGiveaway.ts";
+import { primeOfferUrl } from "@/entrypoints/utils/primeGamingApi.ts";
 import { isListOnly, LIST_ONLY_KEY } from "@/entrypoints/utils/listOnly.ts";
 
 interface HealthStatusProps {
@@ -29,6 +31,10 @@ function HealthStatus({ platform }: HealthStatusProps) {
     const problem = newer(activeProblem(check), activeProblem(claim));
     if (!problem) return null;
     const isRetryable = canRetryClaim(platform, problem.problem, listOnly);
+    // Only the user can accept Fab's agreement, so the dialog takes them there rather than to a bug report.
+    const isFabTerms = problem.detailKey === "healthFabTerms";
+    // The offer's page on Amazon is where its store's account gets linked.
+    const linkUrl = problem.detailKey === "healthPrimeLinkAccount" ? primeOfferUrl(problem.game) : null;
 
     const close = () => dialogRef.current?.close();
     // The dialog element has no padding of its own (its content wrapper has),
@@ -45,6 +51,12 @@ function HealthStatus({ platform }: HealthStatusProps) {
         close();
     };
 
+    const dismiss = () => {
+        browser.runtime.sendMessage({ target: "background", action: "dismissHealthWarning", data: { platform, at: problem.at } })
+            .catch((e: unknown) => console.error("Dismissing the warning failed:", e));
+        close();
+    };
+
     const report = () => void openProblemReport({ platform, problem: problem.problem });
 
     return (
@@ -56,29 +68,38 @@ function HealthStatus({ platform }: HealthStatusProps) {
             <dialog ref={dialogRef} className="health-dialog" aria-labelledby={`health-title-${platform}`}
                     onPointerDown={notePress} onClick={closeOnBackdrop}>
                 <div className="health-dialog__body">
-                    <h2 id={`health-title-${platform}`} className="health-dialog__title">
-                        {platform}: {healthLabel(problem.problem)}
-                    </h2>
-                    <p className="health-dialog__help">{healthHelp(problem.problem, platform, listOnly)}</p>
+                    <div className="health-dialog__header">
+                        <h2 id={`health-title-${platform}`} className="health-dialog__title">
+                            {platform}: {healthLabel(problem.problem)}
+                        </h2>
+                        <button type="button" className="health-dialog__close" onClick={close}
+                                aria-label={t("dialogClose")} title={t("dialogClose")}>
+                            <Icon name="close"/>
+                        </button>
+                    </div>
+                    <p className="health-dialog__help">{healthHelp(problem.problem, platform, listOnly, problem.detailKey)}</p>
                     <p className="health-dialog__detail">{healthTooltip(problem)}</p>
                     <div className="health-dialog__actions">
                         {isRetryable ? (
-                            <>
-                                <button type="button" className="btn btn-primary" onClick={retry} disabled={isClaiming}>
-                                    {t("healthRetry")}
-                                </button>
-                                <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
-                            </>
+                            <button type="button" className="btn btn-primary" onClick={retry} disabled={isClaiming}>
+                                {t("healthRetry")}
+                            </button>
+                        ) : isFabTerms ? (
+                            <a className="btn btn-primary" href={FAB_FREE_PAGE_URL} target="_blank" rel="noopener noreferrer">
+                                {t("healthOpenFab")}
+                            </a>
+                        ) : linkUrl ? (
+                            <a className="btn btn-primary" href={linkUrl} target="_blank" rel="noopener noreferrer">
+                                {t("gameOpenButton")}
+                            </a>
                         ) : (
-                            <>
-                                <button type="button" className="btn btn-primary" onClick={report}>
-                                    {t("reportProblem")}
-                                </button>
-                                <button type="button" className="btn btn-secondary" onClick={close}>{t("dialogClose")}</button>
-                            </>
+                            <button type="button" className="btn btn-primary" onClick={report}>
+                                {t("reportProblem")}
+                            </button>
                         )}
+                        <button type="button" className="btn btn-secondary" onClick={dismiss}>{t("healthDismiss")}</button>
                     </div>
-                    {isRetryable && (
+                    {(isRetryable || isFabTerms || linkUrl) && (
                         <p className="health-dialog__report">
                             {t("healthReportIfRepeats")}{" "}
                             <button type="button" className="link-button" onClick={report}>{t("healthReportIt")}</button>

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { readClaimProgress } from './claimProgress';
+import { readClaimProgress, readEpicNextClaimAt } from './claimProgress';
 
 describe('readClaimProgress', () => {
   it('reads which claim tab of how many', () => {
@@ -22,5 +22,23 @@ describe('readClaimProgress', () => {
     { current: 2 },
   ])('ignores a stored value it cannot show (%j)', (value) => {
     expect(readClaimProgress(value)).toBeNull();
+  });
+});
+
+describe('readEpicNextClaimAt', () => {
+  const now = 1_800_000_000_000;
+
+  it('reads a time still to come', () => {
+    expect(readEpicNextClaimAt(now + 220_000, now)).toBe(now + 220_000);
+  });
+
+  // A worker stopped mid-wait leaves its time behind.
+  it('ignores a time already past, or now', () => {
+    expect(readEpicNextClaimAt(now - 1, now)).toBeNull();
+    expect(readEpicNextClaimAt(now, now)).toBeNull();
+  });
+
+  it.each([undefined, null, 'x', String(now + 1000), NaN, Infinity, {}])('ignores a stored value that is no time (%j)', (value) => {
+    expect(readEpicNextClaimAt(value, now)).toBeNull();
   });
 });

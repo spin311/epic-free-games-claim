@@ -129,6 +129,15 @@ describe('notifyNewGames', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  // Settings decide the stores; the chips only pick what the Free Games list shows.
+  it('names a game from a store hidden by the Free Games chips', async () => {
+    await setStorageItem('visiblePlatforms', [Platforms.Steam]);
+
+    await runner().notifyNewGames();
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ message: 'Fresh (Epic Games)' }));
+  });
+
   it("leaves out Epic's region-blocked games", async () => {
     await setStorageItem('epicGames', [KNOWN, epicGame('Blocked', { unavailable: true })]);
 
@@ -179,7 +188,7 @@ describe('handleNotifySwitch', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  // "Claim now" empties the lists and refills them store by store: the run's end starts the record.
+  // A run changes the lists store by store: the run's end starts the record.
   it('leaves the record to the end of a run that is going', async () => {
     await setStorageItem(NOTIFIED_GAMES_KEY, null);
     const r = runner();

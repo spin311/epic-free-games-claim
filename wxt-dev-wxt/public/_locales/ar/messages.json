@@ -81,6 +81,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "لعبة Epic التالية بعد $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "غالبًا ما تطلب Epic كابتشا بعد أكثر من 3 عمليات استلام في 5 دقائق، لذلك ينتظر الاستلام التالي."
+  },
   "lastCheckJustNow": {
     "message": "تم الفحص الآن"
   },
@@ -172,6 +184,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$، $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "التالي في $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "التالي في $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "التالي عند تشغيل المتصفح"
+  },
+  "nextCheckSoon": {
+    "message": "الفحص التالي قريبًا"
+  },
   "gameNewTag": {
     "message": "جديد"
   },
@@ -210,6 +259,9 @@
   },
   "autoClaimSwitch": {
     "message": "الحصول التلقائي"
+  },
+  "autoCheckSwitch": {
+    "message": "الفحص التلقائي"
   },
   "autoClaimPaused": {
     "message": "متوقف"
@@ -298,6 +350,9 @@
   "scheduleAtLabel": {
     "message": "في"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "يفحص أيضًا عند توفر لعبة Epic المجانية التالية."
+  },
   "scheduleHourTooltip": {
     "message": "ينتظر فحص اليوم هذه الساعة؛ إذا كان المتصفح مغلقًا حينها، يعمل عند فتحه في ذلك اليوم."
   },
@@ -317,7 +372,7 @@
     "message": "كل 12 ساعة"
   },
   "frequencyDaily": {
-    "message": "مرة كل يوم"
+    "message": "كل يوم"
   },
   "storesLabel": {
     "message": "المتاجر"
@@ -332,13 +387,19 @@
     "message": "تسجيل الدخول"
   },
   "signedOutNotice": {
-    "message": "$STORE$: لم تسجّل الدخول، لذا لا يمكن الحصول على ألعابه المجانية.",
+    "message": "$STORE$: لم تسجّل الدخول.",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "يواصل Epic تسجيل خروجك. حدّد خيار \"تذكرني\" عند إدخال كلمة المرور."
+  },
+  "epicSignOutHintLink": {
+    "message": "لماذا؟"
   },
   "loginSignedOutTooltip": {
     "message": "لم تسجّل الدخول في آخر عملية حصول، لذا لا يمكن الحصول على الألعاب المجانية. اضغط لتسجيل الدخول."
@@ -428,6 +489,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "توقف حصول على $STORE$ قبل إضافة اللعبة. اضغط \"احصل الآن\"، أو ستُعاد المحاولة في التشغيل التالي.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "يطلب $STORE$ أن تفعل شيئًا في صفحة اللعبة أولًا، مثل تأكيد عمرك أو اجتياز فحص أمني. افعل ذلك في التبويب المفتوح وسيكتمل الحصول من تلقاء نفسه، أو اضغط «احصل» على بطاقة اللعبة بعد ذلك.",
     "placeholders": {
@@ -488,6 +558,33 @@
   "healthEpicSecurityCheck": {
     "message": "عرض Epic فحصًا أمنيًا (\"تحقق من أنك إنسان\") بدلًا من صفحة اللعبة"
   },
+  "healthFabSecurityCheck": {
+    "message": "لم يكتمل تحقق Fab من المتصفح."
+  },
+  "healthFabActionHelp": {
+    "message": "يتحقق Fab من بعض المتصفحات قبل أن يجيب. افتح fab.com في تبويب، ودع التحقق ينتهي، ثم اضغط \"احصل الآن\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "يتحقق Fab من بعض المتصفحات قبل أن يجيب. افتح fab.com في تبويب، ودع التحقق ينتهي، ثم اضغط \"افحص الآن\"."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "لم يتم ربط حساب هذا المتجر بـ Amazon بعد."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "تطلب Amazon ربط حساب متجر اللعبة أولًا. افتح صفحة اللعبة على Amazon واربط الحساب هناك، ثم اضغط \"احصل الآن\"."
+  },
+  "healthFabTerms": {
+    "message": "لم تتم الموافقة على اتفاقية ترخيص Fab بعد."
+  },
+  "healthFabTermsHelp": {
+    "message": "يطلب Fab منك الموافقة على اتفاقية الترخيص الخاصة به أولًا. على fab.com، أضف أصلًا مجانيًا واحدًا إلى مكتبتك، ووافق على الاتفاقية التي يعرضها Fab، ثم اضغط \"احصل الآن\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "يطلب Fab منك الموافقة على اتفاقية الترخيص الخاصة به أولًا. على fab.com، أضف أصلًا مجانيًا واحدًا إلى مكتبتك، ووافق على الاتفاقية التي يعرضها Fab، ثم اضغط «احصل» على بطاقة الأصل."
+  },
+  "healthOpenFab": {
+    "message": "فتح fab.com"
+  },
   "steamMinRatingLabel": {
     "message": "أدنى تقييم"
   },
@@ -540,6 +637,18 @@
   "epicIos": {
     "message": "ألعاب iOS في الاتحاد الأوروبي فقط"
   },
+  "fabAssets": {
+    "message": "أصول Fab"
+  },
+  "fabLicense": {
+    "message": "الترخيص"
+  },
+  "fabLicenseProfessional": {
+    "message": "احترافي"
+  },
+  "fabLicensePersonal": {
+    "message": "شخصي"
+  },
   "accessRequestFailed": {
     "message": "لم يسمح المتصفح لهذا الامتداد باستخدام $SITE$. اسمح للامتداد في ذلك الموقع من إعدادات الامتدادات في المتصفح، ثم حاول مرة أخرى.",
     "placeholders": {
@@ -555,6 +664,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: افعل ما تطلبه هذه الصفحة وسيكتمل الحصول من تلقاء نفسه."
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: سيُستأنف الحصول من تلقاء نفسه. لا داعي للنقر على أي شيء."
+  },
   "captchaTabTitle": {
     "message": "كابتشا"
   },
@@ -566,6 +678,9 @@
   },
   "healthRetry": {
     "message": "حاول مرة أخرى"
+  },
+  "healthDismiss": {
+    "message": "تجاهل"
   },
   "indieGalaWheel": {
     "message": "عجلة الحظ"
@@ -661,20 +776,26 @@
       }
     }
   },
-  "comingNextHide": {
+  "gameHideButton": {
     "message": "إخفاء"
   },
-  "comingNextShow": {
+  "gameUnhideButton": {
     "message": "إظهار"
+  },
+  "hiddenTitle": {
+    "message": "المخفية ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "الألعاب المخفية يُحصَل عليها كالمعتاد."
   },
   "gameClaimedPrime": {
     "message": "تم الحصول عليها"
   },
   "gameInLibrary": {
     "message": "في المكتبة"
-  },
-  "gameUnavailableRegion": {
-    "message": "غير متاحة في منطقتك"
   },
   "gameOpenButton": {
     "message": "فتح"
@@ -915,10 +1036,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "مجاني وبُني في وقت فراغي. التبرعات تُبقيه يعمل عندما تتغير المتاجر."
+    "message": "مجاني وبُني في وقت فراغي. التبرعات تُبقيه يعمل عندما تتغير المتاجر. تبرع مرة واحدة أو شهريًا."
   },
   "sponsorCardButton": {
-    "message": "تبرع من $$2"
+    "message": "تبرع"
   },
   "footerContact": {
     "message": "تواصل"
@@ -935,20 +1056,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "استخدم \"$GROUP$\" في الإعدادات لإيقاف الحصول على ألعاب Steam التي تحتوي على إفصاح عن الذكاء الاصطناعي أو محتوى للبالغين أو تقييم منخفض أو وسوم تختارها.",
+  "whatsNewFabAssets": {
+    "message": "احصل على أصول Fab المجانية: فعّل \"$SETTING$\" ضمن Epic Games.",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "اللعبة المتخطاة تبقى في قائمتك، ويمكنك الحصول عليها من بطاقتها."
+  "whatsNewHideGames": {
+    "message": "أخفِ الألعاب التي لا تريد رؤيتها. سيستمر الحصول عليها."
   },
-  "whatsNewNoStuckCheck": {
-    "message": "لم يعد الفحص يتوقف عند عدم استجابة أحد المتاجر."
+  "whatsNewDismiss": {
+    "message": "تجاهل تحذير المتجر بعد قراءته."
   },
   "whatsNewGotIt": {
     "message": "فهمت"
@@ -998,14 +1116,14 @@
   "skipRulesTitle": {
     "message": "تخطي الألعاب"
   },
+  "skipRulesTip": {
+    "message": "ألعاب Steam المجانية التي تطابق ما تختاره هنا لا يُحصل عليها تلقائيًا. لا يزال بإمكانك الحصول عليها من تبويب الألعاب المجانية."
+  },
   "skipRulesOn": {
     "message": "مفعّل"
   },
   "skipRulesOff": {
     "message": "متوقف"
-  },
-  "skipRulesHint": {
-    "message": "ألعاب Steam فقط."
   },
   "skipAiDisclosed": {
     "message": "إفصاح عن الذكاء الاصطناعي التوليدي"

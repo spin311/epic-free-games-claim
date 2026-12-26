@@ -73,7 +73,8 @@ function prepareExtension(workDir) {
     delete manifest.background;
     delete manifest.content_scripts;
     const optional = manifest.optional_host_permissions ?? [];
-    manifest.host_permissions = [...manifest.host_permissions, ...optional.filter((o) => !o.includes("luna.amazon.") || o === "https://luna.amazon.com/*")];
+    // In Chrome the content script removed above is what grants Epic's store, which "100%-off sales" needs.
+    manifest.host_permissions = [...manifest.host_permissions, "https://store.epicgames.com/*", ...optional.filter((o) => !o.includes("luna.amazon.") || o === "https://luna.amazon.com/*")];
     delete manifest.optional_host_permissions;
     fs.writeFileSync(manifestPath, JSON.stringify(manifest));
     return extDir;

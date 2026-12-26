@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { markSteamOwned, parseSteamOwnedApps, steamAppId } from './steamOwnership';
+import { withShownSteamMarks, markSteamOwned, parseSteamOwnedApps, steamAppId } from './steamOwnership';
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { FreeGame } from '@/entrypoints/types/freeGame';
 
@@ -43,5 +43,26 @@ describe('markSteamOwned', () => {
   it('marks nothing when ownership is unknown', () => {
     const games = [game('https://store.steampowered.com/app/10/A/')];
     expect(markSteamOwned(games, null)).toEqual(games);
+  });
+});
+
+describe('withShownSteamMarks', () => {
+  const listed = [game('https://store.steampowered.com/app/10/A/', 'A'), game('https://store.steampowered.com/app/20/B/', 'B')];
+  const previous = [{ ...game('https://store.steampowered.com/app/10/a_old_slug/?snr=1_7', 'A'), claimed: true }];
+  const marks = (games: FreeGame[]) => games.map((g) => [g.title, g.claimed === true]);
+
+  it('keeps the last known marks, by app id, for an empty answer or none', () => {
+    expect(marks(withShownSteamMarks(listed, new Set(), previous))).toEqual([['A', true], ['B', false]]);
+    expect(marks(withShownSteamMarks(listed, null, previous))).toEqual([['A', true], ['B', false]]);
+  });
+
+  it('follows an answer that lists apps', () => {
+    expect(marks(withShownSteamMarks(listed, new Set([20]), previous))).toEqual([['A', false], ['B', true]]);
+  });
+
+  it('keeps the mark of a link without an app id by the link itself', () => {
+    const bundle = game('https://store.steampowered.com/bundle/5/', 'Bundle');
+    const other = game('https://store.steampowered.com/bundle/6/', 'Other');
+    expect(marks(withShownSteamMarks([bundle, other], null, [{ ...bundle, claimed: true }]))).toEqual([['Bundle', true], ['Other', false]]);
   });
 });

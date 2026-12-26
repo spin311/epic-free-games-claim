@@ -45,6 +45,18 @@
       }
     }
   },
+  "headerNextEpicGame": {
+    "message": "次の Epic ゲームまで $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "Epic は 5 分間に 3 本を超えて入手すると CAPTCHA を求めることが多いため、次のゲームは待機します。"
+  },
   "lastCheckJustNow": {
     "message": "たった今確認しました"
   },
@@ -100,6 +112,43 @@
       }
     }
   },
+  "checkTimesSummary": {
+    "message": "$CHECKED$、$NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "次回は $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "次回は $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "次回はブラウザ起動時"
+  },
+  "nextCheckSoon": {
+    "message": "まもなく次の確認"
+  },
   "gameNewTag": {
     "message": "新着"
   },
@@ -138,6 +187,9 @@
   },
   "autoClaimSwitch": {
     "message": "自動入手"
+  },
+  "autoCheckSwitch": {
+    "message": "自動確認"
   },
   "autoClaimPaused": {
     "message": "一時停止中"
@@ -190,6 +242,9 @@
   "scheduleAtLabel": {
     "message": "時刻"
   },
+  "scheduleFrequencyTooltip": {
+    "message": "Epicの次の無料ゲームが公開されたときにも確認します。"
+  },
   "scheduleHourTooltip": {
     "message": "その日の確認はこの時刻まで待ちます。ブラウザが閉じている場合は、その日に次に開いたときに実行されます。"
   },
@@ -209,7 +264,7 @@
     "message": "12時間ごと"
   },
   "frequencyDaily": {
-    "message": "1日1回"
+    "message": "毎日"
   },
   "storesLabel": {
     "message": "ストア"
@@ -224,13 +279,19 @@
     "message": "ログイン"
   },
   "signedOutNotice": {
-    "message": "$STORE$: ログインしていないため、無料ゲームを入手できません。",
+    "message": "$STORE$: 未ログインです。",
     "placeholders": {
       "store": {
         "content": "$1",
         "example": "Epic Games"
       }
     }
+  },
+  "epicSignOutHint": {
+    "message": "Epic から何度もサインアウトされています。パスワード入力時に「ログイン状態を保持する」にチェックを入れてください。"
+  },
+  "epicSignOutHintLink": {
+    "message": "なぜ？"
   },
   "loginSignedOutTooltip": {
     "message": "前回の入手実行時にログインしていませんでした。無料ゲームを入手できません。クリックしてログインしてください。"
@@ -320,6 +381,15 @@
       }
     }
   },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$ での入手がゲームの追加前に止まりました。「今すぐ入手」を押すか、次回の実行をお待ちください。",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
   "healthActionHelpListOnly": {
     "message": "$STORE$ は先にゲームのページで何かを行うよう求めています。たとえば年齢の確認やセキュリティチェックです。開いているタブで行うと入手は自動で完了します。済んだらゲームのカードの「入手」を押してもかまいません。",
     "placeholders": {
@@ -380,6 +450,33 @@
   "healthEpicSecurityCheck": {
     "message": "Epic はゲームのページの代わりにセキュリティチェック（「人間であることを確認します」）を表示しました"
   },
+  "healthFabSecurityCheck": {
+    "message": "Fab のブラウザチェックが完了しませんでした。"
+  },
+  "healthFabActionHelp": {
+    "message": "Fab は応答する前に一部のブラウザをチェックします。タブで fab.com を開いてチェックが終わるのを待ち、「今すぐ入手」を押してください。"
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab は応答する前に一部のブラウザをチェックします。タブで fab.com を開いてチェックが終わるのを待ち、「今すぐ確認」を押してください。"
+  },
+  "healthPrimeLinkAccount": {
+    "message": "このストアのアカウントはまだ Amazon とリンクされていません。"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon では、先にゲームのストアのアカウントをリンクする必要があります。Amazon でゲームのページを開いてアカウントをリンクしてから、「今すぐ入手」を押してください。"
+  },
+  "healthFabTerms": {
+    "message": "Fab のライセンス契約にまだ同意していません。"
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab では最初にライセンス契約への同意が必要です。fab.com で無料アセットを 1 つライブラリに追加し、Fab が表示する契約に同意してから、「今すぐ入手」を押してください。"
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab では最初にライセンス契約への同意が必要です。fab.com で無料アセットを 1 つライブラリに追加し、Fab が表示する契約に同意してから、アセットのカードの「入手」を押してください。"
+  },
+  "healthOpenFab": {
+    "message": "fab.com を開く"
+  },
   "steamMinRatingLabel": {
     "message": "最低評価"
   },
@@ -432,6 +529,18 @@
   "epicIos": {
     "message": "iOS ゲーム（EU のみ）"
   },
+  "fabAssets": {
+    "message": "Fab アセット"
+  },
+  "fabLicense": {
+    "message": "ライセンス"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
   "accessRequestFailed": {
     "message": "ブラウザがこの拡張機能に $SITE$ の使用を許可しませんでした。ブラウザの拡張機能設定でこのサイトの使用を許可してから、もう一度お試しください。",
     "placeholders": {
@@ -447,6 +556,9 @@
   "epicActionNotice": {
     "message": "Free Game Claimer: このページの指示に従うと、入手は自動で完了します。"
   },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: 入手は自動で続きます。何もクリックする必要はありません。"
+  },
   "captchaTabTitle": {
     "message": "CAPTCHA"
   },
@@ -458,6 +570,9 @@
   },
   "healthRetry": {
     "message": "再試行"
+  },
+  "healthDismiss": {
+    "message": "非表示"
   },
   "indieGalaWheel": {
     "message": "フォーチュンホイール"
@@ -553,20 +668,29 @@
       }
     }
   },
-  "comingNextHide": {
-    "message": "隠す"
+  "gameHideButton": {
+    "message": "非表示"
   },
-  "comingNextShow": {
-    "message": "表示"
+  "gameUnhideButton": {
+    "message": "再表示"
+  },
+  "hiddenTitle": {
+    "message": "非表示（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "非表示のゲームも入手されます。"
   },
   "gameClaimedPrime": {
     "message": "入手済み"
   },
   "gameInLibrary": {
     "message": "ライブラリに所有"
-  },
-  "gameUnavailableRegion": {
-    "message": "お住まいの地域では利用できません"
   },
   "gameOpenButton": {
     "message": "開く"
@@ -735,10 +859,10 @@
     }
   },
   "sponsorCardBody": {
-    "message": "無料で、空き時間に作っています。寄付は、ストアの変更に対応し続ける支えになります。"
+    "message": "無料で、空き時間に作っています。寄付は、ストアの変更に対応し続ける支えになります。1回または毎月。"
   },
   "sponsorCardButton": {
-    "message": "$$2 から寄付"
+    "message": "寄付"
   },
   "footerContact": {
     "message": "お問い合わせ"
@@ -755,20 +879,17 @@
       }
     }
   },
-  "whatsNewSkipGames": {
-    "message": "設定の「$GROUP$」を使うと、生成 AI の使用開示、成人向けコンテンツ、最低評価を下回るゲームや選んだタグの Steam ゲームを自動入手から除外できます。",
+  "whatsNewFabAssets": {
+    "message": "Fab の無料アセットを入手するには、Epic Games の下の「$SETTING$」をオンにします。",
     "placeholders": {
-      "group": {
-        "content": "$1",
-        "example": "Skip games"
-      }
+      "setting": { "content": "$1", "example": "Fab assets" }
     }
   },
-  "whatsNewSkippedCard": {
-    "message": "スキップしたゲームも一覧に残り、カードから手動で入手できます。"
+  "whatsNewHideGames": {
+    "message": "見たくないゲームを非表示にできます。非表示にしても入手は続きます。"
   },
-  "whatsNewNoStuckCheck": {
-    "message": "ストアが応答しない場合でも、確認が止まらなくなりました。"
+  "whatsNewDismiss": {
+    "message": "ストアの警告は、読んだら非表示にできます。"
   },
   "whatsNewGotIt": {
     "message": "わかりました"
@@ -818,14 +939,14 @@
   "skipRulesTitle": {
     "message": "ゲームをスキップ"
   },
+  "skipRulesTip": {
+    "message": "ここで選んだ条件に当てはまる Steam の無料ゲームは自動で入手されません。「無料ゲーム」タブからは入手できます。"
+  },
   "skipRulesOn": {
     "message": "オン"
   },
   "skipRulesOff": {
     "message": "オフ"
-  },
-  "skipRulesHint": {
-    "message": "Steam ゲームのみ対象です。"
   },
   "skipAiDisclosed": {
     "message": "生成 AI の使用開示"
