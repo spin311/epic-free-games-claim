@@ -33,7 +33,7 @@ import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.data.AppState
 
 @Composable
-fun SettingsScreen(state: AppState, actions: AppActions, onBack: () -> Unit) {
+fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, onBack: () -> Unit) {
     val context = LocalContext.current
     var isAllowed by remember { mutableStateOf(areNotificationsAllowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed = areNotificationsAllowed(context) }
@@ -54,6 +54,10 @@ fun SettingsScreen(state: AppState, actions: AppActions, onBack: () -> Unit) {
             if (state.notifyNewGames && !isAllowed) {
                 Text(stringResource(R.string.notifications_blocked), color = Warn, style = MaterialTheme.typography.bodyMedium)
                 LinkButton(stringResource(R.string.open_settings)) { openNotificationSettings(context) }
+            }
+            if (canClaim) {
+                SwitchRow(stringResource(R.string.auto_claim), state.autoClaim, { on -> actions.update { it.copy(autoClaim = on) } })
+                Text(stringResource(R.string.auto_claim_text), color = Muted, style = MaterialTheme.typography.bodyMedium)
             }
             SwitchRow(stringResource(R.string.show_coming_next), state.showComingNext, { on -> actions.update { it.copy(showComingNext = on) } })
             LinkButton(stringResource(R.string.how_it_works)) { actions.update { it.copy(welcomeSeen = false) } }

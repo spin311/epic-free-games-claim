@@ -33,7 +33,6 @@
     <string name="intro_notify">Può avvisarti quando ce ne sono di nuovi.</string>
     <string name="intro_open">Tocca Apri per ottenere un gioco sulla pagina dello store.</string>
     <string name="pick_stores_title">Scegli i tuoi store</string>
-    <string name="intro_claim">Tocca Riscatta e l\'app aggiunge il gioco al tuo account dello store.</string>
     <string name="pick_stores_text">Attiva gli store che usi. Puoi cambiare questa scelta più tardi in Store.</string>
     <string name="pick_stores_login">Attiva gli store che usi. Dove l\'app può riscattare, si apre la pagina di accesso dello store. Puoi cambiare questa scelta più tardi in Store.</string>
     <string name="safety_title">I tuoi accessi restano su questo telefono</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">Lo store ti ricorda su questo telefono, come in un browser.</string>
     <string name="safety_server">Non ci viene inviato nulla. L\'app non ha server, pubblicità o strumenti di analisi.</string>
     <string name="safety_log_out">Puoi uscire in qualsiasi momento in Store.</string>
+    <string name="intro_claim">Tocca Riscatta o lascia che lo faccia l\'app. Il gioco viene aggiunto al tuo account dello store.</string>
+    <string name="auto_claim_title">Riscattare automaticamente?</string>
+    <string name="auto_claim_text">L\'app può riscattare da sola i nuovi giochi circa una volta al giorno, anche quando è chiusa. L\'ora la sceglie Android. Se uno store chiede un captcha o un nuovo accesso, l\'app ti avvisa con una notifica.</string>
+    <string name="auto_claim">Riscatta automaticamente</string>
+    <string name="auto_claim_off">Toccherò Riscatta</string>
 </resources>

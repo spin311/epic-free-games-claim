@@ -340,11 +340,12 @@ class ClaimQueueTest {
 
         val entry = JsonObject(mapOf("code" to JsonPrimitive(""), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive(""), "redeemUrl" to JsonPrimitive("https://luna.example/x/details")))
         val page = page { url, _ -> ready(url); say("pendingRedemption", mapOf("add" to entry)) }
-        queue(page, offer).run()
+        val other = gameOn(Platforms.PRIME, "Other", "https://luna.example/claims/other-gog/dp/2")
+        queue(page, other).run()
         assertEquals(JsonPrimitive(true), page.replies[1])
         assertEquals(listOf("test-code", ""), records.codes.map { it.code })
-        assertEquals("Offer", records.codes[1].title)
-        assertEquals(listOf(offer.id, offer.id), records.claimed)
+        assertEquals("Other", records.codes[1].title)
+        assertEquals(listOf(offer.id, other.id), records.claimed)
     }
 
     @Test fun `a page can't speak for another store or save a code for an unknown page`() = runTest {

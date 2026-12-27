@@ -35,27 +35,30 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.spin311.freegameclaimer.R
+import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Platforms
 
-enum class OnboardingStep { INTRO, LOGIN_SAFETY, STORES, NOTIFICATIONS }
+enum class OnboardingStep { INTRO, LOGIN_SAFETY, STORES, AUTO_CLAIM, NOTIFICATIONS }
 
-fun onboardingSteps(canClaim: Boolean, needsPermission: Boolean): List<OnboardingStep> = OnboardingStep.entries.filter { step ->
+/** [claimsOnPicked]: whether the app can claim on one of the stores picked so far. */
+fun onboardingSteps(canClaim: Boolean, claimsOnPicked: Boolean, needsPermission: Boolean): List<OnboardingStep> = OnboardingStep.entries.filter { step ->
     when (step) {
         OnboardingStep.INTRO, OnboardingStep.STORES -> true
         OnboardingStep.LOGIN_SAFETY -> canClaim
+        OnboardingStep.AUTO_CLAIM -> canClaim && claimsOnPicked
         OnboardingStep.NOTIFICATIONS -> needsPermission
     }
 }
 
-/** The first start: what the app does, why it needs logins, which stores, and what notifications are for before Android asks. */
+/** The first start: what the app does, why it needs logins, which stores, who claims, and what notifications are for before Android asks. */
 @Composable
 fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, onDone: () -> Unit) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableStateOf(OnboardingStep.INTRO) }
     // Read once: granting it on the last step must not take that step away while it is on the screen.
     val needsPermission = remember { needsNotificationPermission(context) }
-    val steps = onboardingSteps(canClaim, needsPermission)
+    val steps = onboardingSteps(canClaim, state.storesOn.any(ClaimFeature::claimsOn), needsPermission)
     val index = steps.indexOf(step).coerceAtLeast(0)
     val next = { steps.getOrNull(index + 1)?.let { step = it } ?: onDone() }
     BackHandler(index > 0) { step = steps[index - 1] }
@@ -67,6 +70,7 @@ fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, on
                 OnboardingStep.INTRO -> Intro(canClaim, next)
                 OnboardingStep.STORES -> StoreChoice(state, canClaim, actions, next)
                 OnboardingStep.LOGIN_SAFETY -> LoginSafety(next)
+                OnboardingStep.AUTO_CLAIM -> AutoClaimChoice(actions, next)
                 OnboardingStep.NOTIFICATIONS -> Notifications(next)
             }
         }
@@ -128,6 +132,22 @@ private fun ColumnScope.StoreChoice(state: AppState, canClaim: Boolean, actions:
             HorizontalDivider()
         }
     }
+}
+
+@Composable
+private fun ColumnScope.AutoClaimChoice(actions: AppActions, onNext: () -> Unit) {
+    fun choose(isOn: Boolean) {
+        actions.update { it.copy(autoClaim = isOn) }
+        onNext()
+    }
+    Step(
+        stringResource(R.string.auto_claim_title),
+        stringResource(R.string.auto_claim_text),
+        {
+            MainButton(stringResource(R.string.auto_claim)) { choose(true) }
+            TextButton({ choose(false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.auto_claim_off)) }
+        },
+    )
 }
 
 @Composable

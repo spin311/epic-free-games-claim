@@ -15,4 +15,11 @@ interface Claiming {
     fun claimIntent(context: Context, gameIds: List<String>): Intent?
     fun signInIntent(context: Context, platform: String): Intent?
     suspend fun signOutOfAllStores(context: Context)
+
+    /** Claims what is waiting without the user, if they asked for that. For a background job,
+     * whose start (in SystemClock.elapsedRealtime) limits how much is claimed now; the rest gets a job of its own. */
+    suspend fun autoClaim(context: Context, jobStartedAt: Long)
+
+    /** The same, in a job of its own. */
+    fun startAutoClaim(context: Context)
 }

@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -71,7 +72,10 @@ private fun App() {
         val activity = context as ComponentActivity
         fun check() {
             // The app's own scope would outlive the screen; a check the user walked away from isn't needed.
-            activity.lifecycleScope.launch { hasFailed = app.checkRunner.run() == CheckRunner.Result.Failed }
+            activity.lifecycleScope.launch {
+                hasFailed = app.checkRunner.run() == CheckRunner.Result.Failed
+                ClaimFeature.startAutoClaim(context)
+            }
         }
         AppActions(
             update = { change -> scope.launch { app.repository.update(change) } },
@@ -84,9 +88,11 @@ private fun App() {
     }
 
     LifecycleStartEffect(Unit) {
-        if (app.checkRunner.isDue()) actions.check()
+        if (app.checkRunner.isDue()) actions.check() else ClaimFeature.startAutoClaim(context)
         onStopOrDispose { }
     }
+    // Turned on, or a store logged in to: the games already listed don't wait for tomorrow's check.
+    LaunchedEffect(state.autoClaim, state.signedIn) { ClaimFeature.startAutoClaim(context) }
     val back = {
         screen = Screen.GAMES
         // Changing the stores makes the lists out of date.
@@ -107,6 +113,6 @@ private fun App() {
         Screen.GAMES -> GamesScreen(state, GamesStatus(isChecking, hasFailed, canClaim), actions) { screen = it }
         Screen.STORES -> StoresScreen(state, canClaim, actions, back)
         Screen.CODES -> CodesScreen(state.codes, actions, back)
-        Screen.SETTINGS -> SettingsScreen(state, actions, back)
+        Screen.SETTINGS -> SettingsScreen(state, canClaim, actions, back)
     }
 }

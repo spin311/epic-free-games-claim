@@ -1,5 +1,6 @@
 package com.spin311.freegameclaimer.claim
 
+import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,9 @@ class ClaimQueue(
     val progress: StateFlow<ClaimProgress> = state.asStateFlow()
     private var running: PageClaim? = null
 
+    /** Whether an order may be on its way, so that ending the claim now would leave it unclear. */
+    val isInCheckout: Boolean get() = running?.startedCheckout == true
+
     suspend fun run() {
         val signedOut = mutableSetOf<String>()
         var hasOpenedPage = false
@@ -39,16 +43,26 @@ class ClaimQueue(
                 add(item.games.map { GameOutcome(it, ClaimResult.SIGNED_OUT) })
                 return@forEachIndexed
             }
+            // The background may have claimed it while this queue waited for its turn.
+            if (item.games.all { records.isClaimed(it.id) }) {
+                add(item.games.map { GameOutcome(it, ClaimResult.CLAIMED) })
+                return@forEachIndexed
+            }
             state.update { it.copy(current = item, index = index + 1) }
-            pause(maxOf(if (hasOpenedPage) config.spacingMs else 0, epicWait(item)))
+            pause(maxOf(if (hasOpenedPage) config.spacingMs else 0, orderWait(item, records, config)))
             hasOpenedPage = true
             presence.awaitForeground()
             val claim = PageClaim(item, page, config, records, presence, clock) { isUserTurn -> state.update { it.copy(isUserTurn = isUserTurn) } }
             running = claim
+            // Before the claim: one cut off halfway may have ordered the game.
+            records.tried(item.games.map(Game::id))
             val outcome = claim.run()
             running = null
             add(outcome.games)
-            if (outcome.isSignedOut) signedOut += item.platform
+            if (outcome.isSignedOut) {
+                signedOut += item.platform
+                records.signedOut(item.platform, item.games.map(Game::id))
+            }
             if (outcome.startedCheckout) records.epicCheckoutEnded()
         }
         state.update { it.copy(current = null, isDone = true) }
@@ -64,14 +78,6 @@ class ClaimQueue(
         state.update { it.copy(current = null, isUserTurn = false, pauseLeft = null, isDone = true) }
     }
 
-    // The extension's pacing (epicClaimWait): so many orders in a time window, and a gap after each checkout.
-    private suspend fun epicWait(item: ClaimItem): Long {
-        if (item.platform != Platforms.EPIC) return 0
-        val spacing = records.epicCheckoutAge()?.let { config.epicSpacingMs - it } ?: 0
-        val window = records.epicOrderAges().sorted().getOrNull(config.epicOrdersPerWindow - 1)?.let { config.epicOrderWindowMs - it } ?: 0
-        return maxOf(0, spacing, window)
-    }
-
     private suspend fun pause(ms: Long) {
         val until = clock() + ms
         while (clock() < until) {
@@ -83,4 +89,12 @@ class ClaimQueue(
     }
 
     private fun add(outcomes: List<GameOutcome>) = state.update { it.copy(outcomes = it.outcomes + outcomes) }
+}
+
+/** The extension's pacing (epicClaimWait): so many orders in a time window, and a gap after each checkout. */
+suspend fun orderWait(item: ClaimItem, records: ClaimRecords, config: ClaimConfig): Long {
+    if (item.platform != Platforms.EPIC) return 0
+    val spacing = records.epicCheckoutAge()?.let { config.epicSpacingMs - it } ?: 0
+    val window = records.epicOrderAges().sorted().getOrNull(config.epicOrdersPerWindow - 1)?.let { config.epicOrderWindowMs - it } ?: 0
+    return maxOf(0, spacing, window)
 }

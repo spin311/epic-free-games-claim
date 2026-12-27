@@ -22,12 +22,18 @@ private const val SILENT_PAGE_MS = 10_000L
 private const val AFTER_RETURN_MS = 60_000L
 // For a page that reloads itself for ever.
 private const val HARD_LIMIT_MS = 30 * 60_000L
+// In the background: Android ends the whole job after 10 minutes, and nobody is there to answer a page that asks.
+// Cloudflare's check often passes by itself, so a page that waits for the user still gets a moment.
+internal const val UNATTENDED_LIMIT_MS = 4 * 60_000L
+private const val UNATTENDED_WAIT_MS = 45_000L
 
 // Amazon wants the other store's account linked first (health.ts); its page then waits for the user.
 private const val LINK_ACCOUNT_KEY = "healthPrimeLinkAccount"
 
 /** Lets a claim's time limits wait while the app is off the screen, where Android may freeze it. */
 interface Presence {
+    /** Whether someone can answer a page that asks for something. */
+    val isAttended: Boolean get() = true
     val lastReturnAt: Long
     suspend fun awaitForeground()
 }
@@ -51,7 +57,8 @@ class PageClaim(
     private val claimedIds = mutableSetOf<String>()
     private var result: ClaimResult? = null
     private var note: String? = null
-    private var startedCheckout = false
+    var startedCheckout = false
+        private set
     private var sentToHost: String? = null
     private var isDetour = false
     private var isLinking = false
@@ -209,14 +216,17 @@ class PageClaim(
 
     private fun waitForUser() {
         onUserTurn(true)
-        extend(USER_LIMIT_MS)
+        if (presence.isAttended) extend(USER_LIMIT_MS) else deadline = minOf(deadline, clock() + UNATTENDED_WAIT_MS)
     }
 
     private fun onHealth(data: JsonObject) {
         val problem = data.text("problem")
         note = data.text("note") ?: note
         when (problem) {
-            null -> onUserTurn(false)
+            null -> {
+                onUserTurn(false)
+                if (!presence.isAttended) extend(pageLimit())
+            }
             "captcha", "action" -> {
                 settle(ClaimResult.FAILED)
                 note = listOfNotNull(problem, note).joinToString("; ")
@@ -275,10 +285,14 @@ class PageClaim(
         isOver = true
     }
 
-    private fun pageLimit() = if (item.platform == Platforms.EPIC) config.epicClaimMaxMs else PAGE_LIMIT_MS
+    private fun pageLimit() = when {
+        item.platform != Platforms.EPIC -> PAGE_LIMIT_MS
+        presence.isAttended -> config.epicClaimMaxMs
+        else -> UNATTENDED_LIMIT_MS
+    }
 
     private fun extend(ms: Long) {
-        deadline = maxOf(deadline, minOf(clock() + ms, startedAt + HARD_LIMIT_MS))
+        deadline = maxOf(deadline, minOf(clock() + ms, startedAt + if (presence.isAttended) HARD_LIMIT_MS else UNATTENDED_LIMIT_MS))
     }
 
     /** The games already claimed, for a claim stopped halfway. */

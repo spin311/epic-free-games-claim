@@ -23,4 +23,7 @@
     <string name="sign_out_all">Log out of all stores</string>
     <string name="sign_out_text">This also removes the stores\' cookies from this app.</string>
     <string name="cancel">Cancel</string>
+    <string name="channel_claims">Claims</string>
+    <string name="notice_claimed">Claimed for you</string>
+    <string name="notice_finish">Tap to finish claiming</string>
 </resources>

@@ -33,7 +33,6 @@
     <string name="intro_notify">有新游戏时可以通知你。</string>
     <string name="intro_open">点按“打开”，在商店页面上获取游戏。</string>
     <string name="pick_stores_title">选择你的商店</string>
-    <string name="intro_claim">点按“领取”，应用就会把游戏添加到你的商店账户。</string>
     <string name="pick_stores_text">开启你使用的商店。以后可以在“商店”中更改。</string>
     <string name="pick_stores_login">开启你使用的商店。如果应用可以在该商店领取游戏，就会打开商店的登录页面。以后可以在“商店”中更改。</string>
     <string name="safety_title">你的登录信息只留在这部手机上</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">商店会在这部手机上记住你，就像在浏览器中一样。</string>
     <string name="safety_server">不会向我们发送任何信息。应用没有服务器、广告或数据分析。</string>
     <string name="safety_log_out">你可以随时在“商店”中退出登录。</string>
+    <string name="intro_claim">点按“领取”，或让应用替你领取。游戏会添加到你的商店账户。</string>
+    <string name="auto_claim_title">自动领取？</string>
+    <string name="auto_claim_text">应用可以大约每天自动领取一次新游戏，关闭时也可以。具体时间由 Android 决定。如果商店要求验证码或重新登录，应用会发送通知提醒你。</string>
+    <string name="auto_claim">自动领取</string>
+    <string name="auto_claim_off">我自己点按领取</string>
 </resources>

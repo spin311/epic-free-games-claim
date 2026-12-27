@@ -34,7 +34,6 @@
     <string name="intro_notify">It can notify you when there are new ones.</string>
     <string name="intro_open">Tap Open to get a game on the store\'s own page.</string>
     <string name="pick_stores_title">Choose your stores</string>
-    <string name="intro_claim">Tap Claim, and the app adds the game to your store account.</string>
     <string name="pick_stores_text">Turn on the stores you use. You can change this later under Stores.</string>
     <string name="pick_stores_login">Turn on the stores you use. Where the app can claim, the store\'s login page opens. You can change this later under Stores.</string>
     <string name="safety_title">Your logins stay on this phone</string>
@@ -43,4 +42,9 @@
     <string name="safety_phone">The store remembers you on this phone, as it does in a browser.</string>
     <string name="safety_server">Nothing is sent to us. The app has no server, no ads and no analytics.</string>
     <string name="safety_log_out">You can log out at any time under Stores.</string>
+    <string name="intro_claim">Tap Claim, or let the app claim for you. The game goes into your store account.</string>
+    <string name="auto_claim_title">Claim automatically?</string>
+    <string name="auto_claim_text">The app can claim new games by itself about once a day, also while it is closed. Android picks the time. If a store wants a captcha or a new login, the app asks you with a notification.</string>
+    <string name="auto_claim">Claim automatically</string>
+    <string name="auto_claim_off">I\'ll tap Claim</string>
 </resources>

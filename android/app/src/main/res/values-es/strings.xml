@@ -33,7 +33,6 @@
     <string name="intro_notify">Puede avisarte cuando haya nuevos.</string>
     <string name="intro_open">Toca Abrir para conseguir un juego en la página de la tienda.</string>
     <string name="pick_stores_title">Elige tus tiendas</string>
-    <string name="intro_claim">Toca Reclamar y la aplicación añade el juego a tu cuenta de la tienda.</string>
     <string name="pick_stores_text">Activa las tiendas que usas. Puedes cambiarlo más tarde en Tiendas.</string>
     <string name="pick_stores_login">Activa las tiendas que usas. Donde la aplicación puede reclamar, se abre la página de inicio de sesión de la tienda. Puedes cambiarlo más tarde en Tiendas.</string>
     <string name="safety_title">Tus sesiones se quedan en este teléfono</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">La tienda te recuerda en este teléfono, igual que en un navegador.</string>
     <string name="safety_server">No se nos envía nada. La aplicación no tiene servidor, anuncios ni analíticas.</string>
     <string name="safety_log_out">Puedes cerrar sesión cuando quieras en Tiendas.</string>
+    <string name="intro_claim">Toca Reclamar o deja que la aplicación reclame por ti. El juego se añade a tu cuenta de la tienda.</string>
+    <string name="auto_claim_title">¿Reclamar automáticamente?</string>
+    <string name="auto_claim_text">La aplicación puede reclamar juegos nuevos por sí sola una vez al día, más o menos, también cuando está cerrada. Android elige la hora. Si una tienda pide un captcha o que inicies sesión de nuevo, la aplicación te avisa con una notificación.</string>
+    <string name="auto_claim">Reclamar automáticamente</string>
+    <string name="auto_claim_off">Tocaré Reclamar</string>
 </resources>

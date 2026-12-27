@@ -23,4 +23,7 @@
     <string name="sign_out_all">Odjava iz vseh trgovin</string>
     <string name="sign_out_text">S tem se iz aplikacije odstranijo tudi piškotki trgovin.</string>
     <string name="cancel">Prekliči</string>
+    <string name="channel_claims">Prevzemi</string>
+    <string name="notice_claimed">Prevzeto za vas</string>
+    <string name="notice_finish">Tapnite za dokončanje prevzema</string>
 </resources>

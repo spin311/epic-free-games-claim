@@ -33,7 +33,6 @@
     <string name="intro_notify">Ứng dụng có thể thông báo khi có game mới.</string>
     <string name="intro_open">Chạm vào Mở để nhận game trên trang của cửa hàng.</string>
     <string name="pick_stores_title">Chọn cửa hàng của bạn</string>
-    <string name="intro_claim">Chạm vào Nhận, ứng dụng sẽ thêm game vào tài khoản cửa hàng của bạn.</string>
     <string name="pick_stores_text">Bật những cửa hàng bạn dùng. Bạn có thể thay đổi sau trong mục Cửa hàng.</string>
     <string name="pick_stores_login">Bật những cửa hàng bạn dùng. Ở nơi ứng dụng có thể nhận game, trang đăng nhập của cửa hàng sẽ mở ra. Bạn có thể thay đổi sau trong mục Cửa hàng.</string>
     <string name="safety_title">Thông tin đăng nhập ở lại trên điện thoại này</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">Cửa hàng ghi nhớ bạn trên điện thoại này, giống như trong trình duyệt.</string>
     <string name="safety_server">Không có gì được gửi cho chúng tôi. Ứng dụng không có máy chủ, quảng cáo hay công cụ phân tích.</string>
     <string name="safety_log_out">Bạn có thể đăng xuất bất cứ lúc nào trong mục Cửa hàng.</string>
+    <string name="intro_claim">Chạm vào Nhận hoặc để ứng dụng nhận giúp bạn. Game được thêm vào tài khoản cửa hàng của bạn.</string>
+    <string name="auto_claim_title">Tự động nhận game?</string>
+    <string name="auto_claim_text">Ứng dụng có thể tự nhận game mới khoảng một lần mỗi ngày, kể cả khi đang đóng. Android chọn thời điểm. Nếu cửa hàng yêu cầu captcha hoặc đăng nhập lại, ứng dụng sẽ gửi thông báo cho bạn.</string>
+    <string name="auto_claim">Tự động nhận</string>
+    <string name="auto_claim_off">Tôi sẽ tự chạm Nhận</string>
 </resources>

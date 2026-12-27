@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.claim.Claiming
@@ -25,17 +26,20 @@ object NewGamesNotice {
         if (games.isEmpty() || !manager(context).areNotificationsEnabled()) return
         val title = context.resources.getQuantityString(R.plurals.notice_title, games.size, games.size.toString())
         val lines = games.take(MAX_LINES).map { "${it.title} (${it.storeLabel})" } + if (games.size > MAX_LINES) listOf("…") else emptyList()
-        val notification = Notification.Builder(context, CHANNEL)
+        manager(context).notify(ID, build(context, CHANNEL, title, lines, onTap(context, games.first())))
+    }
+
+    fun build(context: Context, channel: String, title: String, lines: List<String>, onTap: PendingIntent, extras: Bundle = Bundle()): Notification =
+        Notification.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(R.color.icon_background))
             .setContentTitle(title)
             .setContentText(lines.first())
             .setStyle(Notification.BigTextStyle().bigText(lines.joinToString("\n")))
-            .setContentIntent(onTap(context, games.first()))
+            .setContentIntent(onTap)
+            .addExtras(extras)
             .setAutoCancel(true)
             .build()
-        manager(context).notify(ID, notification)
-    }
 
     // The claim screen isn't exported, so no other app can start a claim this way.
     private fun onTap(context: Context, game: NewGame): PendingIntent {

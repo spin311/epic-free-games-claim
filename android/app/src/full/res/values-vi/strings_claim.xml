@@ -23,4 +23,7 @@
     <string name="sign_out_all">Đăng xuất khỏi tất cả cửa hàng</string>
     <string name="sign_out_text">Thao tác này cũng xóa cookie của các cửa hàng khỏi ứng dụng.</string>
     <string name="cancel">Hủy</string>
+    <string name="channel_claims">Nhận game</string>
+    <string name="notice_claimed">Đã nhận giúp bạn</string>
+    <string name="notice_finish">Chạm để hoàn tất việc nhận</string>
 </resources>

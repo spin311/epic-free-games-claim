@@ -23,4 +23,7 @@
     <string name="sign_out_all">Sair de todas as lojas</string>
     <string name="sign_out_text">Isso também remove deste app os cookies das lojas.</string>
     <string name="cancel">Cancelar</string>
+    <string name="channel_claims">Resgates</string>
+    <string name="notice_claimed">Resgatado para você</string>
+    <string name="notice_finish">Toque para concluir o resgate</string>
 </resources>

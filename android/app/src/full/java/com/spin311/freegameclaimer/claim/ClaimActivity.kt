@@ -74,7 +74,7 @@ class ClaimActivity : ComponentActivity() {
 
     private fun start() {
         run = lifecycleScope.launch {
-            queue.run()
+            AutoClaimer.claimForUser { queue.run() }
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
@@ -83,6 +83,8 @@ class ClaimActivity : ComponentActivity() {
         stop = {
             run?.cancel()
             queue.stop()
+            // Stopped by the user: the app doesn't claim them behind their back a moment later.
+            lifecycleScope.launch { StateRecords(fgc.repository).tried(queue.progress.value.outcomes.map { it.game.id }) }
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         },
         skip = { page.events.trySend(PageEvent.SkipPressed) },

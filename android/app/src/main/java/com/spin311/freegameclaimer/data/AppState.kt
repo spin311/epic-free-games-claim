@@ -29,6 +29,9 @@ data class AppState(
     val extras: EpicExtras = EpicExtras(),
     val notifyNewGames: Boolean = true,
     val showComingNext: Boolean = true,
+    val autoClaim: Boolean = false,
+    // When a claim last opened each game, the user's own claims too: the app tries one by itself once a day.
+    val autoTried: Map<String, Long> = emptyMap(),
     val welcomeSeen: Boolean = false,
     val lists: Map<String, List<Game>> = emptyMap(),
     val problems: Map<String, StoreProblem> = emptyMap(),
@@ -59,6 +62,25 @@ data class AppState(
 
     fun isUnavailable(game: Game): Boolean = game.unavailable || game.id in unavailable
 
+    /** The games to claim without the user. Prime Gaming's are the user's to pick. The others only where the store last showed them logged in, each at most once a day. */
+    fun autoClaimable(now: Instant, claimsOn: (String) -> Boolean): List<Game> {
+        if (!autoClaim) return emptyList()
+        return currentGames(now).filter { game ->
+            isClaimable(game) && game.platform != Platforms.PRIME && claimsOn(game.platform) &&
+                signedIn[game.platform] == true && !wasTried(game.id, now.toEpochMilli())
+        }
+    }
+
+    // A time in the future means the clock was set back.
+    private fun wasTried(id: String, now: Long) = autoTried[id]?.let { now - it in 0 until AUTO_RETRY_MS } ?: false
+
+    fun withAutoTried(ids: Collection<String>, at: Long): AppState =
+        copy(autoTried = autoTried.filterValues { at - it in 0 until AUTO_RETRY_MS } + ids.associateWith { at })
+
+    /** Not a real try: these are claimed as soon as the user has logged in again. */
+    fun withSignedOut(platform: String, ids: Collection<String>): AppState =
+        copy(signedIn = signedIn + (platform to false), autoTried = autoTried - ids.toSet())
+
     fun withClaimed(ids: Collection<String>): AppState = copy(claimed = remembered(claimed, ids))
 
     fun withSeen(ids: Collection<String>): AppState = copy(seen = remembered(seen.orEmpty(), ids))
@@ -73,6 +95,8 @@ data class AppState(
 }
 
 private const val MAX_REMEMBERED = 1000
+// Under a day, so a daily check that runs a little early still counts as the next day.
+private const val AUTO_RETRY_MS = 20 * 60 * 60 * 1000L
 private const val MAX_EPIC_ORDERS = 10
 
 // Oldest first, so the ones dropped are for giveaways long over.

@@ -23,4 +23,7 @@
     <string name="sign_out_all">登出所有商店</string>
     <string name="sign_out_text">這也會從此應用程式中刪除商店的 Cookie。</string>
     <string name="cancel">取消</string>
+    <string name="channel_claims">領取</string>
+    <string name="notice_claimed">已為你領取</string>
+    <string name="notice_finish">點按以完成領取</string>
 </resources>

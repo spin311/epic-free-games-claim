@@ -1,0 +1,102 @@
+package com.spin311.freegameclaimer.claim
+
+import android.content.Context
+import android.os.SystemClock
+import android.util.Log
+import com.spin311.freegameclaimer.LOG_TAG
+import com.spin311.freegameclaimer.fgc
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.Instant
+
+/** Runs [AutoClaim] in a WebView nobody sees. One claimer at a time in the app, and the user's own claims go first. */
+object AutoClaimer {
+    private val lock = Mutex()
+
+    // Main thread only.
+    private var running: Job? = null
+    private var claims: AutoClaim? = null
+    private var isUserClaiming = false
+
+    /** Runs the user's own claims once the background has made way. An order it has started is seen through first. */
+    suspend fun claimForUser(block: suspend () -> Unit) = withContext(Dispatchers.Main.immediate) {
+        isUserClaiming = true
+        try {
+            if (claims?.isInCheckout != true) running?.cancel()
+            lock.withLock { block() }
+        } finally {
+            isUserClaiming = false
+        }
+    }
+
+    /** Whether games are left for another job. [jobStartedAt] is in [SystemClock.elapsedRealtime]. */
+    suspend fun run(context: Context, jobStartedAt: Long): Boolean {
+        if (waiting(context).isEmpty() || !ClaimFeature.isSupported()) return false
+        return withContext(Dispatchers.Main) {
+            if (isUserClaiming || !lock.tryLock()) return@withContext true
+            try {
+                supervisorScope {
+                    val job = async { claim(context, jobStartedAt) }
+                    running = job
+                    try {
+                        job.await()
+                    } catch (error: CancellationException) {
+                        // Android ending the job ends this too. Otherwise the user's own claim cut in.
+                        ensureActive()
+                        true
+                    } catch (error: Exception) {
+                        Log.e(LOG_TAG, "The background claim failed", error)
+                        false
+                    }
+                }
+            } finally {
+                running = null
+                claims = null
+                lock.unlock()
+            }
+        }
+    }
+
+    private fun waiting(context: Context) =
+        context.fgc.repository.state.value.autoClaimable(Instant.now(), ClaimFeature::claimsOn)
+
+    private suspend fun CoroutineScope.claim(context: Context, jobStartedAt: Long): Boolean {
+        val repository = context.fgc.repository
+        val scripts = PageScripts(context)
+        val scope = this
+        val autoClaim = AutoClaim(
+            games = waiting(context),
+            config = scripts.config,
+            records = StateRecords(repository),
+            clock = SystemClock::elapsedRealtime,
+            jobStartedAt = jobStartedAt,
+            isWanted = { game -> !isUserClaiming && waiting(context).any { it.id == game.id } },
+            withPage = { claim ->
+                val page = StorePage(context, scope, scripts, PageStorage(repository, scripts.config), NavigationRules(scripts.config, System::currentTimeMillis)) {}
+                var screen: HiddenScreen? = null
+                try {
+                    screen = HiddenScreen(context, page.view)
+                    claim(page)
+                } finally {
+                    screen?.close()
+                    page.destroy()
+                }
+            },
+        )
+        claims = autoClaim
+        try {
+            // Games passed over because the user started a claim are left too.
+            return autoClaim.run() || isUserClaiming
+        } finally {
+            ClaimNotice.show(context, autoClaim.outcomes)
+        }
+    }
+}

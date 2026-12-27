@@ -33,7 +33,6 @@
     <string name="intro_notify">有新遊戲時可以通知你。</string>
     <string name="intro_open">點按「開啟」，在商店頁面上取得遊戲。</string>
     <string name="pick_stores_title">選擇你的商店</string>
-    <string name="intro_claim">點按「領取」，應用程式就會把遊戲加入你的商店帳戶。</string>
     <string name="pick_stores_text">開啟你使用的商店。之後可以在「商店」中變更。</string>
     <string name="pick_stores_login">開啟你使用的商店。如果應用程式可以在該商店領取遊戲，就會開啟商店的登入頁面。之後可以在「商店」中變更。</string>
     <string name="safety_title">你的登入資訊只留在這支手機上</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">商店會在這支手機上記住你，就像在瀏覽器中一樣。</string>
     <string name="safety_server">不會傳送任何資訊給我們。應用程式沒有伺服器、廣告或數據分析。</string>
     <string name="safety_log_out">你可以隨時在「商店」中登出。</string>
+    <string name="intro_claim">點按「領取」，或讓應用程式替你領取。遊戲會加入你的商店帳戶。</string>
+    <string name="auto_claim_title">自動領取？</string>
+    <string name="auto_claim_text">應用程式可以大約每天自動領取一次新遊戲，關閉時也可以。確切時間由 Android 決定。如果商店要求驗證碼或重新登入，應用程式會傳送通知提醒你。</string>
+    <string name="auto_claim">自動領取</string>
+    <string name="auto_claim_off">我自己點按領取</string>
 </resources>

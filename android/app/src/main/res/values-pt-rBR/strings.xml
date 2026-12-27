@@ -33,7 +33,6 @@
     <string name="intro_notify">Ele pode avisar quando houver novos.</string>
     <string name="intro_open">Toque em Abrir para pegar um jogo na página da loja.</string>
     <string name="pick_stores_title">Escolha suas lojas</string>
-    <string name="intro_claim">Toque em Resgatar e o app adiciona o jogo à sua conta da loja.</string>
     <string name="pick_stores_text">Ative as lojas que você usa. Você pode mudar isso depois em Lojas.</string>
     <string name="pick_stores_login">Ative as lojas que você usa. Onde o app pode resgatar, a página de login da loja é aberta. Você pode mudar isso depois em Lojas.</string>
     <string name="safety_title">Seus logins ficam neste celular</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">A loja lembra de você neste celular, como em um navegador.</string>
     <string name="safety_server">Nada é enviado para nós. O app não tem servidor, anúncios nem ferramentas de análise.</string>
     <string name="safety_log_out">Você pode sair a qualquer momento em Lojas.</string>
+    <string name="intro_claim">Toque em Resgatar ou deixe o app resgatar por você. O jogo vai para a sua conta da loja.</string>
+    <string name="auto_claim_title">Resgatar automaticamente?</string>
+    <string name="auto_claim_text">O app pode resgatar jogos novos sozinho cerca de uma vez por dia, mesmo fechado. O Android escolhe o horário. Se uma loja pedir um captcha ou um novo login, o app avisa você com uma notificação.</string>
+    <string name="auto_claim">Resgatar automaticamente</string>
+    <string name="auto_claim_off">Vou tocar em Resgatar</string>
 </resources>

@@ -1,6 +1,6 @@
 # Free Game Claimer for Android
 
-Lists the free games the browser extension finds, tells you once a day about new ones, and claims them when you tap Claim.
+Lists the free games the browser extension finds, tells you once a day about new ones, and claims them when you tap Claim or, if you turn it on, by itself.
 
 The app has no store code of its own. Its build bundles the extension's from `../wxt-dev-wxt`:
 
@@ -38,7 +38,7 @@ A release build of `full` claims only on the stores in `CLAIM_STORES` (`app/buil
 | The extension side | `npx vitest run android-app` in `wxt-dev-wxt` |
 | Whole claims | `npm run android-claims` in `wxt-dev-wxt`, with an emulator running |
 
-`android-claims` (`wxt-dev-wxt/android-app/e2e`) taps through real claims on an emulator. The pages come from the same local stand-ins as `npm run offline-claims`, and the emulator is in airplane mode meanwhile, so no store is contacted. It installs its own copy of the app (`.e2e`) and removes it afterwards. With more than one emulator running, set `ANDROID_SERIAL` (such as `emulator-5554`) to pick one. It needs an emulator with a debuggable system image (Google APIs, not Google Play). Prime Gaming has no stand-in, so its claims aren't covered.
+`android-claims` (`wxt-dev-wxt/android-app/e2e`) taps through real claims on an emulator. The pages come from the same local stand-ins as `npm run offline-claims`, and the emulator is in airplane mode meanwhile, so no store is contacted. The claims with the app closed run in the job Android would start. It installs its own copy of the app (`.e2e`) and removes it afterwards. With more than one emulator running, set `ANDROID_SERIAL` (such as `emulator-5554`) to pick one. It needs an emulator with a debuggable system image (Google APIs, not Google Play). Prime Gaming has no stand-in, so its claims aren't covered.
 
 ## Where things are
 

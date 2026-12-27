@@ -23,4 +23,7 @@
     <string name="sign_out_all">Esci da tutti gli store</string>
     <string name="sign_out_text">Rimuove da questa app anche i cookie degli store.</string>
     <string name="cancel">Annulla</string>
+    <string name="channel_claims">Riscatti</string>
+    <string name="notice_claimed">Riscattato per te</string>
+    <string name="notice_finish">Tocca per completare il riscatto</string>
 </resources>

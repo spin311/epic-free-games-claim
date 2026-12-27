@@ -23,4 +23,7 @@
     <string name="sign_out_all">Cerrar sesión en todas las tiendas</string>
     <string name="sign_out_text">También borra de esta aplicación las cookies de las tiendas.</string>
     <string name="cancel">Cancelar</string>
+    <string name="channel_claims">Reclamaciones</string>
+    <string name="notice_claimed">Reclamado para ti</string>
+    <string name="notice_finish">Toca para terminar de reclamar</string>
 </resources>

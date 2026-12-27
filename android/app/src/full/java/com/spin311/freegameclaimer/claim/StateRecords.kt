@@ -4,6 +4,16 @@ import com.spin311.freegameclaimer.data.AppRepository
 import com.spin311.freegameclaimer.data.RedeemCode
 
 class StateRecords(private val repository: AppRepository, private val now: () -> Long = System::currentTimeMillis) : ClaimRecords {
+    override fun isClaimed(id: String) = id in repository.state.value.claimed
+
+    override suspend fun tried(ids: List<String>) {
+        repository.update { it.withAutoTried(ids, now()) }
+    }
+
+    override suspend fun signedOut(platform: String, ids: List<String>) {
+        repository.update { it.withSignedOut(platform, ids) }
+    }
+
     override suspend fun claimed(ids: List<String>) {
         repository.update { it.withClaimed(ids) }
     }

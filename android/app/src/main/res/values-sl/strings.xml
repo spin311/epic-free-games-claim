@@ -33,7 +33,6 @@
     <string name="intro_notify">O novih vas lahko obvesti.</string>
     <string name="intro_open">Tapnite Odpri in igro prevzemite na strani trgovine.</string>
     <string name="pick_stores_title">Izberite svoje trgovine</string>
-    <string name="intro_claim">Tapnite Prevzemi in aplikacija doda igro v vaš račun v trgovini.</string>
     <string name="pick_stores_text">Vklopite trgovine, ki jih uporabljate. To lahko pozneje spremenite pod Trgovine.</string>
     <string name="pick_stores_login">Vklopite trgovine, ki jih uporabljate. Kjer aplikacija lahko prevzema igre, se odpre prijavna stran trgovine. To lahko pozneje spremenite pod Trgovine.</string>
     <string name="safety_title">Vaše prijave ostanejo na tem telefonu</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">Trgovina si vas zapomni na tem telefonu, tako kot v brskalniku.</string>
     <string name="safety_server">Nam se ne pošlje nič. Aplikacija nima strežnika, oglasov ali analitike.</string>
     <string name="safety_log_out">Kadar koli se lahko odjavite pod Trgovine.</string>
+    <string name="intro_claim">Tapnite Prevzemi ali pustite, da aplikacija prevzame igro namesto vas. Igra se doda v vaš račun v trgovini.</string>
+    <string name="auto_claim_title">Samodejno prevzemanje?</string>
+    <string name="auto_claim_text">Aplikacija lahko nove igre prevzema sama približno enkrat na dan, tudi ko je zaprta. Uro izbere Android. Če trgovina zahteva captcho ali novo prijavo, vas aplikacija na to opozori z obvestilom.</string>
+    <string name="auto_claim">Prevzemaj samodejno</string>
+    <string name="auto_claim_off">Raje tapnem Prevzemi</string>
 </resources>

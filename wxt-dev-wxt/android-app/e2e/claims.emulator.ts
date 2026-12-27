@@ -5,7 +5,7 @@ import { GOG_GAME, type GogMode, gogStore } from '@/release/offline/gogStore';
 import { INDIEGALA_GAME, type IndieGalaMode, indieGalaStore } from '@/release/offline/indieGalaStore';
 import { STEAM_GAME, type SteamMode, steamStore } from '@/release/offline/steamStore';
 import { toListedGame } from '../listing.ts';
-import { claimInApp, installApp, removeApp } from './emulatorApp';
+import { claimInApp, claimInBackground, installApp, removeApp } from './emulatorApp';
 
 const listed = (platform: Platforms, title: string, link: string) => toListedGame({ platform, title, link, img: '' });
 const epicGame = listed(Platforms.Epic, EPIC_GAME.title, `https://store.epicgames.com/en-US/p/${EPIC_GAME.slug}`);
@@ -186,5 +186,46 @@ describe('several games', () => {
     expect(await app.results()).toEqual(expect.arrayContaining(['Claimed', 'Not logged in']));
     expect(epic.orders).toHaveLength(1);
     expect((await app.state()).claimed).toEqual([epicGame.id, steamGame.id]);
+  });
+});
+
+describe('with the app closed', () => {
+  it('claims one store after another', async (test) => {
+    const [epic, steam, gog, indieGala] = [epicStore('free'), steamStore('free'), gogStore('free'), indieGalaStore('free')];
+    const games = [epicGame, steamGame, gogGame, indieGalaGame];
+    const state = await (await claimInBackground(test, [epic, steam, gog, indieGala], games)).ended();
+    expect([...state.claimed].sort()).toEqual(games.map((game) => game.id).sort());
+    expect(epic.orders).toHaveLength(1);
+  });
+
+  it('never places a paid order', async (test) => {
+    const store = epicStore('paid');
+    const state = await (await claimInBackground(test, [store], [epicGame])).ended();
+    expect(store.orders).toEqual([]);
+    expect(state.claimed).toEqual([]);
+  });
+
+  it('gives up on a captcha instead of waiting for the user', async (test) => {
+    const store = epicStore('captcha');
+    const state = await (await claimInBackground(test, [store], [epicGame])).ended();
+    expect(store.orders).toEqual([]);
+    expect(state.claimed).toEqual([]);
+  });
+
+  it('notices a login that has ended', async (test) => {
+    const store = epicStore('signedOut');
+    const state = await (await claimInBackground(test, [store], [epicGame])).ended();
+    expect(store.orders).toEqual([]);
+    expect(state.signedIn).toEqual({ [Platforms.Epic]: false });
+  });
+
+  it('orders once when the user claims the game the background is ordering', async (test) => {
+    const store = epicStore('captcha');
+    const { app } = await claimInBackground(test, [store], [epicGame]);
+    await app.comeBack();
+    await app.tap('Claim');
+    store.solveCaptcha();
+    expect(await app.results(120_000)).toContain('Claimed');
+    expect(store.orders).toHaveLength(1);
   });
 });

@@ -23,4 +23,7 @@
     <string name="sign_out_all">Wyloguj ze wszystkich sklepów</string>
     <string name="sign_out_text">Usuwa to też pliki cookie sklepów z tej aplikacji.</string>
     <string name="cancel">Anuluj</string>
+    <string name="channel_claims">Odbieranie gier</string>
+    <string name="notice_claimed">Odebrano dla Ciebie</string>
+    <string name="notice_finish">Dotknij, aby dokończyć odbieranie</string>
 </resources>

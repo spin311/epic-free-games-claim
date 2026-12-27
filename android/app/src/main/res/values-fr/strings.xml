@@ -33,7 +33,6 @@
     <string name="intro_notify">Elle peut vous prévenir quand il y en a de nouveaux.</string>
     <string name="intro_open">Touchez Ouvrir pour obtenir un jeu sur la page de la boutique.</string>
     <string name="pick_stores_title">Choisissez vos boutiques</string>
-    <string name="intro_claim">Touchez Récupérer et l\'application ajoute le jeu à votre compte.</string>
     <string name="pick_stores_text">Activez les boutiques que vous utilisez. Vous pourrez changer cela plus tard dans Boutiques.</string>
     <string name="pick_stores_login">Activez les boutiques que vous utilisez. Si l\'application peut y récupérer des jeux, la page de connexion s\'ouvre. Vous pourrez changer cela plus tard dans Boutiques.</string>
     <string name="safety_title">Vos connexions restent sur ce téléphone</string>
@@ -42,4 +41,9 @@
     <string name="safety_phone">La boutique se souvient de vous sur ce téléphone, comme dans un navigateur.</string>
     <string name="safety_server">Rien ne nous est envoyé. L\'application n\'a ni serveur, ni publicité, ni outil d\'analyse.</string>
     <string name="safety_log_out">Vous pouvez vous déconnecter à tout moment dans Boutiques.</string>
+    <string name="intro_claim">Touchez Récupérer ou laissez l\'application le faire pour vous. Le jeu est ajouté à votre compte.</string>
+    <string name="auto_claim_title">Récupérer automatiquement ?</string>
+    <string name="auto_claim_text">L\'application peut récupérer les nouveaux jeux toute seule environ une fois par jour, même quand elle est fermée. Android choisit l\'heure. Si une boutique demande un captcha ou une nouvelle connexion, l\'application vous prévient par une notification.</string>
+    <string name="auto_claim">Récupérer automatiquement</string>
+    <string name="auto_claim_off">Je toucherai Récupérer</string>
 </resources>

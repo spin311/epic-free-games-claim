@@ -4,6 +4,9 @@ import com.spin311.freegameclaimer.data.RedeemCode
 
 /** What a claim leaves behind, saved the moment it is known. */
 interface ClaimRecords {
+    fun isClaimed(id: String): Boolean
+    suspend fun tried(ids: List<String>)
+    suspend fun signedOut(platform: String, ids: List<String>)
     suspend fun claimed(ids: List<String>)
     suspend fun unavailable(id: String)
     suspend fun addCode(code: RedeemCode)

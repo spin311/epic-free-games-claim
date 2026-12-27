@@ -12,6 +12,7 @@ import type { ListedGame } from '../listing.ts';
 const PACKAGE = 'com.spin311.freegameclaimer.e2e';
 const ANDROID_DIR = resolve(import.meta.dirname, '../../../android');
 const DEVICE_PORT = 8443;
+const JOB_NAMESPACE = 'androidx.work.systemjobscheduler';
 const FLAGS_FILE = '/data/local/tmp/webview-command-line';
 const FLAGS = `_ --host-resolver-rules="MAP * 127.0.0.1:${DEVICE_PORT}" --ignore-certificate-errors`;
 const POLL_MS = 700;
@@ -122,15 +123,30 @@ async function reloadPage(): Promise<void> {
   }
 }
 
-function writeState(games: readonly ListedGame[]): void {
+function writeState(games: readonly ListedGame[], extra: object = {}): void {
   const lists = Object.fromEntries([...new Set(games.map((game) => game.platform))]
     .map((platform) => [platform, games.filter((game) => game.platform === platform)]));
-  const state = JSON.stringify({ welcomeSeen: true, storesOff: [], lastCheckAt: Date.now(), notified: [], lists });
+  const state = JSON.stringify({ welcomeSeen: true, storesOff: [], lastCheckAt: Date.now(), notified: [], lists, ...extra });
   execFileSync(adbPath, ['-s', serial, 'shell', `run-as ${PACKAGE} sh -c 'mkdir -p files && cat > files/state.json'`], { input: state });
 }
 
 // As tapping the app's icon: opens it, or brings back what was on its screen.
 const openApp = () => shell(`monkey -p ${PACKAGE} -c android.intent.category.LAUNCHER 1`);
+
+const controls: EmulatorApp = {
+  state: async () => JSON.parse(await shell(`run-as ${PACKAGE} cat files/state.json`)) as AppState,
+  results: (timeoutMs = 60_000) => until('the results', async () => {
+    const texts = (await screenNodes()).map((node) => attribute(node, 'text')).filter(Boolean);
+    return texts.includes('Results') && texts;
+  }, timeoutMs),
+  screenShows: async (text, timeoutMs = 60_000) => {
+    await until(`"${text}"`, async () => (await screenNodes()).some((node) => attribute(node, 'text').includes(text)), timeoutMs);
+  },
+  tap,
+  reloadPage,
+  pressHome: async () => { await shell('input keyevent KEYCODE_HOME'); },
+  comeBack: async () => { await openApp(); },
+};
 
 /** Claims these games from the app's list. The stores must be the only ones the pages need. */
 export async function claimInApp(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<EmulatorApp> {
@@ -146,18 +162,51 @@ export async function claimInApp(test: TestContext, stores: readonly FakeStore[]
   await openApp();
   await tap(games.length === 1 ? 'Claim' : 'Claim all');
 
+  return controls;
+}
+
+// The daily check is a job too, and the first one the app makes.
+async function findClaimJob(): Promise<string | null> {
+  const jobs = [...(await shell('dumpsys jobscheduler')).matchAll(new RegExp(`JOB [^\\n]*u0a\\d+/(\\d+): [^\\n]*${PACKAGE}/`, 'g'))].map((match) => Number(match[1]));
+  return new Set(jobs).size > 1 ? String(Math.max(...jobs)) : null;
+}
+
+/** Starts claiming these games as the daily job does, with the app closed. `ended` resolves once each was tried. */
+export async function claimInBackground(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<{ app: EmulatorApp; ended(): Promise<AppState> }> {
+  const server = await startStoreServer(stores);
+  test.onTestFinished(async () => {
+    await shell(`am force-stop ${PACKAGE}`);
+    await server.close();
+    if (server.unknownRequests.length > 0) throw new Error(`Requests the stand-ins don't know: ${server.unknownRequests.join(', ')}`);
+  });
+  await shell(`pm clear ${PACKAGE}`);
+  await adb('reverse', `tcp:${DEVICE_PORT}`, `tcp:${server.port}`);
+  writeState(games, { autoClaim: true, signedIn: Object.fromEntries(games.map((game) => [game.platform, true])) });
+  await openApp();
+  await until('the claim job', findClaimJob, 20_000);
+  await shell('input keyevent KEYCODE_HOME');
+  await until('the app to be gone', async () => {
+    await shell(`am kill ${PACKAGE}`);
+    return (await shell(`pidof ${PACKAGE} || true`)).trim() === '';
+  }, 20_000);
+  const read = async () => JSON.parse(await shell(`run-as ${PACKAGE} cat files/state.json`)) as AppState & { autoTried?: Record<string, number> };
+  const wasTried = (state: Awaited<ReturnType<typeof read>>) =>
+    games.every((game) => state.autoTried?.[game.id] || state.signedIn[game.platform] === false);
+  const isClaiming = async () => (await shell('dumpsys display')).includes('"claim"');
+  // The emulator is offline, so the job never gets the network it waits for: started by hand. The first start can get
+  // lost, as WorkManager schedules its jobs anew in a new process.
+  await until('the claim to start', async () => {
+    // It gets a new number then, and the start fails while it is off the list.
+    const claimJob = await findClaimJob();
+    if (claimJob) await shell(`cmd jobscheduler run -f -n ${JOB_NAMESPACE} ${PACKAGE} ${claimJob}`).catch(() => '');
+    await wait(1_000);
+    return await isClaiming() || wasTried(await read());
+  }, 40_000);
   return {
-    state: async () => JSON.parse(await shell(`run-as ${PACKAGE} cat files/state.json`)) as AppState,
-    results: (timeoutMs = 60_000) => until('the results', async () => {
-      const texts = (await screenNodes()).map((node) => attribute(node, 'text')).filter(Boolean);
-      return texts.includes('Results') && texts;
-    }, timeoutMs),
-    screenShows: async (text, timeoutMs = 60_000) => {
-      await until(`"${text}"`, async () => (await screenNodes()).some((node) => attribute(node, 'text').includes(text)), timeoutMs);
+    app: controls,
+    ended: async () => {
+      await until('the background claims', async () => wasTried(await read()) && !(await isClaiming()), 330_000);
+      return read();
     },
-    tap,
-    reloadPage,
-    pressHome: async () => { await shell('input keyevent KEYCODE_HOME'); },
-    comeBack: async () => { await openApp(); },
   };
 }

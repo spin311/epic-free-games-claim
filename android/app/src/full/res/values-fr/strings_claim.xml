@@ -23,4 +23,7 @@
     <string name="sign_out_all">Se déconnecter de toutes les boutiques</string>
     <string name="sign_out_text">Cela supprime aussi les cookies des boutiques de cette application.</string>
     <string name="cancel">Annuler</string>
+    <string name="channel_claims">Récupérations</string>
+    <string name="notice_claimed">Récupéré pour vous</string>
+    <string name="notice_finish">Touchez pour terminer</string>
 </resources>

@@ -10,6 +10,7 @@ import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import kotlin.coroutines.resume
 
 object ClaimFeature : Claiming {
@@ -40,5 +41,13 @@ object ClaimFeature : Claiming {
         }
         withContext(Dispatchers.IO) { CookieManager.getInstance().flush() }
         context.fgc.repository.update { it.copy(signedIn = emptyMap(), hasPrime = null) }
+    }
+
+    override suspend fun autoClaim(context: Context, jobStartedAt: Long) {
+        if (AutoClaimer.run(context, jobStartedAt)) startAutoClaim(context)
+    }
+
+    override fun startAutoClaim(context: Context) {
+        if (context.fgc.repository.state.value.autoClaimable(Instant.now(), ::claimsOn).isNotEmpty()) AutoClaimWorker.enqueue(context)
     }
 }

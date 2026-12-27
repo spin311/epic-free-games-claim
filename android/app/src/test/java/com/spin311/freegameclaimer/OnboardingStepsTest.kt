@@ -13,13 +13,17 @@ import org.junit.Test
 class OnboardingStepsTest {
     @Test fun `explains the logins before asking for stores`() {
         assertEquals(
-            listOf(OnboardingStep.INTRO, OnboardingStep.LOGIN_SAFETY, OnboardingStep.STORES, OnboardingStep.NOTIFICATIONS),
-            onboardingSteps(canClaim = true, needsPermission = true),
+            listOf(OnboardingStep.INTRO, OnboardingStep.LOGIN_SAFETY, OnboardingStep.STORES, OnboardingStep.AUTO_CLAIM, OnboardingStep.NOTIFICATIONS),
+            onboardingSteps(canClaim = true, claimsOnPicked = true, needsPermission = true),
         )
     }
 
     @Test fun `says nothing of logins in an app that can't claim, nor of a permission it has`() {
-        assertEquals(listOf(OnboardingStep.INTRO, OnboardingStep.STORES), onboardingSteps(canClaim = false, needsPermission = false))
+        assertEquals(listOf(OnboardingStep.INTRO, OnboardingStep.STORES), onboardingSteps(canClaim = false, claimsOnPicked = false, needsPermission = false))
+    }
+
+    @Test fun `asks who claims only once a store the app can claim on is picked`() {
+        assertFalse(OnboardingStep.AUTO_CLAIM in onboardingSteps(canClaim = true, claimsOnPicked = false, needsPermission = true))
     }
 
     @Test fun `no store is on before the user picks one`() {
