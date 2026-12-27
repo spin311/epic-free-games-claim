@@ -9,7 +9,6 @@ import android.os.Bundle
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.check.NewGamesNotice
 import com.spin311.freegameclaimer.fgc
-import com.spin311.freegameclaimer.ui.MainActivity
 
 /** Says what the app claimed by itself, and which games it needs the user for. */
 object ClaimNotice {
@@ -36,8 +35,7 @@ object ClaimNotice {
             val ids = games.keys.toList()
             val lines = games.values.toList()
             val target = targetFor(ids)
-            target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            val onTap = PendingIntent.getActivity(context, id, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val onTap = NewGamesNotice.pending(context, id, target)
             val extras = Bundle().apply {
                 putStringArray(EXTRA_IDS, ids.toTypedArray())
                 putStringArray(EXTRA_LINES, lines.toTypedArray())
@@ -45,7 +43,7 @@ object ClaimNotice {
             manager.notify(id, NewGamesNotice.build(context, CHANNEL, context.getString(title), lines, onTap, extras))
         }
         val claimed = context.fgc.repository.state.value.claimed
-        notify(CLAIMED_ID, R.string.notice_claimed, outcomes.filter { it.result in DONE }, { true }) { Intent(context, MainActivity::class.java) }
+        notify(CLAIMED_ID, R.string.notice_claimed, outcomes.filter { it.result in DONE }, { true }) { NewGamesNotice.openApp(context) }
         notify(FINISH_ID, R.string.notice_finish, outcomes.filter { it.result in UNFINISHED }, { it !in claimed }) { ids -> ClaimFeature.claimIntent(context, ids) }
     }
 }

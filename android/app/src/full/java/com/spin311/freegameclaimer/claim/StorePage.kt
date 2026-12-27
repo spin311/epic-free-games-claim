@@ -52,6 +52,9 @@ class StorePage(
     /** Nothing of the page to see yet, so the screen shows something else than white. */
     var isLoading by mutableStateOf(true)
         private set
+    /** The site on the screen, for a page the user logs in on. */
+    var host by mutableStateOf("")
+        private set
     private var opened = 0
 
     private var store: StoreConfig? = null
@@ -86,6 +89,11 @@ class StorePage(
     override fun open(store: StoreConfig, url: String) {
         leavePage()
         if (isBroken) replaceBrokenView()
+        if (rules.decide(url, store) != Navigation.Stay) {
+            isLoading = false
+            events.trySend(PageEvent.Broken("the link isn't one of the store's"))
+            return
+        }
         install(store)
         view.loadUrl(url)
     }
@@ -154,13 +162,13 @@ class StorePage(
                 reply = proxy
                 events.trySend(PageEvent.Message(message.id, message.action, message.data))
             }
-            is PageMessage.StorageGet -> proxy.answer(message.id, storage.get(message.keys))
+            is PageMessage.StorageGet -> proxy.answer(message.id, storage.get(current, message.keys))
             is PageMessage.StorageSet -> scope.launch {
                 storage.set(current, message.items).forEach(events::trySend)
                 proxy.answer(message.id, JsonNull)
             }
             is PageMessage.StorageRemove -> {
-                storage.remove(message.keys)
+                storage.remove(current, message.keys)
                 proxy.answer(message.id, JsonNull)
             }
             null -> Log.w(LOG_TAG, "Ignored a page message the app doesn't know")
@@ -183,9 +191,13 @@ class StorePage(
         }
 
         // A form sent to another site passes shouldOverrideUrlLoading by, and this screen shows no address.
-        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = keepOnSite(view, url)
+
+        private fun keepOnSite(view: WebView, url: String) {
             val current = store ?: return
-            if (url == BLANK || rules.decide(url, current) == Navigation.Stay) return
+            if (url == BLANK) return
+            host = Uri.parse(url).host.orEmpty()
+            if (rules.decide(url, current) == Navigation.Stay) return
             view.stopLoading()
             view.loadUrl(BLANK)
             isLoading = false
@@ -195,6 +207,7 @@ class StorePage(
         // The stores draw an empty page first, and the last of their files can take long.
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (url == BLANK) return
+            keepOnSite(view, url)
             val page = opened
             view.postDelayed({ if (page == opened) isLoading = false }, FIRST_DRAW_MS)
         }

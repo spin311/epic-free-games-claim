@@ -6,6 +6,8 @@ import com.spin311.freegameclaimer.data.RedeemCode
 interface ClaimRecords {
     fun isClaimed(id: String): Boolean
     suspend fun tried(ids: List<String>)
+    /** Not a real try after all: it was cut off before anything was ordered. */
+    suspend fun untried(ids: List<String>)
     suspend fun signedOut(platform: String, ids: List<String>)
     suspend fun claimed(ids: List<String>)
     suspend fun unavailable(id: String)

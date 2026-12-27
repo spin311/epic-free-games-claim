@@ -31,6 +31,8 @@ data class RedeemCode(
     val key: String get() = code.ifEmpty { redeemUrl }
 }
 
+enum class GameSort { STORE, ENDING, NAME }
+
 /** Everything the app keeps, all of it on the phone. */
 @Serializable
 data class AppState(
@@ -53,6 +55,9 @@ data class AppState(
     val seen: Set<String>? = null,
     val claimed: Set<String> = emptySet(),
     val unavailable: Set<String> = emptySet(),
+    /** Only out of sight: a hidden game is still claimed, as in the extension. */
+    val hidden: Set<String> = emptySet(),
+    val sort: GameSort = GameSort.STORE,
     val codes: List<RedeemCode> = emptyList(),
     val signedIn: Map<String, Boolean> = emptyMap(),
     val hasPrime: Boolean? = null,
@@ -107,6 +112,9 @@ data class AppState(
     fun withSeen(ids: Collection<String>): AppState = copy(seen = remembered(seen.orEmpty(), ids))
 
     fun withUnavailable(id: String): AppState = copy(unavailable = remembered(unavailable, listOf(id)))
+
+    fun withHidden(id: String, isHidden: Boolean): AppState =
+        copy(hidden = if (isHidden) remembered(hidden, listOf(id)) else hidden - id)
 
     fun withCode(code: RedeemCode): AppState = copy(codes = listOf(code) + codes.filterNot { it.key == code.key })
 

@@ -47,9 +47,10 @@ class PageMessageTest {
         assertNull("only Prime Gaming's page knows", repository.state.value.hasPrime)
         assertEquals(listOf(PageEvent.PrimeMembership(false)), storage.set(config.store(Platforms.PRIME), JsonObject(items)))
         assertEquals(false, repository.state.value.hasPrime)
-        assertEquals(setOf("SteamLoggedIn", "steamGames"), storage.get(listOf("SteamLoggedIn", "steamGames", "nothing")).keys)
-        storage.remove(listOf("steamGames"))
-        assertEquals(setOf("SteamLoggedIn", "hasPrime"), storage.get(null).keys)
+        assertEquals(setOf("SteamLoggedIn", "steamGames"), storage.get(config.store(Platforms.STEAM), listOf("SteamLoggedIn", "steamGames", "nothing")).keys)
+        assertEquals("another store's page", setOf("SteamLoggedIn", "hasPrime"), storage.get(config.store(Platforms.GOG), null).keys)
+        storage.remove(config.store(Platforms.STEAM), listOf("steamGames"))
+        assertEquals(setOf("SteamLoggedIn", "hasPrime"), storage.get(config.store(Platforms.STEAM), null).keys)
         assertTrue("steamGames" !in file.readText())
     }
 }

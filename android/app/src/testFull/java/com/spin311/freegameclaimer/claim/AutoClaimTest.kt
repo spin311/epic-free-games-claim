@@ -75,6 +75,27 @@ class AutoClaimTest {
         assertEquals(1, page.opened.size)
     }
 
+    @Test fun `asks again after the wait for the order window`() = runTest {
+        var isOn = true
+        val records = FakeRecords { currentTime }.apply { orders += listOf(0L, 0L, 0L) }
+        val page = pageThat { say("epicClaimed"); say("closeTab") }
+        launch { delay(60_000); isOn = false }
+        assertFalse(autoClaim(listOf(first), records, page, isWanted = { isOn }).run())
+        assertEquals(0, page.opened.size)
+    }
+
+    @Test fun `a claim cut off before its order doesn't count as the day's try, one in checkout does`() = runTest {
+        for ((isOrdering, tried) in listOf(false to emptyList(), true to listOf(first.id))) {
+            val records = FakeRecords { currentTime }
+            val claims = autoClaim(listOf(first), records, pageThat { if (isOrdering) say("epicCheckoutStarted") })
+            val job = launch { claims.run() }
+            delay(5_000)
+            assertEquals(listOf(first), claims.current)
+            job.cancelAndJoin()
+            assertEquals(tried, records.tried)
+        }
+    }
+
     @Test fun `keeps what a cancelled run claimed`() = runTest {
         val page = pageThat { if (opened.size == 1) { say("epicClaimed"); say("closeTab") } }
         val claims = autoClaim(listOf(steam, first), FakeRecords { currentTime }, page)

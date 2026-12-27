@@ -16,7 +16,7 @@ class AutoClaim(
     private val records: ClaimRecords,
     private val clock: () -> Long,
     private val jobStartedAt: Long,
-    /** Asked before each page: the user may have turned claiming, or the store, off meanwhile. */
+    /** Asked before each page, and again after the wait for it: the user may have turned claiming, or the store, off meanwhile. */
     private val isWanted: (Game) -> Boolean,
     private val withPage: suspend (suspend (ClaimPage) -> Unit) -> Unit,
 ) {
@@ -30,14 +30,17 @@ class AutoClaim(
     val outcomes = mutableListOf<GameOutcome>()
     private var queue: ClaimQueue? = null
     val isInCheckout: Boolean get() = queue?.isInCheckout == true
+    /** The games on the page that is open now. */
+    val current: List<Game> get() = queue?.progress?.value?.current?.games.orEmpty()
 
     /** Whether games are left for another job. */
     suspend fun run(): Boolean {
         for (item in claimItems(games, config.primeClaimsUrl)) {
             if (!item.games.all(isWanted)) continue
-            val needed = orderWait(item, records, config) + UNATTENDED_LIMIT_MS
-            if (clock() - jobStartedAt + needed > JOB_BUDGET_MS) return true
-            if (outcomes.isNotEmpty()) delay(config.spacingMs)
+            val wait = maxOf(orderWait(item, records, config), if (outcomes.isNotEmpty()) config.spacingMs else 0)
+            if (clock() - jobStartedAt + wait + UNATTENDED_LIMIT_MS > JOB_BUDGET_MS) return true
+            delay(wait)
+            if (!item.games.all(isWanted)) continue
             withPage { page -> claim(item, page) }
         }
         return false
@@ -52,7 +55,10 @@ class AutoClaim(
             if (!current.progress.value.isDone) {
                 val wasInCheckout = current.isInCheckout
                 current.stop()
-                if (wasInCheckout && item.platform == Platforms.EPIC) withContext(NonCancellable) { records.epicCheckoutEnded() }
+                withContext(NonCancellable) {
+                    if (!wasInCheckout) records.untried(current.progress.value.outcomes.filter { it.result == ClaimResult.STOPPED }.map { it.game.id })
+                    else if (item.platform == Platforms.EPIC) records.epicCheckoutEnded()
+                }
             }
             queue = null
             outcomes += current.progress.value.outcomes

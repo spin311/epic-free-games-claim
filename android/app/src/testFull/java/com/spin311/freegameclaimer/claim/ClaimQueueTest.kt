@@ -85,6 +85,44 @@ class ClaimQueueTest {
         assertEquals(ClaimResult.FAILED, queue.results()["a"])
     }
 
+    @Test fun `a page of Epic's after the checkout doesn't start the claim again`() = runTest {
+        val a = gameOn(Platforms.EPIC, "a")
+        val page = FakePage({ currentTime }) { url, _ -> ready(url) }
+        var sent = 0
+        page.onSend = {
+            sent++
+            say("epicCheckoutStarted"); say("epicClaimPageLeft")
+            events.trySend(PageEvent.Loaded("https://www.epic.example/order", hasScript = false))
+            ready(a.claimLink)
+        }
+        queue(page, a).run()
+        assertEquals(1, sent)
+    }
+
+    @Test fun `after a gate it goes back to the game, not to the one the user went to`() = runTest {
+        val a = gameOn(Platforms.EPIC, "a")
+        val page = FakePage({ currentTime }) { url, visit ->
+            if (visit == 1) {
+                events.trySend(PageEvent.Loaded("https://www.epic.example/login", hasScript = false))
+                ready(a.claimLink.replace("/a", "/other"))
+            } else ready(url)
+        }
+        page.onSend = { say("epicClaimed"); say("closeTab") }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(2, page.opened.size)
+        assertEquals(ClaimResult.CLAIMED, queue.progress.value.outcomes.single().result)
+    }
+
+    @Test fun `an iOS giveaway without a Get button isn't offered here`() = runTest {
+        val a = gameOn(Platforms.EPIC, "a").copy(type = "ios")
+        val page = FakePage({ currentTime }) { url, _ -> ready(url) }
+        page.onSend = { say("closeTab") }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(ClaimResult.UNAVAILABLE, queue.progress.value.outcomes.single().result)
+    }
+
     @Test fun `a checkout sent to Epic's sign-in page counts as signed out, unless the user signs in there`() = runTest {
         val login = testConfig.store(Platforms.EPIC).loginUrl
         val left: FakePage.(String, Int) -> Unit = { url, _ -> ready(url); say("epicClaimPageLeft"); loadedWithoutScript(login) }

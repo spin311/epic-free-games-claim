@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -128,8 +127,7 @@ private fun ColumnScope.PickStores(state: AppState, canClaim: Boolean, actions: 
         { MainButton(stringResource(R.string.welcome_continue), state.storesOn.isNotEmpty(), onNext) },
     ) {
         Platforms.all.forEach { platform ->
-            StoreChoice(platform, state, canClaim, actions)
-            HorizontalDivider()
+            ListCard(Modifier.padding(bottom = 8.dp)) { StoreChoice(platform, state, canClaim, actions) }
         }
     }
 }

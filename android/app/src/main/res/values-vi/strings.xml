@@ -48,4 +48,14 @@
     <string name="auto_claim_off">Tôi sẽ tự chạm Nhận</string>
     <string name="types_label">Các game muốn nhận:</string>
     <string name="epic_weekly">Game miễn phí hằng tuần</string>
+    <string name="search">Tìm game</string>
+    <string name="filter">Lọc và sắp xếp</string>
+    <string name="filter_show">Hiển thị</string>
+    <string name="show_all">Tất cả game</string>
+    <string name="show_not_claimed">Chưa nhận</string>
+    <string name="sort_by">Sắp xếp theo</string>
+    <string name="sort_store">Cửa hàng</string>
+    <string name="sort_ending">Sắp hết hạn</string>
+    <string name="sort_name">Tên</string>
+    <string name="filter_reset">Xóa tìm kiếm và bộ lọc</string>
 </resources>

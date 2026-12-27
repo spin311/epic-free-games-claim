@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,19 +51,18 @@ data class CardState(
     val isUnavailable: Boolean = false,
     val canClaim: Boolean = false,
     val isPicked: Boolean = false,
+    val isHidden: Boolean = false,
 )
 
 @Composable
 fun GameCard(game: Game, card: CardState, onPick: (Boolean) -> Unit, actions: AppActions) {
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Column(Modifier.padding(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GameImage(game, isFaded = card.isClaimed)
-                GameText(game, card, Modifier.weight(1f))
-                if (!game.future) CardMenu(game, card.isClaimed, actions)
-            }
-            if (!game.future) CardButtons(game, card, onPick, actions)
+    ListCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GameImage(game, isFaded = card.isClaimed)
+            GameText(game, card, Modifier.weight(1f))
+            CardMenu(game, card, actions)
         }
+        if (!game.future) CardButtons(game, card, onPick, actions)
     }
 }
 
@@ -119,16 +117,23 @@ private fun CardButtons(game: Game, card: CardState, onPick: (Boolean) -> Unit, 
 }
 
 @Composable
-private fun CardMenu(game: Game, isClaimed: Boolean, actions: AppActions) {
+private fun CardMenu(game: Game, card: CardState, actions: AppActions) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton({ isOpen = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more), tint = Muted) }
         DropdownMenu(isOpen, { isOpen = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(if (isClaimed) R.string.mark_not_claimed else R.string.mark_claimed)) },
+                text = { Text(stringResource(if (card.isHidden) R.string.unhide else R.string.hide)) },
                 onClick = {
                     isOpen = false
-                    actions.update { if (isClaimed) it.copy(claimed = it.claimed - game.id) else it.withClaimed(listOf(game.id)) }
+                    actions.update { it.withHidden(game.id, !card.isHidden) }
+                },
+            )
+            if (!game.future) DropdownMenuItem(
+                text = { Text(stringResource(if (card.isClaimed) R.string.mark_not_claimed else R.string.mark_claimed)) },
+                onClick = {
+                    isOpen = false
+                    actions.update { if (card.isClaimed) it.copy(claimed = it.claimed - game.id) else it.withClaimed(listOf(game.id)) }
                 },
             )
         }

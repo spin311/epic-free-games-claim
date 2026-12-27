@@ -10,6 +10,10 @@ class StateRecords(private val repository: AppRepository, private val now: () ->
         repository.update { it.withAutoTried(ids, now()) }
     }
 
+    override suspend fun untried(ids: List<String>) {
+        repository.update { it.copy(autoTried = it.autoTried - ids.toSet()) }
+    }
+
     override suspend fun signedOut(platform: String, ids: List<String>) {
         repository.update { it.withSignedOut(platform, ids) }
     }

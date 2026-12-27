@@ -48,4 +48,14 @@
     <string name="auto_claim_off">Raje tapnem Prevzemi</string>
     <string name="types_label">Katere igre želite:</string>
     <string name="epic_weekly">Tedenske brezplačne igre</string>
+    <string name="search">Iskanje iger</string>
+    <string name="filter">Filtriranje in razvrščanje</string>
+    <string name="filter_show">Prikaži</string>
+    <string name="show_all">Vse igre</string>
+    <string name="show_not_claimed">Neprevzete</string>
+    <string name="sort_by">Razvrsti po</string>
+    <string name="sort_store">Trgovina</string>
+    <string name="sort_ending">Kmalu potečejo</string>
+    <string name="sort_name">Ime</string>
+    <string name="filter_reset">Počisti iskanje in filtre</string>
 </resources>

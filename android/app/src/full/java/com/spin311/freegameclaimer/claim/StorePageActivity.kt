@@ -23,6 +23,9 @@ import com.spin311.freegameclaimer.ui.FgcTopBar
 import com.spin311.freegameclaimer.ui.Header
 import com.spin311.freegameclaimer.ui.openInBrowser
 import com.spin311.freegameclaimer.ui.shortStoreName
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** A game's page with the login the app has at its store. Only to look at: no page script runs, so nothing is claimed. */
 class StorePageActivity : ComponentActivity() {
@@ -51,6 +54,12 @@ class StorePageActivity : ComponentActivity() {
         )
         page = storePage
         storePage.open(store, url)
+        // Nothing to show here any more: the browser has a better answer than a white page.
+        lifecycleScope.launch {
+            storePage.events.receiveAsFlow().first { it is PageEvent.Broken }
+            openInBrowser(this@StorePageActivity, url)
+            finish()
+        }
         val name = shortStoreName(store.platform)
         setContent {
             FgcTheme {

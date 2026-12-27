@@ -48,4 +48,14 @@
     <string name="auto_claim_off">我自己點按領取</string>
     <string name="types_label">包含的遊戲：</string>
     <string name="epic_weekly">每週免費遊戲</string>
+    <string name="search">搜尋遊戲</string>
+    <string name="filter">篩選與排序</string>
+    <string name="filter_show">顯示</string>
+    <string name="show_all">所有遊戲</string>
+    <string name="show_not_claimed">未領取</string>
+    <string name="sort_by">排序方式</string>
+    <string name="sort_store">商店</string>
+    <string name="sort_ending">即將結束</string>
+    <string name="sort_name">名稱</string>
+    <string name="filter_reset">清除搜尋和篩選</string>
 </resources>

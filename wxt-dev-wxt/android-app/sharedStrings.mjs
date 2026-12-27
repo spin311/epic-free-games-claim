@@ -39,6 +39,11 @@ export const SHARED_STRINGS = {
   how_it_works: 'welcomeHowItWorks',
   no_prime: 'primeNoMembership',
   pick_one: 'primePickAtLeastOne',
+  free_games: 'freeGamesTab',
+  hide: 'gameHideButton',
+  unhide: 'gameUnhideButton',
+  hidden_title: 'hiddenTitle',
+  hidden_tip: 'hiddenTip',
 };
 
 export const SHARED_PLURALS = {

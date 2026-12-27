@@ -86,12 +86,22 @@ android {
         }
     }
 
+    // Without the key (CI, contributors) a release build stays unsigned.
+    val keystore = providers.environmentVariable("FGC_KEYSTORE").orNull
+    if (keystore != null) signingConfigs.create("release") {
+        storeFile = file(keystore)
+        storePassword = providers.environmentVariable("FGC_KEYSTORE_PASSWORD").get()
+        keyAlias = "free-game-claimer"
+        keyPassword = storePassword
+    }
+
     buildTypes {
         debug {
             // Beside the released app, with its own data; the emulator tests build it under another name again.
             applicationIdSuffix = providers.gradleProperty("debugIdSuffix").getOrElse(".debug")
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,20 +34,15 @@ import com.spin311.freegameclaimer.data.EpicExtras
 import com.spin311.freegameclaimer.data.Platforms
 
 @Composable
-fun StoresScreen(state: AppState, canClaim: Boolean, actions: AppActions, onBack: () -> Unit) {
-    Scaffold(topBar = { FgcTopBar(stringResource(R.string.stores), onBack) }) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Platforms.all.forEach { platform ->
-                StoreChoice(platform, state, canClaim, actions)
-                HorizontalDivider()
-            }
+fun StoresScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs: @Composable () -> Unit) {
+    Scaffold(topBar = { FgcTopBar(stringResource(R.string.stores)) }, bottomBar = tabs) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Platforms.all.forEach { platform -> ListCard { StoreChoice(platform, state, canClaim, actions) } }
             if (canClaim) SignOutButton(actions.signOutOfAll)
-            Text(
-                stringResource(R.string.not_affiliated),
-                Modifier.padding(vertical = 24.dp),
-                color = Muted,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(R.string.not_affiliated), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -66,20 +60,20 @@ fun StoreChoice(platform: String, state: AppState, canClaim: Boolean, actions: A
 
 @Composable
 private fun EpicTypes(extras: EpicExtras, canClaim: Boolean, onChange: (EpicExtras) -> Unit) = TypeChoice(canClaim && !extras.hasAny) {
-    TypeChip(stringResource(R.string.epic_weekly), extras.weekly) { onChange(extras.copy(weekly = it)) }
-    TypeChip(stringResource(R.string.epic_sales), extras.sales) { onChange(extras.copy(sales = it)) }
-    TypeChip(stringResource(R.string.epic_android), extras.android) { onChange(extras.copy(android = it)) }
-    TypeChip(stringResource(R.string.epic_ios), extras.ios) { onChange(extras.copy(ios = it)) }
+    CheckChip(stringResource(R.string.epic_weekly), extras.weekly) { onChange(extras.copy(weekly = it)) }
+    CheckChip(stringResource(R.string.epic_sales), extras.sales) { onChange(extras.copy(sales = it)) }
+    CheckChip(stringResource(R.string.epic_android), extras.android) { onChange(extras.copy(android = it)) }
+    CheckChip(stringResource(R.string.epic_ios), extras.ios) { onChange(extras.copy(ios = it)) }
 }
 
 @Composable
 private fun PrimeTypes(off: Set<String>, canClaim: Boolean, onChange: (String, Boolean) -> Unit) = TypeChoice(canClaim && off.containsAll(Platforms.primeStores)) {
-    Platforms.primeStores.forEach { name -> TypeChip(name, name !in off) { onChange(name, it) } }
+    Platforms.primeStores.forEach { name -> CheckChip(name, name !in off) { onChange(name, it) } }
 }
 
 @Composable
 private fun TypeChoice(hasNone: Boolean, chips: @Composable () -> Unit) {
-    Column(Modifier.padding(bottom = 12.dp)) {
+    Column(Modifier.padding(bottom = 4.dp)) {
         Text(stringResource(R.string.types_label), color = Muted, style = MaterialTheme.typography.bodyMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
         if (hasNone) Text(stringResource(R.string.pick_one), color = Warn, style = MaterialTheme.typography.bodyMedium)
@@ -87,7 +81,7 @@ private fun TypeChoice(hasNone: Boolean, chips: @Composable () -> Unit) {
 }
 
 @Composable
-private fun TypeChip(label: String, isOn: Boolean, onChange: (Boolean) -> Unit) = FilterChip(
+fun CheckChip(label: String, isOn: Boolean, onChange: (Boolean) -> Unit) = FilterChip(
     selected = isOn,
     onClick = { onChange(!isOn) },
     label = { Text(label) },
@@ -100,9 +94,9 @@ fun StoreRow(platform: String, state: AppState, canClaim: Boolean, actions: AppA
     val isOn = platform !in state.storesOff
     val needsLogin = needsLogin(platform, state, canClaim, ClaimFeature::claimsOn)
     val status = if (isOn) signInStatus(platform, state) else null
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(platform, style = MaterialTheme.typography.bodyLarge)
+            Text(platform, style = MaterialTheme.typography.titleSmall)
             if (status != null) Text(status, color = Muted, style = MaterialTheme.typography.bodyMedium)
         }
         if (isOn && needsLogin) TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }

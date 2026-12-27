@@ -2,6 +2,7 @@ package com.spin311.freegameclaimer.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +56,14 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** The surface every list in the app is made of. */
+@Composable
+fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.padding(12.dp), content = content)
+    }
+}
+
 /** A state with its icon in front, both in its colour. */
 @Composable
 fun IconText(icon: Int, text: String, color: Color, modifier: Modifier = Modifier) {
@@ -72,7 +82,7 @@ fun SwitchRow(label: String, isOn: Boolean, onChange: (Boolean) -> Unit, modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(label, style = MaterialTheme.typography.titleSmall)
             detail()
         }
         Switch(checked = isOn, onCheckedChange = null)

@@ -61,6 +61,8 @@ class PageClaim(
         private set
     private var sentToHost: String? = null
     private var isDetour = false
+    private var hasReopened = false
+    private var neededUser = false
     private var isLinking = false
     private var hasLeftCheckout = false
     private var deadline = 0L
@@ -126,9 +128,13 @@ class PageClaim(
             if (sentToHost == null) deadline = minOf(deadline, clock() + SILENT_PAGE_MS)
             return
         }
-        isDetour = true
         // "Get" sends a session Epic no longer accepts to its sign-in page. The user may still sign in there.
-        if (hasLeftCheckout && isSignInPage(event.url)) settle(ClaimResult.SIGNED_OUT)
+        // Any other page after a checkout may mean the order is on its way: the claim isn't started again after it.
+        if (!hasLeftCheckout) isDetour = true
+        else if (isSignInPage(event.url)) {
+            isDetour = true
+            settle(ClaimResult.SIGNED_OUT)
+        }
         waitForUser()
     }
 
@@ -142,6 +148,13 @@ class PageClaim(
         // Not sent again: the order the page left may still go through, and a second "Get" would place another.
         if (hasLeftCheckout && !isDetour) {
             isOver = true
+            return
+        }
+        // After a login or a gate the user may be on another game's page, and the script claims whatever page it is on.
+        if (isDetour && !hasReopened && item.platform == Platforms.EPIC && productOf(event.url) != productOf(item.url)) {
+            hasReopened = true
+            extend(pageLimit())
+            page.open(store, item.url)
             return
         }
         val host = hostOf(event.url)
@@ -169,7 +182,7 @@ class PageClaim(
         val owner = STORE_OF_ACTION.entries.firstOrNull { message.action.startsWith(it.key) }?.value
         if (owner != null && owner != item.platform) return page.reply(message.id, response)
         when (message.action) {
-            "closeTab" -> isOver = true
+            "closeTab" -> onScriptEnd()
             "epicClaimed" -> onClaimed(item.games)
             "claimConfirmed" -> {
                 onClaimed(gamesNamed(message.data.text("title")))
@@ -214,7 +227,17 @@ class PageClaim(
         page.reply(message.id, response)
     }
 
+    // Epic's iOS giveaways are for the EU only: elsewhere their page has no "Get", and the script ends without a word.
+    private suspend fun onScriptEnd() {
+        if (result == null && !startedCheckout && !neededUser && item.games.all { it.type == "ios" }) {
+            settle(ClaimResult.UNAVAILABLE)
+            item.games.forEach { records.unavailable(it.id) }
+        }
+        isOver = true
+    }
+
     private fun waitForUser() {
+        neededUser = true
         onUserTurn(true)
         if (presence.isAttended) extend(USER_LIMIT_MS) else deadline = minOf(deadline, clock() + UNATTENDED_WAIT_MS)
     }
@@ -309,4 +332,6 @@ class PageClaim(
 }
 
 private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
+/** The page's own name, without the language Epic may put before it. */
+private fun productOf(url: String): String? = pathOf(url)?.trimEnd('/')?.substringAfterLast('/')
 private fun pathOf(url: String): String? = runCatching { URI(url).path }.getOrNull()

@@ -228,4 +228,16 @@ describe('with the app closed', () => {
     expect(await app.results(120_000)).toContain('Claimed');
     expect(store.orders).toHaveLength(1);
   });
+
+  it('stops at once when the user turns claiming off, and leaves the game for later', async (test) => {
+    const store = epicStore('securityCheck');
+    const { app } = await claimInBackground(test, [store], [epicGame]);
+    await app.comeBack();
+    await app.tap('Settings');
+    await app.tap('Claim automatically');
+    await app.backgroundClaimEnds(10_000);
+    expect(store.orders).toEqual([]);
+    // One that ran into its own time limit would count as tried.
+    expect((await app.state()).autoTried).toEqual({});
+  });
 });

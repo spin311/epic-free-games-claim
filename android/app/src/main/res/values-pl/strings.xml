@@ -48,4 +48,14 @@
     <string name="auto_claim_off">Będę dotykać Odbierz</string>
     <string name="types_label">Uwzględniane gry:</string>
     <string name="epic_weekly">Darmowe gry tygodnia</string>
+    <string name="search">Szukaj gier</string>
+    <string name="filter">Filtruj i sortuj</string>
+    <string name="filter_show">Pokaż</string>
+    <string name="show_all">Wszystkie gry</string>
+    <string name="show_not_claimed">Nieodebrane</string>
+    <string name="sort_by">Sortuj według</string>
+    <string name="sort_store">Sklep</string>
+    <string name="sort_ending">Kończące się</string>
+    <string name="sort_name">Nazwa</string>
+    <string name="filter_reset">Wyczyść wyszukiwanie i filtry</string>
 </resources>

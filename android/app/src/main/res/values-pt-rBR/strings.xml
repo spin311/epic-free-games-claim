@@ -48,4 +48,14 @@
     <string name="auto_claim_off">Vou tocar em Resgatar</string>
     <string name="types_label">Jogos a incluir:</string>
     <string name="epic_weekly">Jogos grátis da semana</string>
+    <string name="search">Buscar jogos</string>
+    <string name="filter">Filtrar e ordenar</string>
+    <string name="filter_show">Mostrar</string>
+    <string name="show_all">Todos os jogos</string>
+    <string name="show_not_claimed">Não resgatados</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_store">Loja</string>
+    <string name="sort_ending">Terminam em breve</string>
+    <string name="sort_name">Nome</string>
+    <string name="filter_reset">Limpar busca e filtros</string>
 </resources>

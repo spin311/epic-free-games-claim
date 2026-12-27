@@ -87,6 +87,7 @@ class SignInActivity : ComponentActivity() {
             Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (status == SignIn.Status.NOT_SEEN) Text(stringResource(R.string.login_not_seen), color = Warn, style = MaterialTheme.typography.bodyMedium)
+                    if (page.host.isNotEmpty()) Text(page.host, style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.login_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (store.platform == Platforms.EPIC) {
                         Text(stringResource(R.string.login_hint_epic), color = Muted, style = MaterialTheme.typography.bodySmall)

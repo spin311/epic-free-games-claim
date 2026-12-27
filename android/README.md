@@ -29,6 +29,8 @@ Two flavors:
 
 A release build of `full` claims only on the stores in `CLAIM_STORES` (`app/build.gradle.kts`). Add a store once a real claim on it has worked in the app. Debug builds claim on all five.
 
+A release build is signed when `FGC_KEYSTORE` (the path of the key file) and `FGC_KEYSTORE_PASSWORD` are set, and unsigned otherwise. Every release needs the same key, or Android refuses the update.
+
 ## Test
 
 | What | Command |
@@ -38,7 +40,7 @@ A release build of `full` claims only on the stores in `CLAIM_STORES` (`app/buil
 | The extension side | `npx vitest run android-app` in `wxt-dev-wxt` |
 | Whole claims | `npm run android-claims` in `wxt-dev-wxt`, with an emulator running |
 
-`android-claims` (`wxt-dev-wxt/android-app/e2e`) taps through real claims on an emulator. The pages come from the same local stand-ins as `npm run offline-claims`, and the emulator is in airplane mode meanwhile, so no store is contacted. The claims with the app closed run in the job Android would start. It installs its own copy of the app (`.e2e`) and removes it afterwards. With more than one emulator running, set `ANDROID_SERIAL` (such as `emulator-5554`) to pick one. It needs an emulator with a debuggable system image (Google APIs, not Google Play). Prime Gaming has no stand-in, so its claims aren't covered.
+`android-claims` (`wxt-dev-wxt/android-app/e2e`) taps through real claims on an emulator. The pages come from the same local stand-ins as `npm run offline-claims`, and the emulator is in airplane mode meanwhile, so no store is contacted. The claims with the app closed run in the job Android would start. It installs its own copy of the app (`.e2e`) and removes it afterwards. With more than one emulator running, set `ANDROID_SERIAL` (such as `emulator-5554`) to pick one. It needs an emulator with a debuggable system image (Google APIs, not Google Play). Prime Gaming has no stand-in, so its claims aren't covered. With `ANDROID_RELEASE=1` it tests the release build, which has to be signed; run it with `-- -t Epic`, the only store that build claims on.
 
 ## Where things are
 

@@ -9,7 +9,9 @@ import type { ListedGame } from '../listing.ts';
 
 // The app on an emulator, with its WebView sent to the stand-in stores of release/offline and the emulator offline, so
 // no store is ever contacted. The app under test is a build of its own (`.e2e`): its data is cleared for every claim.
-const PACKAGE = 'com.spin311.freegameclaimer.e2e';
+// ANDROID_RELEASE=1 tests the release build instead, which claims on Epic only and needs the signing key (android/README.md).
+const IS_RELEASE = process.env.ANDROID_RELEASE === '1';
+const PACKAGE = IS_RELEASE ? 'com.spin311.freegameclaimer' : 'com.spin311.freegameclaimer.e2e';
 const ANDROID_DIR = resolve(import.meta.dirname, '../../../android');
 const DEVICE_PORT = 8443;
 const JOB_NAMESPACE = 'androidx.work.systemjobscheduler';
@@ -36,12 +38,18 @@ function emulatorSerial(): string {
 let serial = '';
 const adb = async (...args: string[]) => (await run(adbPath, ['-s', serial, ...args], { maxBuffer: 16 * 1024 * 1024 })).stdout;
 const shell = (command: string) => adb('shell', command);
+// run-as is for debug builds; an emulator without Google Play lets the shell become the app's user.
+const asApp = (command: string) => (IS_RELEASE
+  ? `cd /data/data/${PACKAGE} && su $(su 0 stat -c %u .) sh -c '${command}'`
+  : `run-as ${PACKAGE} sh -c '${command}'`);
 
 export async function installApp(): Promise<void> {
   serial = emulatorSerial();
-  await run(join(ANDROID_DIR, 'gradlew'), ['-p', ANDROID_DIR, ':app:assembleFullDebug', '-PdebugIdSuffix=.e2e', '-q'], { maxBuffer: 64 * 1024 * 1024 });
+  const build = IS_RELEASE ? [':app:assembleFullRelease'] : [':app:assembleFullDebug', '-PdebugIdSuffix=.e2e'];
+  await run(join(ANDROID_DIR, 'gradlew'), ['-p', ANDROID_DIR, ...build, '-q'], { maxBuffer: 64 * 1024 * 1024 });
+  const type = IS_RELEASE ? 'release' : 'debug';
   const abi = (await shell('getprop ro.product.cpu.abi')).trim();
-  await adb('install', '-r', join(ANDROID_DIR, `app/build/outputs/apk/full/debug/app-full-${abi}-debug.apk`));
+  await adb('install', '-r', join(ANDROID_DIR, `app/build/outputs/apk/full/${type}/app-full-${abi}-${type}.apk`));
   await shell('cmd connectivity airplane-mode enable');
   await shell(`echo '${FLAGS}' > ${FLAGS_FILE}`);
 }
@@ -58,6 +66,7 @@ export interface AppState {
   claimed: string[];
   unavailable: string[];
   signedIn: Record<string, boolean>;
+  autoTried?: Record<string, number>;
   codes: { title: string; code: string }[];
 }
 
@@ -70,6 +79,7 @@ export interface EmulatorApp {
   reloadPage(): Promise<void>;
   pressHome(): Promise<void>;
   comeBack(): Promise<void>;
+  backgroundClaimEnds(timeoutMs: number): Promise<void>;
 }
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -127,14 +137,16 @@ function writeState(games: readonly ListedGame[], extra: object = {}): void {
   const lists = Object.fromEntries([...new Set(games.map((game) => game.platform))]
     .map((platform) => [platform, games.filter((game) => game.platform === platform)]));
   const state = JSON.stringify({ welcomeSeen: true, storesOff: [], lastCheckAt: Date.now(), notified: [], lists, ...extra });
-  execFileSync(adbPath, ['-s', serial, 'shell', `run-as ${PACKAGE} sh -c 'mkdir -p files && cat > files/state.json'`], { input: state });
+  execFileSync(adbPath, ['-s', serial, 'shell', asApp('mkdir -p files && cat > files/state.json')], { input: state });
 }
 
 // As tapping the app's icon: opens it, or brings back what was on its screen.
 const openApp = () => shell(`monkey -p ${PACKAGE} -c android.intent.category.LAUNCHER 1`);
 
+const isClaimingInBackground = async () => (await shell('dumpsys display')).includes('"claim"');
+
 const controls: EmulatorApp = {
-  state: async () => JSON.parse(await shell(`run-as ${PACKAGE} cat files/state.json`)) as AppState,
+  state: async () => JSON.parse(await shell(asApp('cat files/state.json'))) as AppState,
   results: (timeoutMs = 60_000) => until('the results', async () => {
     const texts = (await screenNodes()).map((node) => attribute(node, 'text')).filter(Boolean);
     return texts.includes('Results') && texts;
@@ -146,6 +158,9 @@ const controls: EmulatorApp = {
   reloadPage,
   pressHome: async () => { await shell('input keyevent KEYCODE_HOME'); },
   comeBack: async () => { await openApp(); },
+  backgroundClaimEnds: async (timeoutMs) => {
+    await until('the background claim to end', async () => !(await isClaimingInBackground()), timeoutMs);
+  },
 };
 
 /** Claims these games from the app's list. The stores must be the only ones the pages need. */
@@ -189,10 +204,9 @@ export async function claimInBackground(test: TestContext, stores: readonly Fake
     await shell(`am kill ${PACKAGE}`);
     return (await shell(`pidof ${PACKAGE} || true`)).trim() === '';
   }, 20_000);
-  const read = async () => JSON.parse(await shell(`run-as ${PACKAGE} cat files/state.json`)) as AppState & { autoTried?: Record<string, number> };
+  const read = async () => JSON.parse(await shell(asApp('cat files/state.json'))) as AppState;
   const wasTried = (state: Awaited<ReturnType<typeof read>>) =>
     games.every((game) => state.autoTried?.[game.id] || state.signedIn[game.platform] === false);
-  const isClaiming = async () => (await shell('dumpsys display')).includes('"claim"');
   // The emulator is offline, so the job never gets the network it waits for: started by hand. The first start can get
   // lost, as WorkManager schedules its jobs anew in a new process.
   await until('the claim to start', async () => {
@@ -200,12 +214,12 @@ export async function claimInBackground(test: TestContext, stores: readonly Fake
     const claimJob = await findClaimJob();
     if (claimJob) await shell(`cmd jobscheduler run -f -n ${JOB_NAMESPACE} ${PACKAGE} ${claimJob}`).catch(() => '');
     await wait(1_000);
-    return await isClaiming() || wasTried(await read());
+    return await isClaimingInBackground() || wasTried(await read());
   }, 40_000);
   return {
     app: controls,
     ended: async () => {
-      await until('the background claims', async () => wasTried(await read()) && !(await isClaiming()), 330_000);
+      await until('the background claims', async () => wasTried(await read()) && !(await isClaimingInBackground()), 330_000);
       return read();
     },
   };

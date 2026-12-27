@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,7 +27,7 @@ object AutoClaimer {
     private var claims: AutoClaim? = null
     private var isUserClaiming = false
 
-    /** Runs the user's own claims once the background has made way. An order it has started is seen through first. */
+    /** Runs the user's own claims, or their logging out, once the background has made way. An order it has started is seen through first. */
     suspend fun claimForUser(block: suspend () -> Unit) = withContext(Dispatchers.Main.immediate) {
         isUserClaiming = true
         try {
@@ -46,6 +47,7 @@ object AutoClaimer {
                 supervisorScope {
                     val job = async { claim(context, jobStartedAt) }
                     running = job
+                    val watch = launch { stopWhenUnwanted(context, job) }
                     try {
                         job.await()
                     } catch (error: CancellationException) {
@@ -55,6 +57,8 @@ object AutoClaimer {
                     } catch (error: Exception) {
                         Log.e(LOG_TAG, "The background claim failed", error)
                         false
+                    } finally {
+                        watch.cancel()
                     }
                 }
             } finally {
@@ -63,6 +67,13 @@ object AutoClaimer {
                 lock.unlock()
             }
         }
+    }
+
+    // Claiming, the store or this kind of game turned off while its page is open. An order under way is seen through.
+    private suspend fun stopWhenUnwanted(context: Context, job: Job): Nothing = context.fgc.repository.state.collect { state ->
+        val claiming = claims?.takeUnless { it.isInCheckout }?.current.orEmpty()
+        val listed = state.currentGames(Instant.now()).mapTo(mutableSetOf()) { it.id }
+        if (claiming.isNotEmpty() && (!state.autoClaim || claiming.any { it.id !in listed })) job.cancel()
     }
 
     private fun waiting(context: Context) =

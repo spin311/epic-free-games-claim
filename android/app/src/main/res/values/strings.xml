@@ -49,4 +49,14 @@
     <string name="auto_claim_off">I\'ll tap Claim</string>
     <string name="types_label">Games to include:</string>
     <string name="epic_weekly">Weekly free games</string>
+    <string name="search">Search games</string>
+    <string name="filter">Filter and sort</string>
+    <string name="filter_show">Show</string>
+    <string name="show_all">All games</string>
+    <string name="show_not_claimed">Not claimed</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_store">Store</string>
+    <string name="sort_ending">Ending soon</string>
+    <string name="sort_name">Name</string>
+    <string name="filter_reset">Clear search and filters</string>
 </resources>

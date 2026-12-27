@@ -76,7 +76,7 @@ private fun RunningScreen(state: ClaimProgress, page: StorePage, actions: ClaimS
     BackHandler { isAskingToStop = true }
     Scaffold(
         topBar = {
-            val title = if (state.total > 1) stringResource(R.string.claiming_progress, state.index.toString(), state.total.toString())
+            val title = if (state.total > 1 && state.index > 0) stringResource(R.string.claiming_progress, state.index.toString(), state.total.toString())
             else stringResource(R.string.claiming)
             FgcTopBar(title) { TextButton({ isAskingToStop = true }) { Text(stringResource(R.string.stop)) } }
         },

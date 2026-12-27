@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -33,7 +34,7 @@ import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.data.AppState
 
 @Composable
-fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, onBack: () -> Unit) {
+fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs: @Composable () -> Unit) {
     val context = LocalContext.current
     var isAllowed by remember { mutableStateOf(areNotificationsAllowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed = areNotificationsAllowed(context) }
@@ -41,30 +42,37 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, onBa
         isAllowed = areNotificationsAllowed(context)
         onPauseOrDispose { }
     }
-    Scaffold(topBar = { FgcTopBar(stringResource(R.string.settings), onBack) }) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            SwitchRow(
-                stringResource(R.string.notify_new_games),
-                state.notifyNewGames,
-                { on ->
-                    actions.update { it.copy(notifyNewGames = on) }
-                    if (on && !isAllowed && needsNotificationPermission(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                },
-            )
-            if (state.notifyNewGames && !isAllowed) {
-                Text(stringResource(R.string.notifications_blocked), color = Warn, style = MaterialTheme.typography.bodyMedium)
-                LinkButton(stringResource(R.string.open_settings)) { openNotificationSettings(context) }
-            }
-            if (canClaim) {
+    Scaffold(topBar = { FgcTopBar(stringResource(R.string.settings)) }, bottomBar = tabs) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (canClaim) ListCard {
                 SwitchRow(stringResource(R.string.auto_claim), state.autoClaim, { on -> actions.update { it.copy(autoClaim = on) } })
                 Text(stringResource(R.string.auto_claim_text), color = Muted, style = MaterialTheme.typography.bodyMedium)
             }
-            SwitchRow(stringResource(R.string.show_coming_next), state.showComingNext, { on -> actions.update { it.copy(showComingNext = on) } })
-            LinkButton(stringResource(R.string.how_it_works)) { actions.update { it.copy(welcomeSeen = false) } }
-            LinkButton(stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
-            LinkButton(stringResource(R.string.report_problem)) { actions.openPage(reportUrl()) }
-            LinkButton(stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }
-            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), Modifier.padding(vertical = 16.dp), color = Muted)
+            ListCard {
+                SwitchRow(
+                    stringResource(R.string.notify_new_games),
+                    state.notifyNewGames,
+                    { on ->
+                        actions.update { it.copy(notifyNewGames = on) }
+                        if (on && !isAllowed && needsNotificationPermission(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                )
+                if (state.notifyNewGames && !isAllowed) {
+                    Text(stringResource(R.string.notifications_blocked), color = Warn, style = MaterialTheme.typography.bodyMedium)
+                    LinkButton(stringResource(R.string.open_settings)) { openNotificationSettings(context) }
+                }
+                SwitchRow(stringResource(R.string.show_coming_next), state.showComingNext, { on -> actions.update { it.copy(showComingNext = on) } })
+            }
+            ListCard {
+                LinkButton(stringResource(R.string.how_it_works)) { actions.update { it.copy(welcomeSeen = false) } }
+                LinkButton(stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
+                LinkButton(stringResource(R.string.report_problem)) { actions.openPage(reportUrl()) }
+                LinkButton(stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }
+            }
+            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

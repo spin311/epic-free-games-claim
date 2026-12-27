@@ -48,4 +48,14 @@
     <string name="auto_claim_off">Je toucherai Récupérer</string>
     <string name="types_label">Jeux à inclure :</string>
     <string name="epic_weekly">Jeux gratuits de la semaine</string>
+    <string name="search">Rechercher un jeu</string>
+    <string name="filter">Filtrer et trier</string>
+    <string name="filter_show">Afficher</string>
+    <string name="show_all">Tous les jeux</string>
+    <string name="show_not_claimed">Non récupérés</string>
+    <string name="sort_by">Trier par</string>
+    <string name="sort_store">Boutique</string>
+    <string name="sort_ending">Fin proche</string>
+    <string name="sort_name">Nom</string>
+    <string name="filter_reset">Effacer la recherche et les filtres</string>
 </resources>

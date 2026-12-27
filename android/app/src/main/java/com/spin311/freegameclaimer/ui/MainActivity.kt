@@ -6,6 +6,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,12 +18,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.check.CheckRunner
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
@@ -58,6 +66,19 @@ class AppActions(
     }
 }
 
+private val TABS = listOf(
+    Triple(Screen.GAMES, R.string.free_games, R.drawable.ic_games),
+    Triple(Screen.STORES, R.string.stores, R.drawable.ic_stores),
+    Triple(Screen.SETTINGS, R.string.settings, R.drawable.ic_settings),
+)
+
+@Composable
+private fun TabBar(selected: Screen, onSelect: (Screen) -> Unit) = NavigationBar(containerColor = Header) {
+    TABS.forEach { (screen, label, icon) ->
+        NavigationBarItem(screen == selected, { onSelect(screen) }, { Icon(painterResource(icon), null) }, label = { Text(stringResource(label)) })
+    }
+}
+
 @Composable
 private fun App() {
     val context = LocalContext.current
@@ -67,6 +88,9 @@ private fun App() {
     val isChecking by app.checkRunner.isRunning.collectAsStateWithLifecycle()
     var hasFailed by remember { mutableStateOf(false) }
     var screen by rememberSaveable { mutableStateOf(Screen.GAMES) }
+    val saved = rememberSaveableStateHolder()
+    // What was already seen when the app opened: a game keeps its "New" until the next visit.
+    val seenBefore = remember { app.repository.state.value.seen }
     // Null until known, so the first start never explains the wrong app.
     val claimSupport by produceState<Boolean?>(null) { value = withContext(Dispatchers.Default) { ClaimFeature.isSupported() } }
 
@@ -112,10 +136,13 @@ private fun App() {
         }
         return
     }
-    when (screen) {
-        Screen.GAMES -> GamesScreen(state, GamesStatus(isChecking, hasFailed, canClaim), actions) { screen = it }
-        Screen.STORES -> StoresScreen(state, canClaim, actions, back)
-        Screen.CODES -> CodesScreen(state.codes, actions, back)
-        Screen.SETTINGS -> SettingsScreen(state, canClaim, actions, back)
+    val tabs = @Composable { TabBar(screen) { if (it == Screen.GAMES) back() else screen = it } }
+    saved.SaveableStateProvider(screen) {
+        when (screen) {
+            Screen.GAMES -> GamesScreen(state, GamesStatus(isChecking, hasFailed, canClaim, seenBefore), actions, { screen = Screen.CODES }, tabs)
+            Screen.STORES -> StoresScreen(state, canClaim, actions, tabs)
+            Screen.CODES -> CodesScreen(state.codes, actions, back)
+            Screen.SETTINGS -> SettingsScreen(state, canClaim, actions, tabs)
+        }
     }
 }

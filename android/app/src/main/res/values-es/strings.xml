@@ -48,4 +48,14 @@
     <string name="auto_claim_off">Tocaré Reclamar</string>
     <string name="types_label">Juegos que incluir:</string>
     <string name="epic_weekly">Juegos gratis semanales</string>
+    <string name="search">Buscar juegos</string>
+    <string name="filter">Filtrar y ordenar</string>
+    <string name="filter_show">Mostrar</string>
+    <string name="show_all">Todos los juegos</string>
+    <string name="show_not_claimed">Sin reclamar</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_store">Tienda</string>
+    <string name="sort_ending">Terminan pronto</string>
+    <string name="sort_name">Nombre</string>
+    <string name="filter_reset">Quitar búsqueda y filtros</string>
 </resources>

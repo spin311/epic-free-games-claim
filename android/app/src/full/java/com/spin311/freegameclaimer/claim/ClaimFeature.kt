@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 import com.spin311.freegameclaimer.BuildConfig
 import com.spin311.freegameclaimer.fgc
@@ -38,10 +39,12 @@ object ClaimFeature : Claiming {
     override fun storePageIntent(context: Context, platform: String, url: String): Intent =
         Intent(context, StorePageActivity::class.java).putExtra(EXTRA_PLATFORM, platform).putExtra(EXTRA_URL, url)
 
-    override suspend fun signOutOfAllStores(context: Context) {
-        withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { done -> CookieManager.getInstance().removeAllCookies { done.resume(Unit) } }
-            WebStorage.getInstance().deleteAllData()
+    // Not beside a background claim, whose page would write its login back.
+    override suspend fun signOutOfAllStores(context: Context) = AutoClaimer.claimForUser {
+        suspendCancellableCoroutine { done -> CookieManager.getInstance().removeAllCookies { done.resume(Unit) } }
+        WebStorage.getInstance().deleteAllData()
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
+            suspendCancellableCoroutine { done -> WebStorageCompat.deleteBrowsingData(WebStorage.getInstance(), Runnable::run) { done.resume(Unit) } }
         }
         withContext(Dispatchers.IO) { CookieManager.getInstance().flush() }
         context.fgc.repository.update { it.copy(signedIn = emptyMap(), hasPrime = null) }

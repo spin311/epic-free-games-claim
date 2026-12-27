@@ -71,6 +71,7 @@ class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
     val signedOut = mutableListOf<String>()
     override fun isClaimed(id: String) = id in claimed
     override suspend fun tried(ids: List<String>) { tried += ids }
+    override suspend fun untried(ids: List<String>) { tried -= ids.toSet() }
     override suspend fun signedOut(platform: String, ids: List<String>) { signedOut += platform }
     override suspend fun claimed(ids: List<String>) { claimed += ids }
     override suspend fun unavailable(id: String) { unavailable += id }
