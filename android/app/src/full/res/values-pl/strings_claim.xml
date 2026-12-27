@@ -26,4 +26,8 @@
     <string name="channel_claims">Odbieranie gier</string>
     <string name="notice_claimed">Odebrano dla Ciebie</string>
     <string name="notice_finish">Dotknij, aby dokończyć odbieranie</string>
+    <string name="opening_store">Otwieranie: %1$s…</string>
+    <string name="remember_title">Przy logowaniu zaznacz „Zapamiętaj mnie”</string>
+    <string name="remember_text">Ta opcja jest na stronie, na której wpisujesz hasło. Bez niej Epic wyloguje Cię po kilku godzinach.</string>
+    <string name="open_in_browser">Otwórz w przeglądarce</string>
 </resources>

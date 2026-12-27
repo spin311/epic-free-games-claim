@@ -68,7 +68,7 @@ fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, on
             LinearProgressIndicator({ (index + 1f) / steps.size }, Modifier.fillMaxWidth())
             when (steps[index]) {
                 OnboardingStep.INTRO -> Intro(canClaim, next)
-                OnboardingStep.STORES -> StoreChoice(state, canClaim, actions, next)
+                OnboardingStep.STORES -> PickStores(state, canClaim, actions, next)
                 OnboardingStep.LOGIN_SAFETY -> LoginSafety(next)
                 OnboardingStep.AUTO_CLAIM -> AutoClaimChoice(actions, next)
                 OnboardingStep.NOTIFICATIONS -> Notifications(next)
@@ -121,14 +121,14 @@ private fun ColumnScope.LoginSafety(onNext: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.StoreChoice(state: AppState, canClaim: Boolean, actions: AppActions, onNext: () -> Unit) {
+private fun ColumnScope.PickStores(state: AppState, canClaim: Boolean, actions: AppActions, onNext: () -> Unit) {
     Step(
         stringResource(R.string.pick_stores_title),
         stringResource(if (canClaim) R.string.pick_stores_login else R.string.pick_stores_text),
         { MainButton(stringResource(R.string.welcome_continue), state.storesOn.isNotEmpty(), onNext) },
     ) {
         Platforms.all.forEach { platform ->
-            StoreRow(platform, state, canClaim, actions)
+            StoreChoice(platform, state, canClaim, actions)
             HorizontalDivider()
         }
     }

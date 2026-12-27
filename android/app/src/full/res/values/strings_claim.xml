@@ -26,4 +26,8 @@
     <string name="channel_claims">Claims</string>
     <string name="notice_claimed">Claimed for you</string>
     <string name="notice_finish">Tap to finish claiming</string>
+    <string name="opening_store">Opening %1$s…</string>
+    <string name="remember_title">Tap \"Remember me\" when you log in</string>
+    <string name="remember_text">It is on the page where you enter your password. Without it, Epic logs you out again after a few hours.</string>
+    <string name="open_in_browser">Open in browser</string>
 </resources>

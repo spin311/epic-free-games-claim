@@ -26,4 +26,8 @@
     <string name="channel_claims">Récupérations</string>
     <string name="notice_claimed">Récupéré pour vous</string>
     <string name="notice_finish">Touchez pour terminer</string>
+    <string name="opening_store">Ouverture de %1$s…</string>
+    <string name="remember_title">Cochez « Se souvenir de moi » en vous connectant</string>
+    <string name="remember_text">La case est sur la page où vous saisissez votre mot de passe. Sans elle, Epic vous déconnecte au bout de quelques heures.</string>
+    <string name="open_in_browser">Ouvrir dans le navigateur</string>
 </resources>

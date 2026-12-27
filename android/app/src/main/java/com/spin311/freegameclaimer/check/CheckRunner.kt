@@ -37,7 +37,7 @@ class CheckRunner(
                 if (input.stores.isEmpty()) return Result.Done(newGames, reachedAStore = true)
                 val output = withTimeout(CHECK_TIMEOUT_MS) { check(input) }
                 repository.update { it.withCheck(output, input, clock()) }
-                newGames = newGames + output.newGames
+                newGames = newGames + repository.state.value.wanted(output)
                 // Stores switched while it ran: this check didn't cover them.
                 if (repository.state.value.hasSettingsOf(input)) return Result.Done(newGames, output.reachedAStore())
             }

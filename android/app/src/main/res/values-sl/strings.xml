@@ -46,4 +46,6 @@
     <string name="auto_claim_text">Aplikacija lahko nove igre prevzema sama približno enkrat na dan, tudi ko je zaprta. Uro izbere Android. Če trgovina zahteva captcho ali novo prijavo, vas aplikacija na to opozori z obvestilom.</string>
     <string name="auto_claim">Prevzemaj samodejno</string>
     <string name="auto_claim_off">Raje tapnem Prevzemi</string>
+    <string name="types_label">Katere igre želite:</string>
+    <string name="epic_weekly">Tedenske brezplačne igre</string>
 </resources>

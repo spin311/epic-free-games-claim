@@ -11,18 +11,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.spin311.freegameclaimer.R
@@ -71,6 +73,7 @@ class SignInActivity : ComponentActivity() {
     @Composable
     private fun SignInScreen(store: StoreConfig, signIn: SignIn, page: StorePage) {
         val status by signIn.status.collectAsStateWithLifecycle()
+        var isReminding by rememberSaveable { mutableStateOf(store.platform == Platforms.EPIC) }
         BackHandler { if (page.view.canGoBack()) page.view.goBack() else finish() }
         Scaffold(
             topBar = {
@@ -85,12 +88,25 @@ class SignInActivity : ComponentActivity() {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (status == SignIn.Status.NOT_SEEN) Text(stringResource(R.string.login_not_seen), color = Warn, style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.login_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
-                    if (store.platform == Platforms.EPIC) Text(stringResource(R.string.login_hint_epic), color = Muted, style = MaterialTheme.typography.bodySmall)
+                    if (store.platform == Platforms.EPIC) {
+                        Text(stringResource(R.string.login_hint_epic), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.remember_title), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
-                key(page.view) { AndroidView({ page.view }, Modifier.weight(1f).fillMaxWidth()) }
+                CoveredPage(page.view, page.isLoading, stringResource(R.string.opening_store, shortStoreName(store.platform)), Modifier.weight(1f).fillMaxWidth())
             }
         }
+        if (isReminding) RememberMeDialog { isReminding = false }
     }
+
+    // Without it Epic's login ends within hours, and the next claim finds the user logged out.
+    @Composable
+    private fun RememberMeDialog(onClose: () -> Unit) = AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.remember_title)) },
+        text = { Text(stringResource(R.string.remember_text)) },
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.welcome_continue)) } },
+    )
 
     override fun onDestroy() {
         page?.destroy()

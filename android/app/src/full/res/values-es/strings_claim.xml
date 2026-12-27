@@ -26,4 +26,8 @@
     <string name="channel_claims">Reclamaciones</string>
     <string name="notice_claimed">Reclamado para ti</string>
     <string name="notice_finish">Toca para terminar de reclamar</string>
+    <string name="opening_store">Abriendo %1$s…</string>
+    <string name="remember_title">Marca «Recordarme» al iniciar sesión</string>
+    <string name="remember_text">Está en la página donde escribes tu contraseña. Sin ello, Epic vuelve a cerrar tu sesión a las pocas horas.</string>
+    <string name="open_in_browser">Abrir en el navegador</string>
 </resources>

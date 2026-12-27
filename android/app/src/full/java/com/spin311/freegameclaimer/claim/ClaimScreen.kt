@@ -1,11 +1,11 @@
 package com.spin311.freegameclaimer.claim
 
-import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,7 +23,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,14 +32,17 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spin311.freegameclaimer.R
+import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.ui.FgcTopBar
+import com.spin311.freegameclaimer.ui.GameImage
+import com.spin311.freegameclaimer.ui.IconText
 import com.spin311.freegameclaimer.ui.Muted
 import com.spin311.freegameclaimer.ui.Warn
 import com.spin311.freegameclaimer.ui.shortStoreName
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 // A redirect through a page without a script isn't a turn for the user.
@@ -49,19 +53,26 @@ class ClaimScreenActions(
     val skip: () -> Unit,
     val retry: (List<String>) -> Unit,
     val signIn: (String) -> Unit,
+    val signedIn: Flow<Set<String>>,
+    val open: (Game) -> Unit,
     val report: (GameOutcome) -> Unit,
     val close: () -> Unit,
 )
 
 @Composable
-fun ClaimScreen(progress: StateFlow<ClaimProgress>, page: View, actions: ClaimScreenActions) {
+fun ClaimScreen(progress: StateFlow<ClaimProgress>, page: StorePage, actions: ClaimScreenActions) {
     val state by progress.collectAsStateWithLifecycle()
     if (state.isDone) ResultsScreen(state.outcomes, actions) else RunningScreen(state, page, actions)
 }
 
 @Composable
-private fun RunningScreen(state: ClaimProgress, page: View, actions: ClaimScreenActions) {
+private fun RunningScreen(state: ClaimProgress, page: StorePage, actions: ClaimScreenActions) {
     var isAskingToStop by remember { mutableStateOf(false) }
+    var showsTurn by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isUserTurn) {
+        if (state.isUserTurn) delay(USER_TURN_DELAY_MS)
+        showsTurn = state.isUserTurn
+    }
     BackHandler { isAskingToStop = true }
     Scaffold(
         topBar = {
@@ -71,25 +82,33 @@ private fun RunningScreen(state: ClaimProgress, page: View, actions: ClaimScreen
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            ClaimStatus(state, actions.skip)
-            key(page) { AndroidView({ page }, Modifier.weight(1f).fillMaxWidth()) }
+            ClaimStatus(state.current, showsTurn, actions.skip)
+            CoveredPage(
+                page.view,
+                isCovered = state.current == null || state.pauseLeft != null || (page.isLoading && !showsTurn),
+                text = loadingText(state),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                game = state.current?.games?.first(),
+            )
         }
     }
     if (isAskingToStop) StopDialog(onKeep = { isAskingToStop = false }, onStop = actions.stop)
 }
 
+// Without a game yet, the queue waits for an order the background has under way.
 @Composable
-private fun ClaimStatus(state: ClaimProgress, onSkip: () -> Unit) {
-    var showsTurn by remember { mutableStateOf(false) }
-    LaunchedEffect(state.isUserTurn) {
-        if (state.isUserTurn) delay(USER_TURN_DELAY_MS)
-        showsTurn = state.isUserTurn
-    }
+private fun loadingText(state: ClaimProgress): String {
+    val item = state.current ?: return stringResource(R.string.claiming)
+    return state.pauseLeft?.let { stringResource(R.string.next_page_in, it.toString()) }
+        ?: stringResource(R.string.opening_store, shortStoreName(item.platform))
+}
+
+@Composable
+private fun ClaimStatus(item: ClaimItem?, showsTurn: Boolean, onSkip: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-        state.current?.let { item ->
+        if (item != null) {
             Text("${item.games.joinToString { it.title }} (${shortStoreName(item.platform)})", style = MaterialTheme.typography.bodyMedium, maxLines = 2)
         }
-        state.pauseLeft?.let { Text(stringResource(R.string.next_page_in, it.toString()), color = Muted, style = MaterialTheme.typography.bodyMedium) }
         if (showsTurn) {
             Text(stringResource(R.string.your_turn), color = Warn, style = MaterialTheme.typography.bodyMedium)
             TextButton(onSkip, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.skip_game)) }
@@ -111,41 +130,63 @@ private fun StopDialog(onKeep: () -> Unit, onStop: () -> Unit) {
 @Composable
 private fun ResultsScreen(outcomes: List<GameOutcome>, actions: ClaimScreenActions) {
     BackHandler { actions.close() }
+    val signedIn by actions.signedIn.collectAsStateWithLifecycle(emptySet())
     Scaffold(topBar = { FgcTopBar(stringResource(R.string.results), actions.close) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(outcomes, key = { it.game.id }) { ResultCard(it, actions) }
+            items(outcomes, key = { it.game.id }) { ResultCard(it, mainAction(it, outcomes, it.game.platform in signedIn, actions), actions) }
         }
     }
 }
 
+private class MainAction(val label: Int, val run: () -> Unit)
+
+/** Logged out: the login first, then every game of that store again. */
+private fun mainAction(outcome: GameOutcome, all: List<GameOutcome>, isSignedIn: Boolean, actions: ClaimScreenActions): MainAction? = when (outcome.result) {
+    ClaimResult.SIGNED_OUT -> if (isSignedIn) {
+        val games = all.filter { it.result == ClaimResult.SIGNED_OUT && it.game.platform == outcome.game.platform }
+        MainAction(R.string.try_again) { actions.retry(games.map { it.game.id }) }
+    } else MainAction(R.string.log_in) { actions.signIn(outcome.game.platform) }
+    in RETRYABLE -> MainAction(R.string.try_again) { actions.retry(listOf(outcome.game.id)) }
+    else -> null
+}
+
 @Composable
-private fun ResultCard(outcome: GameOutcome, actions: ClaimScreenActions) {
+private fun ResultCard(outcome: GameOutcome, main: MainAction?, actions: ClaimScreenActions) {
     val isGood = outcome.result == ClaimResult.CLAIMED || outcome.result == ClaimResult.CODE_SAVED
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(12.dp)) {
-            Text(outcome.game.title, style = MaterialTheme.typography.titleSmall)
-            Text(outcome.game.storeLabel, color = Muted, style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(outcome.result.label()), color = if (isGood) MaterialTheme.colorScheme.primary else Warn, style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (outcome.result == ClaimResult.SIGNED_OUT) {
-                    TextButton({ actions.signIn(outcome.game.platform) }) { Text(stringResource(R.string.log_in)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameImage(outcome.game)
+                Column(Modifier.weight(1f)) {
+                    Text(outcome.game.title, style = MaterialTheme.typography.titleSmall)
+                    Text(outcome.game.storeLabel, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
-                if (outcome.result in RETRYABLE) {
-                    TextButton({ actions.retry(listOf(outcome.game.id)) }) { Text(stringResource(R.string.try_again)) }
+            }
+            IconText(
+                if (isGood) R.drawable.ic_check else R.drawable.ic_warning,
+                stringResource(outcome.result.label()),
+                if (isGood) MaterialTheme.colorScheme.primary else Warn,
+                Modifier.padding(top = 12.dp),
+            )
+            if (outcome.result == ClaimResult.FAILED) {
+                TextButton({ actions.report(outcome) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.report_problem)) }
+            }
+            // Halves, so Open is in the same place on every card.
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) {
+                    if (main != null) Button(main.run, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) { Text(stringResource(main.label)) }
                 }
-                if (outcome.result == ClaimResult.FAILED) {
-                    TextButton({ actions.report(outcome) }) { Text(stringResource(R.string.report_problem)) }
-                }
+                OutlinedButton({ actions.open(outcome.game) }, Modifier.weight(1f), shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.open)) }
             }
         }
     }
 }
 
-private val RETRYABLE = setOf(ClaimResult.SIGNED_OUT, ClaimResult.UNCONFIRMED, ClaimResult.FAILED, ClaimResult.STOPPED)
+private val RETRYABLE = setOf(ClaimResult.UNCONFIRMED, ClaimResult.FAILED, ClaimResult.STOPPED)
 
 private fun ClaimResult.label(): Int = when (this) {
     ClaimResult.CLAIMED -> R.string.claimed

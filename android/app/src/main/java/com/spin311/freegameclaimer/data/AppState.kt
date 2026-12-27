@@ -4,7 +4,17 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 
 @Serializable
-data class EpicExtras(val sales: Boolean = true, val android: Boolean = true, val ios: Boolean = false)
+data class EpicExtras(val sales: Boolean = true, val android: Boolean = true, val ios: Boolean = false, val weekly: Boolean = true) {
+    val hasAny: Boolean get() = weekly || sales || android || ios
+
+    fun includes(type: String?): Boolean = when (type) {
+        "weekly" -> weekly
+        "sales" -> sales
+        "android" -> android
+        "ios" -> ios
+        else -> true
+    }
+}
 
 @Serializable
 data class StoreProblem(val problem: String, val detail: String = "")
@@ -27,6 +37,7 @@ data class AppState(
     // All of them until the user picks some, so nothing is contacted before that.
     val storesOff: Set<String> = Platforms.all.toSet(),
     val extras: EpicExtras = EpicExtras(),
+    val primeStoresOff: Set<String> = emptySet(),
     val notifyNewGames: Boolean = true,
     val showComingNext: Boolean = true,
     val autoClaim: Boolean = false,
@@ -55,7 +66,17 @@ data class AppState(
         copy(storesOff = if (isOn) storesOff - platform else storesOff + platform)
 
     fun currentGames(now: Instant): List<Game> =
-        storesOn.flatMap { lists[it].orEmpty() }.filterNot { it.hasEnded(now) }
+        storesOn.flatMap { lists[it].orEmpty() }.filter { includes(it) && !it.hasEnded(now) }
+
+    /** Whether the user wants this kind of game from its store. */
+    fun includes(game: Game): Boolean = when (game.platform) {
+        Platforms.EPIC -> extras.includes(game.type)
+        Platforms.PRIME -> game.type !in primeStoresOff
+        else -> true
+    }
+
+    fun withPrimeStore(name: String, isOn: Boolean): AppState =
+        copy(primeStoresOff = if (isOn) primeStoresOff - name else primeStoresOff + name)
 
     fun isClaimable(game: Game): Boolean =
         !game.future && game.canClaim && game.id !in claimed && !isUnavailable(game)

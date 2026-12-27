@@ -46,4 +46,6 @@
     <string name="auto_claim_text">Ứng dụng có thể tự nhận game mới khoảng một lần mỗi ngày, kể cả khi đang đóng. Android chọn thời điểm. Nếu cửa hàng yêu cầu captcha hoặc đăng nhập lại, ứng dụng sẽ gửi thông báo cho bạn.</string>
     <string name="auto_claim">Tự động nhận</string>
     <string name="auto_claim_off">Tôi sẽ tự chạm Nhận</string>
+    <string name="types_label">Các game muốn nhận:</string>
+    <string name="epic_weekly">Game miễn phí hằng tuần</string>
 </resources>

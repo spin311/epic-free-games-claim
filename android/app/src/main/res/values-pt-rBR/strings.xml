@@ -46,4 +46,6 @@
     <string name="auto_claim_text">O app pode resgatar jogos novos sozinho cerca de uma vez por dia, mesmo fechado. O Android escolhe o horário. Se uma loja pedir um captcha ou um novo login, o app avisa você com uma notificação.</string>
     <string name="auto_claim">Resgatar automaticamente</string>
     <string name="auto_claim_off">Vou tocar em Resgatar</string>
+    <string name="types_label">Jogos a incluir:</string>
+    <string name="epic_weekly">Jogos grátis da semana</string>
 </resources>

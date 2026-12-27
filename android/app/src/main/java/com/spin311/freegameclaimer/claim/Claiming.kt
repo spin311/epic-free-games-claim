@@ -14,6 +14,9 @@ interface Claiming {
     /** The claim screen for these games, or null without claiming. */
     fun claimIntent(context: Context, gameIds: List<String>): Intent?
     fun signInIntent(context: Context, platform: String): Intent?
+
+    /** A store's page in the app, with the login the app has there, or null where it can't show it. */
+    fun storePageIntent(context: Context, platform: String, url: String): Intent?
     suspend fun signOutOfAllStores(context: Context)
 
     /** Claims what is waiting without the user, if they asked for that. For a background job,

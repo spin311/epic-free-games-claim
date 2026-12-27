@@ -47,4 +47,6 @@
     <string name="auto_claim_text">The app can claim new games by itself about once a day, also while it is closed. Android picks the time. If a store wants a captcha or a new login, the app asks you with a notification.</string>
     <string name="auto_claim">Claim automatically</string>
     <string name="auto_claim_off">I\'ll tap Claim</string>
+    <string name="types_label">Games to include:</string>
+    <string name="epic_weekly">Weekly free games</string>
 </resources>

@@ -41,6 +41,12 @@ fun CheckOutput.reachedAStore(): Boolean = lists.keys.any { problems[it]?.proble
 
 fun AppState.hasSettingsOf(input: CheckInput): Boolean = storesOn == input.stores && extras == input.extras
 
+/** The new games, without the kinds the user left out. */
+fun AppState.wanted(output: CheckOutput): List<NewGame> {
+    val leftOut = output.lists.values.flatten().filterNot(::includes).mapTo(mutableSetOf(), Game::id)
+    return output.newGames.filterNot { it.id in leftOut }
+}
+
 /** A store switched on or off since [input] was read keeps what it has, and the check stays due. */
 fun AppState.withCheck(output: CheckOutput, input: CheckInput, now: Long): AppState = copy(
     lists = lists + output.lists.filterKeys(input.stores::contains),

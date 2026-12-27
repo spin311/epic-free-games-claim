@@ -46,4 +46,6 @@
     <string name="auto_claim_text">應用程式可以大約每天自動領取一次新遊戲，關閉時也可以。確切時間由 Android 決定。如果商店要求驗證碼或重新登入，應用程式會傳送通知提醒你。</string>
     <string name="auto_claim">自動領取</string>
     <string name="auto_claim_off">我自己點按領取</string>
+    <string name="types_label">包含的遊戲：</string>
+    <string name="epic_weekly">每週免費遊戲</string>
 </resources>

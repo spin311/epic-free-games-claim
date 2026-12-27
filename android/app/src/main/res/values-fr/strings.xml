@@ -46,4 +46,6 @@
     <string name="auto_claim_text">L\'application peut récupérer les nouveaux jeux toute seule environ une fois par jour, même quand elle est fermée. Android choisit l\'heure. Si une boutique demande un captcha ou une nouvelle connexion, l\'application vous prévient par une notification.</string>
     <string name="auto_claim">Récupérer automatiquement</string>
     <string name="auto_claim_off">Je toucherai Récupérer</string>
+    <string name="types_label">Jeux à inclure :</string>
+    <string name="epic_weekly">Jeux gratuits de la semaine</string>
 </resources>

@@ -26,4 +26,8 @@
     <string name="channel_claims">Riscatti</string>
     <string name="notice_claimed">Riscattato per te</string>
     <string name="notice_finish">Tocca per completare il riscatto</string>
+    <string name="opening_store">Apertura di %1$s…</string>
+    <string name="remember_title">Spunta «Ricordami» quando accedi</string>
+    <string name="remember_text">È nella pagina in cui inserisci la password. Senza, Epic ti disconnette di nuovo dopo qualche ora.</string>
+    <string name="open_in_browser">Apri nel browser</string>
 </resources>

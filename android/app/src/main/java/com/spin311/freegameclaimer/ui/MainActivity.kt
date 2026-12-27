@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import com.spin311.freegameclaimer.check.CheckRunner
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,6 +47,7 @@ class AppActions(
     val signIn: (String) -> Unit,
     val signOutOfAll: () -> Unit,
     val openPage: (String) -> Unit,
+    val openGame: (Game) -> Unit,
 ) {
     /** The lists no longer match the stores, so the next screen checks again. */
     fun changeStores(change: (AppState) -> AppState) = update { change(it).copy(lastCheckAt = null) }
@@ -84,6 +86,7 @@ private fun App() {
             signIn = { platform -> ClaimFeature.signInIntent(context, platform)?.let(context::startActivity) },
             signOutOfAll = { scope.launch { ClaimFeature.signOutOfAllStores(context) } },
             openPage = { url -> openInBrowser(context, url) },
+            openGame = { game -> openGame(context, game, app.repository.state.value.signedIn[game.platform] == true) },
         )
     }
 

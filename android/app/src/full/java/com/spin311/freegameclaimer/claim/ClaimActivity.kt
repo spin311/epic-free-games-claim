@@ -14,11 +14,13 @@ import com.spin311.freegameclaimer.fgc
 import com.spin311.freegameclaimer.ui.FgcTheme
 import com.spin311.freegameclaimer.ui.Header
 import com.spin311.freegameclaimer.ui.MainActivity
+import com.spin311.freegameclaimer.ui.openGame
 import com.spin311.freegameclaimer.ui.openInBrowser
 import com.spin311.freegameclaimer.ui.reportUrl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -68,7 +70,7 @@ class ClaimActivity : ComponentActivity() {
             presence = presence,
             clock = SystemClock::elapsedRealtime,
         )
-        setContent { FgcTheme { ClaimScreen(queue.progress, page.view, actions()) } }
+        setContent { FgcTheme { ClaimScreen(queue.progress, page, actions()) } }
         start()
     }
 
@@ -90,6 +92,8 @@ class ClaimActivity : ComponentActivity() {
         skip = { page.events.trySend(PageEvent.SkipPressed) },
         retry = { ids -> restart(ClaimFeature.claimIntent(this, ids)) },
         signIn = { platform -> startActivity(ClaimFeature.signInIntent(this, platform)) },
+        signedIn = fgc.repository.state.map { it.signedIn.filterValues { isSignedIn -> isSignedIn }.keys },
+        open = { game -> openGame(this, game, fgc.repository.state.value.signedIn[game.platform] == true) },
         report = { outcome -> openInBrowser(this, reportUrl(outcome.game.platform, outcome.note ?: outcome.result.name)) },
         close = ::leave,
     )

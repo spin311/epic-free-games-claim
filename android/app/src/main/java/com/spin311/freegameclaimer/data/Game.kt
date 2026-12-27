@@ -21,6 +21,8 @@ data class Game(
     val unavailable: Boolean = false,
     /** Which of Epic's extra sources listed it (listing.ts). */
     val source: String? = null,
+    /** What the user can leave out within a store (listing.ts). Null where the store has one kind only. */
+    val type: String? = null,
 ) {
     // Epic writes the year 1970 when a giveaway has no end.
     val startsAt: Instant? get() = realInstant(startDate)
@@ -45,4 +47,7 @@ object Platforms {
 
     // The popup's order.
     val all = listOf(EPIC, PRIME, STEAM, GOG, INDIEGALA)
+
+    /** Where Prime Gaming's games go: the names the extension gives them (primeGamingGiveaway.ts). */
+    val primeStores = listOf("Amazon Games App", "Epic Games Store", "GOG", "Microsoft Store", "Legacy Games")
 }

@@ -26,4 +26,8 @@
     <string name="channel_claims">Nhận game</string>
     <string name="notice_claimed">Đã nhận giúp bạn</string>
     <string name="notice_finish">Chạm để hoàn tất việc nhận</string>
+    <string name="opening_store">Đang mở %1$s…</string>
+    <string name="remember_title">Đánh dấu \"Ghi nhớ tôi\" khi đăng nhập</string>
+    <string name="remember_text">Tùy chọn này nằm ở trang nhập mật khẩu. Nếu không chọn, Epic sẽ lại đăng xuất bạn sau vài giờ.</string>
+    <string name="open_in_browser">Mở trong trình duyệt</string>
 </resources>

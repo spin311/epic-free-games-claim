@@ -30,6 +30,7 @@ import kotlinx.serialization.json.put
 
 private const val BRIDGE = "fgcBridge"
 private const val BLANK = "about:blank"
+private const val FIRST_DRAW_MS = 1_500L
 
 /** A WebView with one store's page script in it. Main thread only. */
 @SuppressLint("SetJavaScriptEnabled")
@@ -39,12 +40,19 @@ class StorePage(
     private val scripts: PageScripts,
     private val storage: PageStorage,
     private val rules: NavigationRules,
+    /** Off for a page the user only looks at: the script would claim on it. */
+    private val runsScripts: Boolean = true,
     private val openInBrowser: (String) -> Unit,
 ) : ClaimPage {
     override val events = Channel<PageEvent>(Channel.UNLIMITED)
     /** Another one after the page's process ended. */
     var view by mutableStateOf(createView())
         private set
+
+    /** Nothing of the page to see yet, so the screen shows something else than white. */
+    var isLoading by mutableStateOf(true)
+        private set
+    private var opened = 0
 
     private var store: StoreConfig? = null
     private var script: ScriptHandler? = null
@@ -109,6 +117,8 @@ class StorePage(
     }
 
     private fun leavePage() {
+        opened++
+        isLoading = true
         reply?.let { past = past + it }
         reply = null
         do { val dropped = events.tryReceive() } while (dropped.isSuccess)
@@ -116,6 +126,10 @@ class StorePage(
 
     private fun install(next: StoreConfig) {
         if (store == next) return
+        if (!runsScripts) {
+            store = next
+            return
+        }
         script?.remove()
         if (store != null) WebViewCompat.removeWebMessageListener(view, BRIDGE)
         WebViewCompat.addWebMessageListener(view, BRIDGE, next.origins) { _, message, origin, isMainFrame, proxy ->
@@ -174,12 +188,22 @@ class StorePage(
             if (url == BLANK || rules.decide(url, current) == Navigation.Stay) return
             view.stopLoading()
             view.loadUrl(BLANK)
+            isLoading = false
             events.trySend(PageEvent.Broken("the page left the store's site"))
+        }
+
+        // The stores draw an empty page first, and the last of their files can take long.
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            if (url == BLANK) return
+            val page = opened
+            view.postDelayed({ if (page == opened) isLoading = false }, FIRST_DRAW_MS)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
             val current = store ?: return
-            if (url != BLANK) events.trySend(PageEvent.Loaded(url, current.runsOn(url)))
+            if (url == BLANK) return
+            isLoading = false
+            events.trySend(PageEvent.Loaded(url, current.runsOn(url)))
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

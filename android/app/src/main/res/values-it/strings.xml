@@ -46,4 +46,6 @@
     <string name="auto_claim_text">L\'app può riscattare da sola i nuovi giochi circa una volta al giorno, anche quando è chiusa. L\'ora la sceglie Android. Se uno store chiede un captcha o un nuovo accesso, l\'app ti avvisa con una notifica.</string>
     <string name="auto_claim">Riscatta automaticamente</string>
     <string name="auto_claim_off">Toccherò Riscatta</string>
+    <string name="types_label">Giochi da includere:</string>
+    <string name="epic_weekly">Giochi gratis della settimana</string>
 </resources>

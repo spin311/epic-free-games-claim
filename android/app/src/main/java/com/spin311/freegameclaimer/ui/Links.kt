@@ -6,6 +6,9 @@ import android.net.Uri
 import android.os.Build
 import androidx.browser.customtabs.CustomTabsIntent
 import com.spin311.freegameclaimer.BuildConfig
+import com.spin311.freegameclaimer.claim.ClaimFeature
+import com.spin311.freegameclaimer.claim.Claiming
+import com.spin311.freegameclaimer.data.Game
 
 const val EXTENSION_URL = "https://svitspindler.com/free-game-claimer"
 const val SOURCE_URL = "https://github.com/spin311/epic-free-games-claim"
@@ -20,6 +23,13 @@ fun openInBrowser(context: Context, url: String) {
     } catch (_: ActivityNotFoundException) {
         // A phone without any browser has nothing to open it with.
     }
+}
+
+/** In the app where it is logged in to the store: the browser doesn't have that login. */
+fun openGame(context: Context, game: Game, isLoggedIn: Boolean) {
+    val claiming: Claiming = ClaimFeature
+    val page = if (isLoggedIn) claiming.storePageIntent(context, game.platform, game.link) else null
+    if (page == null) openInBrowser(context, game.link) else context.startActivity(page)
 }
 
 /** The repo's problem form, filled in. GitHub gets the text when the page opens; it is public once the user submits it. */

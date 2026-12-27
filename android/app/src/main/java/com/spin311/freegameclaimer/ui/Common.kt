@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -19,6 +20,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,6 +52,15 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp).semantics { heading() },
         style = MaterialTheme.typography.titleSmall,
     )
+}
+
+/** A state with its icon in front, both in its colour. */
+@Composable
+fun IconText(icon: Int, text: String, color: Color, modifier: Modifier = Modifier) {
+    Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp), color)
+        Text(text, color = color, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /** The whole row switches, so the switch is easy to hit. */

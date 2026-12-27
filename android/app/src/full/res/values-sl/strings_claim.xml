@@ -26,4 +26,8 @@
     <string name="channel_claims">Prevzemi</string>
     <string name="notice_claimed">Prevzeto za vas</string>
     <string name="notice_finish">Tapnite za dokončanje prevzema</string>
+    <string name="opening_store">Odpiranje: %1$s …</string>
+    <string name="remember_title">Ob prijavi označite »Zapomni si me«</string>
+    <string name="remember_text">Možnost je na strani, kjer vpišete geslo. Brez nje vas Epic čez nekaj ur spet odjavi.</string>
+    <string name="open_in_browser">Odpri v brskalniku</string>
 </resources>

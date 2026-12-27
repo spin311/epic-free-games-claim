@@ -16,6 +16,7 @@ import kotlin.coroutines.resume
 object ClaimFeature : Claiming {
     const val EXTRA_GAMES = "games"
     const val EXTRA_PLATFORM = "platform"
+    const val EXTRA_URL = "url"
 
     private val stores = BuildConfig.CLAIM_STORES.split(",")
 
@@ -33,6 +34,9 @@ object ClaimFeature : Claiming {
 
     override fun signInIntent(context: Context, platform: String): Intent =
         Intent(context, SignInActivity::class.java).putExtra(EXTRA_PLATFORM, platform)
+
+    override fun storePageIntent(context: Context, platform: String, url: String): Intent =
+        Intent(context, StorePageActivity::class.java).putExtra(EXTRA_PLATFORM, platform).putExtra(EXTRA_URL, url)
 
     override suspend fun signOutOfAllStores(context: Context) {
         withContext(Dispatchers.Main) {

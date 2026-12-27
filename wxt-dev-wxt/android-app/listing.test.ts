@@ -74,6 +74,14 @@ describe('check', () => {
     expect(second.problems).toEqual({ [Platforms.Steam]: { problem: 'network', detail: 'no connection' } });
   });
 
+  it('says which kind each game is, so the user can leave a kind out', async () => {
+    serve(allStores());
+    const { lists } = await check(input());
+    expect(lists[Platforms.Epic]?.map(({ type }) => type)).toEqual(['weekly']);
+    expect(lists[Platforms.Steam]?.[0].type).toBeUndefined();
+    expect(toListedGame({ title: 'A', platform: Platforms.PrimeGaming, link: 'https://luna.amazon.com/claims/a-gog/dp/1', img: '', store: 'GOG' }).type).toBe('GOG');
+  });
+
   it("keeps Epic's sales when only the store search fails, and drops one that ended", async () => {
     const sale = (id: string, endDate: string, source?: string): ListedGame => ({ ...toListedGame({
       title: id, platform: Platforms.Epic, link: `https://store.epicgames.com/en-US/p/${id}`, img: '', endDate,

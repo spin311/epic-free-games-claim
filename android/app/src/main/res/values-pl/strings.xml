@@ -46,4 +46,6 @@
     <string name="auto_claim_text">Aplikacja może sama odbierać nowe gry mniej więcej raz dziennie, także gdy jest zamknięta. Godzinę wybiera Android. Jeśli sklep poprosi o captchę lub ponowne logowanie, aplikacja powiadomi Cię o tym.</string>
     <string name="auto_claim">Odbieraj automatycznie</string>
     <string name="auto_claim_off">Będę dotykać Odbierz</string>
+    <string name="types_label">Uwzględniane gry:</string>
+    <string name="epic_weekly">Darmowe gry tygodnia</string>
 </resources>

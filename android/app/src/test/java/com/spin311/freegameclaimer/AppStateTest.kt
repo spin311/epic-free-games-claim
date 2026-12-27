@@ -1,6 +1,7 @@
 package com.spin311.freegameclaimer
 
 import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.EpicExtras
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.RedeemCode
@@ -26,6 +27,19 @@ class AppStateTest {
             ),
         )
         assertEquals(listOf("running"), state.currentGames(now).map { it.id })
+    }
+
+    @Test fun `leaves out the kinds of games the user doesn't want`() {
+        val epic = listOf("weekly", "sales", "android", "ios").map { game(it).copy(type = it) } + game("from an older check")
+        val prime = listOf("GOG", "Legacy Games").map { game(it, Platforms.PRIME).copy(type = it) }
+        val state = AppState(
+            storesOff = emptySet(),
+            lists = mapOf(Platforms.EPIC to epic, Platforms.PRIME to prime),
+            extras = EpicExtras(weekly = false, sales = false, android = true, ios = true),
+        )
+        assertEquals(listOf("android", "ios", "from an older check", "GOG", "Legacy Games"), state.currentGames(now).map { it.id })
+        assertEquals(listOf("GOG"), state.withPrimeStore("Legacy Games", false).currentGames(now).filter { it.platform == Platforms.PRIME }.map { it.id })
+        assertEquals(state, state.withPrimeStore("GOG", false).withPrimeStore("GOG", true))
     }
 
     @Test fun `Epic's 1970 date means no end`() {

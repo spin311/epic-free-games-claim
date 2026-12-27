@@ -26,4 +26,8 @@
     <string name="channel_claims">領取</string>
     <string name="notice_claimed">已為你領取</string>
     <string name="notice_finish">點按以完成領取</string>
+    <string name="opening_store">正在開啟 %1$s…</string>
+    <string name="remember_title">登入時請勾選「記住我」</string>
+    <string name="remember_text">該選項在輸入密碼的頁面上。如果不勾選，幾小時後 Epic 會再次將你登出。</string>
+    <string name="open_in_browser">在瀏覽器中開啟</string>
 </resources>

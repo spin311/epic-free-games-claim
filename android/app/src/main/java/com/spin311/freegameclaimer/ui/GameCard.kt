@@ -39,6 +39,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.spin311.freegameclaimer.R
@@ -68,12 +69,12 @@ fun GameCard(game: Game, card: CardState, onPick: (Boolean) -> Unit, actions: Ap
 }
 
 @Composable
-private fun GameImage(game: Game, isFaded: Boolean) {
+fun GameImage(game: Game, isFaded: Boolean = false, width: Dp = 112.dp) {
     AsyncImage(
         model = game.image.ifEmpty { null },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.width(112.dp).height(63.dp).clip(MaterialTheme.shapes.small)
+        modifier = Modifier.width(width).height(width * 9 / 16).clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest).alpha(if (isFaded) 0.5f else 1f),
     )
 }
@@ -108,11 +109,11 @@ private fun CardButtons(game: Game, card: CardState, onPick: (Boolean) -> Unit, 
         Box(Modifier.weight(1f)) {
             if (card.isClaimed) {
                 val label = if (game.platform == Platforms.PRIME) R.string.claimed else R.string.in_library
-                Text(stringResource(label), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                IconText(R.drawable.ic_check, stringResource(label), MaterialTheme.colorScheme.primary)
             }
         }
         val padding = PaddingValues(horizontal = 16.dp)
-        OutlinedButton({ actions.openPage(game.link) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.open)) }
+        OutlinedButton({ actions.openGame(game) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.open)) }
         if (card.canClaim) Button({ actions.claim(listOf(game.id)) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.claim)) }
     }
 }

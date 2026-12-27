@@ -46,4 +46,6 @@
     <string name="auto_claim_text">La aplicación puede reclamar juegos nuevos por sí sola una vez al día, más o menos, también cuando está cerrada. Android elige la hora. Si una tienda pide un captcha o que inicies sesión de nuevo, la aplicación te avisa con una notificación.</string>
     <string name="auto_claim">Reclamar automáticamente</string>
     <string name="auto_claim_off">Tocaré Reclamar</string>
+    <string name="types_label">Juegos que incluir:</string>
+    <string name="epic_weekly">Juegos gratis semanales</string>
 </resources>

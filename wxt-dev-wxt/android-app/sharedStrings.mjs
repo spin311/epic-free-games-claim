@@ -38,6 +38,7 @@ export const SHARED_STRINGS = {
   not_now: 'promptNotNow',
   how_it_works: 'welcomeHowItWorks',
   no_prime: 'primeNoMembership',
+  pick_one: 'primePickAtLeastOne',
 };
 
 export const SHARED_PLURALS = {

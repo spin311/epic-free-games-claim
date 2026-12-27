@@ -6,6 +6,7 @@ import com.spin311.freegameclaimer.check.CheckRunner
 import com.spin311.freegameclaimer.check.NewGame
 import com.spin311.freegameclaimer.data.AppRepository
 import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.EpicExtras
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.StoreProblem
 import java.io.File
@@ -55,6 +56,15 @@ class CheckRunnerTest {
         assertEquals(mapOf(Platforms.STEAM to problem), state.problems)
         assertEquals(listOf("a"), state.notified)
         assertEquals(time, state.lastCheckAt)
+    }
+
+    @Test fun `announces no game of a kind the user left out`() = runTest {
+        repository.update { it.copy(extras = EpicExtras(android = false)) }
+        val output = CheckOutput(
+            lists = mapOf(Platforms.EPIC to listOf(game("pc").copy(type = "weekly"), game("phone").copy(type = "android"))),
+            newGames = listOf(NewGame("pc", "pc", "Epic"), NewGame("phone", "phone", "Epic")),
+        )
+        assertEquals(CheckRunner.Result.Done(listOf(NewGame("pc", "pc", "Epic")), true), runner { output }.run())
     }
 
     @Test fun `without a connection the check stays due and the notice record isn't started`() = runTest {

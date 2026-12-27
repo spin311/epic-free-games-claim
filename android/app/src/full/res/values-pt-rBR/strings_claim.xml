@@ -26,4 +26,8 @@
     <string name="channel_claims">Resgates</string>
     <string name="notice_claimed">Resgatado para você</string>
     <string name="notice_finish">Toque para concluir o resgate</string>
+    <string name="opening_store">Abrindo %1$s…</string>
+    <string name="remember_title">Marque \"Lembrar de mim\" ao entrar</string>
+    <string name="remember_text">A opção fica na página em que você digita a senha. Sem ela, a Epic desconecta você de novo depois de algumas horas.</string>
+    <string name="open_in_browser">Abrir no navegador</string>
 </resources>

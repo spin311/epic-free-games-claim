@@ -41,6 +41,8 @@ export interface ListedGame {
     unavailable: boolean;
     // Which of Epic's extra sources listed it: kept only while that one is on and doesn't answer.
     source?: string;
+    // What the user can leave out within a store: which of Epic's lists it is on, or the store a Prime Gaming offer is for.
+    type?: string;
 }
 
 export interface CheckInput {
@@ -65,6 +67,7 @@ type StoreCheck = {
     failure?: unknown;
     sourceOf?: ReadonlyMap<string, string>;
     failedSources?: ReadonlySet<string>;
+    typeOf?: (game: FreeGame) => string;
 };
 
 function storeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -97,6 +100,7 @@ async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<Store
         sourceOf: new Map(loaded.flatMap(({ name, games }) => games.map((game) => [gameId(game), name] as const))
             .filter(([id]) => !curatedIds.has(id))),
         failedSources: new Set(failed.map(({ name }) => name)),
+        typeOf: (game) => curatedIds.has(gameId(game)) ? "weekly" : game.mobilePlatform ?? (game.epicSale ? "sales" : "weekly"),
     };
 }
 
@@ -158,6 +162,7 @@ export function toListedGame(game: FreeGame): ListedGame {
         ...(game.endDate ? { endDate: game.endDate } : {}),
         future: game.future === true,
         unavailable: game.unavailable === true,
+        ...(game.store ? { type: game.store } : {}),
     };
 }
 
@@ -189,11 +194,12 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
             problems[platform] = describeFailure(result.reason);
             return;
         }
-        const { games, failure, sourceOf, failedSources = new Set() } = result.value;
+        const { games, failure, sourceOf, failedSources = new Set(), typeOf } = result.value;
         found.push(...games);
-        const listed = games.map(toListedGame).map((game) => {
-            const source = sourceOf?.get(game.id);
-            return source ? { ...game, source } : game;
+        const listed = games.map((game) => {
+            const listedGame = toListedGame(game);
+            const source = sourceOf?.get(listedGame.id);
+            return { ...listedGame, ...(source ? { source } : {}), ...(typeOf ? { type: typeOf(game) } : {}) };
         });
         lists[platform] = [...listed, ...keptFromLastCheck(previous, listed, failedSources, now)];
         if (failure !== undefined) problems[platform] = describeFailure(failure);
