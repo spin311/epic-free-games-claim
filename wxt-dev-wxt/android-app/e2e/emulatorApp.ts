@@ -23,8 +23,12 @@ const adbPath = existsSync(join(sdk, 'platform-tools/adb')) ? join(sdk, 'platfor
 function emulatorSerial(): string {
   const devices = execFileSync(adbPath, ['devices'], { encoding: 'utf8' });
   // Emulators only: the tests switch the device to airplane mode and redirect its WebView.
-  const serial = /^(emulator-\d+)\tdevice$/m.exec(devices)?.[1];
-  if (!serial) throw new Error('No emulator is running: start one first (android/README.md)');
+  const running = [...devices.matchAll(/^(emulator-\d+)\tdevice$/gm)].map((match) => match[1]);
+  const wanted = process.env.ANDROID_SERIAL;
+  // Another project's emulator may be running too, so more than one needs a choice.
+  if (!wanted && running.length > 1) throw new Error(`Several emulators are running (${running.join(', ')}): set ANDROID_SERIAL to one`);
+  const serial = wanted ?? running[0];
+  if (!serial || !running.includes(serial)) throw new Error(`${wanted ?? 'No emulator'} is not running: start one first (android/README.md)`);
   return serial;
 }
 
