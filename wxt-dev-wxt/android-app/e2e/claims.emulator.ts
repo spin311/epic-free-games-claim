@@ -198,6 +198,14 @@ describe('with the app closed', () => {
     expect(epic.orders).toHaveLength(1);
   });
 
+  it('leaves a game to the user that a skip rule matches', async (test) => {
+    const [epic, gog] = [epicStore('free'), gogStore('free')];
+    const state = await (await claimInBackground(test, [epic, gog], [gogGame], [epicGame])).ended();
+    expect(state.claimed).toEqual([gogGame.id]);
+    expect(state.autoTried?.[epicGame.id]).toBeUndefined();
+    expect(epic.orders).toEqual([]);
+  });
+
   it('never places a paid order', async (test) => {
     const store = epicStore('paid');
     const state = await (await claimInBackground(test, [store], [epicGame])).ended();

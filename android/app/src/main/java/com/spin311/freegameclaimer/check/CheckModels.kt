@@ -4,7 +4,9 @@ import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.EpicExtras
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.StoreProblem
+import com.spin311.freegameclaimer.data.GameDetails
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 // The shapes of android-app/listing.ts.
 
@@ -28,6 +30,21 @@ data class CheckOutput(
     val notified: List<String> = emptyList(),
 )
 
+// The shapes of android-app/gameDetails.ts.
+
+@Serializable
+data class DetailsInput(val games: List<Game>, val matches: JsonObject, val details: Map<String, GameDetails>)
+
+@Serializable
+data class DetailsOutput(
+    val details: Map<String, GameDetails> = emptyMap(),
+    val matches: JsonObject = JsonObject(emptyMap()),
+    val refused: Boolean = false,
+)
+
+fun AppState.withDetails(output: DetailsOutput, now: Long): AppState =
+    copy(details = output.details, steamMatches = output.matches, steamRefusedAt = if (output.refused) now else null)
+
 fun checkInput(state: AppState) = CheckInput(
     stores = state.storesOn,
     extras = state.extras,
@@ -41,10 +58,10 @@ fun CheckOutput.reachedAStore(): Boolean = lists.keys.any { problems[it]?.proble
 
 fun AppState.hasSettingsOf(input: CheckInput): Boolean = storesOn == input.stores && extras == input.extras
 
-/** The new games, without the kinds the user left out. */
-fun AppState.wanted(output: CheckOutput): List<NewGame> {
-    val leftOut = output.lists.values.flatten().filterNot(::includes).mapTo(mutableSetOf(), Game::id)
-    return output.newGames.filterNot { it.id in leftOut }
+/** The new games, without the kinds the user left out and those the skip rules leave to the user. */
+fun AppState.wanted(newGames: List<NewGame>): List<NewGame> {
+    val leftOut = lists.values.flatten().filterNot { includes(it) && skipReason(it) == null }.mapTo(mutableSetOf(), Game::id)
+    return newGames.filterNot { it.id in leftOut }
 }
 
 /** A store switched on or off since [input] was read keeps what it has, and the check stays due. */

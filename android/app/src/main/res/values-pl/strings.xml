@@ -58,4 +58,8 @@
     <string name="sort_ending">Kończące się</string>
     <string name="sort_name">Nazwa</string>
     <string name="filter_reset">Wyczyść wyszukiwanie i filtry</string>
+    <string name="leave_out">Pomiń</string>
+    <string name="skip_text">Aplikacja nie odbiera i nie ogłasza gier, które pasują do tych ustawień. Nadal możesz odebrać je samodzielnie przyciskiem przy grze. Informacje pochodzą z tej samej gry na Steamie.</string>
+    <string name="skip_missing">Pomijaj gry z brakującymi informacjami</string>
+    <string name="skip_reason_missing">brak informacji</string>
 </resources>

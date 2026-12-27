@@ -20,7 +20,7 @@ class FgcApplication : Application() {
             script = { assets.open("listing.js").bufferedReader().use { it.readText() } },
             log = { level, text -> if (level == "error" || level == "warn") Log.w(LOG_TAG, text) else Log.i(LOG_TAG, text) },
         )
-        CheckRunner(repository, engine::check, System::currentTimeMillis, ::logError)
+        CheckRunner(repository, engine::check, engine::lookUpDetails, System::currentTimeMillis, ::logError)
     }
 
     override fun onCreate() {

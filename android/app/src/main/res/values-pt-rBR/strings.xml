@@ -58,4 +58,8 @@
     <string name="sort_ending">Terminam em breve</string>
     <string name="sort_name">Nome</string>
     <string name="filter_reset">Limpar busca e filtros</string>
+    <string name="leave_out">Excluir</string>
+    <string name="skip_text">O app não resgata nem anuncia jogos que correspondem a estas opções. Você ainda pode resgatá-los pelo botão de cada jogo. As informações vêm do mesmo jogo na Steam.</string>
+    <string name="skip_missing">Pular jogos com informações faltando</string>
+    <string name="skip_reason_missing">informações faltando</string>
 </resources>

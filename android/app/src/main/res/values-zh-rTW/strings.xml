@@ -58,4 +58,8 @@
     <string name="sort_ending">即將結束</string>
     <string name="sort_name">名稱</string>
     <string name="filter_reset">清除搜尋和篩選</string>
+    <string name="leave_out">排除</string>
+    <string name="skip_text">應用程式不會領取或通知符合這些選項的遊戲。你仍可用每款遊戲的按鈕自行領取。資訊來自 Steam 上的同一款遊戲。</string>
+    <string name="skip_missing">略過資訊不足的遊戲</string>
+    <string name="skip_reason_missing">資訊不足</string>
 </resources>

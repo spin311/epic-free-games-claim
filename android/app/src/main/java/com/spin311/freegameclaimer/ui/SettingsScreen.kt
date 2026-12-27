@@ -51,6 +51,7 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
                 SwitchRow(stringResource(R.string.auto_claim), state.autoClaim, { on -> actions.update { it.copy(autoClaim = on) } })
                 Text(stringResource(R.string.auto_claim_text), color = Muted, style = MaterialTheme.typography.bodyMedium)
             }
+            if (canClaim) SkipRulesCard(state.skip) { skip -> actions.update { it.copy(skip = skip) } }
             ListCard {
                 SwitchRow(
                     stringResource(R.string.notify_new_games),

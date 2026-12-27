@@ -41,6 +41,7 @@ export interface SkipRules {
     aiDisclosed: boolean;
     mature: boolean;
     minPositivePercent: number | null;
+    minReviews?: number | null;
     tags: readonly SkipTag[];
 }
 

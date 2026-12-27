@@ -23,6 +23,8 @@ data class Game(
     val source: String? = null,
     /** What the user can leave out within a store (listing.ts). Null where the store has one kind only. */
     val type: String? = null,
+    /** Steam's own games only: kept for the lookup of what Steam says about each game. */
+    val traits: StoreTraits? = null,
 ) {
     // Epic writes the year 1970 when a giveaway has no end.
     val startsAt: Instant? get() = realInstant(startDate)
@@ -36,6 +38,9 @@ internal fun realInstant(text: String?): Instant? = try {
 } catch (_: DateTimeParseException) {
     null
 }
+
+@Serializable
+data class StoreTraits(val tagIds: List<Int>? = null, val contentDescriptorIds: List<Int>? = null)
 
 /** A store's name in the extension's enum, which is what its lists and messages use. */
 object Platforms {

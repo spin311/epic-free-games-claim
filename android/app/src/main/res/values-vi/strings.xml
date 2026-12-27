@@ -58,4 +58,8 @@
     <string name="sort_ending">Sắp hết hạn</string>
     <string name="sort_name">Tên</string>
     <string name="filter_reset">Xóa tìm kiếm và bộ lọc</string>
+    <string name="leave_out">Loại trừ</string>
+    <string name="skip_text">Ứng dụng không nhận và không thông báo các game khớp với những lựa chọn này. Bạn vẫn có thể tự nhận bằng nút ở từng game. Thông tin lấy từ chính game đó trên Steam.</string>
+    <string name="skip_missing">Bỏ qua game thiếu thông tin</string>
+    <string name="skip_reason_missing">thiếu thông tin</string>
 </resources>

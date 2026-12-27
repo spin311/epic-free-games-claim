@@ -44,6 +44,7 @@ import coil3.compose.AsyncImage
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.SkipReason
 
 data class CardState(
     val isNew: Boolean = false,
@@ -52,6 +53,7 @@ data class CardState(
     val canClaim: Boolean = false,
     val isPicked: Boolean = false,
     val isHidden: Boolean = false,
+    val skipReason: SkipReason? = null,
 )
 
 @Composable
@@ -91,6 +93,9 @@ private fun GameText(game: Game, card: CardState, modifier: Modifier) {
         LocalContext.current.dateLabel(game)?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
         if (card.isUnavailable && !card.isClaimed) {
             Text(stringResource(R.string.unavailable_region), color = Warn, style = MaterialTheme.typography.bodySmall)
+        }
+        if (card.skipReason != null) {
+            Text(stringResource(R.string.skipped, skipReasonLabel(card.skipReason)), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -1,6 +1,7 @@
+import { type DetailsInput, lookUpDetails } from "@/android-app/gameDetails.ts";
 import { APP_PLATFORMS, type AppPlatform } from "@/android-app/stores.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { FreeGame } from "@/entrypoints/types/freeGame.ts";
+import { FreeGame, type GameTraits } from "@/entrypoints/types/freeGame.ts";
 import type { EpicSearchResponse } from "@/entrypoints/types/epicGame.ts";
 import { cardImageUrl } from "@/entrypoints/utils/cardImage.ts";
 import { epicExtraSources, loadEpicExtraGames } from "@/entrypoints/utils/epicExtras.ts";
@@ -43,6 +44,8 @@ export interface ListedGame {
     source?: string;
     // What the user can leave out within a store: which of Epic's lists it is on, or the store a Prime Gaming offer is for.
     type?: string;
+    // Only from Steam, whose list tells them. The other stores' games are looked up there (gameDetails.ts).
+    traits?: Pick<GameTraits, "tagIds" | "contentDescriptorIds">;
 }
 
 export interface CheckInput {
@@ -163,6 +166,7 @@ export function toListedGame(game: FreeGame): ListedGame {
         future: game.future === true,
         unavailable: game.unavailable === true,
         ...(game.store ? { type: game.store } : {}),
+        ...(game.traits ? { traits: game.traits } : {}),
     };
 }
 
@@ -219,4 +223,8 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
 // Text in, text out: the engine passes no objects between Kotlin and the script.
 export async function runCheck(inputJson: string): Promise<string> {
     return JSON.stringify(await check(JSON.parse(inputJson) as CheckInput));
+}
+
+export async function runDetails(inputJson: string): Promise<string> {
+    return JSON.stringify(await lookUpDetails(JSON.parse(inputJson) as DetailsInput));
 }

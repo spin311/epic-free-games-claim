@@ -41,6 +41,8 @@ object AutoClaimer {
     /** Whether games are left for another job. [jobStartedAt] is in [SystemClock.elapsedRealtime]. */
     suspend fun run(context: Context, jobStartedAt: Long): Boolean {
         if (waiting(context).isEmpty() || !ClaimFeature.isSupported()) return false
+        // A game Steam hasn't been asked about yet would pass every rule.
+        if (context.fgc.repository.state.value.skip.hasAny) context.fgc.checkRunner.lookUpDetails(onlyMissing = true)
         return withContext(Dispatchers.Main) {
             if (isUserClaiming || !lock.tryLock()) return@withContext true
             try {
@@ -69,10 +71,10 @@ object AutoClaimer {
         }
     }
 
-    // Claiming, the store or this kind of game turned off while its page is open. An order under way is seen through.
+    // Claiming, the store or this kind of game turned off, or a rule that skips it turned on, while its page is open. An order under way is seen through.
     private suspend fun stopWhenUnwanted(context: Context, job: Job): Nothing = context.fgc.repository.state.collect { state ->
         val claiming = claims?.takeUnless { it.isInCheckout }?.current.orEmpty()
-        val listed = state.currentGames(Instant.now()).mapTo(mutableSetOf()) { it.id }
+        val listed = state.currentGames(Instant.now()).filter { state.skipReason(it) == null }.mapTo(mutableSetOf()) { it.id }
         if (claiming.isNotEmpty() && (!state.autoClaim || claiming.any { it.id !in listed })) job.cancel()
     }
 

@@ -1,6 +1,7 @@
 package com.spin311.freegameclaimer.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 
 @Serializable
@@ -58,6 +59,12 @@ data class AppState(
     /** Only out of sight: a hidden game is still claimed, as in the extension. */
     val hidden: Set<String> = emptySet(),
     val sort: GameSort = GameSort.STORE,
+    val skip: SkipRules = SkipRules(),
+    /** What Steam says about the listed games, by id. */
+    val details: Map<String, GameDetails> = emptyMap(),
+    // The lookup's own record of the titles it has asked about.
+    val steamMatches: JsonObject = JsonObject(emptyMap()),
+    val steamRefusedAt: Long? = null,
     val codes: List<RedeemCode> = emptyList(),
     val signedIn: Map<String, Boolean> = emptyMap(),
     val hasPrime: Boolean? = null,
@@ -88,11 +95,14 @@ data class AppState(
 
     fun isUnavailable(game: Game): Boolean = game.unavailable || game.id in unavailable
 
+    /** Why the app leaves this game to the user, or null. */
+    fun skipReason(game: Game): SkipReason? = if (game.id in claimed) null else skip.reasonFor(details[game.id])
+
     /** The games to claim without the user. Prime Gaming's are the user's to pick. The others only where the store last showed them logged in, each at most once a day. */
     fun autoClaimable(now: Instant, claimsOn: (String) -> Boolean): List<Game> {
         if (!autoClaim) return emptyList()
         return currentGames(now).filter { game ->
-            isClaimable(game) && game.platform != Platforms.PRIME && claimsOn(game.platform) &&
+            isClaimable(game) && skipReason(game) == null && game.platform != Platforms.PRIME && claimsOn(game.platform) &&
                 signedIn[game.platform] == true && !wasTried(game.id, now.toEpochMilli())
         }
     }

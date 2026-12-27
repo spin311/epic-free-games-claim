@@ -59,4 +59,8 @@
     <string name="sort_ending">Ending soon</string>
     <string name="sort_name">Name</string>
     <string name="filter_reset">Clear search and filters</string>
+    <string name="leave_out">Leave out</string>
+    <string name="skip_text">The app doesn\'t claim or announce games that match these choices. You can still claim them with the button on each game. The information comes from the same game on Steam.</string>
+    <string name="skip_missing">Skip games with missing information</string>
+    <string name="skip_reason_missing">missing information</string>
 </resources>

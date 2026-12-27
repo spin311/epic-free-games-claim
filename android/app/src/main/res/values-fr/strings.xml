@@ -58,4 +58,8 @@
     <string name="sort_ending">Fin proche</string>
     <string name="sort_name">Nom</string>
     <string name="filter_reset">Effacer la recherche et les filtres</string>
+    <string name="leave_out">Exclure</string>
+    <string name="skip_text">L\'application ne récupère pas et n\'annonce pas les jeux qui correspondent à ces choix. Vous pouvez toujours les récupérer vous-même avec le bouton de chaque jeu. Les informations viennent du même jeu sur Steam.</string>
+    <string name="skip_missing">Ignorer les jeux aux informations manquantes</string>
+    <string name="skip_reason_missing">informations manquantes</string>
 </resources>

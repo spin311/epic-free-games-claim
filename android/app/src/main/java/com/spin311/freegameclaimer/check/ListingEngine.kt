@@ -22,7 +22,13 @@ class ListingEngine(
     @Serializable
     private data class Timer(val id: Long, val ms: Double = 0.0)
 
-    suspend fun check(input: CheckInput): CheckOutput {
+    suspend fun check(input: CheckInput): CheckOutput =
+        AppJson.decodeFromString(run("runCheck", AppJson.encodeToString(CheckInput.serializer(), input)))
+
+    suspend fun lookUpDetails(input: DetailsInput): DetailsOutput =
+        AppJson.decodeFromString(run("runDetails", AppJson.encodeToString(DetailsInput.serializer(), input)))
+
+    private suspend fun run(function: String, inputText: String): String {
         val http = StoreHttp()
         val timers = ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
         val source = withContext(io) { script() }
@@ -38,9 +44,8 @@ class ListingEngine(
                 }
             }
             engine.evaluate<Any?>("$source\n;undefined")
-            val inputText = AppJson.encodeToString(CheckInput.serializer(), input)
             val quoted = AppJson.encodeToString(kotlinx.serialization.serializer<String>(), inputText)
-            return AppJson.decodeFromString(engine.evaluate<String>("await Listing.runCheck($quoted)"))
+            return engine.evaluate<String>("await Listing.$function($quoted)")
         } finally {
             engine.close()
         }

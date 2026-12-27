@@ -187,7 +187,7 @@ async function findClaimJob(): Promise<string | null> {
 }
 
 /** Starts claiming these games as the daily job does, with the app closed. `ended` resolves once each was tried. */
-export async function claimInBackground(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<{ app: EmulatorApp; ended(): Promise<AppState> }> {
+export async function claimInBackground(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[], skippedAsMature: readonly ListedGame[] = []): Promise<{ app: EmulatorApp; ended(): Promise<AppState> }> {
   const server = await startStoreServer(stores);
   test.onTestFinished(async () => {
     await shell(`am force-stop ${PACKAGE}`);
@@ -196,7 +196,10 @@ export async function claimInBackground(test: TestContext, stores: readonly Fake
   });
   await shell(`pm clear ${PACKAGE}`);
   await adb('reverse', `tcp:${DEVICE_PORT}`, `tcp:${server.port}`);
-  writeState(games, { autoClaim: true, signedIn: Object.fromEntries(games.map((game) => [game.platform, true])) });
+  const listed = [...games, ...skippedAsMature];
+  // With every game's details there, the app has nothing to ask Steam.
+  const details = Object.fromEntries(listed.map((game) => [game.id, { mature: skippedAsMature.includes(game) }]));
+  writeState(listed, { autoClaim: true, signedIn: Object.fromEntries(listed.map((game) => [game.platform, true])), skip: { mature: true }, details });
   await openApp();
   await until('the claim job', findClaimJob, 20_000);
   await shell('input keyevent KEYCODE_HOME');

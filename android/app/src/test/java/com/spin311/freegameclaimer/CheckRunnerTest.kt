@@ -3,11 +3,15 @@ package com.spin311.freegameclaimer
 import com.spin311.freegameclaimer.check.CheckInput
 import com.spin311.freegameclaimer.check.CheckOutput
 import com.spin311.freegameclaimer.check.CheckRunner
+import com.spin311.freegameclaimer.check.DetailsInput
+import com.spin311.freegameclaimer.check.DetailsOutput
 import com.spin311.freegameclaimer.check.NewGame
 import com.spin311.freegameclaimer.data.AppRepository
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.EpicExtras
+import com.spin311.freegameclaimer.data.GameDetails
 import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.SkipRules
 import com.spin311.freegameclaimer.data.StoreProblem
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -34,7 +38,8 @@ class CheckRunnerTest {
         AppRepository(File(folder.root, "state.json"), { _, error -> throw error }, Dispatchers.Unconfined)
             .also { runBlocking { it.update { state -> state.copy(storesOff = emptySet()) } } }
     }
-    private fun runner(check: suspend (CheckInput) -> CheckOutput) = CheckRunner(repository, check, { time }, { _, _ -> })
+    private fun runner(lookUp: suspend (DetailsInput) -> DetailsOutput = { DetailsOutput() }, check: suspend (CheckInput) -> CheckOutput) =
+        CheckRunner(repository, check, lookUp, { time }, { _, _ -> })
 
     @Test fun `contacts no store before the user picks one`() = runTest {
         repository.update { AppState() }
@@ -126,5 +131,38 @@ class CheckRunnerTest {
         assertEquals(CheckRunner.Result.Failed, runner { error("broken") }.run())
         assertEquals(CheckRunner.Result.Failed, runner { awaitCancellation() }.run())
         assertEquals(1, repository.state.value.lists[Platforms.EPIC]?.size)
+    }
+
+    @Test fun `asks Steam about the games once the list is there, and doesn't announce one a rule skips`() = runTest {
+        repository.update { it.copy(skip = SkipRules(tags = setOf("horror"))) }
+        val names = listOf("scary", "calm")
+        lateinit var runner: CheckRunner
+        runner = runner(lookUp = { input ->
+            assertFalse(runner.isRunning.value)
+            assertEquals(names, input.games.map { it.id })
+            DetailsOutput(details = mapOf("scary" to GameDetails(tags = listOf("horror")), "calm" to GameDetails()))
+        }) { CheckOutput(lists = mapOf(Platforms.EPIC to names.map(::game)), newGames = names.map { NewGame(it, it, "Epic") }) }
+        assertEquals(CheckRunner.Result.Done(listOf(NewGame("calm", "calm", "Epic")), true), runner.run())
+    }
+
+    @Test fun `leaves Steam alone for an hour after it refused, and when every game has its answer`() = runTest {
+        repository.update { it.copy(lists = mapOf(Platforms.EPIC to listOf(game("a")))) }
+        var asked = 0
+        val runner = runner(lookUp = { asked++; DetailsOutput(refused = asked == 1, details = if (asked == 1) emptyMap() else mapOf("a" to GameDetails())) }) { CheckOutput() }
+        runner.lookUpDetails()
+        runner.lookUpDetails()
+        assertEquals(1, asked)
+        time += 60 * 60 * 1000L
+        runner.lookUpDetails(onlyMissing = true)
+        runner.lookUpDetails(onlyMissing = true)
+        assertEquals(2, asked)
+    }
+
+    @Test fun `a lookup that fails costs neither the check nor what was known`() = runTest {
+        repository.update { it.copy(details = mapOf("a" to GameDetails(ai = true))) }
+        val output = CheckOutput(lists = mapOf(Platforms.EPIC to listOf(game("a"))))
+        assertEquals(CheckRunner.Result.Done(emptyList(), true), runner(lookUp = { error("broken") }) { output }.run())
+        assertEquals(CheckRunner.Result.Done(emptyList(), true), runner(lookUp = { awaitCancellation() }) { output }.run())
+        assertEquals(true, repository.state.value.details["a"]?.ai)
     }
 }

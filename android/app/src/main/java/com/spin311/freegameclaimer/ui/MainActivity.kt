@@ -99,6 +99,7 @@ private fun App() {
         fun check() {
             // The app's own scope would outlive the screen; a check the user walked away from isn't needed.
             activity.lifecycleScope.launch {
+                hasFailed = false
                 hasFailed = app.checkRunner.run() == CheckRunner.Result.Failed
                 ClaimFeature.startAutoClaim(context)
             }
@@ -115,7 +116,11 @@ private fun App() {
     }
 
     LifecycleStartEffect(Unit) {
-        if (app.checkRunner.isDue()) actions.check() else ClaimFeature.startAutoClaim(context)
+        if (app.checkRunner.isDue()) actions.check() else {
+            ClaimFeature.startAutoClaim(context)
+            // The last lookup may have been cut off, or the list may be from a version without one.
+            scope.launch { app.checkRunner.lookUpDetails(onlyMissing = true) }
+        }
         onStopOrDispose { }
     }
     // Turned on, or a store logged in to: the games already listed don't wait for tomorrow's check.

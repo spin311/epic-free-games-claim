@@ -58,4 +58,8 @@
     <string name="sort_ending">In scadenza</string>
     <string name="sort_name">Nome</string>
     <string name="filter_reset">Cancella ricerca e filtri</string>
+    <string name="leave_out">Escludi</string>
+    <string name="skip_text">L\'app non riscatta e non annuncia i giochi che corrispondono a queste scelte. Puoi sempre riscattarli tu con il pulsante di ogni gioco. Le informazioni vengono dallo stesso gioco su Steam.</string>
+    <string name="skip_missing">Salta i giochi con informazioni mancanti</string>
+    <string name="skip_reason_missing">informazioni mancanti</string>
 </resources>

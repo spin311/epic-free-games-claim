@@ -56,6 +56,7 @@ import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.GameSort
+import com.spin311.freegameclaimer.data.GameTags
 import com.spin311.freegameclaimer.data.Platforms
 import java.time.Instant
 
@@ -67,6 +68,9 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     var query by rememberSaveable { mutableStateOf<String?>(null) }
     var storesOut by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var show by rememberSaveable { mutableStateOf(GameShow.ALL) }
+    var tags by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var withoutAi by rememberSaveable { mutableStateOf(false) }
+    var withoutMature by rememberSaveable { mutableStateOf(false) }
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var isFiltering by rememberSaveable { mutableStateOf(false) }
     var showsHidden by rememberSaveable { mutableStateOf(false) }
@@ -74,10 +78,12 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     val games = state.currentGames(Instant.now())
     val platforms = Platforms.all.filter { platform -> games.any { it.platform == platform } }
     val newIds = status.seenBefore?.let { seen -> games.filterNot { it.future || it.id in seen }.mapTo(mutableSetOf(), Game::id) }.orEmpty()
-    // A store whose games are gone has no chip to bring it back with.
-    val filter = GameFilter(query.orEmpty(), storesOut.filter(platforms::contains), show)
+    val listedTags = games.flatMapTo(mutableSetOf()) { state.details[it.id]?.tags.orEmpty() }.let { listed -> GameTags.all.filter(listed::contains) }
+    // A store or tag whose games are gone has no chip to undo it with.
+    val filter = GameFilter(query.orEmpty(), storesOut.filter(platforms::contains), show, tags.filter(listedTags::contains), withoutAi, withoutMature)
     val (current, coming, hidden) = arrange(games, state, filter, newIds)
     val claimable = if (status.canClaim) (current + hidden).filter { state.isClaimable(it) && ClaimFeature.claimsOn(it.platform) } else emptyList()
+    val unskipped = claimable.filter { state.skipReason(it) == null }
     val pickedNow = claimable.filter { it.id in picked }
 
     val currentIds = games.filterNot(Game::future).map(Game::id)
@@ -93,6 +99,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
         canClaim = game in claimable,
         isPicked = game.id in picked,
         isHidden = game.id in state.hidden,
+        skipReason = state.skipReason(game),
     )
     val pick = { game: Game, isPicked: Boolean -> picked = if (isPicked) picked + game.id else picked - game.id }
 
@@ -110,7 +117,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
         },
         bottomBar = {
             Column {
-                if (claimable.isNotEmpty()) ClaimBar(claimable, pickedNow) { ids ->
+                if (unskipped.isNotEmpty() || pickedNow.isNotEmpty()) ClaimBar(unskipped, pickedNow) { ids ->
                     picked = emptyList()
                     actions.claim(ids)
                 }
@@ -126,7 +133,14 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
             ) {
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {
-                    EmptyNote(state, games, onReset = { query = null; storesOut = emptyList(); show = GameShow.ALL }.takeIf { filter.isNarrowed || filter.query.isNotEmpty() })
+                    EmptyNote(state, games, onReset = {
+                        query = null
+                        storesOut = emptyList()
+                        show = GameShow.ALL
+                        tags = emptyList()
+                        withoutAi = false
+                        withoutMature = false
+                    }.takeIf { filter.isNarrowed || filter.query.isNotEmpty() })
                 }
                 items(current, key = Game::id) { game -> GameCard(game, cardOf(game), { pick(game, it) }, actions) }
                 if (state.showComingNext && coming.isNotEmpty()) {
@@ -142,9 +156,12 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
         }
     }
     if (isFiltering) FilterSheet(
-        platforms, filter, state.sort,
+        platforms, listedTags, filter, state.sort,
         onStore = { platform, isIn -> storesOut = if (isIn) storesOut - platform else storesOut + platform },
         onShow = { show = it },
+        onTag = { tag, isOn -> tags = if (isOn) tags + tag else tags - tag },
+        onWithoutAi = { withoutAi = it },
+        onWithoutMature = { withoutMature = it },
         onSort = { sort -> actions.update { it.copy(sort = sort) } },
         onClose = { isFiltering = false },
     )
@@ -176,8 +193,9 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onClose: () -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FilterSheet(
-    platforms: List<String>, filter: GameFilter, sort: GameSort,
-    onStore: (String, Boolean) -> Unit, onShow: (GameShow) -> Unit, onSort: (GameSort) -> Unit, onClose: () -> Unit,
+    platforms: List<String>, listedTags: List<String>, filter: GameFilter, sort: GameSort,
+    onStore: (String, Boolean) -> Unit, onShow: (GameShow) -> Unit, onTag: (String, Boolean) -> Unit,
+    onWithoutAi: (Boolean) -> Unit, onWithoutMature: (Boolean) -> Unit, onSort: (GameSort) -> Unit, onClose: () -> Unit,
 ) = ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
         ChipGroup(R.string.filter_show) {
@@ -187,6 +205,13 @@ private fun FilterSheet(
         }
         if (platforms.size > 1) ChipGroup(R.string.stores) {
             platforms.forEach { platform -> CheckChip(shortStoreName(platform), platform !in filter.storesOut) { onStore(platform, it) } }
+        }
+        if (listedTags.isNotEmpty()) ChipGroup(R.string.tags) {
+            listedTags.forEach { tag -> CheckChip(tagLabel(tag), tag in filter.tags) { onTag(tag, it) } }
+        }
+        ChipGroup(R.string.leave_out) {
+            CheckChip(stringResource(R.string.ai_disclosure), filter.withoutAi, onWithoutAi)
+            CheckChip(stringResource(R.string.mature_content), filter.withoutMature, onWithoutMature)
         }
         ChipGroup(R.string.sort_by) {
             CheckChip(stringResource(R.string.sort_store), sort == GameSort.STORE) { onSort(GameSort.STORE) }
@@ -198,7 +223,7 @@ private fun FilterSheet(
 
 @Composable
 private fun ChipGroup(title: Int, chips: @Composable () -> Unit) {
-    SectionTitle(stringResource(title))
+    SectionTitle(stringResource(title).withoutColon())
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
 }
 
