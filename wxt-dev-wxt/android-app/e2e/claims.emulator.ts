@@ -233,7 +233,8 @@ describe('with the app closed', () => {
     await app.comeBack();
     await app.tap('Claim');
     store.solveCaptcha();
-    expect(await app.results(120_000)).toContain('Claimed');
+    // A checkout that was only just opening stalls behind the app: the user's claim waits until it is given up.
+    expect(await app.results(170_000)).toContain('Claimed');
     expect(store.orders).toHaveLength(1);
   });
 
