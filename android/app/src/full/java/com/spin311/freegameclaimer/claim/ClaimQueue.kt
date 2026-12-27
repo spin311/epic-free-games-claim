@@ -26,22 +26,23 @@ class ClaimQueue(
     private val records: ClaimRecords,
     private val presence: Presence,
     private val clock: () -> Long,
-    private val randomBetween: (Long, Long) -> Long,
 ) {
     private val state = MutableStateFlow(ClaimProgress(total = items.size))
     val progress: StateFlow<ClaimProgress> = state.asStateFlow()
     private var running: PageClaim? = null
+    private var lastEpicCheckoutEndedAt: Long? = null
 
     suspend fun run() {
         val signedOut = mutableSetOf<String>()
-        var pauseMs = 0L
+        var hasOpenedPage = false
         items.forEachIndexed { index, item ->
             if (item.platform in signedOut) {
                 add(item.games.map { GameOutcome(it, ClaimResult.SIGNED_OUT) })
                 return@forEachIndexed
             }
             state.update { it.copy(current = item, index = index + 1) }
-            pause(pauseMs)
+            pause(maxOf(if (hasOpenedPage) config.spacingMs else 0, epicWait(item)))
+            hasOpenedPage = true
             presence.awaitForeground()
             val claim = PageClaim(item, page, config, records, presence, clock) { isUserTurn -> state.update { it.copy(isUserTurn = isUserTurn) } }
             running = claim
@@ -49,7 +50,7 @@ class ClaimQueue(
             running = null
             add(outcome.games)
             if (outcome.isSignedOut) signedOut += item.platform
-            pauseMs = pauseAfter(item, items.getOrNull(index + 1), outcome.startedCheckout)
+            if (outcome.startedCheckout) lastEpicCheckoutEndedAt = clock()
         }
         state.update { it.copy(current = null, isDone = true) }
     }
@@ -64,12 +65,13 @@ class ClaimQueue(
         state.update { it.copy(current = null, isUserTurn = false, pauseLeft = null, isDone = true) }
     }
 
-    private fun pauseAfter(item: ClaimItem, next: ClaimItem?, startedCheckout: Boolean): Long =
-        if (startedCheckout && item.platform == Platforms.EPIC && next?.platform == Platforms.EPIC) {
-            randomBetween(config.epicPauseMinMs, config.epicPauseMaxMs)
-        } else {
-            config.spacingMs
-        }
+    // The extension's pacing (epicClaimWait): so many orders in a time window, and a gap after each checkout.
+    private suspend fun epicWait(item: ClaimItem): Long {
+        if (item.platform != Platforms.EPIC) return 0
+        val spacing = lastEpicCheckoutEndedAt?.let { it + config.epicSpacingMs - clock() } ?: 0
+        val window = records.epicOrderAges().sorted().getOrNull(config.epicOrdersPerWindow - 1)?.let { config.epicOrderWindowMs - it } ?: 0
+        return maxOf(0, spacing, window)
+    }
 
     private suspend fun pause(ms: Long) {
         val until = clock() + ms

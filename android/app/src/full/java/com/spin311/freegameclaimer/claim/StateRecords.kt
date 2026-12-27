@@ -3,7 +3,7 @@ package com.spin311.freegameclaimer.claim
 import com.spin311.freegameclaimer.data.AppRepository
 import com.spin311.freegameclaimer.data.RedeemCode
 
-class StateRecords(private val repository: AppRepository) : ClaimRecords {
+class StateRecords(private val repository: AppRepository, private val now: () -> Long = System::currentTimeMillis) : ClaimRecords {
     override suspend fun claimed(ids: List<String>) {
         repository.update { it.withClaimed(ids) }
     }
@@ -19,4 +19,12 @@ class StateRecords(private val repository: AppRepository) : ClaimRecords {
     override suspend fun removeCode(key: String) {
         repository.update { it.withoutCode(key) }
     }
+
+    override suspend fun epicOrderPlaced() {
+        repository.update { it.withEpicOrder(now()) }
+    }
+
+    // An order in the future means the clock was set back: it can't be told how old it is.
+    override suspend fun epicOrderAges(): List<Long> =
+        repository.state.value.epicOrders.map { now() - it }.filter { it >= 0 }
 }

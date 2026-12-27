@@ -41,6 +41,8 @@ data class AppState(
     val codes: List<RedeemCode> = emptyList(),
     val signedIn: Map<String, Boolean> = emptyMap(),
     val hasPrime: Boolean? = null,
+    // When the last Epic orders were placed, which paces the next ones.
+    val epicOrders: List<Long> = emptyList(),
 ) {
     val storesOn: List<String> get() = Platforms.all.filterNot(storesOff::contains)
 
@@ -60,10 +62,13 @@ data class AppState(
 
     fun withCode(code: RedeemCode): AppState = copy(codes = listOf(code) + codes.filterNot { it.key == code.key })
 
+    fun withEpicOrder(at: Long): AppState = copy(epicOrders = (epicOrders + at).takeLast(MAX_EPIC_ORDERS))
+
     fun withoutCode(key: String): AppState = copy(codes = codes.filterNot { it.key == key })
 }
 
 private const val MAX_REMEMBERED = 1000
+private const val MAX_EPIC_ORDERS = 10
 
 // Oldest first, so the ones dropped are for giveaways long over.
 private fun remembered(known: Set<String>, added: Collection<String>): Set<String> =

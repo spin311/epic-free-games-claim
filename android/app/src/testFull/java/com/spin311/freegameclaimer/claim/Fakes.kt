@@ -15,7 +15,8 @@ fun store(platform: String, host: String, vararg sites: String) = StoreConfig(
 )
 
 val testConfig = ClaimConfig(
-    epicClaimMaxMs = 900_000, epicPauseMinMs = 30_000, epicPauseMaxMs = 90_000, spacingMs = 3_000,
+    epicClaimMaxMs = 900_000, spacingMs = 3_000,
+    epicSpacingMs = 15_000, epicOrderWindowMs = 300_000, epicOrdersPerWindow = 3,
     redeemCodeParam = "extCode", redeemTitleParam = "extTitle",
     primeClaimsUrl = "https://luna.example/claims/home", primeMembershipKey = "hasPrime",
     stores = listOf(
@@ -60,7 +61,8 @@ class FakePage(private val clock: () -> Long, private val script: FakePage.(url:
     fun say(action: String, vararg data: Pair<String, String>): Long = say(action, data.associate { (key, value) -> key to JsonPrimitive(value) })
 }
 
-class FakeRecords : ClaimRecords {
+class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
+    val orders = mutableListOf<Long>()
     val claimed = mutableListOf<String>()
     val unavailable = mutableListOf<String>()
     val codes = mutableListOf<RedeemCode>()
@@ -68,6 +70,8 @@ class FakeRecords : ClaimRecords {
     override suspend fun unavailable(id: String) { unavailable += id }
     override suspend fun addCode(code: RedeemCode) { codes += code }
     override suspend fun removeCode(key: String) { codes.removeAll { it.key == key } }
+    override suspend fun epicOrderPlaced() { orders += clock() }
+    override suspend fun epicOrderAges() = orders.map { clock() - it }
 }
 
 class FakePresence : Presence {

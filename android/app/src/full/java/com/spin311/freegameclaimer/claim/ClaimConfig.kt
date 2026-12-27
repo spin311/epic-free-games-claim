@@ -7,8 +7,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ClaimConfig(
     val epicClaimMaxMs: Long,
-    val epicPauseMinMs: Long,
-    val epicPauseMaxMs: Long,
+    val epicSpacingMs: Long,
+    val epicOrderWindowMs: Long,
+    val epicOrdersPerWindow: Int,
     val spacingMs: Long,
     val redeemCodeParam: String,
     val redeemTitleParam: String,

@@ -1,12 +1,13 @@
+import { APP_PLATFORMS, type AppPlatform } from "@/android-app/stores.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import {
-    CLAIM_TAB_SPACING_MS, EPIC_CLAIM_PAUSE_MAX_MS, EPIC_CLAIM_PAUSE_MIN_MS, EPIC_CLAIM_TAB_MAX_WAIT_MS,
+    CLAIM_TAB_SPACING_MS, EPIC_CLAIM_SPACING_MS, EPIC_CLAIM_TAB_MAX_WAIT_MS, EPIC_ORDER_WINDOW_MS, EPIC_ORDERS_PER_WINDOW,
 } from "@/entrypoints/utils/claimPacing.ts";
 import { INDIEGALA_FREEBIES_URL } from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import { LOGIN_STATE_KEYS, PRIME_MEMBERSHIP_KEY } from "@/entrypoints/utils/loginState.ts";
 import { storeLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
 import { LUNA_REGIONAL_HOSTS } from "@/entrypoints/utils/optionalAccess.ts";
-import { ALL_PLATFORMS, shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
+import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
 import { LUNA_CLAIMS_URL } from "@/entrypoints/utils/primeGamingApi.ts";
 import { REDEEM_CODE_PARAM, REDEEM_TITLE_PARAM } from "@/entrypoints/utils/redeemCode.ts";
 import { RUNTIME_CONTENT_SCRIPTS } from "@/entrypoints/utils/runtimeContentScripts.ts";
@@ -16,7 +17,7 @@ import { RUNTIME_CONTENT_SCRIPTS } from "@/entrypoints/utils/runtimeContentScrip
 
 type StaticScript = { matches: string[]; js: string[] };
 
-const SCRIPTS: Record<Platforms, string> = {
+const SCRIPTS: Record<AppPlatform, string> = {
     [Platforms.Epic]: "epic",
     [Platforms.Steam]: "steam",
     [Platforms.GOG]: "gog",
@@ -26,7 +27,7 @@ const SCRIPTS: Record<Platforms, string> = {
 
 // Hosts a claim or a sign-in may move to without leaving the app, subdomains included.
 const AMAZON_SITES = ["amazon.com", ...LUNA_REGIONAL_HOSTS.map((host) => host.replace(/^luna\./, ""))];
-const SITES: Record<Platforms, string[]> = {
+const SITES: Record<AppPlatform, string[]> = {
     [Platforms.Epic]: ["epicgames.com"],
     [Platforms.Steam]: ["steampowered.com", "steamcommunity.com"],
     [Platforms.GOG]: ["gog.com"],
@@ -37,7 +38,7 @@ const SITES: Record<Platforms, string[]> = {
 
 // Where a sign-in shows: IndieGala's sign-in site isn't the site its script runs on, and Prime Gaming's script
 // reads the session only when asked for the games.
-const SIGN_IN_CHECKS: Partial<Record<Platforms, { url: string; action?: string }>> = {
+const SIGN_IN_CHECKS: Partial<Record<AppPlatform, { url: string; action?: string }>> = {
     [Platforms.IndieGala]: { url: INDIEGALA_FREEBIES_URL },
     [Platforms.PrimeGaming]: { url: LUNA_CLAIMS_URL, action: "getFreeGames" },
 };
@@ -52,14 +53,15 @@ export function claimConfig(staticScripts: readonly StaticScript[]) {
     };
     return {
         epicClaimMaxMs: EPIC_CLAIM_TAB_MAX_WAIT_MS,
-        epicPauseMinMs: EPIC_CLAIM_PAUSE_MIN_MS,
-        epicPauseMaxMs: EPIC_CLAIM_PAUSE_MAX_MS,
+        epicSpacingMs: EPIC_CLAIM_SPACING_MS,
+        epicOrderWindowMs: EPIC_ORDER_WINDOW_MS,
+        epicOrdersPerWindow: EPIC_ORDERS_PER_WINDOW,
         spacingMs: CLAIM_TAB_SPACING_MS,
         redeemCodeParam: REDEEM_CODE_PARAM,
         redeemTitleParam: REDEEM_TITLE_PARAM,
         primeClaimsUrl: LUNA_CLAIMS_URL,
         primeMembershipKey: PRIME_MEMBERSHIP_KEY,
-        stores: ALL_PLATFORMS.map((platform) => ({
+        stores: APP_PLATFORMS.map((platform) => ({
             platform,
             name: shortStoreName(platform),
             script: SCRIPTS[platform],

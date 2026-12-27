@@ -23,6 +23,9 @@ private const val AFTER_RETURN_MS = 60_000L
 // For a page that reloads itself for ever.
 private const val HARD_LIMIT_MS = 30 * 60_000L
 
+// Amazon wants the other store's account linked first (health.ts); its page then waits for the user.
+private const val LINK_ACCOUNT_KEY = "healthPrimeLinkAccount"
+
 /** Lets a claim's time limits wait while the app is off the screen, where Android may freeze it. */
 interface Presence {
     val lastReturnAt: Long
@@ -116,8 +119,7 @@ class PageClaim(
             return
         }
         isDetour = true
-        onUserTurn(true)
-        extend(USER_LIMIT_MS)
+        waitForUser()
     }
 
     // The scripts carry a claim over their own reloads (Epic's button, Steam's age check). They need the message
@@ -168,21 +170,31 @@ class PageClaim(
             "epicClaimNoProductPage" -> settle(ClaimResult.FAILED, "Epic opened no product page")
             "epicClaimPageError" -> settle(ClaimResult.FAILED, "Epic's error page")
             "epicCheckoutStarted" -> startedCheckout = true
-            "bringTabToFront" -> {
-                onUserTurn(true)
-                extend(USER_LIMIT_MS)
+            "epicOrderPlaced" -> records.epicOrderPlaced()
+            "epicClaimPageLeft" -> settle(ClaimResult.FAILED, listOfNotNull("page left", message.data.text("note")).joinToString("; "))
+            "epicGateWaiting" -> {
+                waitForUser()
+                response = buildJsonObject { put("place", "shown") }
             }
-            "primeLinkRequired" -> {
-                isLinking = true
-                isDetour = true
-                onUserTurn(true)
-                extend(USER_LIMIT_MS)
+            // The user reloaded or left the page at Epic's gate: the next page starts the claim again.
+            "epicGateLeft" -> isDetour = true
+            // Nothing else claims meanwhile, and the queue waited for the order window before this page opened.
+            "epicCheckoutTurn" -> {
+                onUserTurn(false)
+                extend(pageLimit())
+                response = buildJsonObject { put("waitMs", 0) }
             }
+            "bringTabToFront" -> waitForUser()
             "reportHealth" -> onHealth(message.data)
             // The page is already as visible as the app can make it.
             "showStalledCheckout" -> response = JsonPrimitive("left")
         }
         page.reply(message.id, response)
+    }
+
+    private fun waitForUser() {
+        onUserTurn(true)
+        extend(USER_LIMIT_MS)
     }
 
     private fun onHealth(data: JsonObject) {
@@ -193,6 +205,11 @@ class PageClaim(
             "captcha", "action" -> {
                 settle(ClaimResult.FAILED)
                 note = listOfNotNull(problem, note).joinToString("; ")
+                if (item.platform == Platforms.PRIME && data.text("detailKey") == LINK_ACCOUNT_KEY) {
+                    isLinking = true
+                    isDetour = true
+                    waitForUser()
+                }
             }
             else -> settle(ClaimResult.FAILED, listOfNotNull(problem, note).joinToString("; "))
         }

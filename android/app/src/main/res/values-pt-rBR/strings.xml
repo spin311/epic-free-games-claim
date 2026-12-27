@@ -28,4 +28,5 @@
     <string name="source_code">Código-fonte</string>
     <string name="channel_new_games">Novos jogos grátis</string>
     <string name="not_affiliated">Não é feito nem endossado pelas lojas que mostra.</string>
+    <string name="unavailable_region">Indisponível na sua região</string>
 </resources>

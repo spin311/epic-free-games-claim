@@ -28,4 +28,5 @@
     <string name="source_code">Mã nguồn</string>
     <string name="channel_new_games">Game miễn phí mới</string>
     <string name="not_affiliated">Ứng dụng không do các cửa hàng được liệt kê tạo ra hay xác nhận.</string>
+    <string name="unavailable_region">Không khả dụng ở khu vực của bạn</string>
 </resources>

@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
-import kotlin.random.Random
 
 /** Claims the games it is opened with, one page after another, while it is on the screen. */
 class ClaimActivity : ComponentActivity() {
@@ -68,7 +67,6 @@ class ClaimActivity : ComponentActivity() {
             records = StateRecords(fgc.repository),
             presence = presence,
             clock = SystemClock::elapsedRealtime,
-            randomBetween = { min, max -> Random.nextLong(min, max + 1) },
         )
         setContent { FgcTheme { ClaimScreen(queue.progress, page.view, actions()) } }
         start()

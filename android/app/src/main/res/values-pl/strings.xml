@@ -28,4 +28,5 @@
     <string name="source_code">Kod źródłowy</string>
     <string name="channel_new_games">Nowe darmowe gry</string>
     <string name="not_affiliated">Aplikacja nie jest tworzona ani wspierana przez pokazywane sklepy.</string>
+    <string name="unavailable_region">Niedostępna w Twoim regionie</string>
 </resources>

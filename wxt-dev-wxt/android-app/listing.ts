@@ -1,3 +1,4 @@
+import { APP_PLATFORMS, type AppPlatform } from "@/android-app/stores.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import type { EpicSearchResponse } from "@/entrypoints/types/epicGame.ts";
@@ -14,7 +15,6 @@ import { fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
 import { assertStoreOk, fetchWithRetry, StoreChangedError } from "@/entrypoints/utils/network.ts";
 import { gamesToNotify, nextNotifiedRecord, noticeableGames } from "@/entrypoints/utils/newGameNotice.ts";
 import { gameKey } from "@/entrypoints/utils/newGames.ts";
-import { ALL_PLATFORMS } from "@/entrypoints/utils/platformFilter.ts";
 import { platformLabel } from "@/entrypoints/utils/popupText.ts";
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from "@/entrypoints/utils/primeGamingApi.ts";
 import { detectExternalPlatform } from "@/entrypoints/utils/primeGamingGiveaway.ts";
@@ -117,7 +117,7 @@ async function checkPrime(): Promise<StoreCheck> {
     return { games: "offers" in lookup ? lookup.offers.map((offer) => offer.game) : [] };
 }
 
-function checkStore(platform: Platforms, input: CheckInput, now: Date): Promise<StoreCheck> {
+function checkStore(platform: AppPlatform, input: CheckInput, now: Date): Promise<StoreCheck> {
     switch (platform) {
         case Platforms.Epic:
             return checkEpic(input.extras, now);
@@ -175,7 +175,7 @@ function keptFromLastCheck(
 }
 
 export async function check(input: CheckInput, now: Date = new Date()): Promise<CheckOutput> {
-    const platforms = ALL_PLATFORMS.filter((platform) => input.stores.includes(platform));
+    const platforms = APP_PLATFORMS.filter((platform) => input.stores.includes(platform));
     const results = await Promise.allSettled(platforms.map((platform) => checkStore(platform, input, now)));
 
     const lists: CheckOutput["lists"] = {};

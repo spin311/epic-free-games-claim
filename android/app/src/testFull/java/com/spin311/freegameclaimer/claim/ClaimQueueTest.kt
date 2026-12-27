@@ -26,7 +26,7 @@ class ClaimQueueTest {
     private val presence = FakePresence()
 
     private fun TestScope.queue(page: FakePage, vararg games: Game) = ClaimQueue(
-        claimItems(games.toList(), testConfig.primeClaimsUrl), page, testConfig, records, presence, { currentTime }, { _, max -> max },
+        claimItems(games.toList(), testConfig.primeClaimsUrl), page, testConfig, records, presence, { currentTime },
     )
 
     private fun TestScope.page(script: FakePage.(url: String, visit: Int) -> Unit) = FakePage({ currentTime }, script)
@@ -37,7 +37,7 @@ class ClaimQueueTest {
     private val b = gameOn(Platforms.EPIC, "b")
     private val steam = gameOn(Platforms.STEAM, "s")
 
-    @Test fun `claims in the stores' order, with Epic's long pause only after a checkout`() = runTest {
+    @Test fun `claims in the stores' order, with Epic's longer pause only after a checkout`() = runTest {
         val page = page { url, visit ->
             ready(url)
             if (visit == 1) say("epicCheckoutStarted")
@@ -47,10 +47,58 @@ class ClaimQueueTest {
         val queue = queue(page, steam, a, b, gameOn(Platforms.EPIC, "c"))
         queue.run()
         assertEquals(listOf(a.link, b.link, "https://store.epic.example/c", steam.link), page.opened.map { it.first })
-        assertEquals(listOf(0L, 90_000L, 93_000L, 96_000L), page.opened.map { it.second })
+        assertEquals(listOf(0L, 15_000L, 18_000L, 21_000L), page.opened.map { it.second })
         assertEquals(setOf(ClaimResult.CLAIMED), queue.results().values.toSet())
         assertEquals(4, page.closes)
         assertTrue(queue.progress.value.isDone)
+    }
+
+    @Test fun `places at most three Epic orders in five minutes, those of an earlier claim included`() = runTest {
+        val records = FakeRecords { currentTime }
+        records.orders += -100_000L
+        val page = page { url, _ ->
+            ready(url)
+            say("epicCheckoutStarted")
+            say("epicOrderPlaced")
+            say("claimConfirmed")
+            say("closeTab")
+        }
+        val games = listOf(a, b, gameOn(Platforms.EPIC, "c"), gameOn(Platforms.EPIC, "d"), steam)
+        ClaimQueue(claimItems(games, testConfig.primeClaimsUrl), page, testConfig, records, presence) { currentTime }.run()
+        assertEquals(listOf(0L, 15_000L, 200_000L, 300_000L, 303_000L), page.opened.map { it.second })
+    }
+
+    @Test fun `Epic's gate waits for the user, then the claim gets its turn at once`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            say("reportHealth", "problem" to "action", "detailKey" to "healthEpicGate")
+            say("epicGateWaiting")
+        }
+        val queue = queue(page, a)
+        val job = launch { queue.run() }
+        advanceTimeBy(9 * 60_000L)
+        assertTrue(queue.progress.value.isUserTurn)
+        assertEquals("shown", page.replies[2]!!.jsonObject["place"]!!.jsonPrimitive.content)
+        val turn = page.say("epicCheckoutTurn")
+        runCurrent()
+        assertFalse(queue.progress.value.isUserTurn)
+        assertEquals("0", page.replies[turn]!!.jsonObject["waitMs"]!!.jsonPrimitive.content)
+        page.say("claimConfirmed")
+        page.say("closeTab")
+        job.join()
+        assertEquals(ClaimResult.CLAIMED, queue.results()["a"])
+    }
+
+    @Test fun `a gate page the user reloads starts the claim again`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            say("epicGateWaiting")
+            say("epicGateLeft")
+            ready(url)
+            say("closeTab")
+        }
+        queue(page, a).run()
+        assertEquals(2, page.sent.size)
     }
 
     @Test fun `gives up soon on a store's error page, where no script runs`() = runTest {
@@ -125,6 +173,7 @@ class ClaimQueueTest {
             "epicClaimPriced" to ClaimResult.NOT_FREE,
             "epicClaimNoProductPage" to ClaimResult.FAILED,
             "epicClaimPageError" to ClaimResult.FAILED,
+            "epicClaimPageLeft" to ClaimResult.FAILED,
             "claimFreeGames" to ClaimResult.UNCONFIRMED,
             "someday" to ClaimResult.UNCONFIRMED,
         )
@@ -305,7 +354,7 @@ class ClaimQueueTest {
         none.run()
         assertEquals(ClaimResult.NO_PRIME, none.results()["Offer"])
 
-        val page = page { url, _ -> ready(url); say("primeLinkRequired") }
+        val page = page { url, _ -> ready(url); say("reportHealth", "problem" to "action", "detailKey" to "healthPrimeLinkAccount", "note" to "GOG") }
         val linking = queue(page, offer)
         val job = launch { linking.run() }
         advanceTimeBy(4 * 60_000)

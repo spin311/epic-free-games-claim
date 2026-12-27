@@ -28,4 +28,5 @@
     <string name="source_code">Izvorna koda</string>
     <string name="channel_new_games">Nove brezplačne igre</string>
     <string name="not_affiliated">Aplikacije niso izdelale ali potrdile trgovine, ki jih prikazuje.</string>
+    <string name="unavailable_region">Ni na voljo v vaši regiji</string>
 </resources>

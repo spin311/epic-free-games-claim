@@ -29,4 +29,5 @@
     <string name="source_code">Source code</string>
     <string name="channel_new_games">New free games</string>
     <string name="not_affiliated">Not made or endorsed by the stores it lists.</string>
+    <string name="unavailable_region">Not available in your region</string>
 </resources>

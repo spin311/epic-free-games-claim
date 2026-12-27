@@ -25,7 +25,6 @@ export const SHARED_STRINGS = {
   coming_next: 'comingNextTitle',
   claimed: 'gameClaimedPrime',
   in_library: 'gameInLibrary',
-  unavailable_region: 'gameUnavailableRegion',
   claim: 'gameClaimButton',
   claiming: 'headerClaimingStatus',
   claiming_progress: 'headerClaimingProgress',

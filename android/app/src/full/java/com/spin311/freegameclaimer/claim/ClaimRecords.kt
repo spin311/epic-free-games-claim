@@ -8,4 +8,7 @@ interface ClaimRecords {
     suspend fun unavailable(id: String)
     suspend fun addCode(code: RedeemCode)
     suspend fun removeCode(key: String)
+    suspend fun epicOrderPlaced()
+    /** How long ago each recent Epic order was placed, also those of earlier claims. */
+    suspend fun epicOrderAges(): List<Long>
 }
