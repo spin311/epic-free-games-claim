@@ -55,6 +55,7 @@ class PageClaim(
     private var sentToHost: String? = null
     private var isDetour = false
     private var isLinking = false
+    private var hasLeftCheckout = false
     private var deadline = 0L
     private var isOver = false
     private var startedAt = 0L
@@ -91,7 +92,7 @@ class PageClaim(
 
     private fun finishLate(afterMs: Long) {
         note = listOfNotNull(note, "no end after ${afterMs / 1000} s").joinToString("; ")
-        settle(ClaimResult.FAILED)
+        if (result != ClaimResult.SIGNED_OUT) settle(ClaimResult.FAILED)
         isOver = true
     }
 
@@ -119,20 +120,31 @@ class PageClaim(
             return
         }
         isDetour = true
+        // "Get" sends a session Epic no longer accepts to its sign-in page. The user may still sign in there.
+        if (hasLeftCheckout && isSignInPage(event.url)) settle(ClaimResult.SIGNED_OUT)
         waitForUser()
     }
+
+    private fun isSignInPage(url: String) = hostOf(url) == hostOf(store.loginUrl) && pathOf(url) == pathOf(store.loginUrl)
 
     // The scripts carry a claim over their own reloads (Epic's button, Steam's age check). They need the message
     // again only on a new site (Luna's move to a country's own) or back from a page the user had to act on.
     private fun onReady(event: PageEvent.Ready) {
         if (isLinking && pathOf(event.url) != pathOf(item.url)) return
         isLinking = false
+        // Not sent again: the order the page left may still go through, and a second "Get" would place another.
+        if (hasLeftCheckout && !isDetour) {
+            isOver = true
+            return
+        }
         val host = hostOf(event.url)
         val shouldSend = sentToHost == null || isDetour || host != sentToHost
         onUserTurn(false)
         extend(pageLimit())
         if (!shouldSend) return
         isDetour = false
+        hasLeftCheckout = false
+        if (result == ClaimResult.SIGNED_OUT) result = null
         sentToHost = host
         page.send(claimMessage())
     }
@@ -171,7 +183,10 @@ class PageClaim(
             "epicClaimPageError" -> settle(ClaimResult.FAILED, "Epic's error page")
             "epicCheckoutStarted" -> startedCheckout = true
             "epicOrderPlaced" -> records.epicOrderPlaced()
-            "epicClaimPageLeft" -> settle(ClaimResult.FAILED, listOfNotNull("page left", message.data.text("note")).joinToString("; "))
+            "epicClaimPageLeft" -> {
+                hasLeftCheckout = true
+                settle(ClaimResult.FAILED, listOfNotNull("page left", message.data.text("note")).joinToString("; "))
+            }
             "epicGateWaiting" -> {
                 waitForUser()
                 response = buildJsonObject { put("place", "shown") }

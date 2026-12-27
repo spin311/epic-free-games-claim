@@ -25,7 +25,7 @@ class ClaimQueueTest {
     private val records = FakeRecords()
     private val presence = FakePresence()
 
-    private fun TestScope.queue(page: FakePage, vararg games: Game) = ClaimQueue(
+    private fun TestScope.queue(page: FakePage, vararg games: Game, records: FakeRecords = this@ClaimQueueTest.records) = ClaimQueue(
         claimItems(games.toList(), testConfig.primeClaimsUrl), page, testConfig, records, presence, { currentTime },
     )
 
@@ -44,7 +44,7 @@ class ClaimQueueTest {
             say("claimConfirmed")
             say("closeTab")
         }
-        val queue = queue(page, steam, a, b, gameOn(Platforms.EPIC, "c"))
+        val queue = queue(page, steam, a, b, gameOn(Platforms.EPIC, "c"), records = FakeRecords { currentTime })
         queue.run()
         assertEquals(listOf(a.link, b.link, "https://store.epic.example/c", steam.link), page.opened.map { it.first })
         assertEquals(listOf(0L, 15_000L, 18_000L, 21_000L), page.opened.map { it.second })
@@ -66,6 +66,37 @@ class ClaimQueueTest {
         val games = listOf(a, b, gameOn(Platforms.EPIC, "c"), gameOn(Platforms.EPIC, "d"), steam)
         ClaimQueue(claimItems(games, testConfig.primeClaimsUrl), page, testConfig, records, presence) { currentTime }.run()
         assertEquals(listOf(0L, 15_000L, 200_000L, 300_000L, 303_000L), page.opened.map { it.second })
+    }
+
+    @Test fun `keeps the gap after a checkout when a new claim starts right away`() = runTest {
+        val records = FakeRecords { currentTime }
+        val page = page { url, _ -> ready(url); say("epicCheckoutStarted"); say("closeTab") }
+        queue(page, a, records = records).run()
+        queue(page, a, records = records).run()
+        assertEquals(listOf(0L, 15_000L), page.opened.map { it.second })
+    }
+
+    @Test fun `a checkout whose page reloads ends the claim, with no second order`() = runTest {
+        val page = page { url, _ -> ready(url); say("epicCheckoutStarted"); say("epicClaimPageLeft"); ready(url) }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(0L, currentTime)
+        assertEquals(1, page.sent.size)
+        assertEquals(ClaimResult.FAILED, queue.results()["a"])
+    }
+
+    @Test fun `a checkout sent to Epic's sign-in page counts as signed out, unless the user signs in there`() = runTest {
+        val login = testConfig.store(Platforms.EPIC).loginUrl
+        val left: FakePage.(String, Int) -> Unit = { url, _ -> ready(url); say("epicClaimPageLeft"); loadedWithoutScript(login) }
+        val ignored = queue(page(left), a, b)
+        ignored.run()
+        assertEquals(mapOf("a" to ClaimResult.SIGNED_OUT, "b" to ClaimResult.SIGNED_OUT), ignored.results())
+
+        val page = page { url, visit -> left(url, visit); ready(url); say("claimConfirmed"); say("closeTab") }
+        val signedIn = queue(page, a)
+        signedIn.run()
+        assertEquals(2, page.sent.size)
+        assertEquals(ClaimResult.CLAIMED, signedIn.results()["a"])
     }
 
     @Test fun `Epic's gate waits for the user, then the claim gets its turn at once`() = runTest {

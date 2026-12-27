@@ -63,6 +63,7 @@ class FakePage(private val clock: () -> Long, private val script: FakePage.(url:
 
 class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
     val orders = mutableListOf<Long>()
+    var checkoutEndedAt: Long? = null
     val claimed = mutableListOf<String>()
     val unavailable = mutableListOf<String>()
     val codes = mutableListOf<RedeemCode>()
@@ -71,6 +72,8 @@ class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
     override suspend fun addCode(code: RedeemCode) { codes += code }
     override suspend fun removeCode(key: String) { codes.removeAll { it.key == key } }
     override suspend fun epicOrderPlaced() { orders += clock() }
+    override suspend fun epicCheckoutEnded() { checkoutEndedAt = clock() }
+    override suspend fun epicCheckoutAge() = checkoutEndedAt?.let { clock() - it }
     override suspend fun epicOrderAges() = orders.map { clock() - it }
 }
 

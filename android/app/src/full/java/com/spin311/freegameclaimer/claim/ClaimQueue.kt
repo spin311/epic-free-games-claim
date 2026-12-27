@@ -30,7 +30,6 @@ class ClaimQueue(
     private val state = MutableStateFlow(ClaimProgress(total = items.size))
     val progress: StateFlow<ClaimProgress> = state.asStateFlow()
     private var running: PageClaim? = null
-    private var lastEpicCheckoutEndedAt: Long? = null
 
     suspend fun run() {
         val signedOut = mutableSetOf<String>()
@@ -50,7 +49,7 @@ class ClaimQueue(
             running = null
             add(outcome.games)
             if (outcome.isSignedOut) signedOut += item.platform
-            if (outcome.startedCheckout) lastEpicCheckoutEndedAt = clock()
+            if (outcome.startedCheckout) records.epicCheckoutEnded()
         }
         state.update { it.copy(current = null, isDone = true) }
     }
@@ -68,7 +67,7 @@ class ClaimQueue(
     // The extension's pacing (epicClaimWait): so many orders in a time window, and a gap after each checkout.
     private suspend fun epicWait(item: ClaimItem): Long {
         if (item.platform != Platforms.EPIC) return 0
-        val spacing = lastEpicCheckoutEndedAt?.let { it + config.epicSpacingMs - clock() } ?: 0
+        val spacing = records.epicCheckoutAge()?.let { config.epicSpacingMs - it } ?: 0
         val window = records.epicOrderAges().sorted().getOrNull(config.epicOrdersPerWindow - 1)?.let { config.epicOrderWindowMs - it } ?: 0
         return maxOf(0, spacing, window)
     }

@@ -43,6 +43,7 @@ data class AppState(
     val hasPrime: Boolean? = null,
     // When the last Epic orders were placed, which paces the next ones.
     val epicOrders: List<Long> = emptyList(),
+    val epicCheckoutEndedAt: Long? = null,
 ) {
     val storesOn: List<String> get() = Platforms.all.filterNot(storesOff::contains)
 

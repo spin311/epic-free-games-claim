@@ -24,6 +24,13 @@ class StateRecords(private val repository: AppRepository, private val now: () ->
         repository.update { it.withEpicOrder(now()) }
     }
 
+    override suspend fun epicCheckoutEnded() {
+        repository.update { it.copy(epicCheckoutEndedAt = now()) }
+    }
+
+    override suspend fun epicCheckoutAge(): Long? =
+        repository.state.value.epicCheckoutEndedAt?.let { now() - it }?.takeIf { it >= 0 }
+
     // An order in the future means the clock was set back: it can't be told how old it is.
     override suspend fun epicOrderAges(): List<Long> =
         repository.state.value.epicOrders.map { now() - it }.filter { it >= 0 }
