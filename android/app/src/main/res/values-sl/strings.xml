@@ -29,4 +29,12 @@
     <string name="channel_new_games">Nove brezplačne igre</string>
     <string name="not_affiliated">Aplikacije niso izdelale ali potrdile trgovine, ki jih prikazuje.</string>
     <string name="unavailable_region">Ni na voljo v vaši regiji</string>
+    <string name="intro_find">Aplikacija enkrat na dan poišče brezplačne igre v trgovinah, ki jih izberete.</string>
+    <string name="intro_notify">O novih vas lahko obvesti.</string>
+    <string name="intro_claim">Tapnite Prevzemi in aplikacija doda igro v vaš račun v trgovini. Brez vašega dotika nikoli ne prevzame ničesar.</string>
+    <string name="intro_open">Tapnite Odpri in igro prevzemite na strani trgovine.</string>
+    <string name="pick_stores_title">Izberite svoje trgovine</string>
+    <string name="pick_stores_text">Izklopite tiste, ki jih ne uporabljate. To lahko pozneje spremenite pod Trgovine.</string>
+    <string name="login_stores_title">Prijavite se v svoje trgovine</string>
+    <string name="login_stores_text">Aplikacija potrebuje vašo prijavo, da lahko prevzema igre. Prijavite se na strani trgovine, prijava pa ostane na tem telefonu. To lahko storite tudi pozneje pod Trgovine.</string>
 </resources>

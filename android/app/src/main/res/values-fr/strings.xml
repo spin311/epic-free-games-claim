@@ -29,4 +29,12 @@
     <string name="channel_new_games">Nouveaux jeux gratuits</string>
     <string name="not_affiliated">Ni conçue ni approuvée par les boutiques affichées.</string>
     <string name="unavailable_region">Non disponible dans votre région</string>
+    <string name="intro_find">Une fois par jour, l\'application cherche les jeux gratuits dans les boutiques que vous choisissez.</string>
+    <string name="intro_notify">Elle peut vous prévenir quand il y en a de nouveaux.</string>
+    <string name="intro_claim">Touchez Récupérer et l\'application ajoute le jeu à votre compte. Elle ne récupère jamais rien sans votre geste.</string>
+    <string name="intro_open">Touchez Ouvrir pour obtenir un jeu sur la page de la boutique.</string>
+    <string name="pick_stores_title">Choisissez vos boutiques</string>
+    <string name="pick_stores_text">Désactivez celles que vous n\'utilisez pas. Vous pourrez changer cela plus tard dans Boutiques.</string>
+    <string name="login_stores_title">Connectez-vous à vos boutiques</string>
+    <string name="login_stores_text">L\'application a besoin de votre connexion pour récupérer les jeux. Vous vous connectez sur la page de la boutique, et la connexion reste sur ce téléphone. Vous pouvez aussi le faire plus tard dans Boutiques.</string>
 </resources>

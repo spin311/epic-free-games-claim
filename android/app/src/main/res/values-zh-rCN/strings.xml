@@ -29,4 +29,12 @@
     <string name="channel_new_games">新的免费游戏</string>
     <string name="not_affiliated">本应用并非由所列商店制作或认可。</string>
     <string name="unavailable_region">在你所在的地区不可用</string>
+    <string name="intro_find">应用每天在你选择的商店中查找一次免费游戏。</string>
+    <string name="intro_notify">有新游戏时可以通知你。</string>
+    <string name="intro_claim">点按“领取”，应用就会把游戏添加到你的商店账户。没有你的点按，它不会领取任何游戏。</string>
+    <string name="intro_open">点按“打开”，在商店页面上获取游戏。</string>
+    <string name="pick_stores_title">选择你的商店</string>
+    <string name="pick_stores_text">关闭你不使用的商店。以后可以在“商店”中更改。</string>
+    <string name="login_stores_title">登录你的商店</string>
+    <string name="login_stores_text">应用需要你登录才能领取游戏。你在商店自己的页面上登录，登录信息只保存在这部手机上。也可以以后在“商店”中登录。</string>
 </resources>

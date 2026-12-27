@@ -48,7 +48,7 @@ fun SettingsScreen(state: AppState, actions: AppActions, onBack: () -> Unit) {
                 state.notifyNewGames,
                 { on ->
                     actions.update { it.copy(notifyNewGames = on) }
-                    if (on && !isAllowed && needsPermission(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    if (on && !isAllowed && needsNotificationPermission(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 },
             )
             if (state.notifyNewGames && !isAllowed) {
@@ -56,6 +56,7 @@ fun SettingsScreen(state: AppState, actions: AppActions, onBack: () -> Unit) {
                 LinkButton(stringResource(R.string.open_settings)) { openNotificationSettings(context) }
             }
             SwitchRow(stringResource(R.string.show_coming_next), state.showComingNext, { on -> actions.update { it.copy(showComingNext = on) } })
+            LinkButton(stringResource(R.string.how_it_works)) { actions.update { it.copy(welcomeSeen = false) } }
             LinkButton(stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
             LinkButton(stringResource(R.string.report_problem)) { actions.openPage(reportUrl()) }
             LinkButton(stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }
@@ -72,7 +73,7 @@ private fun LinkButton(label: String, onClick: () -> Unit) {
 private fun areNotificationsAllowed(context: Context): Boolean =
     context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
-private fun needsPermission(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+fun needsNotificationPermission(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
 private fun openNotificationSettings(context: Context) {

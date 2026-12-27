@@ -29,4 +29,12 @@
     <string name="channel_new_games">Novos jogos grátis</string>
     <string name="not_affiliated">Não é feito nem endossado pelas lojas que mostra.</string>
     <string name="unavailable_region">Indisponível na sua região</string>
+    <string name="intro_find">Uma vez por dia, o app procura jogos grátis nas lojas que você escolher.</string>
+    <string name="intro_notify">Ele pode avisar quando houver novos.</string>
+    <string name="intro_claim">Toque em Resgatar e o app adiciona o jogo à sua conta da loja. Ele nunca resgata nada sem um toque.</string>
+    <string name="intro_open">Toque em Abrir para pegar um jogo na página da loja.</string>
+    <string name="pick_stores_title">Escolha suas lojas</string>
+    <string name="pick_stores_text">Desative as que você não usa. Você pode mudar isso depois em Lojas.</string>
+    <string name="login_stores_title">Entre nas suas lojas</string>
+    <string name="login_stores_text">O app precisa do seu login para resgatar jogos. Você entra na página da própria loja, e o login fica neste celular. Você também pode fazer isso depois em Lojas.</string>
 </resources>

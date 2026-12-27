@@ -29,4 +29,12 @@
     <string name="channel_new_games">新的免費遊戲</string>
     <string name="not_affiliated">本應用程式並非由所列商店製作或認可。</string>
     <string name="unavailable_region">在你所在的地區無法使用</string>
+    <string name="intro_find">應用程式每天在你選擇的商店中尋找一次免費遊戲。</string>
+    <string name="intro_notify">有新遊戲時可以通知你。</string>
+    <string name="intro_claim">點按「領取」，應用程式就會把遊戲加入你的商店帳戶。沒有你的點按，它不會領取任何遊戲。</string>
+    <string name="intro_open">點按「開啟」，在商店頁面上取得遊戲。</string>
+    <string name="pick_stores_title">選擇你的商店</string>
+    <string name="pick_stores_text">關閉你不使用的商店。之後可以在「商店」中變更。</string>
+    <string name="login_stores_title">登入你的商店</string>
+    <string name="login_stores_text">應用程式需要你登入才能領取遊戲。你在商店自己的頁面上登入，登入資訊只保存在這支手機上。也可以之後在「商店」中登入。</string>
 </resources>

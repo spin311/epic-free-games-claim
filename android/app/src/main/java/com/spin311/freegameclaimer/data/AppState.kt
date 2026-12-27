@@ -47,6 +47,9 @@ data class AppState(
 ) {
     val storesOn: List<String> get() = Platforms.all.filterNot(storesOff::contains)
 
+    fun withStore(platform: String, isOn: Boolean): AppState =
+        copy(storesOff = if (isOn) storesOff - platform else storesOff + platform)
+
     fun currentGames(now: Instant): List<Game> =
         storesOn.flatMap { lists[it].orEmpty() }.filterNot { it.hasEnded(now) }
 

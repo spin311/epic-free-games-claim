@@ -29,4 +29,12 @@
     <string name="channel_new_games">Nuevos juegos gratis</string>
     <string name="not_affiliated">No está hecha ni avalada por las tiendas que muestra.</string>
     <string name="unavailable_region">No disponible en tu región</string>
+    <string name="intro_find">Una vez al día, la aplicación busca juegos gratis en las tiendas que elijas.</string>
+    <string name="intro_notify">Puede avisarte cuando haya nuevos.</string>
+    <string name="intro_claim">Toca Reclamar y la aplicación añade el juego a tu cuenta de la tienda. Nunca reclama nada sin que lo toques.</string>
+    <string name="intro_open">Toca Abrir para conseguir un juego en la página de la tienda.</string>
+    <string name="pick_stores_title">Elige tus tiendas</string>
+    <string name="pick_stores_text">Desactiva las que no uses. Puedes cambiarlo más tarde en Tiendas.</string>
+    <string name="login_stores_title">Inicia sesión en tus tiendas</string>
+    <string name="login_stores_text">La aplicación necesita tu sesión para reclamar juegos. Inicias sesión en la página de la tienda y la sesión se queda en este teléfono. También puedes hacerlo más tarde en Tiendas.</string>
 </resources>

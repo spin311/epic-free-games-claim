@@ -29,4 +29,12 @@
     <string name="channel_new_games">Nowe darmowe gry</string>
     <string name="not_affiliated">Aplikacja nie jest tworzona ani wspierana przez pokazywane sklepy.</string>
     <string name="unavailable_region">Niedostępna w Twoim regionie</string>
+    <string name="intro_find">Raz dziennie aplikacja szuka darmowych gier w wybranych przez Ciebie sklepach.</string>
+    <string name="intro_notify">Może powiadamiać Cię o nowych.</string>
+    <string name="intro_claim">Dotknij Odbierz, a aplikacja doda grę do Twojego konta w sklepie. Nigdy nie odbiera niczego bez dotknięcia.</string>
+    <string name="intro_open">Dotknij Otwórz, aby odebrać grę na stronie sklepu.</string>
+    <string name="pick_stores_title">Wybierz swoje sklepy</string>
+    <string name="pick_stores_text">Wyłącz te, których nie używasz. Możesz to później zmienić w sekcji Sklepy.</string>
+    <string name="login_stores_title">Zaloguj się do swoich sklepów</string>
+    <string name="login_stores_text">Aplikacja potrzebuje logowania, aby odbierać gry. Logujesz się na stronie sklepu, a dane logowania zostają na tym telefonie. Możesz to też zrobić później w sekcji Sklepy.</string>
 </resources>

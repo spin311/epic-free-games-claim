@@ -29,4 +29,12 @@
     <string name="channel_new_games">Game miễn phí mới</string>
     <string name="not_affiliated">Ứng dụng không do các cửa hàng được liệt kê tạo ra hay xác nhận.</string>
     <string name="unavailable_region">Không khả dụng ở khu vực của bạn</string>
+    <string name="intro_find">Mỗi ngày một lần, ứng dụng tìm game miễn phí ở các cửa hàng bạn chọn.</string>
+    <string name="intro_notify">Ứng dụng có thể thông báo khi có game mới.</string>
+    <string name="intro_claim">Chạm vào Nhận, ứng dụng sẽ thêm game vào tài khoản cửa hàng của bạn. Ứng dụng không bao giờ nhận game khi bạn chưa chạm.</string>
+    <string name="intro_open">Chạm vào Mở để nhận game trên trang của cửa hàng.</string>
+    <string name="pick_stores_title">Chọn cửa hàng của bạn</string>
+    <string name="pick_stores_text">Tắt những cửa hàng bạn không dùng. Bạn có thể thay đổi sau trong mục Cửa hàng.</string>
+    <string name="login_stores_title">Đăng nhập vào cửa hàng</string>
+    <string name="login_stores_text">Ứng dụng cần bạn đăng nhập để nhận game. Bạn đăng nhập trên trang của cửa hàng, và thông tin đăng nhập được giữ trên điện thoại này. Bạn cũng có thể làm việc này sau trong mục Cửa hàng.</string>
 </resources>

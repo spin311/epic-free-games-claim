@@ -30,4 +30,12 @@
     <string name="channel_new_games">New free games</string>
     <string name="not_affiliated">Not made or endorsed by the stores it lists.</string>
     <string name="unavailable_region">Not available in your region</string>
+    <string name="intro_find">Once a day, the app looks for free games in the stores you choose.</string>
+    <string name="intro_notify">It can notify you when there are new ones.</string>
+    <string name="intro_claim">Tap Claim, and the app adds the game to your store account. It never claims anything without a tap.</string>
+    <string name="intro_open">Tap Open to get a game on the store\'s own page.</string>
+    <string name="pick_stores_title">Choose your stores</string>
+    <string name="pick_stores_text">Turn off the ones you don\'t use. You can change this later under Stores.</string>
+    <string name="login_stores_title">Log in to your stores</string>
+    <string name="login_stores_text">The app needs your login to claim games. You log in on the store\'s own page, and the login stays on this phone. You can also do this later under Stores.</string>
 </resources>

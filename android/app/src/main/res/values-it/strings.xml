@@ -29,4 +29,12 @@
     <string name="channel_new_games">Nuovi giochi gratis</string>
     <string name="not_affiliated">Non creata né approvata dagli store elencati.</string>
     <string name="unavailable_region">Non disponibile nella tua regione</string>
+    <string name="intro_find">Una volta al giorno l\'app cerca giochi gratis negli store che scegli.</string>
+    <string name="intro_notify">Può avvisarti quando ce ne sono di nuovi.</string>
+    <string name="intro_claim">Tocca Riscatta e l\'app aggiunge il gioco al tuo account dello store. Non riscatta mai nulla senza un tuo tocco.</string>
+    <string name="intro_open">Tocca Apri per ottenere un gioco sulla pagina dello store.</string>
+    <string name="pick_stores_title">Scegli i tuoi store</string>
+    <string name="pick_stores_text">Disattiva quelli che non usi. Puoi cambiare questa scelta più tardi in Store.</string>
+    <string name="login_stores_title">Accedi ai tuoi store</string>
+    <string name="login_stores_text">L\'app ha bisogno del tuo accesso per riscattare i giochi. Accedi sulla pagina dello store e l\'accesso resta su questo telefono. Puoi farlo anche più tardi in Store.</string>
 </resources>

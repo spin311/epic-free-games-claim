@@ -45,7 +45,10 @@ class AppActions(
     val signIn: (String) -> Unit,
     val signOutOfAll: () -> Unit,
     val openPage: (String) -> Unit,
-)
+) {
+    /** The lists no longer match the stores, so the next screen checks again. */
+    fun changeStores(change: (AppState) -> AppState) = update { change(it).copy(lastCheckAt = null) }
+}
 
 @Composable
 private fun App() {
@@ -56,7 +59,8 @@ private fun App() {
     val isChecking by app.checkRunner.isRunning.collectAsStateWithLifecycle()
     var hasFailed by remember { mutableStateOf(false) }
     var screen by rememberSaveable { mutableStateOf(Screen.GAMES) }
-    val canClaim by produceState(false) { value = withContext(Dispatchers.Default) { ClaimFeature.isSupported() } }
+    // Null until known, so the first start never explains the wrong app.
+    val claimSupport by produceState<Boolean?>(null) { value = withContext(Dispatchers.Default) { ClaimFeature.isSupported() } }
 
     val actions = remember(context) {
         val activity = context as ComponentActivity
@@ -85,8 +89,13 @@ private fun App() {
     }
     BackHandler(screen != Screen.GAMES, back)
 
+    val canClaim = claimSupport == true
     if (!state.welcomeSeen) {
-        WelcomeScreen { actions.update { it.copy(welcomeSeen = true) } }
+        if (claimSupport == null) return
+        OnboardingScreen(state, canClaim, actions) {
+            actions.update { it.copy(welcomeSeen = true) }
+            back()
+        }
         return
     }
     when (screen) {

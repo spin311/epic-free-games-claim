@@ -25,14 +25,12 @@ import com.spin311.freegameclaimer.data.Platforms
 
 @Composable
 fun StoresScreen(state: AppState, canClaim: Boolean, actions: AppActions, onBack: () -> Unit) {
-    // A change here alters what the lists should hold, so leaving checks again.
-    fun change(update: (AppState) -> AppState) = actions.update { update(it).copy(lastCheckAt = null) }
     Scaffold(topBar = { FgcTopBar(stringResource(R.string.stores), onBack) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Platforms.all.forEach { platform ->
                 val isOn = platform !in state.storesOff
-                SwitchRow(platform, isOn, { on -> change { it.copy(storesOff = if (on) it.storesOff - platform else it.storesOff + platform) } })
-                if (isOn && platform == Platforms.EPIC) EpicExtrasRows(state.extras) { extras -> change { it.copy(extras = extras) } }
+                SwitchRow(platform, isOn, { on -> actions.changeStores { it.withStore(platform, on) } })
+                if (isOn && platform == Platforms.EPIC) EpicExtrasRows(state.extras) { extras -> actions.changeStores { it.copy(extras = extras) } }
                 if (isOn && canClaim && ClaimFeature.claimsOn(platform)) SignInRow(platform, state, actions)
                 HorizontalDivider()
             }
@@ -57,14 +55,17 @@ private fun EpicExtrasRows(extras: EpicExtras, onChange: (EpicExtras) -> Unit) {
 
 @Composable
 private fun SignInRow(platform: String, state: AppState, actions: AppActions) {
-    val isSignedIn = state.signedIn[platform] == true
+    val status = signInStatus(platform, state)
     Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        val label = when {
-            !isSignedIn -> ""
-            platform == Platforms.PRIME && state.hasPrime == false -> stringResource(R.string.no_prime)
-            else -> stringResource(R.string.logged_in)
-        }
-        Text(label, Modifier.weight(1f).padding(vertical = 8.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
-        if (!isSignedIn) TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }
+        Text(status.orEmpty(), Modifier.weight(1f).padding(vertical = 8.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
+        if (status == null) TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }
     }
+}
+
+/** Null while the account isn't known to be signed in. */
+@Composable
+fun signInStatus(platform: String, state: AppState): String? = when {
+    state.signedIn[platform] != true -> null
+    platform == Platforms.PRIME && state.hasPrime == false -> stringResource(R.string.no_prime)
+    else -> stringResource(R.string.logged_in)
 }
