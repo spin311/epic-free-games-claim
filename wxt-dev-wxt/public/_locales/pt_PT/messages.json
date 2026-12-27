@@ -1,0 +1,1023 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Obtenha automaticamente jogos grátis da Epic Games Store, Steam, GOG, IndieGala e Prime Gaming. Basta manter a sessão iniciada."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "pt_PT"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$ jogo obtido",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$ jogos obtidos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "47"
+      }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "A obter…"
+  },
+  "headerClaimingProgress": {
+    "message": "A obter $CURRENT$ de $TOTAL$",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "headerNextEpicGame": {
+    "message": "Próximo jogo da Epic em $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "A Epic costuma pedir um captcha depois de mais de 3 jogos obtidos em 5 minutos, por isso o próximo espera."
+  },
+  "lastCheckJustNow": {
+    "message": "Verificado agora mesmo"
+  },
+  "lastCheckToday": {
+    "message": "Verificado às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "Verificado a $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$ jogo novo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$ jogos novos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "nenhum jogo novo"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "próxima às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "próxima a $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "próxima ao abrir o navegador"
+  },
+  "nextCheckSoon": {
+    "message": "próxima verificação em breve"
+  },
+  "gameNewTag": {
+    "message": "Novo"
+  },
+  "sponsorPill": {
+    "message": "Doar"
+  },
+  "sponsorPillTooltip": {
+    "message": "Doe uma vez ou todos os meses. A partir de $$5 por mês, o seu nome aparece no README."
+  },
+  "tabsLabel": {
+    "message": "Secções"
+  },
+  "settingsTab": {
+    "message": "Definições"
+  },
+  "freeGamesTab": {
+    "message": "Jogos grátis"
+  },
+  "claimedTab": {
+    "message": "Obtidos"
+  },
+  "claimedEmpty": {
+    "message": "Os jogos que a extensão obtiver aparecem aqui."
+  },
+  "claimedSearchLabel": {
+    "message": "Pesquisar jogos obtidos"
+  },
+  "claimedSearchEmpty": {
+    "message": "Nenhum jogo obtido corresponde."
+  },
+  "claimedOlderNote": {
+    "message": "Os jogos obtidos antes da versão 4.3 podem não aparecer."
+  },
+  "claimedExport": {
+    "message": "Exportar CSV"
+  },
+  "autoClaimSwitch": {
+    "message": "Obter automaticamente"
+  },
+  "autoCheckSwitch": {
+    "message": "Verificar automaticamente"
+  },
+  "autoClaimPaused": {
+    "message": "em pausa"
+  },
+  "claimNowButton": {
+    "message": "Obter agora"
+  },
+  "claimNowButtonBusy": {
+    "message": "A obter…"
+  },
+  "checkNowButton": {
+    "message": "Verificar agora"
+  },
+  "checkNowButtonBusy": {
+    "message": "A verificar…"
+  },
+  "listOnlySwitch": {
+    "message": "Só listar, sem obter"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "Avisar sobre jogos novos"
+  },
+  "freeGamesPageLink": {
+    "message": "Ver todos os jogos grátis"
+  },
+  "notificationsRequestFailed": {
+    "message": "O navegador não permitiu que esta extensão mostrasse notificações. Permita-as nas definições de extensões do navegador e tente novamente."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$ jogo grátis novo",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$ jogos grátis novos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "Verificar"
+  },
+  "scheduleAtLabel": {
+    "message": "às"
+  },
+  "scheduleFrequencyTooltip": {
+    "message": "Também verifica assim que o próximo jogo grátis da Epic sair."
+  },
+  "scheduleHourTooltip": {
+    "message": "A verificação do dia espera por esta hora; se o navegador estiver fechado nessa altura, é feita quando o voltar a abrir nesse dia."
+  },
+  "scheduleAnyTime": {
+    "message": "Qualquer hora"
+  },
+  "frequencyBrowserStart": {
+    "message": "Ao abrir o navegador"
+  },
+  "frequencyHourly": {
+    "message": "A cada hora"
+  },
+  "frequencyEvery6Hours": {
+    "message": "A cada 6 horas"
+  },
+  "frequencyEvery12Hours": {
+    "message": "A cada 12 horas"
+  },
+  "frequencyDaily": {
+    "message": "Todos os dias"
+  },
+  "storesLabel": {
+    "message": "Lojas"
+  },
+  "loginLoggedIn": {
+    "message": "Sessão iniciada"
+  },
+  "loginLoggedInTooltip": {
+    "message": "Sessão iniciada na última verificação"
+  },
+  "loginLogIn": {
+    "message": "Iniciar sessão"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: sem sessão.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "epicSignOutHint": {
+    "message": "A Epic termina-lhe a sessão muitas vezes. Marque \"Lembrar de mim\" quando introduzir a palavra-passe."
+  },
+  "epicSignOutHintLink": {
+    "message": "Porquê?"
+  },
+  "loginSignedOutTooltip": {
+    "message": "Sem sessão iniciada na última verificação, por isso não é possível obter jogos grátis. Clique para iniciar sessão."
+  },
+  "loginUncheckedTooltip": {
+    "message": "Ainda não verificado. Clique para iniciar sessão."
+  },
+  "primeNoMembership": {
+    "message": "Sem Prime"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "Sessão iniciada, mas esta conta Amazon não tem Prime, por isso não é possível obter as ofertas do Prime Gaming."
+  },
+  "healthNetwork": {
+    "message": "Loja inacessível"
+  },
+  "healthChanged": {
+    "message": "A loja mudou"
+  },
+  "healthCaptcha": {
+    "message": "Requer captcha"
+  },
+  "healthAction": {
+    "message": "Requer ação"
+  },
+  "healthUnfinished": {
+    "message": "Não concluído"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Epic's checkout didn't finish; it's retried tomorrow"
+      },
+      "time": {
+        "content": "$2",
+        "example": "11/14/2026, 9:30:00 AM"
+      }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "Ver o que se passa"
+  },
+  "healthNetworkHelp": {
+    "message": "A extensão não conseguiu ligar-se à loja $STORE$, mesmo depois de tentar novamente. Isto costuma resolver-se sozinho. Se continuar a acontecer, confirme que a loja $STORE$ abre neste navegador e se uma VPN, um filtro de DNS ou um bloqueador de anúncios a está a bloquear.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "A loja $STORE$ respondeu de uma forma que a extensão não reconhece, por isso a loja provavelmente mudou. A extensão precisa de uma atualização: comunique o problema, por favor.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "A loja $STORE$ pede que resolva um captcha no separador aberto. Resolva-o aí e o jogo é obtido automaticamente.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelp": {
+    "message": "A loja $STORE$ pede que faça algo primeiro na página de um jogo, como confirmar a idade ou passar uma verificação de segurança. Faça-o no separador aberto e o jogo é obtido automaticamente, ou clique em \"Tentar novamente\" depois de o fazer.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "A obtenção de um jogo na loja $STORE$ parou antes de o jogo ser adicionado. Clique em Tentar novamente, ou o jogo é tentado de novo na próxima verificação.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthFabUnfinishedHelp": {
+    "message": "A obtenção na loja $STORE$ parou antes de o jogo ser adicionado. Clique em \"Obter agora\", ou é tentado de novo na próxima verificação.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "A loja $STORE$ pede que faça algo primeiro na página de um jogo, como confirmar a idade ou passar uma verificação de segurança. Faça-o no separador aberto e o jogo é obtido automaticamente, ou clique em Obter no cartão do jogo depois de o fazer.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "A obtenção de um jogo na loja $STORE$ parou antes de o jogo ser adicionado. Clique em Obter no cartão do jogo para tentar novamente.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "reportProblem": {
+    "message": "Comunicar este problema"
+  },
+  "reportProblemFooter": {
+    "message": "Comunicar um problema"
+  },
+  "dialogClose": {
+    "message": "Fechar"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "Não foi possível encontrar o botão \"Obter\" na página de um jogo grátis"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "O pagamento da Epic não foi concluído; será tentado novamente amanhã"
+  },
+  "healthNotFree": {
+    "message": "Não é grátis"
+  },
+  "healthNotFreeHelp": {
+    "message": "O pagamento da loja $STORE$ mostrou um preço para um jogo que a extensão listou como grátis, por isso a extensão não fez nenhuma encomenda. Esse jogo será tentado novamente mais tarde.",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "Epic Games"
+      }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "O pagamento da Epic mostrou um preço, por isso não foi feita nenhuma encomenda"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "A extensão não conseguiu confirmar o preço no pagamento da Epic, por isso não foi feita nenhuma encomenda; será tentado novamente amanhã"
+  },
+  "healthEpicCaptcha": {
+    "message": "A Epic pede que resolva um captcha no separador aberto para concluir a obtenção do jogo"
+  },
+  "healthEpicGate": {
+    "message": "A Epic pede que confirme algo na página de um jogo, como a sua data de nascimento"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "A Epic mostrou uma verificação de segurança (\"Confirme que é humano\") em vez da página de um jogo"
+  },
+  "healthFabSecurityCheck": {
+    "message": "A verificação do navegador do Fab não terminou."
+  },
+  "healthFabActionHelp": {
+    "message": "O Fab verifica alguns navegadores antes de responder. Abra fab.com num separador, deixe a verificação terminar e clique em \"Obter agora\"."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "O Fab verifica alguns navegadores antes de responder. Abra fab.com num separador, deixe a verificação terminar e clique em \"Verificar agora\"."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "A conta desta loja ainda não está associada à Amazon."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "A Amazon pede que associe primeiro a conta da loja do jogo. Abra a página do jogo na Amazon, associe aí a conta e clique em \"Obter agora\"."
+  },
+  "healthFabTerms": {
+    "message": "O contrato de licença do Fab ainda não foi aceite."
+  },
+  "healthFabTermsHelp": {
+    "message": "O Fab pede que aceite primeiro o contrato de licença. Em fab.com, adicione um recurso grátis à sua biblioteca, aceite o contrato que o Fab mostrar e clique em \"Obter agora\"."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "O Fab pede que aceite primeiro o contrato de licença. Em fab.com, adicione um recurso grátis à sua biblioteca, aceite o contrato que o Fab mostrar e clique em Obter no cartão do recurso."
+  },
+  "healthOpenFab": {
+    "message": "Abrir fab.com"
+  },
+  "steamMinRatingLabel": {
+    "message": "Avaliação mín."
+  },
+  "steamMinRatingTooltip": {
+    "message": "Ignorar jogos grátis da Steam com análises menos positivas do que esta."
+  },
+  "steamMinRatingAny": {
+    "message": "Qualquer"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "80"
+      },
+      "rating": {
+        "content": "$2",
+        "example": "Very Positive"
+      }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (personalizado)",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "73"
+      }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "Muito positivas"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "Praticamente positivas"
+  },
+  "steamRatingMixed": {
+    "message": "Neutras"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "Praticamente negativas"
+  },
+  "epicSales": {
+    "message": "Promoções a 100%"
+  },
+  "epicAndroid": {
+    "message": "Jogos para Android"
+  },
+  "epicIos": {
+    "message": "Jogos para iOS (só UE)"
+  },
+  "fabAssets": {
+    "message": "Recursos do Fab"
+  },
+  "fabLicense": {
+    "message": "Licença"
+  },
+  "fabLicenseProfessional": {
+    "message": "Profissional"
+  },
+  "fabLicensePersonal": {
+    "message": "Individual"
+  },
+  "accessRequestFailed": {
+    "message": "O navegador não permitiu que esta extensão usasse $SITE$. Permita a extensão nesse site nas definições de extensões do navegador e tente novamente.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "store.epicgames.com"
+      }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: resolva o captcha e o jogo é obtido automaticamente."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: faça o que esta página pede e o jogo é obtido automaticamente."
+  },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: a obtenção do jogo continua sozinha. Não precisa de clicar em nada."
+  },
+  "captchaTabTitle": {
+    "message": "Captcha"
+  },
+  "healthReportIfRepeats": {
+    "message": "Continua a acontecer?"
+  },
+  "healthReportIt": {
+    "message": "Comunicar"
+  },
+  "healthRetry": {
+    "message": "Tentar novamente"
+  },
+  "healthDismiss": {
+    "message": "Ignorar"
+  },
+  "indieGalaWheel": {
+    "message": "Roda da Fortuna"
+  },
+  "indieGalaLastPrize": {
+    "message": "Último prémio: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": {
+        "content": "$1",
+        "example": "50 Galasilver"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Chave Steam ativada: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Já tem o jogo desta chave Steam: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": {
+        "content": "$1",
+        "example": "Some Game"
+      },
+      "date": {
+        "content": "$2",
+        "example": "11/14/2026"
+      }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "A Amazon envia-o para $HOST$. $BUTTON$ para poder obter aí os jogos do Prime Gaming.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "luna.amazon.de"
+      },
+      "button": {
+        "content": "$2",
+        "example": "Allow access"
+      }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "Permitir acesso"
+  },
+  "primeClaimOffersFor": {
+    "message": "Obter ofertas para:"
+  },
+  "primePickAtLeastOne": {
+    "message": "Escolha pelo menos uma, ou nada será obtido."
+  },
+  "legacyEmailLabel": {
+    "message": "Email da Legacy Games"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "nome@exemplo.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "Email inválido: os códigos são preenchidos para os concluir manualmente."
+  },
+  "legacyEmailHint": {
+    "message": "Os códigos são enviados para este email (sem newsletter). Deixe em branco para concluir cada um manualmente."
+  },
+  "gamesEmpty": {
+    "message": "Não há jogos grátis neste momento."
+  },
+  "gamesFilterEmpty": {
+    "message": "Nenhum jogo corresponde a este filtro."
+  },
+  "platformFilterLabel": {
+    "message": "Filtrar por plataforma"
+  },
+  "comingNextTitle": {
+    "message": "Em breve ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "gameHideButton": {
+    "message": "Ocultar"
+  },
+  "gameUnhideButton": {
+    "message": "Mostrar"
+  },
+  "hiddenTitle": {
+    "message": "Ocultos ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hiddenTip": {
+    "message": "Os jogos ocultos continuam a ser obtidos."
+  },
+  "gameClaimedPrime": {
+    "message": "Obtido"
+  },
+  "gameInLibrary": {
+    "message": "Na biblioteca"
+  },
+  "gameOpenButton": {
+    "message": "Abrir"
+  },
+  "gameClaimButton": {
+    "message": "Obter"
+  },
+  "gameClaimStarted": {
+    "message": "Iniciado"
+  },
+  "gameFreeUntil": {
+    "message": "Grátis até $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "A partir de $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Nov 13"
+      }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": {
+        "content": "$1",
+        "example": "Nov 13"
+      },
+      "end": {
+        "content": "$2",
+        "example": "Nov 20"
+      }
+    }
+  },
+  "pendingTitle": {
+    "message": "Resgate manual necessário"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": {
+        "content": "$1",
+        "example": "GOG"
+      }
+    }
+  },
+  "pendingCopy": {
+    "message": "Copiar"
+  },
+  "pendingCopied": {
+    "message": "Copiado"
+  },
+  "pendingActivate": {
+    "message": "Ativar"
+  },
+  "pendingTryAgain": {
+    "message": "Tentar novamente"
+  },
+  "pendingDismiss": {
+    "message": "Remover"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "A Steam diz que a chave não é válida"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "A Steam diz que outra conta já usou esta chave"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "A Steam pede uma pausa depois de demasiadas ativações; tente novamente mais tarde"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "A Steam diz que este jogo não é vendido no seu país"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "A Steam diz que é preciso ter outro jogo primeiro"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Inicie sessão na Steam e depois ative-a"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "A Steam não a ativou"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "A ativação na Steam não terminou"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "Ganha na roda; a oferta ainda não apareceu em G. Giveaway"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "A página da oferta não abriu"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "A página da oferta não mostrou nenhuma chave"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Não é uma chave Steam; resgate-a onde a IndieGala indicar"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "A IndieGala não mostrou a chave"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "A chave não foi lida; está na IndieGala."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "Abrir na IndieGala"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "O código não foi lido; está na página da Amazon."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Abrir na Amazon"
+  },
+  "reviewPromptTitle": {
+    "message": "Está a gostar do Free Game Claimer?"
+  },
+  "reviewPromptBody_one": {
+    "message": "Já obteve $COUNT$ jogo para si. Uma avaliação rápida ajuda outros jogadores a encontrá-lo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "Já obteve $COUNT$ jogos para si. Uma avaliação rápida ajuda outros jogadores a encontrá-lo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "Avaliar"
+  },
+  "promptNotNow": {
+    "message": "Agora não"
+  },
+  "reviewPromptReport": {
+    "message": "Não funciona? Comunique"
+  },
+  "sponsorCardTitle_one": {
+    "message": "Já obteve $COUNT$ jogo para si",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "Já obteve $COUNT$ jogos para si",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "20"
+      }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "Grátis e feito nos meus tempos livres. Os donativos mantêm-no a funcionar quando as lojas mudam. Doe uma vez ou todos os meses."
+  },
+  "sponsorCardButton": {
+    "message": "Doar"
+  },
+  "footerContact": {
+    "message": "Contacto"
+  },
+  "badgeUpdated": {
+    "message": "Novo"
+  },
+  "whatsNewTitle": {
+    "message": "Novidades da versão $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.0"
+      }
+    }
+  },
+  "whatsNewFabAssets": {
+    "message": "Obtenha os recursos grátis do Fab: ative \"$SETTING$\" em Epic Games.",
+    "placeholders": {
+      "setting": {
+        "content": "$1",
+        "example": "Fab assets"
+      }
+    }
+  },
+  "whatsNewHideGames": {
+    "message": "Oculte os jogos que não quer ver. Continuam a ser obtidos."
+  },
+  "whatsNewDismiss": {
+    "message": "Ignore o aviso de uma loja depois de o ler."
+  },
+  "whatsNewGotIt": {
+    "message": "Percebi"
+  },
+  "whatsNewReadMore": {
+    "message": "Saber mais"
+  },
+  "welcomeTitle": {
+    "message": "Como funciona o Free Game Claimer"
+  },
+  "welcomeText": {
+    "message": "Obtém jogos grátis com as contas das lojas em que tem sessão iniciada neste navegador. Se já tem sessão iniciada, não precisa de fazer nada."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "Primeira obtenção às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "Primeira obtenção amanhã às $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "A primeira obtenção começa daqui a pouco"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "Primeira obtenção em curso…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "A obtenção automática está desligada: clique em Obter agora para obter."
+  },
+  "welcomeGotIt": {
+    "message": "Percebi"
+  },
+  "welcomeHowItWorks": {
+    "message": "Como funciona"
+  },
+  "skipRulesTitle": {
+    "message": "Ignorar jogos"
+  },
+  "skipRulesTip": {
+    "message": "Os jogos grátis da Steam que correspondam ao que escolher aqui não são obtidos automaticamente. Pode continuar a obtê-los no separador Jogos grátis."
+  },
+  "skipRulesOn": {
+    "message": "Ativado"
+  },
+  "skipRulesOff": {
+    "message": "Desativado"
+  },
+  "skipAiDisclosed": {
+    "message": "Divulgação de IA generativa"
+  },
+  "skipMature": {
+    "message": "Conteúdo para adultos"
+  },
+  "skipTagsLabel": {
+    "message": "Etiquetas:"
+  },
+  "skipTagHorror": {
+    "message": "Terror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Romance Visual"
+  },
+  "skipTagDatingSim": {
+    "message": "Dating Sim"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Acesso Antecipado"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Quebra-Cabeças"
+  },
+  "skipTagSimulation": {
+    "message": "Simulação"
+  },
+  "skipTagStrategy": {
+    "message": "Estratégia"
+  },
+  "skipTagSports": {
+    "message": "Desporto"
+  },
+  "skipTagRacing": {
+    "message": "Corridas"
+  },
+  "skipTagShooter": {
+    "message": "Jogo de Tiros"
+  },
+  "skipTagSurvival": {
+    "message": "Sobrevivência"
+  },
+  "skipTagMmo": {
+    "message": "Multijogador em Massa"
+  },
+  "gameSkipped": {
+    "message": "Ignorado: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "mature content"
+      }
+    }
+  },
+  "skipReasonAi": {
+    "message": "divulgação de IA"
+  },
+  "skipReasonMature": {
+    "message": "conteúdo para adultos"
+  },
+  "skipReasonRating": {
+    "message": "avaliação"
+  }
+}
