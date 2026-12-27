@@ -1,5 +1,6 @@
 package com.spin311.freegameclaimer.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -95,7 +96,7 @@ fun StoreRow(platform: String, state: AppState, canClaim: Boolean, actions: AppA
     val needsLogin = needsLogin(platform, state, canClaim, ClaimFeature::claimsOn)
     val status = if (isOn) signInStatus(platform, state) else null
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).heightIn(min = 52.dp).clickable { actions.turnStore(platform, !isOn, needsLogin) }, Arrangement.Center) {
             Text(platform, style = MaterialTheme.typography.titleSmall)
             if (status != null) Text(status, color = Muted, style = MaterialTheme.typography.bodyMedium)
         }

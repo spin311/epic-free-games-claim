@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -36,6 +37,7 @@ import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +96,23 @@ private fun App() {
     // Null until known, so the first start never explains the wrong app.
     val claimSupport by produceState<Boolean?>(null) { value = withContext(Dispatchers.Default) { ClaimFeature.isSupported() } }
 
+    // Only from the list: a claim doesn't push away the settings, a login or another app.
+    suspend fun claimOnScreen() {
+        val activity = context as ComponentActivity
+        fun waiting(state: AppState) = state.claimableOnOpen(Instant.now(), ClaimFeature::claimsOn).map(Game::id)
+        if (waiting(app.repository.state.value).isEmpty() || !withContext(Dispatchers.Default) { ClaimFeature.isSupported() }) return
+        // A game Steam hasn't been asked about yet would pass every rule.
+        if (app.repository.state.value.skip.hasAny) app.checkRunner.lookUpDetails(onlyMissing = true)
+        if (screen != Screen.GAMES || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        var ids = emptyList<String>()
+        // Tried from here on, so that coming back from the claim screen doesn't open it again.
+        app.repository.update { state ->
+            ids = waiting(state)
+            state.withAutoTried(ids, System.currentTimeMillis())
+        }
+        if (ids.isNotEmpty()) ClaimFeature.claimIntent(context, ids)?.let(context::startActivity)
+    }
+
     val actions = remember(context) {
         val activity = context as ComponentActivity
         fun check() {
@@ -102,6 +121,7 @@ private fun App() {
                 hasFailed = false
                 hasFailed = app.checkRunner.run() == CheckRunner.Result.Failed
                 ClaimFeature.startAutoClaim(context)
+                claimOnScreen()
             }
         }
         AppActions(
@@ -119,7 +139,10 @@ private fun App() {
         if (app.checkRunner.isDue()) actions.check() else {
             ClaimFeature.startAutoClaim(context)
             // The last lookup may have been cut off, or the list may be from a version without one.
-            scope.launch { app.checkRunner.lookUpDetails(onlyMissing = true) }
+            scope.launch {
+                app.checkRunner.lookUpDetails(onlyMissing = true)
+            }
+            scope.launch { claimOnScreen() }
         }
         onStopOrDispose { }
     }

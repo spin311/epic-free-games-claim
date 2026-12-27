@@ -18,6 +18,8 @@ class AutoClaim(
     private val jobStartedAt: Long,
     /** Asked before each page, and again after the wait for it: the user may have turned claiming, or the store, off meanwhile. */
     private val isWanted: (Game) -> Boolean,
+    /** The game whose page is open, and null after it. */
+    private val onGame: (Game?) -> Unit = {},
     private val withPage: suspend (suspend (ClaimPage) -> Unit) -> Unit,
 ) {
     private object NobodyThere : Presence {
@@ -49,6 +51,7 @@ class AutoClaim(
     private suspend fun claim(item: ClaimItem, page: ClaimPage) {
         val current = ClaimQueue(listOf(item), page, config, records, NobodyThere, clock)
         queue = current
+        onGame(item.games.first())
         try {
             current.run()
         } finally {
@@ -61,6 +64,7 @@ class AutoClaim(
                 }
             }
             queue = null
+            onGame(null)
             outcomes += current.progress.value.outcomes
         }
     }

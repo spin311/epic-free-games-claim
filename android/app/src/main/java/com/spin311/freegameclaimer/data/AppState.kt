@@ -34,6 +34,9 @@ data class RedeemCode(
 
 enum class GameSort { STORE, ENDING, NAME }
 
+/** When the app claims: in the background, on the screen each time it is opened, or only what the user taps. */
+enum class ClaimMode { BACKGROUND, ON_OPEN, ON_TAP }
+
 /** Everything the app keeps, all of it on the phone. */
 @Serializable
 data class AppState(
@@ -43,7 +46,9 @@ data class AppState(
     val primeStoresOff: Set<String> = emptySet(),
     val notifyNewGames: Boolean = true,
     val showComingNext: Boolean = true,
+    // In the background. Read and changed as [claimMode].
     val autoClaim: Boolean = false,
+    val claimOnOpen: Boolean = false,
     // When a claim last opened each game, the user's own claims too: the app tries one by itself once a day.
     val autoTried: Map<String, Long> = emptyMap(),
     val welcomeSeen: Boolean = false,
@@ -74,6 +79,15 @@ data class AppState(
 ) {
     val storesOn: List<String> get() = Platforms.all.filterNot(storesOff::contains)
 
+    val claimMode: ClaimMode get() = when {
+        autoClaim -> ClaimMode.BACKGROUND
+        claimOnOpen -> ClaimMode.ON_OPEN
+        else -> ClaimMode.ON_TAP
+    }
+
+    fun withClaimMode(mode: ClaimMode): AppState =
+        copy(autoClaim = mode == ClaimMode.BACKGROUND, claimOnOpen = mode == ClaimMode.ON_OPEN)
+
     fun withStore(platform: String, isOn: Boolean): AppState =
         copy(storesOff = if (isOn) storesOff - platform else storesOff + platform)
 
@@ -98,14 +112,18 @@ data class AppState(
     /** Why the app leaves this game to the user, or null. */
     fun skipReason(game: Game): SkipReason? = if (game.id in claimed) null else skip.reasonFor(details[game.id])
 
-    /** The games to claim without the user. Prime Gaming's are the user's to pick. The others only where the store last showed them logged in, each at most once a day. */
-    fun autoClaimable(now: Instant, claimsOn: (String) -> Boolean): List<Game> {
-        if (!autoClaim) return emptyList()
-        return currentGames(now).filter { game ->
-            isClaimable(game) && skipReason(game) == null && game.platform != Platforms.PRIME && claimsOn(game.platform) &&
-                signedIn[game.platform] == true && !wasTried(game.id, now.toEpochMilli())
-        }
+    /** The games to claim without a tap. Prime Gaming's are the user's to pick. The others only where the store last showed them logged in, each at most once a day. */
+    private fun untapped(now: Instant, claimsOn: (String) -> Boolean): List<Game> = currentGames(now).filter { game ->
+        isClaimable(game) && skipReason(game) == null && game.platform != Platforms.PRIME && claimsOn(game.platform) &&
+            signedIn[game.platform] == true && !wasTried(game.id, now.toEpochMilli())
     }
+
+    /** What the background may claim. */
+    fun autoClaimable(now: Instant, claimsOn: (String) -> Boolean): List<Game> = if (autoClaim) untapped(now, claimsOn) else emptyList()
+
+    /** What the opened app claims on the screen. */
+    fun claimableOnOpen(now: Instant, claimsOn: (String) -> Boolean): List<Game> =
+        if (claimMode == ClaimMode.ON_OPEN && welcomeSeen) untapped(now, claimsOn) else emptyList()
 
     // A time in the future means the clock was set back.
     private fun wasTried(id: String, now: Long) = autoTried[id]?.let { now - it in 0 until AUTO_RETRY_MS } ?: false

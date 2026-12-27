@@ -77,6 +77,7 @@ export interface EmulatorApp {
   screenShows(text: string, timeoutMs?: number): Promise<void>;
   tap(text: string): Promise<void>;
   reloadPage(): Promise<void>;
+  pressBack(): Promise<void>;
   pressHome(): Promise<void>;
   comeBack(): Promise<void>;
   backgroundClaimEnds(timeoutMs: number): Promise<void>;
@@ -156,6 +157,7 @@ const controls: EmulatorApp = {
   },
   tap,
   reloadPage,
+  pressBack: async () => { await shell('input keyevent KEYCODE_BACK'); },
   pressHome: async () => { await shell('input keyevent KEYCODE_HOME'); },
   comeBack: async () => { await openApp(); },
   backgroundClaimEnds: async (timeoutMs) => {
@@ -165,6 +167,17 @@ const controls: EmulatorApp = {
 
 /** Claims these games from the app's list. The stores must be the only ones the pages need. */
 export async function claimInApp(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<EmulatorApp> {
+  const app = await openWith(test, stores, games);
+  await tap(games.length === 1 ? 'Claim' : 'Claim all');
+  return app;
+}
+
+/** Opens the app set to claim whenever it is opened. */
+export function claimOnOpen(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<EmulatorApp> {
+  return openWith(test, stores, games, { claimOnOpen: true, signedIn: Object.fromEntries(games.map((game) => [game.platform, true])) });
+}
+
+async function openWith(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[], state: object = {}): Promise<EmulatorApp> {
   const server = await startStoreServer(stores);
   test.onTestFinished(async () => {
     await shell(`am force-stop ${PACKAGE}`);
@@ -173,10 +186,8 @@ export async function claimInApp(test: TestContext, stores: readonly FakeStore[]
   });
   await shell(`pm clear ${PACKAGE}`);
   await adb('reverse', `tcp:${DEVICE_PORT}`, `tcp:${server.port}`);
-  writeState(games);
+  writeState(games, state);
   await openApp();
-  await tap(games.length === 1 ? 'Claim' : 'Claim all');
-
   return controls;
 }
 

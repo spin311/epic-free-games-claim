@@ -2,8 +2,11 @@ package com.spin311.freegameclaimer.claim
 
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 object ClaimFeature : Claiming {
+    override val claimingNow: StateFlow<String?> = MutableStateFlow(null)
     override fun isSupported() = false
     override fun claimsOn(platform: String) = false
     override fun claimIntent(context: Context, gameIds: List<String>): Intent? = null

@@ -26,6 +26,8 @@ object ClaimFeature : Claiming {
             WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
     }
 
+    override val claimingNow get() = AutoClaimer.claimingNow
+
     override fun isSupported() = hasWebViewFeatures
 
     override fun claimsOn(platform: String) = platform in stores

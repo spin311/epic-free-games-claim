@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
@@ -74,6 +75,8 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var isFiltering by rememberSaveable { mutableStateOf(false) }
     var showsHidden by rememberSaveable { mutableStateOf(false) }
+
+    val claimingNow by ClaimFeature.claimingNow.collectAsStateWithLifecycle()
 
     val games = state.currentGames(Instant.now())
     val platforms = Platforms.all.filter { platform -> games.any { it.platform == platform } }
@@ -131,6 +134,9 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                claimingNow?.let { title ->
+                    item(key = "claiming") { Text(stringResource(R.string.claiming_game, title), Modifier.padding(top = 12.dp), MaterialTheme.colorScheme.primary) }
+                }
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {
                     EmptyNote(state, games, onReset = {

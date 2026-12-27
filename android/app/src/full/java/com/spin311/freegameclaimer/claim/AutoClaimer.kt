@@ -11,6 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
@@ -21,6 +24,9 @@ import java.time.Instant
 /** Runs [AutoClaim] in a WebView nobody sees. One claimer at a time in the app, and the user's own claims go first. */
 object AutoClaimer {
     private val lock = Mutex()
+
+    private val title = MutableStateFlow<String?>(null)
+    val claimingNow: StateFlow<String?> = title.asStateFlow()
 
     // Main thread only.
     private var running: Job? = null
@@ -92,6 +98,7 @@ object AutoClaimer {
             clock = SystemClock::elapsedRealtime,
             jobStartedAt = jobStartedAt,
             isWanted = { game -> !isUserClaiming && waiting(context).any { it.id == game.id } },
+            onGame = { title.value = it?.title },
             withPage = { claim ->
                 val page = StorePage(context, scope, scripts, PageStorage(repository, scripts.config), NavigationRules(scripts.config, System::currentTimeMillis)) {}
                 var screen: HiddenScreen? = null

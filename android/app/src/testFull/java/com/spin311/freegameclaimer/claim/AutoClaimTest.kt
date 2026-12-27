@@ -1,6 +1,7 @@
 package com.spin311.freegameclaimer.claim
 
 import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.ClaimMode
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,5 +134,20 @@ class AutoClaimTest {
         assertEquals(listOf(first.id, second.id), ids(signedOut.copy(signedIn = mapOf(Platforms.EPIC to true)), now))
         val prime = on.copy(lists = mapOf(Platforms.PRIME to listOf(gameOn(Platforms.PRIME, "prime"))), signedIn = mapOf(Platforms.PRIME to true))
         assertEquals(emptyList<String>(), ids(prime, now))
+    }
+
+    @Test fun `claims on the screen or in the background, never both`() {
+        val now = Instant.ofEpochMilli(1_800_000_000_000)
+        val state = AppState(
+            storesOff = emptySet(), welcomeSeen = true, signedIn = mapOf(Platforms.EPIC to true), lists = mapOf(Platforms.EPIC to listOf(first)),
+        )
+        fun counts(state: AppState) = state.autoClaimable(now) { true }.size to state.claimableOnOpen(now) { true }.size
+        assertEquals(0 to 0, counts(state))
+        assertEquals(1 to 0, counts(state.withClaimMode(ClaimMode.BACKGROUND)))
+        val onOpen = state.withClaimMode(ClaimMode.BACKGROUND).withClaimMode(ClaimMode.ON_OPEN)
+        assertEquals(0 to 1, counts(onOpen))
+        assertEquals(0 to 0, counts(onOpen.copy(welcomeSeen = false)))
+        assertEquals(0 to 0, counts(onOpen.withAutoTried(listOf(first.id), now.toEpochMilli())))
+        assertEquals(ClaimMode.ON_TAP, onOpen.withClaimMode(ClaimMode.ON_TAP).claimMode)
     }
 }

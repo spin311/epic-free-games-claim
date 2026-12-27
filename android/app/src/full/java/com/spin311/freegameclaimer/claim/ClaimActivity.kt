@@ -49,7 +49,7 @@ class ClaimActivity : ComponentActivity() {
         val ids = intent.getStringArrayExtra(ClaimFeature.EXTRA_GAMES).orEmpty()
         val games = state.currentGames(Instant.now())
             .filter { it.id in ids && state.isClaimable(it) && ClaimFeature.claimsOn(it.platform) }
-        // Restored after Android ended the app, or opened again from the recent apps: a claim starts from a tap only, never by itself.
+        // Restored after Android ended the app, or opened again from the recent apps: a claim starts from a tap or from opening the app, never by itself.
         val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState != null || isFromRecents || games.isEmpty() || !ClaimFeature.isSupported()) {
             leave()

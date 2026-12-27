@@ -2,6 +2,7 @@ package com.spin311.freegameclaimer.claim
 
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.flow.StateFlow
 
 /** What the screens may ask of claiming. The `listing` flavor's [ClaimFeature] offers none of it. */
 interface Claiming {
@@ -10,6 +11,9 @@ interface Claiming {
 
     /** Whether this build claims on that store: each is switched on in build.gradle.kts once a real claim has worked. */
     fun claimsOn(platform: String): Boolean
+
+    /** The title of the game the background is claiming now, or null. */
+    val claimingNow: StateFlow<String?>
 
     /** The claim screen for these games, or null without claiming. */
     fun claimIntent(context: Context, gameIds: List<String>): Intent?

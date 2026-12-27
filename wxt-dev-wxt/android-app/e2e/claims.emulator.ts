@@ -5,7 +5,7 @@ import { GOG_GAME, type GogMode, gogStore } from '@/release/offline/gogStore';
 import { INDIEGALA_GAME, type IndieGalaMode, indieGalaStore } from '@/release/offline/indieGalaStore';
 import { STEAM_GAME, type SteamMode, steamStore } from '@/release/offline/steamStore';
 import { toListedGame } from '../listing.ts';
-import { claimInApp, claimInBackground, installApp, removeApp } from './emulatorApp';
+import { claimInApp, claimInBackground, claimOnOpen, installApp, removeApp } from './emulatorApp';
 
 const listed = (platform: Platforms, title: string, link: string) => toListedGame({ platform, title, link, img: '' });
 const epicGame = listed(Platforms.Epic, EPIC_GAME.title, `https://store.epicgames.com/en-US/p/${EPIC_GAME.slug}`);
@@ -189,6 +189,31 @@ describe('several games', () => {
   });
 });
 
+describe('when the app is opened', () => {
+  it('claims on the screen without a tap, and only once', async (test) => {
+    const store = epicStore('free');
+    const app = await claimOnOpen(test, [store], [epicGame]);
+    expect(await app.results()).toContain('Claimed');
+    expect(store.orders).toHaveLength(1);
+    expect((await app.state()).claimed).toEqual([epicGame.id]);
+  });
+
+  it('leaves a claim the user stopped alone', async (test) => {
+    const store = epicStore('securityCheck');
+    const app = await claimOnOpen(test, [store], [epicGame]);
+    await app.tap('Stop');
+    await app.tap('Stop');
+    await app.results();
+    await app.pressHome();
+    await app.comeBack();
+    await app.pressBack();
+    await app.screenShows('Settings');
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    await app.screenShows('Settings', 1_000);
+    expect(store.orders).toEqual([]);
+  });
+});
+
 describe('with the app closed', () => {
   it('claims one store after another', async (test) => {
     const [epic, steam, gog, indieGala] = [epicStore('free'), steamStore('free'), gogStore('free'), indieGalaStore('free')];
@@ -243,7 +268,7 @@ describe('with the app closed', () => {
     const { app } = await claimInBackground(test, [store], [epicGame]);
     await app.comeBack();
     await app.tap('Settings');
-    await app.tap('Claim automatically');
+    await app.tap('Only when I tap Claim');
     await app.backgroundClaimEnds(10_000);
     expect(store.orders).toEqual([]);
     // One that ran into its own time limit would count as tried.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.ClaimMode
 import com.spin311.freegameclaimer.data.Platforms
 
 enum class OnboardingStep { INTRO, LOGIN_SAFETY, STORES, AUTO_CLAIM, NOTIFICATIONS }
@@ -69,7 +71,7 @@ fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, on
                 OnboardingStep.INTRO -> Intro(canClaim, next)
                 OnboardingStep.STORES -> PickStores(state, canClaim, actions, next)
                 OnboardingStep.LOGIN_SAFETY -> LoginSafety(next)
-                OnboardingStep.AUTO_CLAIM -> AutoClaimChoice(actions, next)
+                OnboardingStep.AUTO_CLAIM -> ClaimModeChoice(actions, next)
                 OnboardingStep.NOTIFICATIONS -> Notifications(next)
             }
         }
@@ -132,20 +134,24 @@ private fun ColumnScope.PickStores(state: AppState, canClaim: Boolean, actions: 
     }
 }
 
+/** Nothing is picked beforehand: claiming without a tap is the user's own choice. */
 @Composable
-private fun ColumnScope.AutoClaimChoice(actions: AppActions, onNext: () -> Unit) {
-    fun choose(isOn: Boolean) {
-        actions.update { it.copy(autoClaim = isOn) }
-        onNext()
-    }
+private fun ColumnScope.ClaimModeChoice(actions: AppActions, onNext: () -> Unit) {
+    var picked by rememberSaveable { mutableStateOf<ClaimMode?>(null) }
     Step(
-        stringResource(R.string.auto_claim_title),
-        stringResource(R.string.auto_claim_text),
+        stringResource(R.string.claim_mode_title),
+        null,
         {
-            MainButton(stringResource(R.string.auto_claim)) { choose(true) }
-            TextButton({ choose(false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.auto_claim_off)) }
+            MainButton(stringResource(R.string.welcome_continue), picked != null) {
+                picked?.let { mode -> actions.update { it.withClaimMode(mode) } }
+                onNext()
+            }
         },
-    )
+    ) {
+        Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+            ClaimMode.entries.forEach { mode -> ListCard { ClaimModeRow(mode, picked == mode) { picked = mode } } }
+        }
+    }
 }
 
 @Composable
