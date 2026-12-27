@@ -31,10 +31,15 @@
     <string name="unavailable_region">在你所在的地区不可用</string>
     <string name="intro_find">应用每天在你选择的商店中查找一次免费游戏。</string>
     <string name="intro_notify">有新游戏时可以通知你。</string>
-    <string name="intro_claim">点按“领取”，应用就会把游戏添加到你的商店账户。没有你的点按，它不会领取任何游戏。</string>
     <string name="intro_open">点按“打开”，在商店页面上获取游戏。</string>
     <string name="pick_stores_title">选择你的商店</string>
-    <string name="pick_stores_text">关闭你不使用的商店。以后可以在“商店”中更改。</string>
-    <string name="login_stores_title">登录你的商店</string>
-    <string name="login_stores_text">应用需要你登录才能领取游戏。你在商店自己的页面上登录，登录信息只保存在这部手机上。也可以以后在“商店”中登录。</string>
+    <string name="intro_claim">点按“领取”，应用就会把游戏添加到你的商店账户。</string>
+    <string name="pick_stores_text">开启你使用的商店。以后可以在“商店”中更改。</string>
+    <string name="pick_stores_login">开启你使用的商店。如果应用可以在该商店领取游戏，就会打开商店的登录页面。以后可以在“商店”中更改。</string>
+    <string name="safety_title">你的登录信息只留在这部手机上</string>
+    <string name="safety_why">免费游戏会添加到你的商店账户。只有你在商店登录后，应用才能添加。</string>
+    <string name="safety_password">你在商店自己的页面上登录。应用不会读取或保存你的密码。</string>
+    <string name="safety_phone">商店会在这部手机上记住你，就像在浏览器中一样。</string>
+    <string name="safety_server">不会向我们发送任何信息。应用没有服务器、广告或数据分析。</string>
+    <string name="safety_log_out">你可以随时在“商店”中退出登录。</string>
 </resources>

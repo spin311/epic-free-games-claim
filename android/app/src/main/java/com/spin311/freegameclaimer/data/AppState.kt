@@ -24,7 +24,8 @@ data class RedeemCode(
 /** Everything the app keeps, all of it on the phone. */
 @Serializable
 data class AppState(
-    val storesOff: Set<String> = emptySet(),
+    // All of them until the user picks some, so nothing is contacted before that.
+    val storesOff: Set<String> = Platforms.all.toSet(),
     val extras: EpicExtras = EpicExtras(),
     val notifyNewGames: Boolean = true,
     val showComingNext: Boolean = true,

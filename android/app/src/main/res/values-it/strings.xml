@@ -31,10 +31,15 @@
     <string name="unavailable_region">Non disponibile nella tua regione</string>
     <string name="intro_find">Una volta al giorno l\'app cerca giochi gratis negli store che scegli.</string>
     <string name="intro_notify">Può avvisarti quando ce ne sono di nuovi.</string>
-    <string name="intro_claim">Tocca Riscatta e l\'app aggiunge il gioco al tuo account dello store. Non riscatta mai nulla senza un tuo tocco.</string>
     <string name="intro_open">Tocca Apri per ottenere un gioco sulla pagina dello store.</string>
     <string name="pick_stores_title">Scegli i tuoi store</string>
-    <string name="pick_stores_text">Disattiva quelli che non usi. Puoi cambiare questa scelta più tardi in Store.</string>
-    <string name="login_stores_title">Accedi ai tuoi store</string>
-    <string name="login_stores_text">L\'app ha bisogno del tuo accesso per riscattare i giochi. Accedi sulla pagina dello store e l\'accesso resta su questo telefono. Puoi farlo anche più tardi in Store.</string>
+    <string name="intro_claim">Tocca Riscatta e l\'app aggiunge il gioco al tuo account dello store.</string>
+    <string name="pick_stores_text">Attiva gli store che usi. Puoi cambiare questa scelta più tardi in Store.</string>
+    <string name="pick_stores_login">Attiva gli store che usi. Dove l\'app può riscattare, si apre la pagina di accesso dello store. Puoi cambiare questa scelta più tardi in Store.</string>
+    <string name="safety_title">I tuoi accessi restano su questo telefono</string>
+    <string name="safety_why">Un gioco gratis viene aggiunto al tuo account dello store. L\'app può farlo solo se hai effettuato l\'accesso.</string>
+    <string name="safety_password">Accedi sulla pagina dello store. L\'app non legge e non salva la tua password.</string>
+    <string name="safety_phone">Lo store ti ricorda su questo telefono, come in un browser.</string>
+    <string name="safety_server">Non ci viene inviato nulla. L\'app non ha server, pubblicità o strumenti di analisi.</string>
+    <string name="safety_log_out">Puoi uscire in qualsiasi momento in Store.</string>
 </resources>

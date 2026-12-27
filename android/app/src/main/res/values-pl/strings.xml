@@ -31,10 +31,15 @@
     <string name="unavailable_region">Niedostępna w Twoim regionie</string>
     <string name="intro_find">Raz dziennie aplikacja szuka darmowych gier w wybranych przez Ciebie sklepach.</string>
     <string name="intro_notify">Może powiadamiać Cię o nowych.</string>
-    <string name="intro_claim">Dotknij Odbierz, a aplikacja doda grę do Twojego konta w sklepie. Nigdy nie odbiera niczego bez dotknięcia.</string>
     <string name="intro_open">Dotknij Otwórz, aby odebrać grę na stronie sklepu.</string>
     <string name="pick_stores_title">Wybierz swoje sklepy</string>
-    <string name="pick_stores_text">Wyłącz te, których nie używasz. Możesz to później zmienić w sekcji Sklepy.</string>
-    <string name="login_stores_title">Zaloguj się do swoich sklepów</string>
-    <string name="login_stores_text">Aplikacja potrzebuje logowania, aby odbierać gry. Logujesz się na stronie sklepu, a dane logowania zostają na tym telefonie. Możesz to też zrobić później w sekcji Sklepy.</string>
+    <string name="intro_claim">Dotknij Odbierz, a aplikacja doda grę do Twojego konta w sklepie.</string>
+    <string name="pick_stores_text">Włącz sklepy, z których korzystasz. Możesz to później zmienić w sekcji Sklepy.</string>
+    <string name="pick_stores_login">Włącz sklepy, z których korzystasz. Tam, gdzie aplikacja może odbierać gry, otworzy się strona logowania sklepu. Możesz to później zmienić w sekcji Sklepy.</string>
+    <string name="safety_title">Twoje logowania zostają na tym telefonie</string>
+    <string name="safety_why">Darmowa gra trafia na Twoje konto w sklepie. Aplikacja może ją dodać tylko wtedy, gdy jesteś tam zalogowany.</string>
+    <string name="safety_password">Logujesz się na stronie samego sklepu. Aplikacja nie odczytuje ani nie zapisuje hasła.</string>
+    <string name="safety_phone">Sklep pamięta Cię na tym telefonie, tak jak w przeglądarce.</string>
+    <string name="safety_server">Nic nie jest do nas wysyłane. Aplikacja nie ma serwera, reklam ani analityki.</string>
+    <string name="safety_log_out">W każdej chwili możesz się wylogować w sekcji Sklepy.</string>
 </resources>

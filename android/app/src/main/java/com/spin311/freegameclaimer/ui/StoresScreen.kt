@@ -3,18 +3,22 @@ package com.spin311.freegameclaimer.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.claim.ClaimFeature
@@ -29,9 +33,8 @@ fun StoresScreen(state: AppState, canClaim: Boolean, actions: AppActions, onBack
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Platforms.all.forEach { platform ->
                 val isOn = platform !in state.storesOff
-                SwitchRow(platform, isOn, { on -> actions.changeStores { it.withStore(platform, on) } })
+                StoreRow(platform, state, canClaim, actions)
                 if (isOn && platform == Platforms.EPIC) EpicExtrasRows(state.extras) { extras -> actions.changeStores { it.copy(extras = extras) } }
-                if (isOn && canClaim && ClaimFeature.claimsOn(platform)) SignInRow(platform, state, actions)
                 HorizontalDivider()
             }
             if (canClaim) SignOutButton(actions.signOutOfAll)
@@ -53,14 +56,24 @@ private fun EpicExtrasRows(extras: EpicExtras, onChange: (EpicExtras) -> Unit) {
     SwitchRow(stringResource(R.string.epic_ios), extras.ios, { onChange(extras.copy(ios = it)) }, inset)
 }
 
+/** Turning a store on opens its login where the app can claim. The login button stays for one the user left. */
 @Composable
-private fun SignInRow(platform: String, state: AppState, actions: AppActions) {
-    val status = signInStatus(platform, state)
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(status.orEmpty(), Modifier.weight(1f).padding(vertical = 8.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
-        if (status == null) TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }
+fun StoreRow(platform: String, state: AppState, canClaim: Boolean, actions: AppActions) {
+    val isOn = platform !in state.storesOff
+    val needsLogin = needsLogin(platform, state, canClaim, ClaimFeature::claimsOn)
+    val status = if (isOn) signInStatus(platform, state) else null
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(platform, style = MaterialTheme.typography.bodyLarge)
+            if (status != null) Text(status, color = Muted, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (isOn && needsLogin) TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }
+        Switch(isOn, { actions.turnStore(platform, it, needsLogin) }, Modifier.semantics { contentDescription = platform })
     }
 }
+
+fun needsLogin(platform: String, state: AppState, canClaim: Boolean, claimsOn: (String) -> Boolean): Boolean =
+    canClaim && claimsOn(platform) && state.signedIn[platform] != true
 
 /** Null while the account isn't known to be signed in. */
 @Composable

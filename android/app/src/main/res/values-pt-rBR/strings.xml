@@ -31,10 +31,15 @@
     <string name="unavailable_region">Indisponível na sua região</string>
     <string name="intro_find">Uma vez por dia, o app procura jogos grátis nas lojas que você escolher.</string>
     <string name="intro_notify">Ele pode avisar quando houver novos.</string>
-    <string name="intro_claim">Toque em Resgatar e o app adiciona o jogo à sua conta da loja. Ele nunca resgata nada sem um toque.</string>
     <string name="intro_open">Toque em Abrir para pegar um jogo na página da loja.</string>
     <string name="pick_stores_title">Escolha suas lojas</string>
-    <string name="pick_stores_text">Desative as que você não usa. Você pode mudar isso depois em Lojas.</string>
-    <string name="login_stores_title">Entre nas suas lojas</string>
-    <string name="login_stores_text">O app precisa do seu login para resgatar jogos. Você entra na página da própria loja, e o login fica neste celular. Você também pode fazer isso depois em Lojas.</string>
+    <string name="intro_claim">Toque em Resgatar e o app adiciona o jogo à sua conta da loja.</string>
+    <string name="pick_stores_text">Ative as lojas que você usa. Você pode mudar isso depois em Lojas.</string>
+    <string name="pick_stores_login">Ative as lojas que você usa. Onde o app pode resgatar, a página de login da loja é aberta. Você pode mudar isso depois em Lojas.</string>
+    <string name="safety_title">Seus logins ficam neste celular</string>
+    <string name="safety_why">Um jogo grátis vai para a sua conta na loja. O app só consegue adicioná-lo se você estiver conectado nela.</string>
+    <string name="safety_password">Você entra na página da própria loja. O app não lê nem salva sua senha.</string>
+    <string name="safety_phone">A loja lembra de você neste celular, como em um navegador.</string>
+    <string name="safety_server">Nada é enviado para nós. O app não tem servidor, anúncios nem ferramentas de análise.</string>
+    <string name="safety_log_out">Você pode sair a qualquer momento em Lojas.</string>
 </resources>

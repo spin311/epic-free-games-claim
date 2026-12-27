@@ -31,10 +31,15 @@
     <string name="unavailable_region">No disponible en tu región</string>
     <string name="intro_find">Una vez al día, la aplicación busca juegos gratis en las tiendas que elijas.</string>
     <string name="intro_notify">Puede avisarte cuando haya nuevos.</string>
-    <string name="intro_claim">Toca Reclamar y la aplicación añade el juego a tu cuenta de la tienda. Nunca reclama nada sin que lo toques.</string>
     <string name="intro_open">Toca Abrir para conseguir un juego en la página de la tienda.</string>
     <string name="pick_stores_title">Elige tus tiendas</string>
-    <string name="pick_stores_text">Desactiva las que no uses. Puedes cambiarlo más tarde en Tiendas.</string>
-    <string name="login_stores_title">Inicia sesión en tus tiendas</string>
-    <string name="login_stores_text">La aplicación necesita tu sesión para reclamar juegos. Inicias sesión en la página de la tienda y la sesión se queda en este teléfono. También puedes hacerlo más tarde en Tiendas.</string>
+    <string name="intro_claim">Toca Reclamar y la aplicación añade el juego a tu cuenta de la tienda.</string>
+    <string name="pick_stores_text">Activa las tiendas que usas. Puedes cambiarlo más tarde en Tiendas.</string>
+    <string name="pick_stores_login">Activa las tiendas que usas. Donde la aplicación puede reclamar, se abre la página de inicio de sesión de la tienda. Puedes cambiarlo más tarde en Tiendas.</string>
+    <string name="safety_title">Tus sesiones se quedan en este teléfono</string>
+    <string name="safety_why">Un juego gratis se añade a tu cuenta de la tienda. La aplicación solo puede hacerlo si has iniciado sesión allí.</string>
+    <string name="safety_password">Inicias sesión en la página de la propia tienda. La aplicación no lee ni guarda tu contraseña.</string>
+    <string name="safety_phone">La tienda te recuerda en este teléfono, igual que en un navegador.</string>
+    <string name="safety_server">No se nos envía nada. La aplicación no tiene servidor, anuncios ni analíticas.</string>
+    <string name="safety_log_out">Puedes cerrar sesión cuando quieras en Tiendas.</string>
 </resources>

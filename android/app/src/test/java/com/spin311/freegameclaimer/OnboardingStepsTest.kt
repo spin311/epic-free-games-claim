@@ -3,25 +3,37 @@ package com.spin311.freegameclaimer
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.ui.OnboardingStep
+import com.spin311.freegameclaimer.ui.needsLogin
 import com.spin311.freegameclaimer.ui.onboardingSteps
-import com.spin311.freegameclaimer.ui.storesToLogInTo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnboardingStepsTest {
-    private val claimsOnEpicAndGog = { platform: String -> platform == Platforms.EPIC || platform == Platforms.GOG }
-
-    @Test fun `explains, asks for stores, logs in, then asks about notifications`() {
-        assertEquals(OnboardingStep.entries, onboardingSteps(listOf(Platforms.EPIC), needsPermission = true))
+    @Test fun `explains the logins before asking for stores`() {
+        assertEquals(
+            listOf(OnboardingStep.INTRO, OnboardingStep.LOGIN_SAFETY, OnboardingStep.STORES, OnboardingStep.NOTIFICATIONS),
+            onboardingSteps(canClaim = true, needsPermission = true),
+        )
     }
 
-    @Test fun `leaves out the login when no chosen store can be claimed on, and the permission when it isn't needed`() {
-        assertEquals(listOf(OnboardingStep.INTRO, OnboardingStep.STORES), onboardingSteps(emptyList(), needsPermission = false))
+    @Test fun `says nothing of logins in an app that can't claim, nor of a permission it has`() {
+        assertEquals(listOf(OnboardingStep.INTRO, OnboardingStep.STORES), onboardingSteps(canClaim = false, needsPermission = false))
     }
 
-    @Test fun `asks to log in only to chosen stores the app claims on`() {
-        val state = AppState(storesOff = setOf(Platforms.GOG))
-        assertEquals(listOf(Platforms.EPIC), storesToLogInTo(state, canClaim = true, claimsOnEpicAndGog))
-        assertEquals(emptyList<String>(), storesToLogInTo(state, canClaim = false, claimsOnEpicAndGog))
+    @Test fun `no store is on before the user picks one`() {
+        assertEquals(emptyList<String>(), AppState().storesOn)
+        assertEquals(listOf(Platforms.STEAM), AppState().withStore(Platforms.STEAM, true).storesOn)
+        assertEquals(emptyList<String>(), AppState().withStore(Platforms.STEAM, true).withStore(Platforms.STEAM, false).storesOn)
+    }
+
+    @Test fun `only a store the app claims on, and isn't signed in to, needs a login`() {
+        val claimsOnEpic = { platform: String -> platform == Platforms.EPIC }
+        assertTrue(needsLogin(Platforms.EPIC, AppState(), canClaim = true, claimsOnEpic))
+        assertTrue(needsLogin(Platforms.EPIC, AppState(signedIn = mapOf(Platforms.EPIC to false)), canClaim = true, claimsOnEpic))
+        assertFalse(needsLogin(Platforms.EPIC, AppState(signedIn = mapOf(Platforms.EPIC to true)), canClaim = true, claimsOnEpic))
+        assertFalse(needsLogin(Platforms.GOG, AppState(), canClaim = true, claimsOnEpic))
+        assertFalse(needsLogin(Platforms.EPIC, AppState(), canClaim = false, claimsOnEpic))
     }
 }

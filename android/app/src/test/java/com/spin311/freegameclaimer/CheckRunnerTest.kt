@@ -5,13 +5,16 @@ import com.spin311.freegameclaimer.check.CheckOutput
 import com.spin311.freegameclaimer.check.CheckRunner
 import com.spin311.freegameclaimer.check.NewGame
 import com.spin311.freegameclaimer.data.AppRepository
+import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.StoreProblem
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -21,14 +24,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckRunnerTest {
     @get:Rule val folder = TemporaryFolder()
     private var time = 1_000_000L
-    private val repository by lazy { AppRepository(File(folder.root, "state.json"), { _, error -> throw error }, Dispatchers.Unconfined) }
+    private val repository by lazy {
+        AppRepository(File(folder.root, "state.json"), { _, error -> throw error }, Dispatchers.Unconfined)
+            .also { runBlocking { it.update { state -> state.copy(storesOff = emptySet()) } } }
+    }
     private fun runner(check: suspend (CheckInput) -> CheckOutput) = CheckRunner(repository, check, { time }, { _, _ -> })
+
+    @Test fun `contacts no store before the user picks one`() = runTest {
+        repository.update { AppState() }
+        assertEquals(CheckRunner.Result.Done(emptyList(), true), runner { error("asked a store") }.run())
+        assertNull(repository.state.value.lastCheckAt)
+    }
 
     @Test fun `saves the lists, the problems and the notice record`() = runTest {
         val problem = StoreProblem("network", "no connection")

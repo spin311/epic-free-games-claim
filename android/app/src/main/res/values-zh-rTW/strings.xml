@@ -31,10 +31,15 @@
     <string name="unavailable_region">在你所在的地區無法使用</string>
     <string name="intro_find">應用程式每天在你選擇的商店中尋找一次免費遊戲。</string>
     <string name="intro_notify">有新遊戲時可以通知你。</string>
-    <string name="intro_claim">點按「領取」，應用程式就會把遊戲加入你的商店帳戶。沒有你的點按，它不會領取任何遊戲。</string>
     <string name="intro_open">點按「開啟」，在商店頁面上取得遊戲。</string>
     <string name="pick_stores_title">選擇你的商店</string>
-    <string name="pick_stores_text">關閉你不使用的商店。之後可以在「商店」中變更。</string>
-    <string name="login_stores_title">登入你的商店</string>
-    <string name="login_stores_text">應用程式需要你登入才能領取遊戲。你在商店自己的頁面上登入，登入資訊只保存在這支手機上。也可以之後在「商店」中登入。</string>
+    <string name="intro_claim">點按「領取」，應用程式就會把遊戲加入你的商店帳戶。</string>
+    <string name="pick_stores_text">開啟你使用的商店。之後可以在「商店」中變更。</string>
+    <string name="pick_stores_login">開啟你使用的商店。如果應用程式可以在該商店領取遊戲，就會開啟商店的登入頁面。之後可以在「商店」中變更。</string>
+    <string name="safety_title">你的登入資訊只留在這支手機上</string>
+    <string name="safety_why">免費遊戲會加入你的商店帳戶。只有你在商店登入後，應用程式才能加入。</string>
+    <string name="safety_password">你在商店自己的頁面上登入。應用程式不會讀取或儲存你的密碼。</string>
+    <string name="safety_phone">商店會在這支手機上記住你，就像在瀏覽器中一樣。</string>
+    <string name="safety_server">不會傳送任何資訊給我們。應用程式沒有伺服器、廣告或數據分析。</string>
+    <string name="safety_log_out">你可以隨時在「商店」中登出。</string>
 </resources>

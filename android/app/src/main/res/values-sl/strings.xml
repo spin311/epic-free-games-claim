@@ -31,10 +31,15 @@
     <string name="unavailable_region">Ni na voljo v vaši regiji</string>
     <string name="intro_find">Aplikacija enkrat na dan poišče brezplačne igre v trgovinah, ki jih izberete.</string>
     <string name="intro_notify">O novih vas lahko obvesti.</string>
-    <string name="intro_claim">Tapnite Prevzemi in aplikacija doda igro v vaš račun v trgovini. Brez vašega dotika nikoli ne prevzame ničesar.</string>
     <string name="intro_open">Tapnite Odpri in igro prevzemite na strani trgovine.</string>
     <string name="pick_stores_title">Izberite svoje trgovine</string>
-    <string name="pick_stores_text">Izklopite tiste, ki jih ne uporabljate. To lahko pozneje spremenite pod Trgovine.</string>
-    <string name="login_stores_title">Prijavite se v svoje trgovine</string>
-    <string name="login_stores_text">Aplikacija potrebuje vašo prijavo, da lahko prevzema igre. Prijavite se na strani trgovine, prijava pa ostane na tem telefonu. To lahko storite tudi pozneje pod Trgovine.</string>
+    <string name="intro_claim">Tapnite Prevzemi in aplikacija doda igro v vaš račun v trgovini.</string>
+    <string name="pick_stores_text">Vklopite trgovine, ki jih uporabljate. To lahko pozneje spremenite pod Trgovine.</string>
+    <string name="pick_stores_login">Vklopite trgovine, ki jih uporabljate. Kjer aplikacija lahko prevzema igre, se odpre prijavna stran trgovine. To lahko pozneje spremenite pod Trgovine.</string>
+    <string name="safety_title">Vaše prijave ostanejo na tem telefonu</string>
+    <string name="safety_why">Brezplačna igra se doda v vaš račun v trgovini. Aplikacija jo lahko doda le, če ste tam prijavljeni.</string>
+    <string name="safety_password">Prijavite se na strani same trgovine. Aplikacija vašega gesla ne prebere in ne shrani.</string>
+    <string name="safety_phone">Trgovina si vas zapomni na tem telefonu, tako kot v brskalniku.</string>
+    <string name="safety_server">Nam se ne pošlje nič. Aplikacija nima strežnika, oglasov ali analitike.</string>
+    <string name="safety_log_out">Kadar koli se lahko odjavite pod Trgovine.</string>
 </resources>

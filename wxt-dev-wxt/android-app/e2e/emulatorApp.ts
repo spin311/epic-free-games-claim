@@ -125,7 +125,7 @@ async function reloadPage(): Promise<void> {
 function writeState(games: readonly ListedGame[]): void {
   const lists = Object.fromEntries([...new Set(games.map((game) => game.platform))]
     .map((platform) => [platform, games.filter((game) => game.platform === platform)]));
-  const state = JSON.stringify({ welcomeSeen: true, lastCheckAt: Date.now(), notified: [], lists });
+  const state = JSON.stringify({ welcomeSeen: true, storesOff: [], lastCheckAt: Date.now(), notified: [], lists });
   execFileSync(adbPath, ['-s', serial, 'shell', `run-as ${PACKAGE} sh -c 'mkdir -p files && cat > files/state.json'`], { input: state });
 }
 

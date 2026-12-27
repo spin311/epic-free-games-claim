@@ -48,6 +48,11 @@ class AppActions(
 ) {
     /** The lists no longer match the stores, so the next screen checks again. */
     fun changeStores(change: (AppState) -> AppState) = update { change(it).copy(lastCheckAt = null) }
+
+    fun turnStore(platform: String, isOn: Boolean, needsLogin: Boolean) {
+        changeStores { it.withStore(platform, isOn) }
+        if (isOn && needsLogin) signIn(platform)
+    }
 }
 
 @Composable
