@@ -14,6 +14,10 @@ See what's free right now on Epic Games, Steam, GOG and other stores: [svitspind
 
 On a phone? On Android it runs in Firefox for Android: install it from the same Firefox Add-ons page (version 4.2.0 and later). There's no version for Chrome on Android or for iPhone.
 
+<p align="center">
+  <img src="docs/readme/claim.webp" width="420" alt="A real claim on a test account: Claim now is pressed in the popup, Epic's checkout opens at 0.00, and the game shows as in the library.">
+</p>
+
 ## Features
 
 - Checks on browser start, every 1, 6 or 12 hours, or every day at a set hour, and when a new free Epic game comes out. Claim now runs a check immediately.
@@ -77,6 +81,8 @@ The extension uses your existing browser sessions and never handles passwords. I
 ## Support
 
 I maintain Free Game Claimer in my spare time. Sponsorships and donations help keep it free, and so do ratings on the [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) and [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme).
+
+If it's useful to you, a star here helps others find it.
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme) [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=4WXEWMN3QGLGY)
 
