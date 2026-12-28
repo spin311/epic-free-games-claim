@@ -14,6 +14,10 @@ See what's free right now on Epic Games, Steam, GOG and other stores: [svitspind
 
 On a phone? On Android it runs in Firefox for Android: install it from the same Firefox Add-ons page (version 4.2.0 and later). There's no version for Chrome on Android or for iPhone.
 
+<p align="center">
+  <img src="docs/readme/claim.webp" width="420" alt="A real claim on a test account: Claim now is pressed in the popup, Epic's checkout opens at 0.00, and the game shows as in the library.">
+</p>
+
 ## Features
 
 - Checks on browser start, every 1, 6 or 12 hours, or every day at a set hour, and when a new free Epic game comes out. Claim now runs a check immediately.
@@ -78,6 +82,8 @@ The extension uses your existing browser sessions and never handles passwords. I
 
 I maintain Free Game Claimer in my spare time. Sponsorships and donations help keep it free, and so do ratings on the [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) and [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme).
 
+If it's useful to you, a star here helps others find it.
+
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme) [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=4WXEWMN3QGLGY)
 
 <!-- sponsors:start: written daily from GitHub Sponsors and the marketing workspace's sponsor-extras.json.
@@ -86,9 +92,8 @@ I maintain Free Game Claimer in my spare time. Sponsorships and donations help k
 <h4 align="center">Sponsors</h4>
 
 <p align="center">
-  <a href="https://store.steampowered.com/app/3422100/Neon_Hyperdrive/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=sponsor&amp;utm_content=spin311"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/spin311/epic-free-games-claim/main/docs/readme/sponsors/neon-hyperdrive-dark.png"><img src="https://raw.githubusercontent.com/spin311/epic-free-games-claim/main/docs/readme/sponsors/neon-hyperdrive.png" height="80" alt="Neon Hyperdrive"></picture></a><br>
+  <a href="https://store.steampowered.com/app/3422100/Neon_Hyperdrive/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=sponsor&amp;utm_content=spin311"><img src="https://raw.githubusercontent.com/spin311/epic-free-games-claim/main/docs/readme/sponsors/neon-hyperdrive-banner.png" width="640" alt="Neon Hyperdrive"></a><br>
   <b>Neon Hyperdrive</b> · a game on Steam<br>
-  An action game where every level is a playable music video.<br>
   <a href="https://store.steampowered.com/app/3422100/Neon_Hyperdrive/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=sponsor&amp;utm_content=spin311"><img src="https://img.shields.io/badge/Wishlist%20on%20Steam-1b2838?style=for-the-badge&amp;logo=steam&amp;logoColor=white" alt="Wishlist on Steam"></a>
 </p>
 
