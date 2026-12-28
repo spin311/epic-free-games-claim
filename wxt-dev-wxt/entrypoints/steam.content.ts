@@ -116,7 +116,7 @@ export default defineContentScript({
                 const newFreeGame = {
                     link: freeGame.href ?? '',
                     img: freeGame.getElementsByTagName('img')[0]?.src ?? '',
-                    title: freeGame.querySelector('span.title')?.innerHTML ?? '',
+                    title: freeGame.querySelector('span.title')?.textContent?.trim() ?? '',
                     platform: Platforms.Steam,
                     traits: readRowTraits(freeGame)
                 };
@@ -258,7 +258,7 @@ export default defineContentScript({
 
         function isCurrentGameFree(el: { querySelector: (arg0: string) => any; }): boolean {
             let gamePrice = el?.querySelector('div.game_purchase_action_bg');
-            return gamePrice?.querySelector('div.discount_pct')?.innerHTML === '-100%';
+            return gamePrice?.querySelector('div.discount_pct')?.textContent?.trim() === '-100%';
         }
     },
 });

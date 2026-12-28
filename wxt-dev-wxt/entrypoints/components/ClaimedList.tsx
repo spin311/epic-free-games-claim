@@ -21,6 +21,7 @@ import {claimedDateLabel, platformLabel} from "@/entrypoints/utils/popupText.ts"
 import {formatLocale, t} from "@/entrypoints/utils/i18n.ts";
 import {isHiddenGame} from "@/entrypoints/utils/hiddenGames.ts";
 import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
+import {safeHttpsUrl} from "@/entrypoints/utils/safeUrl.ts";
 
 const EXPORT_FILE_NAME = "claimed-games.csv";
 
@@ -45,14 +46,15 @@ interface ClaimedRowProps {
 
 function ClaimedRow({record, onHide, onUnhide}: ClaimedRowProps) {
     const titleId = useId();
+    const safeLink = safeHttpsUrl(record.link);
     return (
         <li className="game-card claimed-card">
             <CardImage img={record.img ?? ""}/>
             <div className="game-body">
                 <div className="game-row">
                     <p className="game-title" id={titleId} translate="no">
-                        {record.link
-                            ? <a className="game-link" href={record.link} target="_blank" rel="noopener noreferrer" dir="auto">{record.title}</a>
+                        {safeLink
+                            ? <a className="game-link" href={safeLink} target="_blank" rel="noopener noreferrer" dir="auto">{record.title}</a>
                             : <span dir="auto">{record.title}</span>}
                     </p>
                     {onHide && <HideButton isHidden={false} onClick={onHide} titleId={titleId}/>}

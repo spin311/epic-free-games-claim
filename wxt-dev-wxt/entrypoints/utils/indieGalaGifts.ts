@@ -25,7 +25,13 @@ export function parseGameplayGifts(html: string): IndieGalaGift[] | null {
         .querySelectorAll(".profile-private-page-library-gift-title-item")
         .find((cell) => cell.querySelector(".fa-unlock"));
     const password = passwordCell?.querySelector("span")?.text.trim() || null;
-    gifts.push({ url: new URL(href, INDIEGALA_ORIGIN).toString(), password });
+    try {
+      const parsed = new URL(href, INDIEGALA_ORIGIN);
+      if (parsed.origin !== INDIEGALA_ORIGIN || !parsed.pathname.includes("/gift-bundle/")) continue;
+      gifts.push({ url: parsed.toString(), password });
+    } catch {
+      continue;
+    }
   }
   return gifts;
 }

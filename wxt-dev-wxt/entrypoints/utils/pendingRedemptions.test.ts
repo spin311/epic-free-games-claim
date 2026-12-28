@@ -140,6 +140,8 @@ describe('readPendingRedemption', () => {
         ['an unknown store', makeEntry({ platform: 'Origin' as never })],
         ['a missing title', { ...makeEntry(), title: undefined }],
         ['neither a code nor a page', makeEntry({ code: '', redeemUrl: '' })],
+        ['a javascript redeemUrl', makeEntry({ redeemUrl: 'javascript:alert(1)' })],
+        ['an untrusted host redeemUrl', makeEntry({ redeemUrl: 'https://evil.example/redeem' })],
     ])('turns down %s', (_case, value) => {
         expect(readPendingRedemption(value)).toBeNull();
     });

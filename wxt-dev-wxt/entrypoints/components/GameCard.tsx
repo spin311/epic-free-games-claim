@@ -6,6 +6,7 @@ import {gameDateLabel, platformLabel, skipLabel} from "@/entrypoints/utils/popup
 import {t} from "@/entrypoints/utils/i18n.ts";
 import HideButton from "@/entrypoints/components/HideButton.tsx";
 import CardImage from "@/entrypoints/components/CardImage.tsx";
+import {safeHttpsUrl} from "@/entrypoints/utils/safeUrl.ts";
 
 // Prime Gaming's mark is Amazon's "collected" (a code may still need
 // redeeming); everywhere else it means the game is on the account.
@@ -33,6 +34,7 @@ interface GameCardProps {
 function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipped = null, isRunning = false, onHide, onUnhide}: GameCardProps) {
     const titleId = useId();
     const dateLabel = gameDateLabel(game);
+    const safeLink = safeHttpsUrl(game.link);
     // The background claims in its own tab and never answers when done, so the
     // click only shows as started; a message that never arrived frees the button.
     const [isStarted, setIsStarted] = useState(false);
@@ -53,8 +55,10 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                 <div className="game-row">
                     <p className="game-title" id={titleId}>
                         {/* Names stay as the store wrote them: the browser's page translation renamed games (#167). */}
-                        <a className="game-link" href={game.link} target="_blank" rel="noopener noreferrer"
-                           translate="no" dir="auto">{game.title}</a>
+                        {safeLink
+                            ? <a className="game-link" href={safeLink} target="_blank" rel="noopener noreferrer"
+                                 translate="no" dir="auto">{game.title}</a>
+                            : <span className="game-link" translate="no" dir="auto">{game.title}</span>}
                     </p>
                     {onHide && <HideButton isHidden={false} onClick={onHide} titleId={titleId}/>}
                     {onUnhide && <HideButton isHidden onClick={onUnhide} titleId={titleId}/>}
@@ -69,8 +73,8 @@ function GameCard({game, isNew = false, canOpen = false, canClaim = false, skipp
                     </div>
                     <div className="game-state">
                         {game.claimed && <span className="game-claimed">{claimedLabel(game)}</span>}
-                        {canOpen && (
-                            <a className="btn btn-secondary game-action" href={game.link} target="_blank" rel="noopener noreferrer"
+                        {canOpen && safeLink && (
+                            <a className="btn btn-secondary game-action" href={safeLink} target="_blank" rel="noopener noreferrer"
                                aria-describedby={titleId}>
                                 {t("gameOpenButton")}
                             </a>

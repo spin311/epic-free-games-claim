@@ -107,6 +107,8 @@ describe('parseSteamFreeGames', () => {
         <span class="title">B</span></a>
       <a class="search_result_row" href="https://store.steampowered.com/app/3/C/" data-ds-tagids="[4]" data-ds-descids="{">
         <span class="title">C</span></a>
+      <a class="search_result_row" href="https://evil.example/app/4/D/">
+        <span class="title">D</span></a>
     </div>`;
 
     expect(parseSteamFreeGames(html)?.map((game) => game.traits)).toEqual([

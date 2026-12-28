@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
+import { isAllowedRedeemUrl } from "@/entrypoints/utils/safeUrl.ts";
 
 // "Steam" is a key for Steam's activation page; "IndieGala" an entry whose
 // key couldn't be read, kept as the IndieGala page it's on.
@@ -87,6 +88,7 @@ export function readPendingRedemption(value: unknown): PendingRedemption | null 
     if (typeof code !== "string" || typeof title !== "string" || typeof redeemUrl !== "string" || typeof addedAt !== "string") return null;
     if (!REDEEM_PLATFORMS.includes(platform as RedeemPlatform)) return null;
     if (code === "" && redeemUrl === "") return null;
+    if (redeemUrl !== "" && !isAllowedRedeemUrl(redeemUrl, platform as RedeemPlatform)) return null;
     return {
         code, platform: platform as RedeemPlatform, title, redeemUrl, addedAt,
         ...(PENDING_REASON_KEYS.includes(reasonKey as PendingReasonKey) ? { reasonKey: reasonKey as PendingReasonKey } : {}),

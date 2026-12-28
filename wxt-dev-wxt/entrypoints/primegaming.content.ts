@@ -29,9 +29,9 @@ import {
     EXTERNAL_PLATFORM_STORE_NAMES,
 } from "@/entrypoints/utils/primeGamingGiveaway.ts";
 import { recordMissingCode, recordRedeemFallback } from "@/entrypoints/utils/pendingRedemptions.ts";
-import { buildRedeemUrl } from "@/entrypoints/utils/gogGiveaway.ts";
-import { buildMicrosoftRedeemUrl } from "@/entrypoints/utils/microsoftRedeem.ts";
-import { buildLegacyRedeemUrl, findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
+import { GOG_REDEEM_URL } from "@/entrypoints/utils/gogGiveaway.ts";
+import { MICROSOFT_REDEEM_URL } from "@/entrypoints/utils/microsoftRedeem.ts";
+import { findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { getRndInteger, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
 import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
 import type { HealthDetailKey, HealthProblem } from "@/entrypoints/utils/health.ts";
@@ -254,12 +254,15 @@ export default defineContentScript({
                     await recordMissingCode(platform, pendingTitle, location.href);
                     return;
                 }
-                const redeemUrl = buildCodeRedeemUrl(platform, code, title);
-                if (!redeemUrl) {
+                const targetUrl = getCodeRedeemUrl(platform);
+                if (!targetUrl) {
                     await recordRedeemFallback(code, platform, pendingTitle, location.href);
                     return;
                 }
-                location.href = redeemUrl;
+                const started = await startRedeemTab(platform, code, pendingTitle, targetUrl);
+                if (!started) {
+                    await recordRedeemFallback(code, platform, pendingTitle, targetUrl);
+                }
             }
         }
 
@@ -280,21 +283,37 @@ export default defineContentScript({
             }
         }
 
+        async function startRedeemTab(
+            platform: "GOG" | "Windows" | "Legacy",
+            code: string,
+            title: string,
+            url: string,
+        ): Promise<boolean> {
+            try {
+                return (await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "startRedeemTab",
+                    data: { platform, code, title, url },
+                })) === true;
+            } catch (error: unknown) {
+                console.error("[primegaming] couldn't start the redeem tab:", error);
+                return false;
+            }
+        }
+
         // Cosmetic only (the popup's "Claimed" mark), so it never gets in the way of the claim.
         async function markClaimedInPopupList() {
             try {
-                const games = (await getStorageItem<FreeGame[]>("primeGamingGames")) ?? [];
-                await setStorageItem("primeGamingGames", markPrimeGameClaimed(games, location.href));
+                await browser.runtime.sendMessage({ target: "background", action: "markPrimeGameClaimed" });
             } catch (error: unknown) {
                 console.warn("[primegaming] couldn't mark the claimed offer in the popup list:", error);
             }
         }
 
-        function buildCodeRedeemUrl(platform: "GOG" | "Windows" | "Legacy", code: string, title?: string): string | null {
-            if (platform === "GOG") return buildRedeemUrl(code, title);
-            if (platform === "Windows") return buildMicrosoftRedeemUrl(code, title);
-            const promoUrl = findLegacyRedeemUrl(document, location.href);
-            return promoUrl ? buildLegacyRedeemUrl(promoUrl, code, title) : null;
+        function getCodeRedeemUrl(platform: "GOG" | "Windows" | "Legacy"): string | null {
+            if (platform === "GOG") return GOG_REDEEM_URL;
+            if (platform === "Windows") return MICROSOFT_REDEEM_URL;
+            return findLegacyRedeemUrl(document, location.href);
         }
     },
 });

@@ -9,6 +9,9 @@ import {
 import Icon from "@/entrypoints/components/Icon.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {pendingReasonText} from "@/entrypoints/utils/popupText.ts";
+import {safeHttpsUrl} from "@/entrypoints/utils/safeUrl.ts";
+
+const TASK_REDEEM_PLATFORMS = new Set(["GOG", "Windows", "Legacy"]);
 
 function codelessText(entry: PendingRedemption): { hint: string; link: string } {
     return entry.platform === "IndieGala"
@@ -39,6 +42,14 @@ function PendingRedemptions() {
         void removePendingRedemption(key);
     }
 
+    function handleRetry(entry: PendingRedemption, url: string) {
+        void browser.runtime.sendMessage({
+            target: "background",
+            action: "startRedeemTab",
+            data: { platform: entry.platform, code: entry.code, title: entry.title, url },
+        });
+    }
+
     return (
         <div className="pending-redemptions">
             <p className="pending-redemptions-title">{t("pendingTitle")}</p>
@@ -46,6 +57,8 @@ function PendingRedemptions() {
                 const key = pendingRedemptionKey(entry);
                 const codeless = codelessText(entry);
                 const reason = pendingReasonText(entry);
+                const safeUrl = safeHttpsUrl(entry.redeemUrl);
+                const isTaskRetry = Boolean(entry.code && safeUrl && TASK_REDEEM_PLATFORMS.has(entry.platform));
                 return (
                     <div className="pending-redemption" key={key}>
                         <div className="pending-redemption-info">
@@ -64,9 +77,15 @@ function PendingRedemptions() {
                                     {copiedCode === entry.code ? t("pendingCopied") : t("pendingCopy")}
                                 </button>
                             )}
-                            <a href={entry.redeemUrl} target="_blank" rel="noopener noreferrer">
-                                {entry.code ? t(entry.platform === "Steam" ? "pendingActivate" : "pendingTryAgain") : codeless.link}
-                            </a>
+                            {isTaskRetry && safeUrl ? (
+                                <button type="button" onClick={() => handleRetry(entry, safeUrl)}>
+                                    {t("pendingTryAgain")}
+                                </button>
+                            ) : safeUrl && (
+                                <a href={safeUrl} target="_blank" rel="noopener noreferrer">
+                                    {entry.code ? t(entry.platform === "Steam" ? "pendingActivate" : "pendingTryAgain") : codeless.link}
+                                </a>
+                            )}
                             <button type="button" onClick={() => handleDismiss(key)} aria-label={t("pendingDismiss")}>
                                 <Icon name="close"/>
                             </button>

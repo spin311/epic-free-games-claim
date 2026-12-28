@@ -6,7 +6,7 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
-import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
+import {findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
@@ -44,12 +44,10 @@ export default defineContentScript({
         }
 
         async function redeemCurrentCode() {
-            const code = extractRedeemCodeParam(location.search);
-            if (!code) return;
-            const title = extractRedeemTitleParam(location.search) ?? "GOG game";
-            // Captured before submitting: GOG's SPA rewrites the URL once Continue is clicked, and the
-            // retry link needs the clean one.
-            const retryUrl = location.href;
+            if (!location.pathname.includes('/redeem')) return;
+            const task = await takeRedeemTask();
+            if (!task) return;
+            const { code, title, redeemUrl: retryUrl } = task;
 
             try {
                 await waitForPageLoad();
@@ -100,6 +98,22 @@ export default defineContentScript({
             } catch (error: unknown) {
                 console.error("[gog] redeem attempt failed:", error);
                 await recordRedeemFallback(code, "GOG", title, retryUrl);
+            }
+        }
+
+        async function takeRedeemTask(): Promise<{ code: string; title: string; redeemUrl: string } | null> {
+            try {
+                const task = await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "takeRedeemTask",
+                    data: { platform: "GOG" },
+                }) as { code?: unknown; title?: unknown; redeemUrl?: unknown } | null;
+                if (!task || typeof task.code !== "string" || typeof task.title !== "string" || typeof task.redeemUrl !== "string") {
+                    return null;
+                }
+                return { code: task.code, title: task.title, redeemUrl: task.redeemUrl };
+            } catch {
+                return null;
             }
         }
 

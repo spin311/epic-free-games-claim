@@ -20,15 +20,6 @@ export function extractProductId(source: string): string | null {
   return match ? match[1] : null;
 }
 
-function slugFromHref(href: string): string {
-  try {
-    const url = new URL(href);
-    return url.pathname.replace(/^\/+|\/+$/g, '');
-  } catch {
-    return '';
-  }
-}
-
 export function parseFreebiesList(html: string): IndieGalaFreebie[] {
   const root = parse(html);
   const cards = root.querySelectorAll('.products-col-inner');
@@ -36,7 +27,7 @@ export function parseFreebiesList(html: string): IndieGalaFreebie[] {
 
   for (const card of cards) {
     const href = card.querySelector('a.fit-click')?.getAttribute('href') ?? '';
-    const slug = slugFromHref(href);
+    const slug = indieGalaFreebieSlug(href);
     const title = card.querySelector('.product-title')?.text?.trim() ?? '';
     const img = card.querySelector('img')?.getAttribute('data-img-src') ?? '';
     const productId = img ? extractProductId(img) : null;

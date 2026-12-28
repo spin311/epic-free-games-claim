@@ -39,6 +39,11 @@ describe('parseGameplayGifts', () => {
   it('is null when the page has no G. Giveaway tab', () => {
     expect(parseGameplayGifts('<form action="/login"></form>')).toBeNull();
   });
+
+  it('ignores off-origin gift links', () => {
+    const evil = giftItem('abc123', 'G8PYYQ').replace('/gift-bundle/abc123', 'https://evil.example/gift-bundle/abc123');
+    expect(parseGameplayGifts(library(evil))).toEqual([]);
+  });
 });
 
 // Trimmed from a gift page: a key already shown.

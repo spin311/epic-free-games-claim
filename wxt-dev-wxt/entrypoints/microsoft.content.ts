@@ -1,11 +1,9 @@
+import { browser } from "wxt/browser";
 import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
-import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {
-    extractRedeemCodeParam,
-    extractRedeemTitleParam,
     findButtonByAnyText,
     findInputByHint,
     setControlledInputValue,
@@ -14,24 +12,12 @@ import {
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {realClick, wait, waitForMatch, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
-import {isFreshRedeemStash, isMicrosoftRedeemFrame} from "@/entrypoints/utils/microsoftRedeem.ts";
-
-const PENDING_CODE_STORAGE_KEY = "pendingMicrosoftRedeemCode";
-
-interface StashedRedeemCode {
-    code: string;
-    title: string;
-    // The top frame's URL, which the cross-origin iframe can't read: reopening it is the fallback's
-    // "try again" link.
-    redeemUrl: string;
-    // When the top frame saved it (see isFreshRedeemStash); 4.2.0 saved none.
-    stashedAt: number;
-}
+import {isMicrosoftRedeemFrame} from "@/entrypoints/utils/microsoftRedeem.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('microsoft');
 
-// The code arrives on account.microsoft.com, but the redeem form is in a cross-origin
-// www.microsoft.com iframe: the top frame stashes the code in extension storage, the iframe redeems it.
+// The redeem form runs inside a cross-origin www.microsoft.com iframe on account.microsoft.com;
+// the background dispenses the pending code only to the originating tab's redeem frame.
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
@@ -39,52 +25,30 @@ export default defineContentScript({
             return;
         }
 
-        if (location.hostname === 'account.microsoft.com') {
-            void stashCodeFromUrl();
-        } else if (isMicrosoftRedeemFrame(location.pathname)) {
-            void redeemStashedCode();
+        if (isMicrosoftRedeemFrame(location.pathname)) {
+            void redeemTaskCode();
         }
 
-        async function stashCodeFromUrl() {
-            const code = extractRedeemCodeParam(location.search);
-            if (!code) return;
-            const title = extractRedeemTitleParam(location.search) ?? "Windows game";
-            const earlier = await getStorageItem<StashedRedeemCode>(PENDING_CODE_STORAGE_KEY);
-            if (earlier?.code && earlier.code !== code) await keepForUser(earlier);
-            const stashed: StashedRedeemCode = { code, title, redeemUrl: location.href, stashedAt: Date.now() };
-            await setStorageItem(PENDING_CODE_STORAGE_KEY, stashed);
-        }
-
-        // A code no redeem form read is the user's only copy: it goes to the popup's pending list, never
-        // into a form it wasn't saved for.
-        async function keepForUser(stashed: StashedRedeemCode) {
-            await recordRedeemFallback(stashed.code, "Windows", stashed.title ?? "Windows game", stashed.redeemUrl ?? "");
-        }
-
-        // The frames load independently, so the iframe can look before the top frame has stashed the code.
-        async function waitForStashedCode(timeoutMs = 10000, pollIntervalMs = 250): Promise<StashedRedeemCode | null> {
-            const deadline = Date.now() + timeoutMs;
-            while (Date.now() < deadline) {
-                const stashed = await getStorageItem<StashedRedeemCode>(PENDING_CODE_STORAGE_KEY);
-                if (isFreshRedeemStash(stashed, Date.now())) return stashed;
-                await wait(pollIntervalMs);
-            }
-            return null;
-        }
-
-        async function redeemStashedCode() {
-            const stashed = await waitForStashedCode();
-            if (!stashed) {
-                const left = await getStorageItem<StashedRedeemCode>(PENDING_CODE_STORAGE_KEY);
-                if (left?.code) {
-                    await setStorageItem(PENDING_CODE_STORAGE_KEY, null);
-                    await keepForUser(left);
+        async function takeRedeemTask(): Promise<{ code: string; title: string; redeemUrl: string } | null> {
+            try {
+                const task = await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "takeRedeemTask",
+                    data: { platform: "Windows" },
+                }) as { code?: unknown; title?: unknown; redeemUrl?: unknown } | null;
+                if (!task || typeof task.code !== "string" || typeof task.title !== "string" || typeof task.redeemUrl !== "string") {
+                    return null;
                 }
-                return;
+                return { code: task.code, title: task.title, redeemUrl: task.redeemUrl };
+            } catch {
+                return null;
             }
-            const { code, title, redeemUrl } = stashed;
-            // Consumed at once so a later visit to this checkout frame never picks up a stale code.
-            await setStorageItem(PENDING_CODE_STORAGE_KEY, null);
+        }
+
+        async function redeemTaskCode() {
+            const task = await takeRedeemTask();
+            if (!task) return;
+            const { code, title, redeemUrl } = task;
 
             try {
                 await waitForPageLoad();

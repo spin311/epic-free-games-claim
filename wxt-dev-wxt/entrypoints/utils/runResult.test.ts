@@ -118,7 +118,7 @@ describe('markBadgeSeen', () => {
 });
 
 describe('hasPendingRedemptions', () => {
-  const entry = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://example.com/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
+  const entry = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://www.gog.com/en/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
 
   it('is false when nothing is stored', () => {
     expect(hasPendingRedemptions(undefined)).toBe(false);

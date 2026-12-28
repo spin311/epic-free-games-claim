@@ -9884,7 +9884,7 @@ describe('a sign-out in list-only mode', () => {
 });
 
 describe('a code that waits to be redeemed', () => {
-  const waiting = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://example.com/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
+  const waiting = { code: 'AAAA-BBBB', platform: 'GOG', title: 'A game', redeemUrl: 'https://www.gog.com/en/redeem', addedAt: '2026-12-19T10:00:00.000Z' };
 
   beforeEach(() => {
     fakeBrowser.reset();
@@ -11751,5 +11751,142 @@ describe('Fab claims', () => {
 
       expect(await claimHealth()).toBeNull();
     });
+  });
+});
+
+describe('message authorization and redeem tasks', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('rejects popup-only actions sent from content script tabs', async () => {
+    const runner = Object.create(background);
+    const getFreeGamesList = vi.fn();
+    runner.getFreeGamesList = getFreeGamesList;
+
+    await runner.handleMessage(
+      { target: 'background', action: 'claim' },
+      { tab: { id: 1 }, url: 'https://freebies.indiegala.com/' } as never,
+    );
+
+    expect(getFreeGamesList).not.toHaveBeenCalled();
+  });
+
+  it('drops cross-store and untrusted URLs in claimFreeGames', async () => {
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { link: string }[]) => { claimed.push(...games.map((g) => g.link)); };
+
+    await runner.handleMessage(
+      {
+        target: 'background',
+        action: 'claimFreeGames',
+        data: {
+          loggedIn: true,
+          freeGames: [
+            { title: 'Steam Game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/10', img: '' },
+            { title: 'Spoofed GOG', platform: Platforms.GOG, link: 'https://www.gog.com/en/game/x', img: '' },
+            { title: 'Evil Link', platform: Platforms.Steam, link: 'https://evil.example/app/10', img: '' },
+          ],
+        },
+      },
+      { tab: { id: 2 }, url: 'https://store.steampowered.com/search/' } as never,
+    );
+
+    expect(claimed).toEqual(['https://store.steampowered.com/app/10']);
+  });
+
+  it('refuses to open untrusted URLs in openTabAndSendActionToContent', async () => {
+    const runner = Object.create(background);
+    const createTab = vi.spyOn(fakeBrowser.tabs, 'create');
+
+    await expect(runner.openTabAndSendActionToContent('https://evil.example/phish', 'claimGames'))
+      .rejects.toThrow('Refused to open untrusted URL');
+    expect(createTab).not.toHaveBeenCalled();
+  });
+
+  it('hands off redeem tasks to the matching tab only once and strips extCode/extTitle', async () => {
+    const runner = Object.create(background);
+    const updateTab = vi.spyOn(fakeBrowser.tabs, 'update').mockResolvedValue({} as never);
+
+    const started = await runner.handleMessage(
+      {
+        target: 'background',
+        action: 'startRedeemTab',
+        data: {
+          platform: 'GOG',
+          code: 'CODE-123',
+          title: 'My Game',
+          url: 'https://www.gog.com/en/redeem?extCode=LEAK&extTitle=LEAK',
+        },
+      },
+      { tab: { id: 42 }, url: 'https://luna.amazon.com/claims/my-game-gog/dp/123/details' } as never,
+    );
+
+    expect(started).toBe(true);
+    expect(updateTab).toHaveBeenCalledWith(42, { url: 'https://www.gog.com/en/redeem' });
+
+    const wrongTab = await runner.handleMessage(
+      { target: 'background', action: 'takeRedeemTask', data: { platform: 'GOG' } },
+      { tab: { id: 99 }, url: 'https://www.gog.com/en/redeem' } as never,
+    );
+    expect(wrongTab).toBeNull();
+
+    const task = await runner.handleMessage(
+      { target: 'background', action: 'takeRedeemTask', data: { platform: 'GOG' } },
+      { tab: { id: 42 }, url: 'https://www.gog.com/en/redeem' } as never,
+    );
+    expect(task).toEqual({
+      code: 'CODE-123',
+      title: 'My Game',
+      redeemUrl: 'https://www.gog.com/en/redeem',
+    });
+
+    const secondTake = await runner.handleMessage(
+      { target: 'background', action: 'takeRedeemTask', data: { platform: 'GOG' } },
+      { tab: { id: 42 }, url: 'https://www.gog.com/en/redeem' } as never,
+    );
+    expect(secondTake).toBeNull();
+  });
+
+  it('mutates legacy submissions and prime game marks atomically via background', async () => {
+    const runner = Object.create(background);
+    const sender = { tab: { id: 10 }, url: 'https://promo.legacygames.com/game-luna/' } as never;
+
+    const added = await runner.handleMessage({
+      target: 'background',
+      action: 'legacySubmission',
+      data: {
+        op: 'add',
+        submission: {
+          code: 'LEG-1',
+          title: 'Game',
+          redeemUrl: 'https://promo.legacygames.com/game-luna/',
+          submittedAt: new Date().toISOString(),
+        },
+      },
+    }, sender);
+    expect(added).toHaveLength(1);
+
+    const remaining = await runner.handleMessage({
+      target: 'background',
+      action: 'legacySubmission',
+      data: { op: 'remove', code: 'LEG-1' },
+    }, sender);
+    expect(remaining).toEqual([]);
+
+    await setStorageItem('primeGamingGames', [
+      { title: 'Prime Game', platform: Platforms.PrimeGaming, link: 'https://luna.amazon.com/claims/prime-game-gog/dp/1', img: '' },
+    ]);
+    await runner.handleMessage(
+      { target: 'background', action: 'markPrimeGameClaimed' },
+      { tab: { id: 11 }, url: 'https://luna.amazon.com/claims/prime-game-gog/dp/1/details' } as never,
+    );
+    const games = await getStorageItem<{ claimed?: boolean }[]>('primeGamingGames');
+    expect(games?.[0].claimed).toBe(true);
   });
 });

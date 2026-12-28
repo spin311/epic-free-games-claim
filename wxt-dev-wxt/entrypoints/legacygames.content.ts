@@ -1,16 +1,14 @@
+import { browser } from "wxt/browser";
 import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
-import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
-import {extractRedeemCodeParam, extractRedeemTitleParam} from "@/entrypoints/utils/redeemCode.ts";
+import {getStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {addPendingRedemption, recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {
     fillLegacyRedeemForm,
     findLegacyRedeemForm,
-    isFreshLegacySubmission,
     LEGACY_EMAIL_STORAGE_KEY,
-    LEGACY_SUBMISSION_STORAGE_KEY,
     LegacySubmission,
     matchLegacySubmission,
     normalizeEmail,
@@ -19,12 +17,16 @@ import {
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 import {waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 
-const DEFAULT_TITLE = "Legacy Games game";
-
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('legacygames');
 
-// The promo page is a plain POST form and the extCode param doesn't survive the POST, so the
-// outcome is read from storage where it lands (a per-game legacygames.com page, or the promo page on error).
+interface RedeemTask {
+    code: string;
+    title: string;
+    redeemUrl: string;
+}
+
+// The promo page is a plain POST form, so the outcome is read from storage where it lands
+// (a per-game legacygames.com page, or the promo page on error).
 export default defineContentScript({
     matches, runAt, allFrames, registration,
     main(_: any) {
@@ -32,15 +34,49 @@ export default defineContentScript({
             return;
         }
 
-        // Only the promo page has the form.
-        const code = location.hostname === 'promo.legacygames.com' ? extractRedeemCodeParam(location.search) : null;
-        void (code ? redeemCode(code) : resolveSubmission());
+        void start();
 
-        async function redeemCode(code: string) {
-            const title = extractRedeemTitleParam(location.search) ?? DEFAULT_TITLE;
-            // Reopening this URL reruns the whole flow, so it is the pending entry's "try again" link.
-            const redeemUrl = location.href;
+        async function start() {
+            if (location.hostname === 'promo.legacygames.com') {
+                const task = await takeRedeemTask();
+                if (task) {
+                    await redeemCode(task);
+                    return;
+                }
+            }
+            await resolveSubmission();
+        }
 
+        async function takeRedeemTask(): Promise<RedeemTask | null> {
+            try {
+                const task = await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "takeRedeemTask",
+                    data: { platform: "Legacy" },
+                }) as Partial<RedeemTask> | null;
+                if (!task || typeof task.code !== "string" || typeof task.title !== "string" || typeof task.redeemUrl !== "string") {
+                    return null;
+                }
+                return { code: task.code, title: task.title, redeemUrl: task.redeemUrl };
+            } catch {
+                return null;
+            }
+        }
+
+        async function mutateSubmissions(change: { op: "add"; submission: LegacySubmission } | { op: "remove"; code: string } | { op: "prune" }): Promise<LegacySubmission[]> {
+            try {
+                const result = await browser.runtime.sendMessage({
+                    target: "background",
+                    action: "legacySubmission",
+                    data: change,
+                });
+                return Array.isArray(result) ? result : [];
+            } catch {
+                return [];
+            }
+        }
+
+        async function redeemCode({ code, title, redeemUrl }: RedeemTask) {
             try {
                 await waitForPageLoad();
                 const fields = findLegacyRedeemForm(document);
@@ -62,9 +98,7 @@ export default defineContentScript({
                 // doesn't recognize or run on, and the code must not be lost.
                 const submittedAt = new Date().toISOString();
                 await addPendingRedemption({code, platform: "Legacy", title, redeemUrl, addedAt: submittedAt});
-                const submission: LegacySubmission = {code, title, redeemUrl, submittedAt};
-                const others = (await readSubmissions()).filter((pending) => pending.code !== code);
-                await setStorageItem(LEGACY_SUBMISSION_STORAGE_KEY, [...others, submission]);
+                await mutateSubmissions({ op: "add", submission: { code, title, redeemUrl, submittedAt } });
                 fields.form.requestSubmit();
             } catch (error: unknown) {
                 console.error("[legacygames] redeem attempt failed:", error);
@@ -72,21 +106,12 @@ export default defineContentScript({
             }
         }
 
-        async function readSubmissions(): Promise<LegacySubmission[]> {
-            const stored = await getStorageItem<LegacySubmission[]>(LEGACY_SUBMISSION_STORAGE_KEY);
-            return Array.isArray(stored) ? stored : [];
-        }
-
         async function resolveSubmission() {
-            const stored = await readSubmissions();
-            if (stored.length === 0) return;
-            // Stale entries are dropped so one can't match an unrelated later visit.
-            const fresh = stored.filter((pending) => isFreshLegacySubmission(pending, new Date()));
+            // Stale entries are dropped atomically in background so one can't match an unrelated later visit.
+            const fresh = await mutateSubmissions({ op: "prune" });
+            if (fresh.length === 0) return;
             const submission = matchLegacySubmission(fresh, location.href);
-            if (!submission) {
-                if (fresh.length !== stored.length) await setStorageItem(LEGACY_SUBMISSION_STORAGE_KEY, fresh);
-                return;
-            }
+            if (!submission) return;
 
             try {
                 await waitForPageLoad();
@@ -97,8 +122,7 @@ export default defineContentScript({
                     console.warn("[legacygames] couldn't confirm the redeem; keeping the code pending");
                     return;
                 }
-                const remaining = (await readSubmissions()).filter((pending) => pending.code !== submission.code);
-                await setStorageItem(LEGACY_SUBMISSION_STORAGE_KEY, remaining);
+                await mutateSubmissions({ op: "remove", code: submission.code });
                 if (outcome.result === "redeemed") {
                     await reportClaimConfirmed({platform: Platforms.PrimeGaming, title: submission.title, store: "Legacy Games"});
                     await removePendingRedemption(submission.code);

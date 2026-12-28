@@ -4,7 +4,11 @@ import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} fr
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {CLAIM_HISTORY_KEY, parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
-import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
+import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, RedeemPlatform, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
+import {filterValidClaimFreeGames, isAuthorizedMessage} from "@/entrypoints/utils/messageAuth.ts";
+import {hostOfHttpsUrl, isAllowedRedeemUrl, isAllowedStoreUrl} from "@/entrypoints/utils/safeUrl.ts";
+import {REDEEM_CODE_PARAM, REDEEM_TITLE_PARAM} from "@/entrypoints/utils/redeemCode.ts";
+import {isFreshLegacySubmission, LEGACY_SUBMISSION_STORAGE_KEY, LegacySubmission} from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {readCounter, withTimeout} from "@/entrypoints/utils/helpers.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
@@ -77,6 +81,7 @@ import {
 import {EMPTY_PRIME_HOLD, holdPrimeOffers, isLinkWarningDue, isTryUnreported, PRIME_REPORTED_KEY, PrimeHold, PrimeReports, pruneToListed, withPrimeReport} from "@/entrypoints/utils/primeClaimChecks.ts";
 import {
   EXTERNAL_PLATFORM_STORAGE_KEYS,
+  markPrimeGameClaimed,
   PRIME_GAMING_HOME_URL,
   primeGameAccessToggle,
   readAllowedExternalPlatforms,
@@ -302,6 +307,21 @@ const FAB_CHECKOUT_SCRIPT = "/fabCheckoutTab.js";
 const CLOUDFLARE_CHECK_TITLE = /^just a moment/i;
 const HOURLY_CHECK_MINUTES = 60;
 const SKIP_LOG_REPEAT_MS = 24 * 60 * 60_000;
+const REDEEM_TASK_TTL_MS = 5 * 60_000;
+type RedeemTaskPlatform = "GOG" | "Windows" | "Legacy";
+const REDEEM_TASK_PLATFORMS: ReadonlySet<string> = new Set(["GOG", "Windows", "Legacy"]);
+const REDEEM_TARGET_HOSTS: Record<RedeemTaskPlatform, string> = {
+  GOG: "www.gog.com",
+  Windows: "account.microsoft.com",
+  Legacy: "promo.legacygames.com",
+};
+interface RedeemTask {
+  platform: RedeemTaskPlatform;
+  code: string;
+  title: string;
+  redeemUrl: string;
+  createdAt: number;
+}
 let isChecking = false;
 
 const FIRST_CLAIM_BUSY_RETRY_MINUTES = 5;
@@ -452,6 +472,8 @@ export const background = {
   isUserStartedRun: false,
   // Epic claim tabs of a run or a card's pick the user started, while open.
   userStartedClaimTabs: new Set<number>(),
+  // Pending auto-redeem tasks keyed by tabId so codes are never passed via URL query params.
+  redeemTasks: new Map<number, RedeemTask>(),
 
   // Synchronous, as WXT asks: it warns at every worker start otherwise, and Chrome lists that on its Errors page.
   main() {
@@ -1415,6 +1437,9 @@ export const background = {
   // Inactive tabs, so a claim run never steals focus. A tab whose script never
   // takes the message has nothing driving it, so it's closed.
   async openTabAndSendActionToContent(url: string, action: string, data?: unknown): Promise<number | undefined> {
+    if (!isAllowedStoreUrl(url)) {
+      throw new Error(`Refused to open untrusted URL: ${pageAddress(url)}`);
+    }
     const tab = await browser.tabs.create({ url, active: false });
     if (!tab || !tab.id) return undefined;
     const message: MessageRequest = data === undefined ? { target: "content", action } : { target: "content", action, data };
@@ -1514,6 +1539,9 @@ export const background = {
 
   async handleMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
     if (request.target !== "background") return;
+    if (!isAuthorizedMessage(request.action, request.data, sender)) {
+      return request.action === "steamAddFreeLicense" || request.action === "steamPassAgeCheck" ? "failed" : undefined;
+    }
 
     if (request.action === "claim") {
       await this.unlessRunning(() => this.getFreeGamesList(true, undefined, "Claim now"));
@@ -1525,7 +1553,7 @@ export const background = {
       await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
       // A store page's listing, from runStoreCheck's fallback tab.
-      const listed: FreeGame[] = Array.isArray(request.data?.freeGames) ? request.data.freeGames : [];
+      const listed = filterValidClaimFreeGames(request.data?.freeGames, sender?.url);
       const indieGalaListed = listed.filter((game) => game.platform === Platforms.IndieGala);
       if (indieGalaListed.length > 0) await this.storeIndieGalaList(indieGalaListed);
       const steamListed = listed.filter((game) => game.platform === Platforms.Steam);
@@ -1694,6 +1722,19 @@ export const background = {
       }
     } else if (request.action === "pendingRedemption") {
       return await this.changePendingRedemptions(request.data);
+    } else if (request.action === "startRedeemTab") {
+      return await this.startRedeemTab(request.data, sender);
+    } else if (request.action === "takeRedeemTask") {
+      return this.takeRedeemTask(request.data, sender);
+    } else if (request.action === "legacySubmission") {
+      return await this.changeLegacySubmissions(request.data);
+    } else if (request.action === "markPrimeGameClaimed") {
+      if (sender?.url) {
+        await updateStorageItem<FreeGame[]>("primeGamingGames", (games) =>
+          Array.isArray(games) ? markPrimeGameClaimed(games, sender.url!) : games
+        );
+      }
+      return;
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
       // sees the session again.
@@ -1888,7 +1929,7 @@ export const background = {
   // state here waits for its close. A restarted worker has none until a gate tab's report or a turn rebuilds it.
   syncTabRemovalListener(): void {
     const isNeeded = this.epicClaimWaitNotes.size > 0 || this.gateTurnWaits.size > 0 || this.epicGateTabs.size > 0
-        || this.tabsAtCheck.size > 0;
+        || this.tabsAtCheck.size > 0 || this.redeemTasks.size > 0;
     const listener = this.tabRemovalListener;
     if (isNeeded && listener === null) {
       const added = (tabId: number) => void this.handleTabRemoved(tabId);
@@ -1924,6 +1965,7 @@ export const background = {
   // No claim waits for a gate tab, so its close is seen here. A closed tab reports nothing more: any tab's note
   // and countdown go.
   async handleTabRemoved(tabId: number): Promise<void> {
+    this.redeemTasks.delete(tabId);
     this.epicClaimWaitNotes.delete(tabId);
     this.gateTurnWaits.delete(tabId);
     await this.endEpicWindowWait(tabId);
@@ -2542,6 +2584,104 @@ export const background = {
     if ("remove" in change) return typeof change.remove === "string" && await dropPendingRedemption(change.remove);
     const entry = "add" in change ? readPendingRedemption(change.add) : null;
     return entry !== null && await savePendingRedemption(entry);
+  },
+
+  async startRedeemTab(data: unknown, sender?: Browser.runtime.MessageSender): Promise<boolean> {
+    if (typeof data !== "object" || data === null) return false;
+    const { platform, code, title, url } = data as Record<string, unknown>;
+    if (typeof platform !== "string" || !REDEEM_TASK_PLATFORMS.has(platform)) return false;
+    const redeemPlatform = platform as RedeemTaskPlatform;
+    const trimmedCode = typeof code === "string" ? code.trim() : "";
+    if (!trimmedCode || !isAllowedRedeemUrl(url, redeemPlatform as RedeemPlatform)) return false;
+    const host = hostOfHttpsUrl(url);
+    if (host !== REDEEM_TARGET_HOSTS[redeemPlatform]) return false;
+
+    const parsed = new URL(String(url).trim());
+    parsed.searchParams.delete(REDEEM_CODE_PARAM);
+    parsed.searchParams.delete(REDEEM_TITLE_PARAM);
+    const cleanUrl = parsed.toString();
+    const defaultTitle = redeemPlatform === "GOG" ? "GOG game" : redeemPlatform === "Windows" ? "Windows game" : "Legacy Games game";
+    const taskTitle = typeof title === "string" && title.trim() ? title.trim() : defaultTitle;
+    const task: RedeemTask = {
+      platform: redeemPlatform,
+      code: trimmedCode,
+      title: taskTitle,
+      redeemUrl: cleanUrl,
+      createdAt: this.now(),
+    };
+
+    const senderTabId = sender?.tab?.id;
+    if (senderTabId != null) {
+      this.redeemTasks.set(senderTabId, task);
+      this.syncTabRemovalListener();
+      try {
+        await browser.tabs.update(senderTabId, { url: cleanUrl });
+        return true;
+      } catch {
+        this.redeemTasks.delete(senderTabId);
+        this.syncTabRemovalListener();
+        return false;
+      }
+    }
+
+    const tab = await browser.tabs.create({ url: cleanUrl, active: true });
+    if (tab?.id == null) return false;
+    this.redeemTasks.set(tab.id, task);
+    this.syncTabRemovalListener();
+    return true;
+  },
+
+  takeRedeemTask(
+    data: unknown,
+    sender?: Browser.runtime.MessageSender,
+  ): { code: string; title: string; redeemUrl: string } | null {
+    const tabId = sender?.tab?.id;
+    const platform = (data as { platform?: unknown } | undefined)?.platform;
+    if (tabId == null || typeof platform !== "string" || !REDEEM_TASK_PLATFORMS.has(platform)) return null;
+    const task = this.redeemTasks.get(tabId);
+    if (!task || task.platform !== platform) return null;
+    this.redeemTasks.delete(tabId);
+    this.syncTabRemovalListener();
+    if (this.now() - task.createdAt > REDEEM_TASK_TTL_MS) return null;
+    return { code: task.code, title: task.title, redeemUrl: task.redeemUrl };
+  },
+
+  async changeLegacySubmissions(change: unknown): Promise<LegacySubmission[]> {
+    if (typeof change !== "object" || change === null) return [];
+    const { op, submission, code } = change as Record<string, unknown>;
+    const now = new Date(this.now());
+    const updated = await updateStorageItem<LegacySubmission[]>(LEGACY_SUBMISSION_STORAGE_KEY, (stored) => {
+      const current = Array.isArray(stored) ? stored : [];
+      if (op === "prune") {
+        const fresh = current.filter((pending) => isFreshLegacySubmission(pending, now));
+        return fresh.length === current.length ? stored : fresh;
+      }
+      if (op === "remove" && typeof code === "string") {
+        const remaining = current.filter((pending) => pending.code !== code);
+        return remaining.length === current.length ? stored : remaining;
+      }
+      if (op === "add" && typeof submission === "object" && submission !== null) {
+        const candidate = submission as Partial<LegacySubmission>;
+        if (
+          typeof candidate.code === "string" && candidate.code.trim()
+          && typeof candidate.title === "string"
+          && isAllowedRedeemUrl(candidate.redeemUrl, "Legacy")
+          && typeof candidate.submittedAt === "string"
+          && !Number.isNaN(Date.parse(candidate.submittedAt))
+        ) {
+          const valid: LegacySubmission = {
+            code: candidate.code,
+            title: candidate.title,
+            redeemUrl: candidate.redeemUrl!,
+            submittedAt: candidate.submittedAt,
+          };
+          const others = current.filter((pending) => pending.code !== valid.code);
+          return [...others, valid];
+        }
+      }
+      return stored;
+    });
+    return Array.isArray(updated) ? updated : [];
   },
 
   // Separate so tests can stand in for the tabs API.

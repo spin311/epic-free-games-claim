@@ -65,8 +65,15 @@ export function searchRowPrice(row: SearchRow): number | null {
 export function parseSteamFreeGames(html: string): FreeGame[] | null {
   const root = parse(html);
 
-  const resolveUrl = (u: string) =>
-      u ? new URL(u, 'https://store.steampowered.com').toString() : '';
+  const resolveUrl = (u: string): string | null => {
+    if (!u) return '';
+    try {
+      const parsed = new URL(u, 'https://store.steampowered.com');
+      return parsed.protocol === 'https:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  };
 
   const container = root.querySelector('div#search_result_container');
   const freeGameNodes = container
@@ -87,16 +94,20 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
         imgEl?.getAttribute('data-lazy')?.trim() ||
         '';
 
-    if (href && title && !isPricedSearchRow(node)) {
+    const resolvedHref = href ? resolveUrl(href) : null;
+    const isSteamLink = resolvedHref !== null && resolvedHref !== '' && new URL(resolvedHref).origin === 'https://store.steampowered.com';
+    const resolvedImg = imgRaw ? (resolveUrl(imgRaw) ?? '') : '';
+
+    if (isSteamLink && title && !isPricedSearchRow(node)) {
       gamesArr.push({
-        link: withoutQuery(resolveUrl(href)),
-        img: imgRaw ? resolveUrl(imgRaw) : '',
+        link: withoutQuery(resolvedHref),
+        img: resolvedImg,
         title,
         platform: Platforms.Steam,
         traits: readRowTraits(node),
       });
     }
-    }
+  }
 
   return gamesArr;
 }

@@ -78,6 +78,12 @@ describe('parseFreebiesList', () => {
       </div>`;
     expect(parseFreebiesList(html)).toEqual([]);
   });
+
+  it('skips a card whose link is off-origin', () => {
+    const uuid = 'a1db8f5b-f9c3-4004-84fc-ce90d0bb5872';
+    const html = CARD_HTML('leaper', uuid, 'Leaper').replace('https://freebies.indiegala.com/leaper', 'https://evil.example/leaper');
+    expect(parseFreebiesList(html)).toEqual([]);
+  });
 });
 
 import { claimFreebie, fetchFreebies, fetchFreebiesPage, indieGalaFreebieSlug, parseClaimReport, withIndieGalaClaimStatus } from './indieGalaGiveaway';
