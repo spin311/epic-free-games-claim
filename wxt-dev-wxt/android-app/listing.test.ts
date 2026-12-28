@@ -164,7 +164,7 @@ describe('the listing bundle', () => {
   });
 
   it('survives a store whose page changed', async () => {
-    const answer: Answer = (request) => request.url.includes('store.steampowered.com') ? { body: '<html></html>' } : allStores()(request);
+    const answer: Answer = (request) => new URL(request.url).hostname === 'store.steampowered.com' ? { body: '<html></html>' } : allStores()(request);
     const output = await runBundle(answer, input());
     expect(output.problems).toEqual({ [Platforms.Steam]: { problem: 'changed', detail: "Steam's search page has no result list" } });
     expect(titles(output)).toHaveLength(3);

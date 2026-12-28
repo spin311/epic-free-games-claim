@@ -55,7 +55,7 @@ const API_NAMESPACES = new Set([
 export function usedApis(script) {
   const first = API_VARIABLE.exec(script)?.[1];
   if (!first) throw new Error("can't find where the script takes the extension APIs from");
-  const escaped = (name) => name.replace(/\$/g, '\\$');
+  const escaped = (name) => name.replace(/[\\$]/g, '\\$&');
   const names = new Set([first]);
   for (const name of names) {
     for (const [, alias] of script.matchAll(new RegExp(`([\\w$]+)=${escaped(name)}(?![\\w$.?=(])`, 'g'))) names.add(alias);
