@@ -45,6 +45,7 @@
     <string name="claim_mode_title">Kako naj aplikacija prevzema igre?</string>
     <string name="claim_background">V ozadju</string>
     <string name="claim_background_detail">Približno enkrat na dan, tudi ko je aplikacija zaprta. Če trgovina zahteva captcho ali novo prijavo, dobite obvestilo.</string>
+    <string name="claim_recommended">Priporočeno</string>
     <string name="claim_on_open">Ko odprem aplikacijo</string>
     <string name="claim_on_open_detail">Odpre se stran trgovine in vidite prevzem vsake igre.</string>
     <string name="claim_on_tap">Samo ko tapnem Prevzemi</string>

@@ -45,6 +45,7 @@
     <string name="claim_mode_title">Como o app deve resgatar os jogos?</string>
     <string name="claim_background">Em segundo plano</string>
     <string name="claim_background_detail">Cerca de uma vez por dia, mesmo com o app fechado. Você recebe uma notificação se uma loja pedir um captcha ou um novo login.</string>
+    <string name="claim_recommended">Recomendado</string>
     <string name="claim_on_open">Quando eu abrir o app</string>
     <string name="claim_on_open_detail">A página da loja abre e você vê cada jogo ser resgatado.</string>
     <string name="claim_on_tap">Só quando eu tocar em Resgatar</string>

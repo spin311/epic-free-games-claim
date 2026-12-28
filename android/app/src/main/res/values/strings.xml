@@ -46,6 +46,7 @@
     <string name="claim_mode_title">How should the app claim games?</string>
     <string name="claim_background">In the background</string>
     <string name="claim_background_detail">About once a day, also while the app is closed. You get a notification if a store wants a captcha or a new login.</string>
+    <string name="claim_recommended">Recommended</string>
     <string name="claim_on_open">When I open the app</string>
     <string name="claim_on_open_detail">The store page opens and you see each game being claimed.</string>
     <string name="claim_on_tap">Only when I tap Claim</string>

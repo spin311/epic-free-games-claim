@@ -94,19 +94,19 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
 }
 
 @Composable
-fun ClaimModeRow(mode: ClaimMode, isSelected: Boolean, onSelect: () -> Unit) {
+fun ClaimModeRow(mode: ClaimMode, isSelected: Boolean, isRecommended: Boolean = false, onSelect: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(isSelected, role = Role.RadioButton, onClick = onSelect).padding(vertical = 8.dp),
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {
         RadioButton(isSelected, onClick = null)
-        ClaimModeText(mode, Modifier.weight(1f))
+        ClaimModeText(mode, isRecommended, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun ClaimModeText(mode: ClaimMode, modifier: Modifier = Modifier) {
+private fun ClaimModeText(mode: ClaimMode, isRecommended: Boolean, modifier: Modifier = Modifier) {
     val (label, detail) = when (mode) {
         ClaimMode.BACKGROUND -> R.string.claim_background to R.string.claim_background_detail
         ClaimMode.ON_OPEN -> R.string.claim_on_open to R.string.claim_on_open_detail
@@ -114,6 +114,9 @@ private fun ClaimModeText(mode: ClaimMode, modifier: Modifier = Modifier) {
     }
     Column(modifier) {
         Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
+        if (isRecommended) {
+            Text(stringResource(R.string.claim_recommended), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+        }
         Text(stringResource(detail), color = Muted, style = MaterialTheme.typography.bodyMedium)
     }
 }

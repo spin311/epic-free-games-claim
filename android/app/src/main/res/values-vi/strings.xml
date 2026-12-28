@@ -45,6 +45,7 @@
     <string name="claim_mode_title">Ứng dụng nên nhận game như thế nào?</string>
     <string name="claim_background">Chạy nền</string>
     <string name="claim_background_detail">Khoảng một lần mỗi ngày, kể cả khi ứng dụng đang đóng. Bạn sẽ nhận thông báo nếu cửa hàng yêu cầu captcha hoặc đăng nhập lại.</string>
+    <string name="claim_recommended">Khuyên dùng</string>
     <string name="claim_on_open">Khi tôi mở ứng dụng</string>
     <string name="claim_on_open_detail">Trang cửa hàng mở ra và bạn thấy từng game được nhận.</string>
     <string name="claim_on_tap">Chỉ khi tôi chạm Nhận</string>

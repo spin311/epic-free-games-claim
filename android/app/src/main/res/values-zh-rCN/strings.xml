@@ -45,6 +45,7 @@
     <string name="claim_mode_title">应用应如何领取游戏？</string>
     <string name="claim_background">在后台</string>
     <string name="claim_background_detail">大约每天一次，应用关闭时也可以。如果商店要求验证码或重新登录，你会收到通知。</string>
+    <string name="claim_recommended">推荐</string>
     <string name="claim_on_open">打开应用时</string>
     <string name="claim_on_open_detail">商店页面会打开，你可以看到每个游戏的领取过程。</string>
     <string name="claim_on_tap">仅当我点按领取时</string>

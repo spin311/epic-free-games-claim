@@ -45,6 +45,7 @@
     <string name="claim_mode_title">¿Cómo debe reclamar juegos la aplicación?</string>
     <string name="claim_background">En segundo plano</string>
     <string name="claim_background_detail">Una vez al día, más o menos, también con la aplicación cerrada. Recibes una notificación si una tienda pide un captcha o que inicies sesión de nuevo.</string>
+    <string name="claim_recommended">Recomendado</string>
     <string name="claim_on_open">Cuando abro la aplicación</string>
     <string name="claim_on_open_detail">Se abre la página de la tienda y ves cómo se reclama cada juego.</string>
     <string name="claim_on_tap">Solo cuando toco Reclamar</string>

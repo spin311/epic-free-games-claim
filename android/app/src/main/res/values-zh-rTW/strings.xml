@@ -45,6 +45,7 @@
     <string name="claim_mode_title">應用程式應如何領取遊戲？</string>
     <string name="claim_background">在背景</string>
     <string name="claim_background_detail">大約每天一次，應用程式關閉時也可以。如果商店要求驗證碼或重新登入，你會收到通知。</string>
+    <string name="claim_recommended">建議</string>
     <string name="claim_on_open">開啟應用程式時</string>
     <string name="claim_on_open_detail">商店頁面會開啟，你可以看到每個遊戲的領取過程。</string>
     <string name="claim_on_tap">只在我點按領取時</string>

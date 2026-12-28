@@ -45,6 +45,7 @@
     <string name="claim_mode_title">Comment l\'application doit-elle récupérer les jeux ?</string>
     <string name="claim_background">En arrière-plan</string>
     <string name="claim_background_detail">Environ une fois par jour, même quand l\'application est fermée. Vous recevez une notification si une boutique demande un captcha ou une nouvelle connexion.</string>
+    <string name="claim_recommended">Recommandé</string>
     <string name="claim_on_open">Quand j\'ouvre l\'application</string>
     <string name="claim_on_open_detail">La page de la boutique s\'ouvre et vous voyez chaque jeu être récupéré.</string>
     <string name="claim_on_tap">Seulement quand je touche Récupérer</string>

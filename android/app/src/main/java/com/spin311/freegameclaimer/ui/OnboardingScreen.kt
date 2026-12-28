@@ -134,7 +134,7 @@ private fun ColumnScope.PickStores(state: AppState, canClaim: Boolean, actions: 
     }
 }
 
-/** Nothing is picked beforehand: claiming without a tap is the user's own choice. */
+/** One is recommended, none is picked beforehand: claiming without a tap is the user's own choice. */
 @Composable
 private fun ColumnScope.ClaimModeChoice(actions: AppActions, onNext: () -> Unit) {
     var picked by rememberSaveable { mutableStateOf<ClaimMode?>(null) }
@@ -149,7 +149,7 @@ private fun ColumnScope.ClaimModeChoice(actions: AppActions, onNext: () -> Unit)
         },
     ) {
         Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-            ClaimMode.entries.forEach { mode -> ListCard { ClaimModeRow(mode, picked == mode) { picked = mode } } }
+            ClaimMode.entries.forEach { mode -> ListCard { ClaimModeRow(mode, picked == mode, isRecommended = mode == ClaimMode.BACKGROUND) { picked = mode } } }
         }
     }
 }

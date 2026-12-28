@@ -45,6 +45,7 @@
     <string name="claim_mode_title">Jak aplikacja ma odbierać gry?</string>
     <string name="claim_background">W tle</string>
     <string name="claim_background_detail">Mniej więcej raz dziennie, także gdy aplikacja jest zamknięta. Dostaniesz powiadomienie, jeśli sklep poprosi o captchę lub ponowne logowanie.</string>
+    <string name="claim_recommended">Zalecane</string>
     <string name="claim_on_open">Gdy otworzę aplikację</string>
     <string name="claim_on_open_detail">Otwiera się strona sklepu i widzisz odbieranie każdej gry.</string>
     <string name="claim_on_tap">Tylko gdy dotknę Odbierz</string>

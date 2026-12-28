@@ -45,6 +45,7 @@
     <string name="claim_mode_title">Come deve riscattare i giochi l\'app?</string>
     <string name="claim_background">In background</string>
     <string name="claim_background_detail">Circa una volta al giorno, anche quando l\'app è chiusa. Ricevi una notifica se uno store chiede un captcha o un nuovo accesso.</string>
+    <string name="claim_recommended">Consigliato</string>
     <string name="claim_on_open">Quando apro l\'app</string>
     <string name="claim_on_open_detail">Si apre la pagina dello store e vedi riscattare ogni gioco.</string>
     <string name="claim_on_tap">Solo quando tocco Riscatta</string>
