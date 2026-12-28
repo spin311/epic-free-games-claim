@@ -66,6 +66,9 @@
     },
     "id": {
       "tag": "id"
+    },
+    "pt_PT": {
+      "tag": "pt-PT"
     }
   },
   "skipReasons": {
