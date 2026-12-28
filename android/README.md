@@ -1,6 +1,6 @@
 # Free Game Claimer for Android
 
-Lists the free games the browser extension finds, tells you once a day about new ones, and claims them when you tap Claim or, if you turn it on, by itself.
+Lists the free games the browser extension finds, tells you once a day about new ones, and claims them the way you choose: in the background, when you open the app, or only when you tap Claim.
 
 The app has no store code of its own. Its build bundles the extension's from `../wxt-dev-wxt`:
 
