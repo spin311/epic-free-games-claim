@@ -7,7 +7,7 @@ A browser extension that claims free games from the Epic Games Store, Steam, GOG
 [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme)
 
 <!-- sponsor-line:start -->
-<sub>Sponsored by <a href="https://store.steampowered.com/app/3422100/Neon_Hyperdrive/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=sponsor&amp;utm_content=spin311">Neon Hyperdrive</a> (a game on Steam) · <a href="#support">Become a sponsor</a></sub>
+<sub>Sponsored by <a href="https://store.steampowered.com/app/3422100/Neon_Hyperdrive/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=sponsor&amp;utm_content=spin311">Neon Hyperdrive</a> (a game on Steam) · <a href="#become-a-sponsor">Become a sponsor</a></sub>
 <!-- sponsor-line:end -->
 
 See what's free right now on Epic Games, Steam, GOG and other stores: [svitspindler.com/free-games](https://svitspindler.com/free-games). No extension needed.
