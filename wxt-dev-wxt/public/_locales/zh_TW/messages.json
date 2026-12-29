@@ -614,6 +614,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "允許存取 $STORES$，讓擴充功能可以在那裡尋找並領取免費遊戲。",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon 會把你轉到 $HOST$。$BUTTON$，以便在那裡領取 Prime Gaming 遊戲。",
     "placeholders": {

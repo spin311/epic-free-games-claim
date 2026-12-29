@@ -1,6 +1,8 @@
 import { browser } from "wxt/browser";
 // Type only: the browser serves the text, so the catalog stays out of the bundles.
 import type englishMessages from "@/public/_locales/en/messages.json";
+import { isSafari } from "@/entrypoints/utils/safari.ts";
+import { fillMarkers } from "@/entrypoints/utils/safariCatalog.ts";
 
 // Every key in the English catalog: a key that isn't there is a compile error.
 export type MessageKey = keyof typeof englishMessages;
@@ -10,7 +12,7 @@ type PluralBase<K> = K extends `${infer Base}_one` ? (`${Base}_other` extends Me
 export type PluralKey = PluralBase<MessageKey>;
 
 export function t(key: MessageKey, substitutions?: string | string[]): string {
-    return browser.i18n.getMessage(key, substitutions);
+    return isSafari() ? fillMarkers(browser.i18n.getMessage(key), substitutions) : browser.i18n.getMessage(key, substitutions);
 }
 
 // The catalog the browser serves, as a BCP 47 tag. Not the UI language: a language with no
@@ -59,7 +61,7 @@ export function tPlural(key: PluralKey, count: number, substitutions: string[] =
     if (form !== "other") {
         // Forms English lacks (zero, two, few, many) aren't in the generated message
         // types; localeParity.test.ts checks each catalog has its language's forms.
-        const message = browser.i18n.getMessage(`${key}_${form}` as MessageKey, substitutions);
+        const message = t(`${key}_${form}` as MessageKey, substitutions);
         if (message) return message;
     }
     return t(`${key}_other`, substitutions);

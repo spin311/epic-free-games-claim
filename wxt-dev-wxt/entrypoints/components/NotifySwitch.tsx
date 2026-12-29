@@ -4,12 +4,28 @@ import {setStorageItem, useStorage} from "@/entrypoints/hooks/useStorage.ts";
 import {useNotificationsPermission} from "@/entrypoints/hooks/useNotificationsPermission.ts";
 import {NOTIFY_NEW_GAMES_KEY, PENDING_NOTIFICATIONS_REQUEST_KEY, toggleNotifications} from "@/entrypoints/utils/newGameNotice.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
+import {isSafari} from "@/entrypoints/utils/safari.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 
 const FREE_GAMES_URL = "https://svitspindler.com/free-games";
 
-// On only with the browser's permission as well: the switch asks for it when turned on.
+function FreeGamesLink() {
+    return (
+        <p className="switch-hint">
+            <a href={withSiteLanguage(FREE_GAMES_URL)} className="free-games-link" target="_blank" rel="noopener noreferrer">
+                {t("freeGamesPageLink")}
+            </a>
+        </p>
+    );
+}
+
+// Safari has no notifications for extensions, so only the link stays there.
 function NotifySwitch() {
+    return isSafari() ? <FreeGamesLink/> : <NotifyToggle/>;
+}
+
+// On only with the browser's permission as well: the switch asks for it when turned on.
+function NotifyToggle() {
     const [notify, setNotify] = useStorage<boolean>(NOTIFY_NEW_GAMES_KEY, false);
     const mayNotify = useNotificationsPermission();
     const [hasFailed, setHasFailed] = useState(false);
@@ -28,11 +44,7 @@ function NotifySwitch() {
                        onChange={e => handleChange(e.target.checked)}/>
                 {t("notifyNewGamesSwitch")}
             </label>
-            <p className="switch-hint">
-                <a href={withSiteLanguage(FREE_GAMES_URL)} className="free-games-link" target="_blank" rel="noopener noreferrer">
-                    {t("freeGamesPageLink")}
-                </a>
-            </p>
+            <FreeGamesLink/>
             {hasFailed && <p className="hint hint-warn switch-hint" role="alert">{t("notificationsRequestFailed")}</p>}
         </div>
     );

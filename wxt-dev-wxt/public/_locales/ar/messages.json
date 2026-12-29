@@ -724,6 +724,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "اسمح بالوصول إلى $STORES$ حتى تتمكن الإضافة من العثور على الألعاب المجانية هناك والحصول عليها.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "يرسلك Amazon إلى $HOST$. $BUTTON$ حتى يمكن الحصول على ألعاب Prime Gaming هناك.",
     "placeholders": {

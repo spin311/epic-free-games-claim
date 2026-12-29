@@ -614,6 +614,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Autorisez l'accès à $STORES$ pour que l'extension puisse y trouver et récupérer des jeux gratuits.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon vous envoie vers $HOST$. $BUTTON$ pour que les jeux Prime Gaming puissent y être récupérés.",
     "placeholders": {

@@ -616,6 +616,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Erlauben Sie den Zugriff auf $STORES$, damit die Erweiterung dort kostenlose Spiele finden und sichern kann.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon leitet Sie zu $HOST$ weiter. $BUTTON$, damit Prime-Gaming-Spiele dort gesichert werden können.",
     "placeholders": {

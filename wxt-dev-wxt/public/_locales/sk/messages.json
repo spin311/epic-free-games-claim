@@ -643,6 +643,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Povoľte prístup k $STORES$, aby tam rozšírenie mohlo hľadať a získavať hry zadarmo.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon vás presmeruje na $HOST$. $BUTTON$, aby sa tam dali získavať hry z Prime Gaming.",
     "placeholders": {

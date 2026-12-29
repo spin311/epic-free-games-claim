@@ -9,6 +9,8 @@
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
+    "build:safari": "wxt build -b safari --mv3",
+    "safari-app": "npm run build:safari && xcrun safari-web-extension-converter dist/safari-mv3 --project-location dist/safari-app --app-name \"Free Game Claimer\" --bundle-identifier com.svitspindler.freegameclaimer --swift --no-open --no-prompt --force",
     "build:capture": "wxt build --mode capture",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",

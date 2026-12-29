@@ -9,7 +9,7 @@ games from Epic Games Store, Fab (Epic's asset store, under Epic), GOG, IndieGal
 games. Built with **WXT** (Web Extension Toolkit), **React 19**, and **TypeScript**.
 
 Firefox for Android is supported from 4.2.0 (`gecko_android` in `wxt.config.ts`, min 120). There the popup
-opens as a full-screen page: `main.tsx` adds the `android` class and `style.css` drops the 360 px width and
+opens as a full-screen page: `main.tsx` adds the `phone` class and `style.css` drops the 360 px width and
 600 px cap. Checked Dec 12 2026 on an Android 16 emulator with Firefox 162 (`web-ext run -t firefox-android`):
 the popup, the Free Games list, GOG's permission prompt and "Claim now" signed out. Claims with signed-in
 store accounts were not tried on Android. Android stops Firefox in the background, so a scheduled claim runs
@@ -36,6 +36,7 @@ Chrome Web Store and Firefox Add-ons listing images and the scripts that build t
 | Dev (Firefox) | `npm run dev:firefox` |
 | Build (Chrome) | `npm run build` |
 | Build (Firefox) | `npm run build:firefox` |
+| Safari app | `npm run safari-app` (needs Xcode; Safari-only behaviour and what is unchecked: [docs/safari.md](docs/safari.md)) |
 | Type-check | `npm run compile` (`tsc --noEmit`) — **clean, 0 errors** |
 | Test | `npm test` (Vitest, `test:watch` for watch mode) |
 | Live store canary | `npm run canary` (needs network + `npx playwright install chromium`; opens a visible browser) |
