@@ -45,6 +45,9 @@ export function fabListingsStatesUrl(uid: string): string {
   return `${FAB_ORIGIN}/i/users/me/listings-states?listing_ids=${uid}`;
 }
 
+// Answers as fabListingsStatesUrl does, without needing a listing.
+export const FAB_ACCOUNT_URL = `${FAB_ORIGIN}/i/users/me`;
+
 function earliestDate(values: readonly unknown[]): string | undefined {
   const dates = values.filter((value): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value)));
   return dates.reduce<string | undefined>((earliest, date) =>

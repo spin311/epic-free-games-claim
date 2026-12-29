@@ -11471,7 +11471,7 @@ describe('Fab claims', () => {
     expect(fetchStore).toHaveBeenCalledTimes(2);
   });
 
-  it("rechecks with a claimed asset's uid when nothing is listed, and asks nothing without one", async () => {
+  it("rechecks with a claimed asset's uid when nothing is listed, and with the account call without one", async () => {
     await setStorageItem('claimHistory', [
       { title: 'Steam game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', claimedAt: '2026-12-19T10:00:00.000Z' },
       { title: 'Fab page', platform: Platforms.Fab, link: 'https://www.fab.com/limited-time-free', claimedAt: '2026-12-19T10:00:00.000Z' },
@@ -11492,8 +11492,26 @@ describe('Fab claims', () => {
     fetchStore.mockClear();
     await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
 
-    expect(fetchStore).not.toHaveBeenCalled();
+    expect(fetchStore).toHaveBeenCalledExactlyOnceWith('https://www.fab.com/i/users/me',
+      { credentials: 'include', cache: 'no-store', redirect: 'manual' });
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  // A fresh install lists nothing until its first check, half an hour later (#541).
+  it('shows a sign-in made through "Log in" before the first check, and records no sign-out', async () => {
+    await setStorageItem('loginRecheckAt', '2026-12-20T09:59:30.000Z');
+    await setStorageItem('loginLinkOpened', { platform: Platforms.Fab, at: '2026-12-20T09:59:40.000Z' });
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('{}', { status: 401 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
     expect(await getStorageItem('fabLoggedIn')).toBeNull();
+
+    fetchStore.mockImplementation(async () => new Response('{}', { status: 200 }));
+    await runner.recheckLogins(new Date('2026-12-20T10:00:20Z'));
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
   });
 
   it('records nothing when listings-states redirects', async () => {

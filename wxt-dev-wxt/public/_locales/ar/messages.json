@@ -526,7 +526,7 @@
     "message": "إغلاق"
   },
   "healthEpicGetButtonMissing": {
-    "message": "تعذر العثور على زر \"احصل على\" في صفحة لعبة مجانية"
+    "message": "تعذر العثور على زر \"اقتناء\" في صفحة لعبة مجانية"
   },
   "healthEpicCheckoutUnfinished": {
     "message": "لم تكتمل عملية الشراء في Epic؛ ستُعاد المحاولة غدًا"

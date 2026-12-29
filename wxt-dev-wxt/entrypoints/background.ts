@@ -44,6 +44,7 @@ import {
   FAB_CLAIM_ATTEMPTS_KEY,
   FAB_CLAIMED_KEY,
   FAB_FREE_PAGE_URL,
+  FAB_ACCOUNT_URL,
   FAB_GAMES_KEY,
   fabListingLink,
   fabListingsStatesUrl,
@@ -3551,10 +3552,10 @@ export const background = {
     }
   },
 
-  // The claim tab's first call, for one asset: only a 200 proves the worker's request carried the session.
+  // The claim tab's first call, for one asset (the account call while none is known): only a 200 proves the worker's request carried the session.
   // Uncached and unfollowed, as in the tab, so an old answer or a redirect's page can't pass for that 200.
-  async recheckFabSignIn(uid: string) {
-    const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include", cache: "no-store", redirect: "manual" });
+  async recheckFabSignIn(uid: string | null) {
+    const response = await this.fetchStore(uid ? fabListingsStatesUrl(uid) : FAB_ACCOUNT_URL, { credentials: "include", cache: "no-store", redirect: "manual" });
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 200) await recordLoginState(Platforms.Fab, true);
   },
@@ -3584,7 +3585,7 @@ export const background = {
         // Any listing answers: a claimed one stands in while nothing is listed.
         const uid = firstFabListingUid(await getStorageItem<unknown>(FAB_GAMES_KEY))
             ?? firstFabListingUid(await getStorageItem<unknown>(CLAIM_HISTORY_KEY));
-        if (uid) await this.recheckFabSignIn(uid);
+        await this.recheckFabSignIn(uid);
       }],
       [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
         // Any answer but a 401 means the session went along.

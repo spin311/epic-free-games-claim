@@ -4,7 +4,7 @@
 // (epic.pdp.content_gate.region.title, epic.pdp.content_gate.error.title, epic.purchase.action.add_to_library,
 // which the checkout shows in lower case: "Add to library", Turkish "Kütüphaneye ekle", #391);
 // In Library, Loading and Buy Now on Dec 15 2026. A signed-in account's page can come in the account's
-// language despite ?lang=en-US (#189, #193, #302).
+// language despite ?lang=en-US (#189, #193, #302). '取得' and '加入資料庫' are the browser's own translation (#540).
 export interface EpicLabels {
     get: ReadonlySet<string>;
     owned: ReadonlySet<string>;
@@ -61,7 +61,7 @@ export function isPaidOrderLabel(labels: EpicLabels, text: string): boolean {
 export const BUILT_IN_EPIC_LABELS: EpicLabels = {
     get: labelSet([
         'Get', 'اقتناء', 'Holen', 'Obtener', 'Obtenir', 'Ottieni', '入手', '받기', 'Zdobądź', 'Obter',
-        'Получить', 'ดาวน์โหลด', 'Al', '获取', '獲取',
+        'Получить', 'ดาวน์โหลด', 'Al', '获取', '獲取', '取得',
     ]),
     owned: labelSet([
         'In Library', 'في المكتبة', 'In der Bibliothek', 'In Bibliothek', 'En la biblioteca', 'En biblioteca',
@@ -100,7 +100,7 @@ export const BUILT_IN_EPIC_LABELS: EpicLabels = {
     freeOrder: labelSet([
         'Add to Library', 'أضف إلى المكتبة', 'Zur Bibliothek hinzufügen', 'Añadir a la biblioteca', 'Agregar a la biblioteca',
         'Ajouter à la bibliothèque', 'Aggiungi alla libreria', 'ライブラリに追加', '라이브러리에 추가', 'Dodaj do biblioteki',
-        'Adicionar à Biblioteca', 'Добавить в библиотеку', 'เพิ่มไปยังไลบรารี', 'Kütüphaneye Ekle', '添加到库', '新增至收藏庫',
+        'Adicionar à Biblioteca', 'Добавить в библиотеку', 'เพิ่มไปยังไลบรารี', 'Kütüphaneye Ekle', '添加到库', '新增至收藏庫', '加入資料庫',
     ]),
     paidOrder: labelSet([
         'place order', 'place your order', 'complete order', 'pay now', 'purchase', 'complete purchase', 'confirm purchase',

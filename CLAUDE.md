@@ -252,7 +252,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
     one free asset on fab.com and accept the agreement Fab shows, its main button opens the free page
     (`healthOpenFab`) and reporting is the line under it. Its log line names the failed call (`accept 403`).
   - Sign-in: `recheckLogins` asks `listings-states` (`recheckFabSignIn`) for one listed asset, or with nothing listed
-    one from `claimHistory`, and records only a 200 (`true`): the request skips the cache and doesn't follow a
+    one from `claimHistory`, else (a fresh install, #541) `/i/users/me`, and records only a 200 (`true`): the request skips the cache and doesn't follow a
     redirect (`opaqueredirect`, status 0), like the tab's calls. Fab's
     problem report section adds `licence professional|personal` to its line. `handleFabSwitchOn` (from
     `storage.onChanged`, since Firefox's popup closes on the permission prompt) adds Fab to `visiblePlatforms` and
