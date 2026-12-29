@@ -668,6 +668,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Zezwól na dostęp do $STORES$, aby rozszerzenie mogło znajdować i odbierać tam darmowe gry.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon przekierowuje Cię do $HOST$. $BUTTON$, aby można było odbierać tam gry Prime Gaming.",
     "placeholders": {

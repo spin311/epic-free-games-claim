@@ -12,6 +12,7 @@ import ReviewPrompt from "@/entrypoints/components/ReviewPrompt.tsx";
 import SponsorMilestonePrompt from "@/entrypoints/components/SponsorMilestonePrompt.tsx";
 import WelcomeCard from "@/entrypoints/components/WelcomeCard.tsx";
 import WhatsNewCard from "@/entrypoints/components/WhatsNewCard.tsx";
+import SiteAccessNotice from "@/entrypoints/components/SiteAccessNotice.tsx";
 import SignInNotice from "@/entrypoints/components/SignInNotice.tsx";
 import PendingRedemptions from "@/entrypoints/components/PendingRedemptions.tsx";
 import {hidesDonateButton} from "@/entrypoints/utils/sponsorPrompt.ts";
@@ -23,6 +24,7 @@ import {cardImageUrl} from "@/entrypoints/utils/cardImage.ts";
 import {readVisiblePlatforms, VISIBLE_PLATFORMS_KEY} from "@/entrypoints/utils/platformFilter.ts";
 import {useHiddenGames} from "@/entrypoints/hooks/useHiddenGames.ts";
 import {shownInFreeGames} from "@/entrypoints/utils/hiddenGames.ts";
+import {isSafari} from "@/entrypoints/utils/safari.ts";
 import {t, tPlural} from "@/entrypoints/utils/i18n.ts";
 
 function App() {
@@ -59,6 +61,7 @@ function App() {
             {choice === 'whatsNew' && <WhatsNewCard claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'review' && <ReviewPrompt claimedCount={claimedCount} onAnswered={answered}/>}
             {choice === 'sponsor' && <SponsorMilestonePrompt claimedCount={claimedCount} onAnswered={answered}/>}
+            {isSafari() && <SiteAccessNotice/>}
             <SignInNotice/>
             <PendingRedemptions/>
             <nav className="tabs" aria-label={t("tabsLabel")}>

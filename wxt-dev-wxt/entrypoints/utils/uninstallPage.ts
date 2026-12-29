@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { getStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { logError } from "@/entrypoints/utils/activityLog.ts";
+import { isSafari } from "@/entrypoints/utils/safari.ts";
 import { buildUninstallUrl, detectBrowser } from "@/entrypoints/utils/lifecycleUrls.ts";
 
 export const INSTALLED_ON_KEY = "installedOn";
@@ -9,6 +10,8 @@ const EXTENSION_NAME = "Free Game Claimer";
 // Best effort: a browser that refuses must not stop install, update or startup. Firefox
 // forgets the address on restart, so startup sets it again.
 export async function setUninstallPage(): Promise<void> {
+  // Safari removes an extension with its app and opens no page.
+  if (isSafari()) return;
   try {
     const installedOn = await getStorageItem<string>(INSTALLED_ON_KEY);
     await browser.runtime.setUninstallURL(buildUninstallUrl({

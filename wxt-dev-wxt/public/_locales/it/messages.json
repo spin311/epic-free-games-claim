@@ -614,6 +614,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Consenti l'accesso a $STORES$ perché l'estensione possa trovare e riscattare lì i giochi gratuiti.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon ti manda su $HOST$. $BUTTON$ per poter riscattare lì i giochi di Prime Gaming.",
     "placeholders": {

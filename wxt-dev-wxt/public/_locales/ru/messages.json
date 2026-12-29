@@ -670,6 +670,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Разрешите доступ к $STORES$, чтобы расширение могло находить и забирать там бесплатные игры.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon перенаправляет вас на $HOST$. $BUTTON$, чтобы там можно было забирать игры Prime Gaming.",
     "placeholders": {

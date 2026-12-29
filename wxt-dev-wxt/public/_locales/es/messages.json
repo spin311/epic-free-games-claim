@@ -614,6 +614,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Permite el acceso a $STORES$ para que la extensión pueda encontrar y reclamar juegos gratis ahí.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon te envía a $HOST$. $BUTTON$ para poder reclamar ahí los juegos de Prime Gaming.",
     "placeholders": {

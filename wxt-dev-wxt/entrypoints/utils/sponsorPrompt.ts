@@ -4,7 +4,11 @@ import {
     type ReviewEnv,
 } from "@/entrypoints/utils/reviewPrompt.ts";
 import {shouldShowWhatsNew, WHATS_NEW_VERSION} from "@/entrypoints/utils/whatsNew.ts";
+import {isSafari} from "@/entrypoints/utils/safari.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
+
+// The App Store's rule 4.4 allows no marketing in an extension.
+const mayAskForDonations = (): boolean => !isSafari();
 
 export type SponsorPromptAnswer = 'clicked' | 'dismissed';
 export type PromptChoice = 'welcome' | 'whatsNew' | 'review' | 'sponsor' | null;
@@ -69,6 +73,7 @@ function isIgnored(firstShown: unknown, card: string, now: number, afterMs = PRO
 // Unanswered, it shows for two weeks. After that or an answer it comes back once enough time
 // has passed and the extension has claimed enough new games, so an unused one never asks again.
 function isSponsorDue({claimedCount, sponsorAnswer, sponsorAnsweredAt, sponsorClaimed, firstShown, now}: PromptState): boolean {
+    if (!mayAskForDonations()) return false;
     if (!Number.isFinite(claimedCount) || claimedCount < SPONSOR_PROMPT_MIN_CLAIMED) return false;
     const isAnswered = isSponsorPromptAnswer(sponsorAnswer);
     const answeredAt = isPastTime(sponsorAnsweredAt, now) ? sponsorAnsweredAt : null;
@@ -107,11 +112,12 @@ function isWithinGap(answeredAt: unknown, now: number): boolean {
 
 /** Whether What's new has its own Donate link: not for someone it has hardly claimed for yet. */
 export function whatsNewHasDonate(claimedCount: number): boolean {
-    return claimedCount >= SPONSOR_PROMPT_MIN_CLAIMED;
+    return mayAskForDonations() && claimedCount >= SPONSOR_PROMPT_MIN_CLAIMED;
 }
 
 /** The header's Donate button makes way for a card with its own, another ask and a new user's welcome. */
 export function hidesDonateButton(choice: PromptChoice | undefined, claimedCount: number): boolean {
+    if (!mayAskForDonations()) return true;
     if (choice === 'whatsNew') return whatsNewHasDonate(claimedCount);
     return choice !== null;
 }

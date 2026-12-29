@@ -677,6 +677,13 @@
       "date": { "content": "$2", "example": "11/14/2026" }
     }
   },
+  "siteAccessNotice": {
+    "message": "Allow access to $STORES$ so the extension can find and claim free games there.",
+    "description": "Popup in Safari, above the tabs: Safari lets an extension use no site until the user allows it. $STORES$ is Epic Games, Steam or both, and a button labelled \"Allow access\" follows.",
+    "placeholders": {
+      "stores": { "content": "$1", "example": "Epic Games, Steam" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon sends you to $HOST$. $BUTTON$ so Prime Gaming games can be claimed there.",
     "description": "Settings, under Prime Gaming: Amazon sends this user to their country's Prime Gaming site, which the extension needs permission for. $BUTTON$ is a button labelled with primeRegionalAccessButton: put it where the sentence needs it.",

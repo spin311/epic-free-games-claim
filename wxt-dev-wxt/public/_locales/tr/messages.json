@@ -616,6 +616,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Uzantının ücretsiz oyunları bulup alabilmesi için $STORES$ erişimine izin verin.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon sizi $HOST$ adresine yönlendiriyor. Uzantının bu siteden Prime Gaming oyunlarını alabilmesi için erişim izni gerekiyor. $BUTTON$",
     "placeholders": {

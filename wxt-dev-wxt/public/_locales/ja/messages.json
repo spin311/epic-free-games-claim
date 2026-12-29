@@ -616,6 +616,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "拡張機能が無料ゲームを見つけて入手できるように、$STORES$ へのアクセスを許可してください。",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon は $HOST$ に転送します。そこで Prime Gaming のゲームを入手するには、$BUTTON$してください。",
     "placeholders": {

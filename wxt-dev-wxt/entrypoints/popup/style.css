@@ -60,12 +60,12 @@ body {
   overflow-y: auto;
 }
 
-/* Firefox for Android (main.tsx sets the class): fill the screen, scroll the page. */
-.android body {
+/* Firefox for Android and Safari on iPhone (main.tsx sets the class): fill the screen, scroll the page. */
+.phone body {
   width: auto;
 }
 
-.android #root {
+.phone #root {
   max-height: none;
 }
 

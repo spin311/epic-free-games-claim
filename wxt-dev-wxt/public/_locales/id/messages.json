@@ -616,6 +616,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Izinkan akses ke $STORES$ supaya ekstensi bisa menemukan dan meng-claim game gratis di sana.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon mengarahkan kamu ke $HOST$. $BUTTON$ supaya game Prime Gaming bisa di-claim di sana.",
     "placeholders": {

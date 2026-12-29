@@ -670,6 +670,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Dovolite dostop do $STORES$, da bo razširitev tam lahko našla in prevzela brezplačne igre.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon vas preusmeri na $HOST$. $BUTTON$, da je mogoče tam prevzemati igre Prime Gaming.",
     "placeholders": {

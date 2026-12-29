@@ -614,6 +614,12 @@
       }
     }
   },
+  "siteAccessNotice": {
+    "message": "Cho phép truy cập $STORES$ để tiện ích có thể tìm và nhận game miễn phí ở đó.",
+    "placeholders": {
+      "stores": { "content": "$1" }
+    }
+  },
   "primeRegionalAccess": {
     "message": "Amazon chuyển bạn đến $HOST$. $BUTTON$ để có thể nhận game Prime Gaming ở đó.",
     "placeholders": {

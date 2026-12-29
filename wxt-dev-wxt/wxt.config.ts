@@ -1,9 +1,10 @@
 import { defineConfig } from 'wxt';
-import { copyFile, rm } from 'node:fs/promises';
+import { copyFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 // Relative imports: the config loads outside Vite, so the `@/` alias isn't set up yet.
 import { withOptionalHostAccess } from './entrypoints/utils/optionalAccess.ts';
+import { toSafariCatalog } from './entrypoints/utils/safariCatalog.ts';
 import { RUNTIME_CONTENT_SCRIPT_MATCHES } from './entrypoints/utils/runtimeContentScripts.ts';
 
 // WXT's manifest type predates Mozilla's data_collection_permissions, so the
@@ -28,6 +29,9 @@ const GECKO_SETTINGS: GeckoSettings = {
   },
 };
 
+// Declared for Safari only: the popup asks for them there, and Safari grants no undeclared host.
+const EPIC_PAGE_HOSTS = ['https://store.epicgames.com/*', 'https://www.epicgames.com/*'];
+
 export default defineConfig({
   outDir: "dist",
   modules: ['@wxt-dev/module-react'],
@@ -44,15 +48,15 @@ export default defineConfig({
   vite: () => ({
     esbuild: { legalComments: 'inline' },
   }),
-  manifest: {
+  manifest: ({ browser }) => ({
     // localeParity.test.ts checks every catalog, including the name's 45-character limit on
     // addons.mozilla.org.
     default_locale: 'en',
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     permissions: ['storage', "tabs", "scripting", "alarms", "declarativeNetRequestWithHostAccess"],
-    // Asked for when the user turns on NotifySwitch.
-    optional_permissions: ['notifications'],
+    // Asked for when the user turns on NotifySwitch. Safari has no notifications API.
+    ...(browser !== 'safari' && { optional_permissions: ['notifications'] }),
     // Never add one: Chrome disables an extension on update until the user approves a new
     // install-time host. Every other host is optional, requested from the popup.
     host_permissions: [
@@ -65,13 +69,20 @@ export default defineConfig({
       // general extension support there.
       gecko_android: { strict_min_version: '120.0' },
     },
-  },
+  }),
   hooks: {
     'zip:sources:start': async (wxt) => {
       await copyFile(join(wxt.config.root, '..', 'LICENSE'), join(wxt.config.root, 'LICENSE'));
     },
     'zip:sources:done': async (wxt) => {
       await rm(join(wxt.config.root, 'LICENSE'), { force: true });
+    },
+    'build:publicAssets': async (wxt, files) => {
+      if (wxt.config.browser !== 'safari') return;
+      for (const [index, file] of files.entries()) {
+        if (!('absoluteSrc' in file) || !file.relativeDest.endsWith('messages.json')) continue;
+        files[index] = { relativeDest: file.relativeDest, contents: toSafariCatalog(await readFile(file.absoluteSrc, 'utf8')) };
+      }
     },
     'build:done': async (wxt) => {
       // In the sources zip (where reviewers rebuild) LICENSE sits in the root;
@@ -85,6 +96,9 @@ export default defineConfig({
     // hook's contract is to edit the manifest it's handed, hence the assign.
     'build:manifestGenerated': (wxt, manifest) => {
       Object.assign(manifest, withOptionalHostAccess(manifest, wxt.config.manifestVersion, RUNTIME_CONTENT_SCRIPT_MATCHES));
+      if (wxt.config.browser === 'safari') {
+        manifest.host_permissions = [...(manifest.host_permissions ?? []), ...EPIC_PAGE_HOSTS];
+      }
     },
   },
 });

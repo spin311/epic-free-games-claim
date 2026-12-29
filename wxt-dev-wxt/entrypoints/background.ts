@@ -1,3 +1,4 @@
+import { INSTALL_STORE_ORIGINS, isSafari } from "@/entrypoints/utils/safari.ts";
 import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {getStorageItem, getStorageItems, setStorageItem, setStorageItems} from "@/entrypoints/hooks/useStorage.ts";
 import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} from "@/entrypoints/utils/platformFilter.ts";
@@ -500,6 +501,7 @@ export const background = {
       void this.completePendingAccessRequest();
       void this.completePendingNotificationsRequest();
       void this.handleLunaSiteGranted(added);
+      if (isSafari()) void this.handleEpicSiteGranted(added);
     });
     browser.permissions.onRemoved.addListener(() => void this.syncContentScripts());
 
@@ -1055,7 +1057,8 @@ export const background = {
   },
 
   // The switch alone isn't enough: the permission can be taken back in the browser's settings.
-  mayNotify(): Promise<boolean> {
+  async mayNotify(): Promise<boolean> {
+    if (isSafari()) return false;
     return browser.permissions.contains({ permissions: [NOTIFICATIONS_PERMISSION] });
   },
 
@@ -2345,6 +2348,13 @@ export const background = {
       console.error("Could not list Epic's games after install:", e);
       await logError("listGamesAfterInstall", e);
     }
+  },
+
+  // Safari grants no site at install, so the install listing found nothing.
+  async handleEpicSiteGranted(added: Browser.permissions.Permissions): Promise<void> {
+    const epicOrigins = INSTALL_STORE_ORIGINS[Platforms.Epic];
+    if (this.isRunInProgress || !added.origins?.some((origin) => epicOrigins.includes(origin))) return;
+    await this.listGamesAfterInstall();
   },
 
   // Separate so tests can shorten it.
