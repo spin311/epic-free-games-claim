@@ -604,7 +604,7 @@
     }
   },
   "indieGalaSteamKeyOwned": {
-    "message": "Steam key sudah punya: $GAME$ ($DATE$)",
+    "message": "Steam key sudah dimiliki: $GAME$ ($DATE$)",
     "placeholders": {
       "game": {
         "content": "$1",
@@ -699,7 +699,7 @@
     "message": "Claim"
   },
   "gameClaimStarted": {
-    "message": "Mulai"
+    "message": "Dimulai"
   },
   "gameFreeUntil": {
     "message": "Gratis sampai $DATE$",
@@ -898,7 +898,7 @@
     "message": "Oke"
   },
   "whatsNewReadMore": {
-    "message": "Baca lagi"
+    "message": "Selengkapnya"
   },
   "welcomeTitle": {
     "message": "Cara kerja Free Game Claimer"
@@ -952,7 +952,7 @@
     "message": "Off"
   },
   "skipAiDisclosed": {
-    "message": "AI disclosure generatif"
+    "message": "Disclosure AI generatif"
   },
   "skipMature": {
     "message": "Konten dewasa"
