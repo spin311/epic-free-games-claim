@@ -6,6 +6,19 @@ import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts
 // When a claim tab last tried each listed game, by link.
 export const STEAM_CLAIM_ATTEMPTS_KEY = "steamClaimAttempts";
 
+// When Steam last refused the search page (403), until it answers again.
+export const STEAM_REFUSED_AT_KEY = "steamRefusedAt";
+// Asking on may prolong a block of the user's address. Under a day, so a daily run at a fixed hour isn't
+// skipped for starting a few seconds short of 24 hours.
+const STEAM_REFUSAL_PAUSE_MS = 23 * 60 * 60_000;
+
+// The time the pause ends, or null when Steam may be asked. An unreadable or future time never pauses.
+export function steamPausedUntil(refusedAt: unknown, now: Date): Date | null {
+  const refused = typeof refusedAt === "string" ? Date.parse(refusedAt) : NaN;
+  const age = now.getTime() - refused;
+  return age >= 0 && age < STEAM_REFUSAL_PAUSE_MS ? new Date(refused + STEAM_REFUSAL_PAUSE_MS) : null;
+}
+
 export const STEAM_GAMES_URL =
     "https://store.steampowered.com/search/?sort_by=Price_ASC&maxprice=free&category1=998&specials=1&ndl=1";
 

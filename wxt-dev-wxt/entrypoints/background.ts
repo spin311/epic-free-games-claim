@@ -14,6 +14,8 @@ import {
   parseSteamFreeGames,
   parseSteamLoginState,
   STEAM_CLAIM_ATTEMPTS_KEY,
+  STEAM_REFUSED_AT_KEY,
+  steamPausedUntil,
   STEAM_GAMES_URL,
 } from "@/entrypoints/utils/steamGames.ts";
 import {
@@ -846,7 +848,7 @@ export const background = {
 
   async runOtherStores(checks: OtherStoreChecks, force: boolean, shouldClaim: () => Promise<boolean>) {
     const { claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
-    await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
+    if (claimSteam) await this.checkSteam(force, shouldClaim);
     if (claimFab) await this.runStoreCheck(Platforms.Fab, true, async () => this.getFabGamesList(await shouldClaim(), force));
     // Skipped entirely when off: unlike the other stores' public APIs, GOG's
     // needs the user's session and can fail (signed out, transport errors).
@@ -880,6 +882,25 @@ export const background = {
     }
   },
 
+  // `force` ("Claim now") asks Steam even during the pause a refusal starts.
+  async checkSteam(force: boolean, shouldClaim: () => Promise<boolean>) {
+    const refusedAt = await getStorageItem<unknown>(STEAM_REFUSED_AT_KEY);
+    const pausedUntil = force ? null : steamPausedUntil(refusedAt, new Date());
+    if (pausedUntil) {
+      await logActivityUnlessRecent(`${Platforms.Steam}: refused a check, so not asked again before ${pausedUntil.toISOString()}`, SKIP_LOG_REPEAT_MS);
+      return;
+    }
+    await this.runStoreCheck(Platforms.Steam, true, async () => {
+      try {
+        await this.getSteamGamesList(await shouldClaim(), force);
+      } catch (e) {
+        if (e instanceof StoreRefusedError) await setStorageItem(STEAM_REFUSED_AT_KEY, new Date().toISOString());
+        throw e;
+      }
+      if (refusedAt != null) await setStorageItem(STEAM_REFUSED_AT_KEY, null);
+    }, STEAM_GAMES_URL);
+  },
+
   // Health is recorded only while the store is on: the popup shows nothing for
   // one that's off. A failed fallback tab must not abort the other stores' checks.
   async runStoreCheck(platform: Platforms, isEnabled: boolean, check: () => Promise<void>, fallbackUrl?: string) {
@@ -893,7 +914,9 @@ export const background = {
       }
       await this.recordStoreFailure(platform, e);
       // A page that can't load offline would only add a dead tab; one that refused the worker may still load.
-      if (!fallbackUrl || (classifyFailure(e) === "network" && !(e instanceof StoreRefusedError))) return;
+      // Not Steam's: its refusal is likely a block on the user's address, which one more request may prolong.
+      const mayLoadInTab = e instanceof StoreRefusedError && platform !== Platforms.Steam;
+      if (!fallbackUrl || (classifyFailure(e) === "network" && !mayLoadInTab)) return;
       try {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
