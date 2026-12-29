@@ -81,23 +81,3 @@ export async function submitRedeemCode(
     }
     return "not-redeemed";
 }
-
-// Our own markers, not the redeem pages': they carry the code (and the title, for the pending list)
-// across the cross-origin navigation to the redeem page's content script.
-export const REDEEM_CODE_PARAM = "extCode";
-export const REDEEM_TITLE_PARAM = "extTitle";
-
-export function extractRedeemCodeParam(search: string): string | null {
-    return new URLSearchParams(search).get(REDEEM_CODE_PARAM);
-}
-
-export function extractRedeemTitleParam(search: string): string | null {
-    return new URLSearchParams(search).get(REDEEM_TITLE_PARAM);
-}
-
-export function appendRedeemParams(baseUrl: string, code: string, title?: string): string {
-    const url = new URL(baseUrl);
-    url.searchParams.set(REDEEM_CODE_PARAM, code);
-    if (title) url.searchParams.set(REDEEM_TITLE_PARAM, title);
-    return url.toString();
-}

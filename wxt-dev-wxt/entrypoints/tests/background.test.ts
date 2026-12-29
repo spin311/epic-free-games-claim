@@ -4454,6 +4454,36 @@ describe('optional host access', () => {
     expect(claimed).toEqual([['Internal', 'Hue', 'Doom']]);
   });
 
+  it('claimFreeGames opens no address outside the game\'s own store', async () => {
+    const runner = Object.create(background);
+    withAccess(runner, ['gog', 'indieGala', 'primeGaming']);
+    runner.claimGames = vi.fn(async () => {});
+    runner.claimIndieGalaFreebies = vi.fn(async () => {});
+    const link = 'https://evil.example/';
+
+    await runner.handleMessage({
+      target: 'background',
+      action: 'claimFreeGames',
+      data: { loggedIn: true, freeGames: [...[Platforms.GOG, Platforms.PrimeGaming, Platforms.IndieGala, Platforms.Steam].map((platform) => ({ title: 'A', platform, link, img: '' })), null] },
+    });
+
+    expect(runner.claimGames).not.toHaveBeenCalled();
+    expect(runner.claimIndieGalaFreebies).not.toHaveBeenCalled();
+    expect(await getStorageItem('indieGalaGames')).toBeNull();
+  });
+
+  it.each([
+    ['a store page', 'https://www.gog.com/en/', 0],
+    ['the popup', fakeBrowser.runtime.getURL('/popup.html' as never), 1],
+  ])('takes a claim request from %s: %s', async (_from, url, runs) => {
+    const runner = Object.create(background);
+    runner.getFreeGamesList = vi.fn(async () => {});
+
+    await runner.handleMessage({ target: 'background', action: 'claim' }, { url } as never);
+
+    expect(runner.getFreeGamesList).toHaveBeenCalledTimes(runs);
+  });
+
   it('claimFreeGames claims nothing from Prime Gaming once its own access is gone', async () => {
     const runner = Object.create(background);
     withAccess(runner, []);

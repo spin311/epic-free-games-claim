@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  buildRedeemUrl,
-  extractRedeemCodeParam,
   GOG_CLAIM_URL,
   GOG_HOME_URL,
   GOG_HOMEPAGE_URL,
@@ -22,35 +20,6 @@ import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
 import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
 import { fakeBrowser } from 'wxt/testing';
-
-describe('buildRedeemUrl', () => {
-  it('builds a gog.com/redeem URL carrying the code as a query param', () => {
-    expect(buildRedeemUrl('YRXG7D62AF07ADCE5B'))
-      .toBe(`${GOG_REDEEM_URL}?extCode=YRXG7D62AF07ADCE5B`);
-  });
-
-  it('also carries the title as a query param when given', () => {
-    const url = new URL(buildRedeemUrl('YRXG7D62AF07ADCE5B', 'DOOM + DOOM II'));
-    expect(url.searchParams.get('extTitle')).toBe('DOOM + DOOM II');
-  });
-
-  // A bare /redeem follows the gog_lc cookie's language; /en/redeem is always English.
-  it('opens the English redeem page, whatever language the account uses', () => {
-    const url = new URL(buildRedeemUrl('YRXG7D62AF07ADCE5B'));
-    expect(`${url.origin}${url.pathname}`).toBe('https://www.gog.com/en/redeem');
-  });
-});
-
-describe('extractRedeemCodeParam', () => {
-  it('reads the code back out of the query string', () => {
-    expect(extractRedeemCodeParam('?extCode=YRXG7D62AF07ADCE5B')).toBe('YRXG7D62AF07ADCE5B');
-  });
-
-  it('returns null when the param is absent', () => {
-    expect(extractRedeemCodeParam('')).toBeNull();
-    expect(extractRedeemCodeParam('?other=1')).toBeNull();
-  });
-});
 
 // The helpers only touch these members.
 function response(status: number, body: unknown, ok = status >= 200 && status < 300) {

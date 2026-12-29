@@ -4,13 +4,12 @@ import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
 import {
-    extractRedeemCodeParam,
-    extractRedeemTitleParam,
     findButtonByAnyText,
     findInputByHint,
     setControlledInputValue,
     submitRedeemCode,
 } from "@/entrypoints/utils/redeemCode.ts";
+import {readRedeemCode} from "@/entrypoints/utils/redeemHandoff.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {realClick, wait, waitForMatch, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
@@ -40,18 +39,19 @@ export default defineContentScript({
         }
 
         if (location.hostname === 'account.microsoft.com') {
-            void stashCodeFromUrl();
+            void stashHandedOverCode();
         } else if (isMicrosoftRedeemFrame(location.pathname)) {
             void redeemStashedCode();
         }
 
-        async function stashCodeFromUrl() {
-            const code = extractRedeemCodeParam(location.search);
-            if (!code) return;
-            const title = extractRedeemTitleParam(location.search) ?? "Windows game";
+        async function stashHandedOverCode() {
+            const redeemUrl = location.href;
+            const handedOver = await readRedeemCode("Windows", redeemUrl);
+            if (!handedOver) return;
+            const { code, title } = handedOver;
             const earlier = await getStorageItem<StashedRedeemCode>(PENDING_CODE_STORAGE_KEY);
             if (earlier?.code && earlier.code !== code) await keepForUser(earlier);
-            const stashed: StashedRedeemCode = { code, title, redeemUrl: location.href, stashedAt: Date.now() };
+            const stashed: StashedRedeemCode = { code, title, redeemUrl, stashedAt: Date.now() };
             await setStorageItem(PENDING_CODE_STORAGE_KEY, stashed);
         }
 
@@ -105,9 +105,9 @@ export default defineContentScript({
                 );
 
                 if (outcome === "redeemed") {
-                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "Microsoft Store"});
-                    // Clears an earlier failed attempt's entry for this code.
+                    // First, so the badge the claim updates doesn't count a waiting code.
                     await removePendingRedemption(code);
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "Microsoft Store"});
                     await closeCurrentTab();
                     return;
                 }

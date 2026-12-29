@@ -144,6 +144,11 @@ describe('readPendingRedemption', () => {
         expect(readPendingRedemption(value)).toBeNull();
     });
 
+    it.each(['javascript:alert(1)', 'http://www.gog.com/redeem', 'not a link'])('keeps a code without its link (%s)', (redeemUrl) => {
+        expect(readPendingRedemption(makeEntry({ redeemUrl }))).toEqual(makeEntry({ redeemUrl: '' }));
+        expect(readPendingRedemption(makeEntry({ code: '', redeemUrl }))).toBeNull();
+    });
+
     it('drops a reason key no message has', () => {
         expect(readPendingRedemption({ ...makeEntry(), reasonKey: 'madeUp' })).toEqual(makeEntry());
     });

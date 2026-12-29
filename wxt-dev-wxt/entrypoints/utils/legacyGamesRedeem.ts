@@ -1,5 +1,3 @@
-import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
-
 // A Prime Gaming offer with a "-legacy" claim slug reveals a one-time code, redeemed with an email
 // address on a per-game promo.legacygames.com page.
 
@@ -55,10 +53,6 @@ export function findLegacyRedeemUrl(doc: Document, claimPageUrl: string): string
     const slug = new URL(claimPageUrl).pathname.split("/claims/")[1]?.split("/dp/")[0] ?? "";
     if (!slug.endsWith("-legacy")) return null;
     return `${LEGACY_PROMO_ORIGIN}/${slug.slice(0, -"-legacy".length)}-luna/`;
-}
-
-export function buildLegacyRedeemUrl(promoUrl: string, code: string, title?: string): string {
-    return appendRedeemParams(promoUrl, code, title);
 }
 
 export function findLegacyRedeemForm(doc: Document): LegacyRedeemForm | null {

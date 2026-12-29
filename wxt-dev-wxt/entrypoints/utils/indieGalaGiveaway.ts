@@ -2,6 +2,7 @@ import { parse } from 'node-html-parser';
 import { assertStoreOk, NetworkError } from "@/entrypoints/utils/network.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { isStoreListingLink } from "@/entrypoints/utils/storeLinks.ts";
 import { LoginState, readIndieGalaLoginState } from "@/entrypoints/utils/loginState.ts";
 
 export const INDIEGALA_FREEBIES_URL = "https://freebies.indiegala.com/";
@@ -41,7 +42,7 @@ export function parseFreebiesList(html: string): IndieGalaFreebie[] {
     const img = card.querySelector('img')?.getAttribute('data-img-src') ?? '';
     const productId = img ? extractProductId(img) : null;
 
-    if (!slug || !title || !productId) continue;
+    if (!slug || !title || !productId || !isStoreListingLink(Platforms.IndieGala, href)) continue;
 
     results.push({
       productId,

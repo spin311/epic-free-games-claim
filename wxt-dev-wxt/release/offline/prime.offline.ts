@@ -82,6 +82,27 @@ describe.concurrent('Prime Gaming', () => {
     expect(await pendingCodes(chrome)).toEqual([]);
   });
 
+  // On the old code each planted link was redeemed; the last page redeems a handed-over code, so the script does run.
+  it.for([
+    ['GOG', 'https://www.gog.com/en/redeem', () => gogRedeemStore(), gog.code],
+    ['Windows', 'https://account.microsoft.com/billing/redeem', () => microsoftRedeemStore(), microsoft.code],
+    ['Legacy', 'https://promo.legacygames.com/offline-manor-luna/', () => legacyRedeemStore(), legacy.code],
+  ] as const)('redeems nothing from a link another site made (%s)', async ([platform, page, makeStore, code], test) => {
+    const store = makeStore();
+    const chrome = await openWith(test, [store], 'primeGamingCheck', { primeGamingLegacyEmail: EMAIL });
+    const redeemed = () => ('submissions' in store ? store.submissions.map((form) => form.coupon_code) : store.redeemed);
+    const visit = async (search: string) => (await chrome.context.newPage()).goto(`${page}?${search}`);
+
+    await visit('extCode=PLANTED');
+    await visit('extRedeem=PLANTED');
+    await new Promise((done) => setTimeout(done, TAB_SETTLE_MS));
+    await chrome.store({ pendingRedemptions: [{ code, platform, title: 'A game', redeemUrl: `${page}?extRedeem=known`, addedAt: new Date().toISOString() }] });
+    await visit('extRedeem=known');
+
+    await waitUntil('the listed code to be redeemed', () => redeemed().includes(code));
+    expect(redeemed()).toEqual([code]);
+  });
+
   async function expectCodeKept(chrome: Chrome, entry: Record<string, string>) {
     await waitUntil('the code to be kept', async () => (await pendingCodes(chrome)).length === 1);
     expect(await pendingCodes(chrome)).toEqual([entry]);

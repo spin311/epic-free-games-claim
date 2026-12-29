@@ -17,6 +17,7 @@ export type Stored = Record<string, any>;
 export interface OfflineChrome {
   context: BrowserContext;
   stored(): Promise<Stored>;
+  store(values: Stored): Promise<unknown>;
   claimNow(): Promise<void>;
   // The extension's own check, by its alarm and due now.
   scheduledCheck(): Promise<void>;
@@ -109,6 +110,7 @@ async function controls(
   return {
     context,
     stored,
+    store: (values) => popup.evaluate(`chrome.storage.local.set(${JSON.stringify(values)})`),
     storeTab,
     async claimNow() {
       runsBefore = await finishedRuns();
