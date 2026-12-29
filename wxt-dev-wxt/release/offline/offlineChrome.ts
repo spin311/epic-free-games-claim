@@ -7,6 +7,8 @@ import { backgroundCrashes, builtManifest, CHROME_BUILD } from '../browsers';
 import { type FakeStore, startStoreServer } from './storeServer';
 
 const POLL_MS = 500;
+// ALARM_NAME in entrypoints/utils/scheduling.ts.
+const CHECK_ALARM = 'checkFreeGames';
 const ALL_STORES_OFF = { epicCheck: false, steamCheck: false, gogCheck: false, indieGalaCheck: false, primeGamingCheck: false };
 
 type StoreFlag = keyof typeof ALL_STORES_OFF;
@@ -16,7 +18,9 @@ export interface OfflineChrome {
   context: BrowserContext;
   stored(): Promise<Stored>;
   claimNow(): Promise<void>;
-  // The end of the run the last `claimNow` started.
+  // The extension's own check, by its alarm and due now.
+  scheduledCheck(): Promise<void>;
+  // The end of the run the last `claimNow` or `scheduledCheck` started.
   runEnd(timeoutMs?: number): Promise<Stored>;
   claims(): Promise<{ count: number; titles: string[] }>;
   tabClosed(urlPart: string): Promise<unknown>;
@@ -109,6 +113,11 @@ async function controls(
     async claimNow() {
       runsBefore = await finishedRuns();
       await popup.getByRole('button', { name: 'Claim now', exact: true }).first().click();
+    },
+    async scheduledCheck() {
+      runsBefore = await finishedRuns();
+      await popup.evaluate(`chrome.storage.local.set({ active: true, lastOpened: '2026-01-01T00:00:00.000Z' })
+        .then(() => chrome.alarms.create('${CHECK_ALARM}', { when: Date.now() }))`);
     },
     async runEnd(timeoutMs = 60_000) {
       await waitUntil('the run to end', async () => await finishedRuns() > runsBefore, timeoutMs);
