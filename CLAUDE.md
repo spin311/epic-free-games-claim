@@ -267,6 +267,13 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
 - `microsoft.content.ts` / `legacygames.content.ts` — redeem a Prime Gaming code on that
   store's own page (GOG's lives in `gog.content.ts`); anything that doesn't confirm lands in
   the popup's pending-redemptions list (`PendingRedemptions`, live; its dismiss removes one entry through the background; it sits above the tabs, next to `SignInNotice`)
+  A redeem page acts only on a code the extension handed over (`utils/redeemHandoff.ts`), since any website can link to
+  one: `primegaming.content.ts` puts the code in the pending list first, with a link that carries a random id
+  (`?extRedeem=<id>`), and opens that; `readRedeemCode` gives a page only a code listed for its store under that id
+  (or, for entries saved until 4.4.1, under `?extCode=`). A redeemed code leaves the list before the claim is confirmed
+- Messages and links from store pages: `background.ts`' `POPUP_ACTIONS` are refused from a web page (by the sender's
+  address, since Firefox for Android opens the popup as a tab), and a listed game's link must be on its store's own host
+  (`utils/storeLinks.ts`), so a store that moves to a new host needs it added there
 - `popup/` — React popup UI (`App.tsx`, `main.tsx`)
 - `components/` — React components (Settings, GamesList, GameCard, FrequencySelect, `WelcomeCard`, …).
   Settings' first group: `AutoClaimSwitch` (with `ManualClaimBtn`, "Check now" in list-only mode,

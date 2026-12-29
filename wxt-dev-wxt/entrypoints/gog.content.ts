@@ -6,7 +6,8 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
-import {extractRedeemCodeParam, extractRedeemTitleParam, findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
+import {findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
+import {readRedeemCode} from "@/entrypoints/utils/redeemHandoff.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {realClick, wait, waitForElement, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
@@ -27,7 +28,7 @@ export default defineContentScript({
             return;
         }
 
-        // A GOG-linked Prime Gaming claim lands here with the code in the URL. If Continue never becomes
+        // A GOG-linked Prime Gaming claim lands here with its code handed over (redeemHandoff.ts). If Continue never becomes
         // clickable (a Turnstile challenge, say), the tab stays open for the user.
         void redeemCurrentCode();
         void recordGogSession();
@@ -44,12 +45,12 @@ export default defineContentScript({
         }
 
         async function redeemCurrentCode() {
-            const code = extractRedeemCodeParam(location.search);
-            if (!code) return;
-            const title = extractRedeemTitleParam(location.search) ?? "GOG game";
             // Captured before submitting: GOG's SPA rewrites the URL once Continue is clicked, and the
             // retry link needs the clean one.
             const retryUrl = location.href;
+            const handedOver = await readRedeemCode("GOG", retryUrl);
+            if (!handedOver) return;
+            const { code, title } = handedOver;
 
             try {
                 await waitForPageLoad();
@@ -84,9 +85,9 @@ export default defineContentScript({
                 );
 
                 if (isRedeemed) {
-                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "GOG"});
-                    // Clears an earlier failed attempt's entry for this code.
+                    // First, so the badge the claim updates doesn't count a waiting code.
                     await removePendingRedemption(code);
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "GOG"});
                     await closeCurrentTab();
                     return;
                 }

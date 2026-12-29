@@ -1,6 +1,7 @@
 import {parse} from 'node-html-parser';
 import {FreeGame, GameTraits} from "@/entrypoints/types/freeGame.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
+import {isStoreListingLink} from "@/entrypoints/utils/storeLinks.ts";
 import {LoginState, readSteamLoginState} from "@/entrypoints/utils/loginState.ts";
 
 // When a claim tab last tried each listed game, by link.
@@ -100,9 +101,10 @@ export function parseSteamFreeGames(html: string): FreeGame[] | null {
         imgEl?.getAttribute('data-lazy')?.trim() ||
         '';
 
-    if (href && title && !isPricedSearchRow(node)) {
+    const link = withoutQuery(resolveUrl(href));
+    if (title && isStoreListingLink(Platforms.Steam, link) && !isPricedSearchRow(node)) {
       gamesArr.push({
-        link: withoutQuery(resolveUrl(href)),
+        link,
         img: imgRaw ? resolveUrl(imgRaw) : '',
         title,
         platform: Platforms.Steam,

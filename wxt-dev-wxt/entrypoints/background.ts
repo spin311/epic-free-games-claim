@@ -5,6 +5,7 @@ import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {CLAIM_HISTORY_KEY, parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
 import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
+import {isStoreListingLink} from "@/entrypoints/utils/storeLinks.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {readCounter, withTimeout} from "@/entrypoints/utils/helpers.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
@@ -325,6 +326,16 @@ const RUN_REQUEST_ACTIONS: ReadonlySet<string> = new Set(["claim", "retryEpicCla
 
 export function isRunRequest(request: MessageRequest): boolean {
   return request?.target === "background" && RUN_REQUEST_ACTIONS.has(String(request.action));
+}
+
+// Sent by the popup only: a store page's script never asks for these.
+const POPUP_ACTIONS: ReadonlySet<string> = new Set([
+  "claim", "retryEpicClaim", "dismissHealthWarning", "claimListedGame", "updateFrequency", "updateActive", "recheckLogins",
+]);
+
+// By address, not by tab: Firefox for Android opens the popup as a tab.
+function isFromWebPage(sender?: Browser.runtime.MessageSender): boolean {
+  return sender?.url !== undefined && !sender.url.startsWith(browser.runtime.getURL("/"));
 }
 
 type ClaimStop = "signed out" | "list only";
@@ -1538,6 +1549,7 @@ export const background = {
 
   async handleMessage(request: MessageRequest, sender?: Browser.runtime.MessageSender) {
     if (request.target !== "background") return;
+    if (POPUP_ACTIONS.has(request.action) && isFromWebPage(sender)) return;
 
     if (request.action === "claim") {
       await this.unlessRunning(() => this.getFreeGamesList(true, undefined, "Claim now"));
@@ -1549,7 +1561,8 @@ export const background = {
       await this.claimListedGame(request.data);
     } else if (request.action === "claimFreeGames") {
       // A store page's listing, from runStoreCheck's fallback tab.
-      const listed: FreeGame[] = Array.isArray(request.data?.freeGames) ? request.data.freeGames : [];
+      const sent: FreeGame[] = Array.isArray(request.data?.freeGames) ? request.data.freeGames : [];
+      const listed = sent.filter((game) => isStoreListingLink(game?.platform, game?.link));
       const indieGalaListed = listed.filter((game) => game.platform === Platforms.IndieGala);
       if (indieGalaListed.length > 0) await this.storeIndieGalaList(indieGalaListed);
       const steamListed = listed.filter((game) => game.platform === Platforms.Steam);
@@ -1559,7 +1572,7 @@ export const background = {
       if (steamListed.length > 0) await this.settleRefusedCheck(Platforms.Steam);
       if (request.data?.loggedIn === false) return;
       if (await this.readListOnly()) {
-        const count = Array.isArray(request.data?.freeGames) ? request.data.freeGames.length : 0;
+        const count = listed.length;
         await logActivity(`list only: ${count} ${count === 1 ? "game a store page listed was" : "games a store page listed were"} not claimed`);
         return;
       }

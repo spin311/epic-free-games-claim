@@ -1,6 +1,5 @@
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
-import { appendRedeemParams } from "@/entrypoints/utils/redeemCode.ts";
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
 import type { LoginState } from "@/entrypoints/utils/loginState.ts";
 import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
@@ -17,13 +16,6 @@ export const GOG_REDEEM_URL = "https://www.gog.com/en/redeem";
 // Same-origin; answers {"owned": number[]} for the signed-in account, the one positive
 // signal that a redeem actually landed.
 export const GOG_OWNED_GAMES_URL = "https://www.gog.com/user/data/games";
-
-// The extCode handoff is shared with microsoft.content.ts's redeem flow.
-export { extractRedeemCodeParam } from "@/entrypoints/utils/redeemCode.ts";
-
-export function buildRedeemUrl(code: string, title?: string): string {
-    return appendRedeemParams(GOG_REDEEM_URL, code, title);
-}
 
 const FALLBACK_IMAGE = "/icon/128.png";
 

@@ -3,7 +3,7 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {closeCurrentTab} from "@/entrypoints/utils/contentMessaging.ts";
 import {getStorageItem, setStorageItem} from "@/entrypoints/hooks/useStorage.ts";
-import {extractRedeemCodeParam, extractRedeemTitleParam} from "@/entrypoints/utils/redeemCode.ts";
+import {readRedeemCode} from "@/entrypoints/utils/redeemHandoff.ts";
 import {addPendingRedemption, recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {
     fillLegacyRedeemForm,
@@ -19,11 +19,9 @@ import {
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 import {waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
 
-const DEFAULT_TITLE = "Legacy Games game";
-
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('legacygames');
 
-// The promo page is a plain POST form and the extCode param doesn't survive the POST, so the
+// The promo page is a plain POST form and its address doesn't survive the POST, so the
 // outcome is read from storage where it lands (a per-game legacygames.com page, or the promo page on error).
 export default defineContentScript({
     matches, runAt, allFrames, registration,
@@ -33,13 +31,16 @@ export default defineContentScript({
         }
 
         // Only the promo page has the form.
-        const code = location.hostname === 'promo.legacygames.com' ? extractRedeemCodeParam(location.search) : null;
-        void (code ? redeemCode(code) : resolveSubmission());
+        void start();
 
-        async function redeemCode(code: string) {
-            const title = extractRedeemTitleParam(location.search) ?? DEFAULT_TITLE;
+        async function start() {
             // Reopening this URL reruns the whole flow, so it is the pending entry's "try again" link.
             const redeemUrl = location.href;
+            const handedOver = location.hostname === 'promo.legacygames.com' ? await readRedeemCode("Legacy", redeemUrl) : null;
+            await (handedOver ? redeemCode(handedOver.code, handedOver.title, redeemUrl) : resolveSubmission());
+        }
+
+        async function redeemCode(code: string, title: string, redeemUrl: string) {
 
             try {
                 await waitForPageLoad();
@@ -100,8 +101,9 @@ export default defineContentScript({
                 const remaining = (await readSubmissions()).filter((pending) => pending.code !== submission.code);
                 await setStorageItem(LEGACY_SUBMISSION_STORAGE_KEY, remaining);
                 if (outcome.result === "redeemed") {
-                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title: submission.title, store: "Legacy Games"});
+                    // First, so the badge the claim updates doesn't count a waiting code.
                     await removePendingRedemption(submission.code);
+                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title: submission.title, store: "Legacy Games"});
                     await closeCurrentTab();
                     return;
                 }

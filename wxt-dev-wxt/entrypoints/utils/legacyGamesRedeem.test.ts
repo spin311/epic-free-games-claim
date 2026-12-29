@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildLegacyRedeemUrl,
   fillLegacyRedeemForm,
   findLegacyRedeemForm,
   findLegacyRedeemUrl,
@@ -57,15 +56,6 @@ describe('findLegacyRedeemUrl', () => {
 
   it('returns null for a page that is not a Legacy Games claim', () => {
     expect(findLegacyRedeemUrl(docFrom(''), 'https://luna.amazon.com/claims/doom-gog/dp/x')).toBeNull();
-  });
-});
-
-describe('buildLegacyRedeemUrl', () => {
-  it('carries the code and title over to the promo page', () => {
-    const url = new URL(buildLegacyRedeemUrl('https://promo.legacygames.com/the-da-vinci-cryptex-luna/', 'ABC-123', 'The Da Vinci Cryptex'));
-    expect(url.origin + url.pathname).toBe('https://promo.legacygames.com/the-da-vinci-cryptex-luna/');
-    expect(url.searchParams.get('extCode')).toBe('ABC-123');
-    expect(url.searchParams.get('extTitle')).toBe('The Da Vinci Cryptex');
   });
 });
 

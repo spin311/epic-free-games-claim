@@ -1,5 +1,6 @@
 import { browser } from "wxt/browser";
 import { updateStorageItem } from "@/entrypoints/utils/storageQueue.ts";
+import { isHttpsUrl } from "@/entrypoints/utils/storeLinks.ts";
 import type { MessageKey } from "@/entrypoints/utils/i18n.ts";
 
 // "Steam" is a key for Steam's activation page; "IndieGala" an entry whose
@@ -86,9 +87,11 @@ export function readPendingRedemption(value: unknown): PendingRedemption | null 
     const { code, platform, title, redeemUrl, addedAt, reasonKey, reason } = value as Record<string, unknown>;
     if (typeof code !== "string" || typeof title !== "string" || typeof redeemUrl !== "string" || typeof addedAt !== "string") return null;
     if (!REDEEM_PLATFORMS.includes(platform as RedeemPlatform)) return null;
-    if (code === "" && redeemUrl === "") return null;
+    // The popup links to it. A code is kept without its link; an entry with neither is nothing.
+    const link = isHttpsUrl(redeemUrl) ? redeemUrl : "";
+    if (code === "" && link === "") return null;
     return {
-        code, platform: platform as RedeemPlatform, title, redeemUrl, addedAt,
+        code, platform: platform as RedeemPlatform, title, redeemUrl: link, addedAt,
         ...(PENDING_REASON_KEYS.includes(reasonKey as PendingReasonKey) ? { reasonKey: reasonKey as PendingReasonKey } : {}),
         ...(typeof reason === "string" ? { reason } : {}),
     };

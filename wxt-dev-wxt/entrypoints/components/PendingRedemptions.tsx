@@ -7,6 +7,7 @@ import {
     removePendingRedemption,
 } from "@/entrypoints/utils/pendingRedemptions.ts";
 import Icon from "@/entrypoints/components/Icon.tsx";
+import {isHttpsUrl} from "@/entrypoints/utils/storeLinks.ts";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {pendingReasonText} from "@/entrypoints/utils/popupText.ts";
 
@@ -64,9 +65,11 @@ function PendingRedemptions() {
                                     {copiedCode === entry.code ? t("pendingCopied") : t("pendingCopy")}
                                 </button>
                             )}
-                            <a href={entry.redeemUrl} target="_blank" rel="noopener noreferrer">
-                                {entry.code ? t(entry.platform === "Steam" ? "pendingActivate" : "pendingTryAgain") : codeless.link}
-                            </a>
+                            {isHttpsUrl(entry.redeemUrl) && (
+                                <a href={entry.redeemUrl} target="_blank" rel="noopener noreferrer">
+                                    {entry.code ? t(entry.platform === "Steam" ? "pendingActivate" : "pendingTryAgain") : codeless.link}
+                                </a>
+                            )}
                             <button type="button" onClick={() => handleDismiss(key)} aria-label={t("pendingDismiss")}>
                                 <Icon name="close"/>
                             </button>

@@ -1,28 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-    buildMicrosoftRedeemUrl,
     isFreshRedeemStash,
     isMicrosoftRedeemFrame,
     MICROSOFT_REDEEM_URL,
     REDEEM_STASH_MAX_AGE_MS,
 } from '@/entrypoints/utils/microsoftRedeem.ts';
-import { REDEEM_CODE_PARAM, REDEEM_TITLE_PARAM } from '@/entrypoints/utils/redeemCode.ts';
-
-describe('buildMicrosoftRedeemUrl', () => {
-    it('appends the code as the shared extCode param', () => {
-        const url = new URL(buildMicrosoftRedeemUrl('ABC123'));
-
-        expect(url.origin + url.pathname).toBe(MICROSOFT_REDEEM_URL);
-        expect(url.searchParams.get(REDEEM_CODE_PARAM)).toBe('ABC123');
-        expect(url.searchParams.has(REDEEM_TITLE_PARAM)).toBe(false);
-    });
-
-    it('also appends the title when given', () => {
-        const url = new URL(buildMicrosoftRedeemUrl('ABC123', 'DOOM Eternal'));
-
-        expect(url.searchParams.get(REDEEM_TITLE_PARAM)).toBe('DOOM Eternal');
-    });
-});
 
 // The code is filled in only inside Microsoft's redeem form, never another
 // frame of its purchase pages (a checkout's promo or security-code field).

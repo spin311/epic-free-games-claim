@@ -98,7 +98,9 @@ describe('a checkout whose stylesheet is still loading', () => {
     try {
       const page = await browser.newPage();
       await page.goto(`${origin}/`);
-      const watch = (path: string) => page.evaluate(`(async () => { ${script}; return (${WATCH})(${JSON.stringify(path)}); })()`);
+      await page.evaluate(`${script}; globalThis.watchPurchase = ${WATCH};`);
+      const watch = (path: string) => page.evaluate(
+        (target) => (globalThis as unknown as { watchPurchase: (path: string) => Promise<unknown> }).watchPurchase(target), path);
       expect(await watch('/purchase/waiting')).toEqual([null]);
       expect(await watch('/purchase/ordered')).toEqual([null, 'confirmed']);
     } finally {
