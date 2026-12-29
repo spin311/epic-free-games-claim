@@ -8,9 +8,13 @@ export const REVIEW_PROMPT_MIN_CLAIMED = 3;
 
 const CHROME_STORE_ID = 'mndghaafpgiinfecbbbcppppiblmjepk';
 const EDGE_STORE_ID = 'gbalfnahflaihgdommibmfopogdgcnjn';
+const OPERA_STORE_ID = 'kdpjfdliondhdcphmnbeipkjfeikdoej';
 const FIREFOX_REVIEW_URL = 'https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/reviews/';
-const CHROME_REVIEW_URL = `https://chromewebstore.google.com/detail/free-game-claimer-for-ste/${CHROME_STORE_ID}/reviews`;
-const EDGE_REVIEW_URL = `https://microsoftedge.microsoft.com/addons/detail/free-game-claimer/${EDGE_STORE_ID}`;
+const CHROMIUM_REVIEW_URLS = new Map([
+    [CHROME_STORE_ID, `https://chromewebstore.google.com/detail/free-game-claimer-for-ste/${CHROME_STORE_ID}/reviews`],
+    [EDGE_STORE_ID, `https://microsoftedge.microsoft.com/addons/detail/free-game-claimer/${EDGE_STORE_ID}`],
+    [OPERA_STORE_ID, `https://addons.opera.com/extensions/details/app_id/${OPERA_STORE_ID}`],
+]);
 
 export interface ReviewEnv {
     isFirefox: boolean;
@@ -20,8 +24,7 @@ export interface ReviewEnv {
 /** null when the store this copy came from can't be told, as for an unpacked dev build. */
 export function getReviewUrl({ isFirefox, extensionId }: ReviewEnv): string | null {
     if (isFirefox) return FIREFOX_REVIEW_URL;
-    if (extensionId === CHROME_STORE_ID) return CHROME_REVIEW_URL;
-    return extensionId === EDGE_STORE_ID ? EDGE_REVIEW_URL : null;
+    return CHROMIUM_REVIEW_URLS.get(extensionId) ?? null;
 }
 
 export function isReviewPromptAnswer(value: unknown): value is ReviewPromptAnswer {

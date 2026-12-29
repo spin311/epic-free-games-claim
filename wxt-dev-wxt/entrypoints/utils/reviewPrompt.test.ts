@@ -15,6 +15,8 @@ const chrome = { isFirefox: false, extensionId: STORE_ID };
 const firefox = { isFirefox: true, extensionId: '{116f2aed-395e-42cd-8bf1-1b221519911d}' };
 const EDGE_ID = 'gbalfnahflaihgdommibmfopogdgcnjn';
 const edge = { isFirefox: false, extensionId: EDGE_ID };
+const OPERA_ID = 'kdpjfdliondhdcphmnbeipkjfeikdoej';
+const opera = { isFirefox: false, extensionId: OPERA_ID };
 const unpacked = { isFirefox: false, extensionId: 'abcdefghijklmnopabcdefghijklmnop' };
 
 describe('getReviewUrl', () => {
@@ -32,6 +34,10 @@ describe('getReviewUrl', () => {
     expect(getReviewUrl(edge)).toBe(`https://microsoftedge.microsoft.com/addons/detail/free-game-claimer/${EDGE_ID}`);
   });
 
+  it('returns the Opera add-ons listing for the Opera store id', () => {
+    expect(getReviewUrl(opera)).toBe(`https://addons.opera.com/extensions/details/app_id/${OPERA_ID}`);
+  });
+
   it('returns null for any other Chromium id (unpacked)', () => {
     expect(getReviewUrl(unpacked)).toBeNull();
   });
@@ -46,6 +52,7 @@ describe('shouldShowReviewPrompt', () => {
     expect(shouldShowReviewPrompt(REVIEW_PROMPT_MIN_CLAIMED, null, chrome)).toBe(true);
     expect(shouldShowReviewPrompt(10, undefined, firefox)).toBe(true);
     expect(shouldShowReviewPrompt(10, null, edge)).toBe(true);
+    expect(shouldShowReviewPrompt(10, null, opera)).toBe(true);
   });
 
   it('stays hidden forever after either answer', () => {
