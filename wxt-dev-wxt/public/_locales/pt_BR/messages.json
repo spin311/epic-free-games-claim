@@ -55,7 +55,7 @@
     }
   },
   "headerNextEpicGameTip": {
-    "message": "A Epic costuma pedir um captcha após mais de 3 resgates em 5 minutos, então o próximo espera."
+    "message": "A Epic costuma pedir um captcha depois de mais de 3 resgates em 5 minutos, por isso o próximo aguarda."
   },
   "lastCheckJustNow": {
     "message": "Verificado agora"
@@ -177,7 +177,7 @@
     "message": "Pesquisar jogos resgatados"
   },
   "claimedSearchEmpty": {
-    "message": "Nenhum jogo resgatado corresponde."
+    "message": "Nenhum jogo resgatado encontrado."
   },
   "claimedOlderNote": {
     "message": "Podem faltar jogos resgatados antes da versão 4.3."
@@ -240,10 +240,10 @@
     "message": "Verificar"
   },
   "scheduleAtLabel": {
-    "message": "às"
+    "message": "horário"
   },
   "scheduleFrequencyTooltip": {
-    "message": "Também verifica assim que o próximo jogo grátis da Epic é liberado."
+    "message": "Também verifica assim que o próximo jogo grátis da Epic for liberado."
   },
   "scheduleHourTooltip": {
     "message": "A verificação do dia espera por este horário; se o navegador estiver fechado nessa hora, ela roda quando você abrir de novo naquele dia."
@@ -286,7 +286,7 @@
     }
   },
   "epicSignOutHint": {
-    "message": "A Epic desconecta você o tempo todo. Marque \"Lembrar de mim\" ao digitar sua senha."
+    "message": "A Epic vive desconectando você. Marque \"Lembrar de mim\" ao digitar sua senha."
   },
   "epicSignOutHintLink": {
     "message": "Por quê?"
