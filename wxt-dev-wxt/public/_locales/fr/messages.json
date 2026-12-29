@@ -416,7 +416,7 @@
     "message": "Fermer"
   },
   "healthEpicGetButtonMissing": {
-    "message": "Bouton « Get » introuvable sur la page d’un jeu gratuit"
+    "message": "Bouton « Obtenir » introuvable sur la page d’un jeu gratuit"
   },
   "healthEpicCheckoutUnfinished": {
     "message": "La commande Epic n’a pas abouti ; nouvel essai demain"

@@ -17,7 +17,7 @@ import { fetchWithRetry } from '../utils/network';
 import * as health from '../utils/health';
 import { activeProblem, HEALTH_KEYS, healthKey, PlatformHealth, recordHealthError, recordHealthOk, setAsideHealth } from '../utils/health';
 import type { FreeGame } from '../types/freeGame';
-import { NetworkError, StoreChangedError } from '../utils/network';
+import { NetworkError, StoreChangedError, StoreRefusedError } from '../utils/network';
 import { LUNA_REGION_CHECKED_AT_KEY, PRIME_REGIONAL_HOST_KEY } from '../utils/primeGamingApi';
 import { WHATS_NEW_SEEN_KEY, WHATS_NEW_VERSION } from '../utils/whatsNew';
 import { readActivityLog } from '../utils/activityLog';
@@ -8557,6 +8557,103 @@ describe('store health', () => {
     expect(opened).toEqual(['https://store.steampowered.com/']);
   });
 
+  describe('Steam requests', () => {
+    const STEAM_REFUSED_AT_KEY = 'steamRefusedAt';
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60_000).toISOString();
+    const EMPTY_LISTING = '<div id="search_result_container"></div>';
+
+    // Steam's own check runs; Epic's is stubbed, so every request counted is Steam's.
+    function steamRunner(status: number, body: string = EMPTY_LISTING) {
+      const requests: string[] = [];
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+        requests.push(String(input));
+        return new Response(body, { status });
+      }));
+      const { runner, opened } = healthRunner();
+      runner.getEpicGamesList = async () => {};
+      runner.getSteamGamesList = background.getSteamGamesList;
+      return { runner, opened, requests };
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    it('sends nothing to Steam while its switch is off, "Claim now" included', async () => {
+      await setStorageItem('steamCheck', false);
+      const { runner, opened, requests } = steamRunner(200);
+
+      await runner.runFreeGamesChecks();
+      await runner.runFreeGamesChecks(true);
+
+      expect(requests).toEqual([]);
+      expect(opened).toEqual([]);
+    });
+
+    it('stops asking for a day once Steam refuses, and opens no Steam tab', async () => {
+      const { runner, opened, requests } = steamRunner(403);
+
+      await runner.runFreeGamesChecks();
+      await runner.runFreeGamesChecks();
+      await runner.runFreeGamesChecks();
+
+      expect(requests).toHaveLength(1);
+      expect(opened).toEqual([]);
+      expect((await getStorageItem<PlatformHealth>(HEALTH_KEYS[Platforms.Steam]))?.lastError?.problem).toBe('network');
+      const log = (await readActivityLog()).map((entry) => entry.text);
+      expect(log.filter((text) => text.startsWith('Steam: refused a check, so not asked again before'))).toHaveLength(1);
+    });
+
+    it('asks Steam again on the next daily run, and keeps going once it answers', async () => {
+      await setStorageItem(STEAM_REFUSED_AT_KEY, hoursAgo(23.9));
+      const { runner, requests } = steamRunner(200);
+
+      await runner.runFreeGamesChecks();
+      await runner.runFreeGamesChecks();
+
+      expect(requests).toHaveLength(2);
+      expect(await getStorageItem(STEAM_REFUSED_AT_KEY)).toBeNull();
+    });
+
+    it('"Claim now" asks once during the pause, and an answer ends it', async () => {
+      await setStorageItem(STEAM_REFUSED_AT_KEY, hoursAgo(1));
+      const { runner, requests } = steamRunner(200);
+
+      await runner.runFreeGamesChecks();
+      expect(requests).toEqual([]);
+      await runner.runFreeGamesChecks(true);
+      expect(requests).toHaveLength(1);
+      await runner.runFreeGamesChecks();
+      expect(requests).toHaveLength(2);
+    });
+
+    it.each([['an unreadable time', 'not a date'], ['a time in the future', hoursAgo(-5)]])('%s never pauses Steam', async (_name, stored) => {
+      await setStorageItem(STEAM_REFUSED_AT_KEY, stored);
+      const { runner, requests } = steamRunner(200);
+
+      await runner.runFreeGamesChecks();
+
+      expect(requests).toHaveLength(1);
+    });
+
+    it('an unreachable Steam (503) starts no pause', async () => {
+      const { runner, requests } = steamRunner(503, '');
+
+      await runner.runFreeGamesChecks();
+      await runner.runFreeGamesChecks();
+
+      expect(requests).toHaveLength(2);
+    });
+
+    it('a refused IndieGala check still opens its tab', async () => {
+      const { runner, opened } = healthRunner();
+
+      await runner.runStoreCheck(Platforms.IndieGala, true, async () => { throw new StoreRefusedError('403'); }, 'https://freebies.indiegala.com/');
+
+      expect(opened).toEqual(['https://freebies.indiegala.com/']);
+    });
+  });
+
   // A check at browser start may come before the network is up; it must not
   // use up the whole day.
   it('does not count a run where no store could be reached, and retries it soon', async () => {
@@ -11374,7 +11471,7 @@ describe('Fab claims', () => {
     expect(fetchStore).toHaveBeenCalledTimes(2);
   });
 
-  it("rechecks with a claimed asset's uid when nothing is listed, and asks nothing without one", async () => {
+  it("rechecks with a claimed asset's uid when nothing is listed, and with the account call without one", async () => {
     await setStorageItem('claimHistory', [
       { title: 'Steam game', platform: Platforms.Steam, link: 'https://store.steampowered.com/app/1/', claimedAt: '2026-12-19T10:00:00.000Z' },
       { title: 'Fab page', platform: Platforms.Fab, link: 'https://www.fab.com/limited-time-free', claimedAt: '2026-12-19T10:00:00.000Z' },
@@ -11395,8 +11492,26 @@ describe('Fab claims', () => {
     fetchStore.mockClear();
     await runner.recheckLogins(new Date('2026-12-20T10:05:00Z'));
 
-    expect(fetchStore).not.toHaveBeenCalled();
+    expect(fetchStore).toHaveBeenCalledExactlyOnceWith('https://www.fab.com/i/users/me',
+      { credentials: 'include', cache: 'no-store', redirect: 'manual' });
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
+  });
+
+  // A fresh install lists nothing until its first check, half an hour later (#541).
+  it('shows a sign-in made through "Log in" before the first check, and records no sign-out', async () => {
+    await setStorageItem('loginRecheckAt', '2026-12-20T09:59:30.000Z');
+    await setStorageItem('loginLinkOpened', { platform: Platforms.Fab, at: '2026-12-20T09:59:40.000Z' });
+    const runner = Object.create(background);
+    runner.isRunInProgress = false;
+    const fetchStore = vi.fn(async () => new Response('{}', { status: 401 }));
+    runner.fetchStore = fetchStore;
+
+    await runner.recheckLogins(new Date('2026-12-20T10:00:00Z'));
     expect(await getStorageItem('fabLoggedIn')).toBeNull();
+
+    fetchStore.mockImplementation(async () => new Response('{}', { status: 200 }));
+    await runner.recheckLogins(new Date('2026-12-20T10:00:20Z'));
+    expect(await getStorageItem('fabLoggedIn')).toBe(true);
   });
 
   it('records nothing when listings-states redirects', async () => {

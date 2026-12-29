@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_EPIC_LABELS, containsPhrase, hasLabel, isPaidOrderLabel, normalizeEpicLabel } from './epicLabels';
 
@@ -39,6 +40,13 @@ describe('epic labels', () => {
       for (const set of others) expect(hasLabel(BUILT_IN_EPIC_LABELS[set], entry), `${entry} in ${set}`).toBe(false);
       expect(isPaidOrderLabel(BUILT_IN_EPIC_LABELS, entry), entry).toBe(false);
     }
+  });
+
+  // Read on a zh-TW page of an Epic account with the browser's translation on (#540); Epic's own say 獲取 and 新增至收藏庫.
+  it("knows the browser's Traditional Chinese translation of Epic's buttons", () => {
+    expect(hasLabel(BUILT_IN_EPIC_LABELS.get, '取得')).toBe(true);
+    expect(hasLabel(BUILT_IN_EPIC_LABELS.freeOrder, '加入資料庫')).toBe(true);
+    expect(isPaidOrderLabel(BUILT_IN_EPIC_LABELS, '加入資料庫')).toBe(false);
   });
 
   it('tells the Turkish "Get" from the Turkish buy labels', () => {
@@ -97,7 +105,8 @@ describe('epic labels', () => {
       'Добавить в библиотеку', 'ライブラリに追加', '新增至收藏庫']) {
       expect(hasLabel(BUILT_IN_EPIC_LABELS.freeOrder, label), label).toBe(true);
     }
-    expect(BUILT_IN_EPIC_LABELS.freeOrder.size).toBe(16);
+    // Epic's 16 and the browser's own translation (#540).
+    expect(BUILT_IN_EPIC_LABELS.freeOrder.size).toBe(17);
   });
 
   // Only the free order's button is ever clicked: none of its labels may read as a paid order's or as "Get".
@@ -116,4 +125,14 @@ describe('epic labels', () => {
     ]));
     expect(BUILT_IN_EPIC_LABELS.fromPage).toBe(false);
   });
+});
+
+// Only the languages Epic's store comes in: elsewhere the user sees the English button.
+describe("the warning about Epic's missing button", () => {
+  it.each(['ar', 'de', 'en', 'es', 'es_419', 'fr', 'it', 'ja', 'pl', 'pt_BR', 'ru', 'th', 'tr', 'zh_CN', 'zh_TW'])(
+    "names the button as Epic's %s page does", (locale) => {
+      const catalog = JSON.parse(readFileSync(`public/_locales/${locale}/messages.json`, 'utf8'));
+      const quoted = /["“«「„]\s?(.+?)\s?["”»」]/.exec(catalog.healthEpicGetButtonMissing.message)?.[1] ?? '';
+      expect(hasLabel(BUILT_IN_EPIC_LABELS.get, quoted), quoted).toBe(true);
+    });
 });

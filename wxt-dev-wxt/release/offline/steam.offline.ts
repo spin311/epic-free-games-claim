@@ -48,4 +48,28 @@ describe.concurrent('Steam', () => {
     expect(store.gamePageViews).toBe(0);
     expect((await chrome.stored()).steamGames).toMatchObject([{ title: STEAM_GAME.title, claimed: true }]);
   });
+
+  it('sends Steam nothing while its switch is off', async (test) => {
+    const store = steamStore('free');
+    const chrome = await openWith(test, store, 'steamCheck', { steamCheck: false });
+    await chrome.claimNow();
+    await chrome.runEnd();
+    await chrome.scheduledCheck();
+    await chrome.runEnd();
+    expect(store.requests).toEqual([]);
+  });
+
+  it('asks a Steam that refuses once, not on every scheduled check, and opens no tab', async (test) => {
+    const store = steamStore('refused');
+    const chrome = await openWith(test, store, 'steamCheck');
+    await chrome.scheduledCheck();
+    await chrome.runEnd();
+    await chrome.scheduledCheck();
+    await chrome.runEnd();
+    expect(store.requests).toEqual(['/search/']);
+    expect((await chrome.stored()).steamHealth.lastError.problem).toBe('network');
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(store.requests).toEqual(['/search/', '/search/']);
+  });
 });

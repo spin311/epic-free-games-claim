@@ -3,12 +3,15 @@ import { type FakeStore, html, json, redirect, type StoreReply } from './storeSe
 export const STEAM_GAME = { appId: 1234560, subId: 987654, title: 'Offline Orchard' };
 
 // "paidForm": the -100% offer's button leads to the cart, so nothing may be sent.
-export type SteamMode = 'free' | 'paidForm' | 'offerGone' | 'signedOut' | 'owned';
+// "refused": Steam answers every request 403, as it does to a blocked address.
+export type SteamMode = 'free' | 'paidForm' | 'offerGone' | 'signedOut' | 'owned' | 'refused';
 
 export interface SteamStore extends FakeStore {
   licenses: { path: string; body: string }[];
   cartPosts: string[];
   gamePageViews: number;
+  // Every request Steam got, the extension's checks and its tabs alike.
+  requests: string[];
 }
 
 const header = (isSignedIn: boolean) =>
@@ -46,9 +49,12 @@ function gamePage(mode: SteamMode, isSignedIn: boolean): StoreReply {
 export function steamStore(mode: SteamMode): SteamStore {
   const licenses: SteamStore['licenses'] = [];
   const cartPosts: string[] = [];
+  const requests: string[] = [];
   const isSignedIn = mode !== 'signedOut';
 
   function answer({ method, path, body }: Parameters<FakeStore['answer']>[0]): StoreReply | null {
+    requests.push(path);
+    if (mode === 'refused') return { ...html('Access Denied'), status: 403 };
     if (path === '/search/') return searchPage(isSignedIn);
     if (path === '/dynamicstore/userdata/') {
       return json({ rgOwnedApps: mode === 'owned' || licenses.length > 0 ? [STEAM_GAME.appId] : [] });
@@ -70,6 +76,6 @@ export function steamStore(mode: SteamMode): SteamStore {
     return null;
   }
 
-  const store: SteamStore = { hosts: ['store.steampowered.com'], licenses, cartPosts, gamePageViews: 0, answer };
+  const store: SteamStore = { hosts: ['store.steampowered.com'], licenses, cartPosts, requests, gamePageViews: 0, answer };
   return store;
 }

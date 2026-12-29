@@ -14,6 +14,8 @@ import {
   parseSteamFreeGames,
   parseSteamLoginState,
   STEAM_CLAIM_ATTEMPTS_KEY,
+  STEAM_REFUSED_AT_KEY,
+  steamPausedUntil,
   STEAM_GAMES_URL,
 } from "@/entrypoints/utils/steamGames.ts";
 import {
@@ -42,6 +44,7 @@ import {
   FAB_CLAIM_ATTEMPTS_KEY,
   FAB_CLAIMED_KEY,
   FAB_FREE_PAGE_URL,
+  FAB_ACCOUNT_URL,
   FAB_GAMES_KEY,
   fabListingLink,
   fabListingsStatesUrl,
@@ -846,7 +849,7 @@ export const background = {
 
   async runOtherStores(checks: OtherStoreChecks, force: boolean, shouldClaim: () => Promise<boolean>) {
     const { claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
-    await this.runStoreCheck(Platforms.Steam, claimSteam, async () => this.getSteamGamesList(claimSteam && await shouldClaim(), force), STEAM_GAMES_URL);
+    if (claimSteam) await this.checkSteam(force, shouldClaim);
     if (claimFab) await this.runStoreCheck(Platforms.Fab, true, async () => this.getFabGamesList(await shouldClaim(), force));
     // Skipped entirely when off: unlike the other stores' public APIs, GOG's
     // needs the user's session and can fail (signed out, transport errors).
@@ -880,6 +883,25 @@ export const background = {
     }
   },
 
+  // `force` ("Claim now") asks Steam even during the pause a refusal starts.
+  async checkSteam(force: boolean, shouldClaim: () => Promise<boolean>) {
+    const refusedAt = await getStorageItem<unknown>(STEAM_REFUSED_AT_KEY);
+    const pausedUntil = force ? null : steamPausedUntil(refusedAt, new Date());
+    if (pausedUntil) {
+      await logActivityUnlessRecent(`${Platforms.Steam}: refused a check, so not asked again before ${pausedUntil.toISOString()}`, SKIP_LOG_REPEAT_MS);
+      return;
+    }
+    await this.runStoreCheck(Platforms.Steam, true, async () => {
+      try {
+        await this.getSteamGamesList(await shouldClaim(), force);
+      } catch (e) {
+        if (e instanceof StoreRefusedError) await setStorageItem(STEAM_REFUSED_AT_KEY, new Date().toISOString());
+        throw e;
+      }
+      if (refusedAt != null) await setStorageItem(STEAM_REFUSED_AT_KEY, null);
+    }, STEAM_GAMES_URL);
+  },
+
   // Health is recorded only while the store is on: the popup shows nothing for
   // one that's off. A failed fallback tab must not abort the other stores' checks.
   async runStoreCheck(platform: Platforms, isEnabled: boolean, check: () => Promise<void>, fallbackUrl?: string) {
@@ -893,7 +915,9 @@ export const background = {
       }
       await this.recordStoreFailure(platform, e);
       // A page that can't load offline would only add a dead tab; one that refused the worker may still load.
-      if (!fallbackUrl || (classifyFailure(e) === "network" && !(e instanceof StoreRefusedError))) return;
+      // Not Steam's: its refusal is likely a block on the user's address, which one more request may prolong.
+      const mayLoadInTab = e instanceof StoreRefusedError && platform !== Platforms.Steam;
+      if (!fallbackUrl || (classifyFailure(e) === "network" && !mayLoadInTab)) return;
       try {
         await this.openTabAndSendActionToContent(fallbackUrl, "getFreeGames");
       } catch (fallbackError) {
@@ -3528,10 +3552,10 @@ export const background = {
     }
   },
 
-  // The claim tab's first call, for one asset: only a 200 proves the worker's request carried the session.
+  // The claim tab's first call, for one asset (the account call while none is known): only a 200 proves the worker's request carried the session.
   // Uncached and unfollowed, as in the tab, so an old answer or a redirect's page can't pass for that 200.
-  async recheckFabSignIn(uid: string) {
-    const response = await this.fetchStore(fabListingsStatesUrl(uid), { credentials: "include", cache: "no-store", redirect: "manual" });
+  async recheckFabSignIn(uid: string | null) {
+    const response = await this.fetchStore(uid ? fabListingsStatesUrl(uid) : FAB_ACCOUNT_URL, { credentials: "include", cache: "no-store", redirect: "manual" });
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 200) await recordLoginState(Platforms.Fab, true);
   },
@@ -3561,7 +3585,7 @@ export const background = {
         // Any listing answers: a claimed one stands in while nothing is listed.
         const uid = firstFabListingUid(await getStorageItem<unknown>(FAB_GAMES_KEY))
             ?? firstFabListingUid(await getStorageItem<unknown>(CLAIM_HISTORY_KEY));
-        if (uid) await this.recheckFabSignIn(uid);
+        await this.recheckFabSignIn(uid);
       }],
       [Platforms.GOG, toggles.claimGog && hasAccessFor(PLATFORM_ACCESS_TOGGLES[Platforms.GOG]!, granted), async () => {
         // Any answer but a 401 means the session went along.
