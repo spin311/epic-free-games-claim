@@ -18,7 +18,7 @@ function EpicSignOutHint() {
     const access = useOptionalAccess();
     const isOn = access.isOn(EPIC_ACCOUNT_SELECT_KEY, accountSelect);
     return (
-        <span className="sign-in-notice__hint">
+        <span className="sign-in-notice__hint" role="status">
             {isOn ? t("epicAccountSelectOn") : <>
                 {t("epicSignOutHint")}{" "}
                 <button type="button" className="link-button"

@@ -131,9 +131,23 @@ describe("the user's own sign-in tab", () => {
     expect(await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)).toBeNull();
   });
 
-  it('notes a sign-out the user made', async () => {
+  it('takes no choice from a button inside an account card', async () => {
+    chooser(A, B);
+    document.querySelector(`#account-${B}`)!.insertAdjacentHTML('beforeend', '<button class="remove">Remove</button>');
+    await page({ isOurTab: false }).done;
+    await userClick('.remove');
+    expect(await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)).toBeNull();
+  });
+
+  // Whatever the setting: switching it on later must not undo the user's own sign-out.
+  it.each([true, false])('notes a sign-out the user made, with the setting %s', async (isOn) => {
+    await setStorageItem(EPIC_ACCOUNT_SELECT_KEY, isOn);
+    await setStorageItem(EPIC_CHOSEN_ACCOUNT_KEY, B);
+    await setStorageItem('epicLoggedIn', true);
     await page({ isOurTab: false, path: '/id/logout' }).done;
     expect(await getStorageItem(EPIC_USER_SIGNED_OUT_KEY)).toBe(true);
+    expect(await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)).toBeNull();
+    expect(await getStorageItem('epicLoggedIn')).toBeNull();
   });
 });
 
@@ -143,10 +157,8 @@ it('does nothing while the setting is off', async () => {
   const { outcomes, done } = page();
   await done;
   await userClick(`#account-${B}`);
-  await page({ path: '/id/logout' }).done;
   expect(outcomes).toEqual([]);
   expect(await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)).toBeNull();
-  expect(await getStorageItem(EPIC_USER_SIGNED_OUT_KEY)).toBeNull();
 });
 
 it('reads an outcome from a message only when it is a known one', () => {

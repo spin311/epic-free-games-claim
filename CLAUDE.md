@@ -594,14 +594,20 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   `epicAccountSelect.ts` (#567, the setting "Sign in automatically", default off, needs the `epicSignIn` group). Epic's
   tokens last 8 hours and are renewed only while its `EPIC_SESSION_AP` cookie exists; some sign-ins get it as a session
   cookie, gone when the browser closes, while the account stays remembered for 13 months. Epic's sign-in page then shows
-  "Welcome back", and a click on the account signs in without a password or captcha (2 of 2 live, Dec 30 2026, Chrome).
+  "Welcome back", and a click on the account signs in without a password or captcha (seen live Dec 30 2026, Chrome and Firefox).
   A run with a game to claim, or a card's Claim, that finds Epic signed out calls `signInToEpicAgain`: one background tab
   at `EPIC_LOGIN_URL`, where `epicSignIn.content.ts` clicks the account, only in that tab (`epicSignInTask`, by tab id).
-  The store page it returns to records the sign-in, which ends the wait, and the run claims what is left. With several
+  The store page it returns to records the sign-in, which ends the wait, and the run claims what is left. When
+  Cloudflare's check covers that page, the claim tab reads the sign-in instead, or shows the user the check there. Live on
+  Dec 30 2026 that check came after every sign-in in a background tab (3 in Chrome, 1 in Firefox, and once in Chrome
+  without the extension) and after none in a tab in front (4, without the extension), all in driven browsers. How often
+  users get it is unknown; the extension doesn't work around it.
+  One sign-in per run; a claim tab that still finds a sign-out counts as a failed try. A sign-in tab in front stays open. With several
   accounts it takes the one the user last clicked on that page (`epicChosenAccount`), never a guess. Not after the user
   signed out themself (`epicUserSignedOut`, seen on `/id/logout`), and a failed try waits 12 hours
   (`epicSelectFailedAt`) unless the user started the run. The extension never handles a password; account ids stay in
-  storage and are in no log or problem report. Off clears all three,
+  storage and are in no log or problem report. Switching it off clears
+  the chosen account and the failed try; only a sign-in clears the user's own sign-out,
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
   and marks the tab title; both go when the captcha does or the script gives up),
   `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", a signed-out store (the

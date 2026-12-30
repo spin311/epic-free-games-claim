@@ -1,5 +1,7 @@
-import { getStorageItem, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
+import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { getStorageItem, setStorageItem, setStorageItems } from "@/entrypoints/hooks/useStorage.ts";
 import { realClick } from "@/entrypoints/utils/helpers.ts";
+import { LOGIN_STATE_KEYS } from "@/entrypoints/utils/loginState.ts";
 
 // Epic keeps some sign-ins only until the browser closes: its EPIC_SESSION_AP cookie is then a session cookie,
 // while the account stays remembered for 13 months. Its sign-in page shows "Welcome back", and a click on the
@@ -22,9 +24,10 @@ export type AccountCard = { accountId: string; element: HTMLElement };
 
 const CARD_SELECTOR = '[role="button"][id^="account-"]';
 const POLL_INTERVAL_MS = 250;
-// A background tab's timers fire once a second, so these count polls, not time.
-const CARDS_MAX_POLLS = 40;
-const LEAVE_MAX_POLLS = 60;
+// A background tab's timers fire once a second, so 20 polls are 5 s in front and 20 s behind.
+const CARDS_MAX_POLLS = 20;
+// Both waits end within the minute the background gives the tab.
+const LEAVE_MAX_MS = 20_000;
 
 function accountIdOf(card: Element): string {
     return card.id.slice("account-".length);
@@ -52,11 +55,13 @@ type SignInPage = {
 };
 
 export async function runEpicSignInPage({ doc, path, isSignInTab, report, wait, isUserClick = (event) => event.isTrusted }: SignInPage): Promise<void> {
-    if ((await getStorageItem<boolean>(EPIC_ACCOUNT_SELECT_KEY)) !== true) return;
+    // Epic's logout page moves on after about 2.5 s, so this is written before anything is read, whatever the setting.
+    // The next sign-in may be to another account, and no stored `true` may hide it from the storage listener.
     if (/^\/id\/logout(\/|$)/.test(path)) {
-        await setStorageItem(EPIC_USER_SIGNED_OUT_KEY, true);
+        await setStorageItems({ [EPIC_USER_SIGNED_OUT_KEY]: true, [EPIC_CHOSEN_ACCOUNT_KEY]: null, [LOGIN_STATE_KEYS[Platforms.Epic]]: null });
         return;
     }
+    if ((await getStorageItem<boolean>(EPIC_ACCOUNT_SELECT_KEY)) !== true) return;
     rememberUserChoice(doc, isUserClick);
     if (!(await isSignInTab())) return;
 
@@ -67,14 +72,16 @@ export async function runEpicSignInPage({ doc, path, isSignInTab, report, wait, 
     await report("selected");
     realClick(card.element);
     // Epic leaves for the store within seconds, which ends this script.
-    for (let poll = 0; poll < LEAVE_MAX_POLLS; poll++) await wait(POLL_INTERVAL_MS);
+    await wait(LEAVE_MAX_MS);
     await report("needsUser");
 }
 
 function rememberUserChoice(doc: Document, isUserClick: (event: Event) => boolean): void {
     doc.addEventListener("click", (event) => {
         if (!isUserClick(event) || !(event.target instanceof Element)) return;
-        const card = event.target.closest(CARD_SELECTOR);
+        // A button inside a card (such as one that removes the account) is no choice of it.
+        const control = event.target.closest('button, a, [role="button"]');
+        const card = control?.matches(CARD_SELECTOR) ? control : null;
         const isOther = event.target.closest("#use-different-account") !== null;
         if (!card && !isOther) return;
         saveUserChoice(card ? accountIdOf(card) : null)

@@ -11965,9 +11965,10 @@ describe('signing in to Epic again with the remembered account', () => {
   function runner(onSignInTab: (subject: typeof background) => Promise<unknown>) {
     const subject = Object.create(background) as typeof background;
     const claimTabs: string[] = [];
+    const tab = { id: SIGN_IN_TAB, active: false, url: 'https://www.epicgames.com/id/login/switch-account' };
     subject.wait = (async () => undefined) as never;
     subject.openEpicProductKeys = async () => new Set();
-    subject.isTabOpen = async () => true;
+    vi.spyOn(fakeBrowser.tabs, 'get').mockReset().mockImplementation((async () => tab) as never);
     const create = vi.spyOn(fakeBrowser.tabs, 'create').mockReset().mockImplementation((async () => {
       await onSignInTab(subject);
       return { id: SIGN_IN_TAB };
@@ -11978,7 +11979,7 @@ describe('signing in to Epic again with the remembered account', () => {
       if ((await getStorageItem('epicLoggedIn')) !== true) await subject.recordEpicClaimSignedOut(game.link, '');
       return undefined;
     }) as never;
-    return { subject, claimTabs, create, remove };
+    return { subject, claimTabs, create, remove, tab };
   }
 
   const signsIn = async () => setStorageItem('epicLoggedIn', true);
@@ -12059,6 +12060,64 @@ describe('signing in to Epic again with the remembered account', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  // Cloudflare's check can cover the store page Epic returns to: the claim tab then reads the sign-in.
+  it('lets the claim tab check the sign-in when the store page it returned to shows none', async () => {
+    const { subject, claimTabs, tab, remove } = runner(async () => undefined);
+    tab.url = 'https://store.epicgames.com/en-US/';
+    const open = subject.openClaimTab;
+    subject.openClaimTab = (async (game: FreeGame) => {
+      expect(await getStorageItem('epicLoggedIn')).toBeNull();
+      await setStorageItem('epicLoggedIn', true);
+      return open.call(subject, game);
+    }) as never;
+
+    await subject.claimEpicGames([epicGame('a')], false);
+
+    expect(claimTabs).toEqual(['a']);
+    expect(remove).toHaveBeenCalledWith(SIGN_IN_TAB);
+  });
+
+  it('signs in once a run and then waits 12 hours when the claim tab still finds a sign-out', async () => {
+    const { subject, claimTabs, create } = runner(signsIn);
+    subject.openClaimTab = (async (game: FreeGame) => {
+      claimTabs.push(game.title);
+      await subject.recordEpicClaimSignedOut(game.link, '');
+      return undefined;
+    }) as never;
+
+    await subject.claimEpicGames([epicGame('a')], false);
+    await subject.claimEpicGames([epicGame('a')], false);
+
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the tab to a user who is using it', async () => {
+    const { subject, tab, remove } = runner(answers('needsUser'));
+    realWait(subject);
+    tab.active = true;
+
+    await subject.claimEpicGames([epicGame('a')], true);
+
+    expect(remove).not.toHaveBeenCalledWith(SIGN_IN_TAB);
+  });
+
+  it('opens no sign-in page once list-only mode is on', async () => {
+    const { subject, create } = runner(signsIn);
+    await setStorageItem('listOnly', true);
+
+    await subject.claimEpicGames([epicGame('a')], true);
+
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('shares one sign-in between a run and a card that ask at once', async () => {
+    const { subject, create } = runner(signsIn);
+
+    expect(await Promise.all([subject.signInToEpicAgain(false), subject.signInToEpicAgain(true)])).toEqual([true, true]);
+
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it("also signs in for a card's Claim", async () => {
     await setStorageItem('listOnly', true);
     await setStorageItem('epicGames', [epicGame('a')]);
@@ -12074,7 +12133,7 @@ describe('signing in to Epic again with the remembered account', () => {
     const ask = (id: number) => subject.handleMessage({ target: 'background', action: 'epicSignInTask' }, { tab: { id } } as never);
     expect(await ask(SIGN_IN_TAB)).toBe(false);
 
-    subject.epicSignIn = { tabId: Promise.resolve(SIGN_IN_TAB), end: null };
+    subject.epicSignIn = { tabId: Promise.resolve(SIGN_IN_TAB), end: null, done: Promise.resolve(false) };
     expect(await ask(SIGN_IN_TAB)).toBe(true);
     expect(await ask(5)).toBe(false);
   });
