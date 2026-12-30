@@ -418,6 +418,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Bouton « Obtenir » introuvable sur la page d’un jeu gratuit"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic n’ajoute plus de jeux gratuits à ce compte pour le moment. Attendez 24 heures avant de réessayer."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "La commande Epic n’a pas abouti ; nouvel essai demain"
   },

@@ -420,6 +420,9 @@
   "healthEpicGetButtonMissing": {
     "message": "ไม่พบปุ่ม \"ดาวน์โหลด\" ในหน้าของเกมฟรี"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "ตอนนี้ Epic ไม่เพิ่มเกมฟรีให้บัญชีนี้อีก รอ 24 ชั่วโมงก่อนลองอีกครั้ง"
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "ขั้นตอนชำระเงินของ Epic ไม่เสร็จสิ้น จะลองอีกครั้งพรุ่งนี้"
   },

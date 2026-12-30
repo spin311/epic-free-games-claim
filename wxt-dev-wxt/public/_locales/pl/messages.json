@@ -472,6 +472,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Nie znaleziono przycisku „Zdobądź” na stronie darmowej gry"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic na razie nie doda kolejnych darmowych gier do tego konta. Poczekaj 24 godziny przed kolejną próbą."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Zamówienie w Epic nie zostało dokończone; kolejna próba jutro"
   },

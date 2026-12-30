@@ -420,6 +420,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Die Schaltfläche \"Holen\" auf der Seite eines Gratis-Spiels wurde nicht gefunden"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic fügt diesem Konto vorerst keine weiteren kostenlosen Spiele hinzu. Warten Sie 24 Stunden, bevor Sie es erneut versuchen."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epics Bezahlvorgang wurde nicht abgeschlossen; morgen wird es erneut versucht"
   },

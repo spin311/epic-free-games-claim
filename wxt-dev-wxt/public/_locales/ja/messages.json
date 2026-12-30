@@ -420,6 +420,9 @@
   "healthEpicGetButtonMissing": {
     "message": "無料ゲームのページに「入手」ボタンが見つかりませんでした"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic は現在、このアカウントに無料ゲームをこれ以上追加できません。24 時間待ってから再試行してください。"
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic の購入手続きが完了しませんでした。明日再試行します"
   },

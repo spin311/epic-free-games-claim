@@ -468,6 +468,10 @@
     "message": "Couldn't find the \"Get\" button on a free game's page",
     "description": "Tooltip on Epic's \"Store changed\" warning: what went wrong. \"Get\" is the label of Epic's own button; use the label Epic's store shows in your language."
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic won't add more free games to this account for now. Wait 24 hours before trying again.",
+    "description": "Tooltip and explanation on Epic's \"Claim unfinished\" warning when Epic itself refuses the order: it limits how many free games an account can add in a short time."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic's checkout didn't finish; it's retried tomorrow",
     "description": "Tooltip on Epic's \"Claim unfinished\" warning: what went wrong."

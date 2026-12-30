@@ -230,6 +230,16 @@ describe('fetchFreebiesPage', () => {
     expect(fetchImpl).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ credentials: 'include' }));
   });
 
+  // #557: IndieGala's IP check locks accounts over the background's request.
+  it('asks without the account when told to', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(response(200, CARD_HTML('leaper', 'a1db8f5b-f9c3-4004-84fc-ce90d0bb5872', 'Leaper')));
+
+    const page = await fetchFreebiesPage(fetchImpl, 'omit');
+
+    expect(page.freebies.map((f) => f.slug)).toEqual(['leaper']);
+    expect(fetchImpl).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ credentials: 'omit' }));
+  });
+
   it('reads the signed-out marker', async () => {
     const html = '<div class="right header-top-user"><div class="header-top-notlogged"><a href="#">Login</a></div></div>';
     const fetchImpl = vi.fn().mockResolvedValue(response(200, html));

@@ -418,6 +418,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Não foi possível encontrar o botão \"Obter\" na página de um jogo grátis"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Por enquanto, a Epic não adiciona mais jogos grátis a esta conta. Espere 24 horas antes de tentar de novo."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "O checkout da Epic não terminou; nova tentativa amanhã"
   },

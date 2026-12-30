@@ -24,6 +24,7 @@ const STORED_PENDING_REASON_KEYS = [
 const STORED_HEALTH_DETAIL_KEYS = [
   'healthEpicCaptcha',
   'healthEpicCheckoutUnfinished',
+  'healthEpicFreeGameLimit',
   'healthEpicGate',
   'healthEpicGetButtonMissing',
   'healthEpicNotFree',

@@ -418,6 +418,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Pulsante \"Ottieni\" non trovato sulla pagina di un gioco gratuito"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Per ora Epic non aggiunge altri giochi gratuiti a questo account. Aspetta 24 ore prima di riprovare."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "L'ordine su Epic non si è concluso; si riprova domani"
   },

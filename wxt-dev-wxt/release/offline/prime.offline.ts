@@ -161,7 +161,7 @@ describe.concurrent('Prime Gaming', () => {
     await waitUntil('the report', async () => (await chrome.stored()).primeGamingClaimHealth?.lastError);
     await chrome.tabClosed('luna.amazon.com');
     expect((await chrome.stored()).primeGamingClaimHealth.lastError)
-      .toMatchObject({ problem: 'unfinished', detail: 'Get game had no effect', game: `${amazon.slug}/dp/offline-item-${amazon.slug}` });
+      .toMatchObject({ problem: 'unfinished', detail: 'Get game had no effect; showing: no dialog open', game: `${amazon.slug}/dp/offline-item-${amazon.slug}` });
     expect((await chrome.claims()).count).toBe(0);
   });
 

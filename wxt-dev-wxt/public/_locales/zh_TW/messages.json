@@ -418,6 +418,9 @@
   "healthEpicGetButtonMissing": {
     "message": "在免費遊戲頁面上找不到「獲取」按鈕"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic 暫時不再為此帳號加入免費遊戲。請等待 24 小時後再試。"
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic 結帳未完成，明天會重試"
   },

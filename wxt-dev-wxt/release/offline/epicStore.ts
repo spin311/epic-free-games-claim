@@ -4,9 +4,10 @@ import { type FakeStore, html, json, type StoreReply } from './storeServer';
 export const EPIC_GAME = { slug: 'offline-quest-a1b2c3', title: 'Offline Quest' };
 
 // "captcha": the order waits until `solveCaptcha`. "securityCheck": the product page is Cloudflare's until
-// `passSecurityCheck`. "repriced": the free order's button turns into a paid one once clicked. "translated": a German product page and a Swedish
+// `passSecurityCheck`. "repriced": the free order's button turns into a paid one once clicked. "limit": the order is refused with
+// Epic's free-game limit message. "translated": a German product page and a Swedish
 // checkout, whose words only the checkout's own messages name, with the EU consent after the order.
-export type EpicMode = 'free' | 'translated' | 'paid' | 'repriced' | 'captcha' | 'securityCheck' | 'signedOut' | 'owned';
+export type EpicMode = 'free' | 'translated' | 'paid' | 'repriced' | 'limit' | 'captcha' | 'securityCheck' | 'signedOut' | 'owned';
 
 export interface EpicStore extends FakeStore {
   orders: string[];
@@ -80,6 +81,11 @@ const CHECKOUT_BEHAVIOUR = `
           order.disabled = false;
           return;
         }
+        if (status === 'limit') {
+          order.disabled = false;
+          document.body.insertAdjacentHTML('beforeend', '<div><p>Your account is unable to download any more free games at this time, please wait 24 hours before trying to redeem a free game again.</p></div>');
+          return;
+        }
         if (status === 'repriced') {
           order.textContent = 'Pay Now';
           order.disabled = false;
@@ -128,6 +134,7 @@ export function epicStore(mode: EpicMode): EpicStore {
     if (path === '/purchase') return checkoutPage(mode);
     if (method === 'POST' && path === '/purchase/order') {
       if (isCaptchaWaiting) return json({ status: 'captcha' });
+      if (mode === 'limit') return json({ status: 'limit' });
       if (mode === 'translated' && body === SWEDISH['add.to.library']) return json({ status: 'consent' });
       if (mode === 'repriced' && body === FREE_LABEL) return json({ status: 'repriced' });
       orders.push(body);

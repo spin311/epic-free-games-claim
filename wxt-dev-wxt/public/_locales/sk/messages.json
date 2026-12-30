@@ -447,6 +447,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Na stránke hry zadarmo sa nenašlo tlačidlo „Get“"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic teraz na tento účet nepridá ďalšie hry zadarmo. Pred ďalším pokusom počkajte 24 hodín."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Objednávka v Epic sa nedokončila; skúsi sa znova zajtra"
   },
