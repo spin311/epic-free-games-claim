@@ -524,6 +524,15 @@ select {
   font-weight: 600;
 }
 
+.check-row label.has-tip {
+  flex: 0 1 auto;
+}
+
+/* Closer to the name than the row's gap, with the status labels still flush right. */
+.check-row > .info-tip {
+  margin-inline: -4px auto;
+}
+
 /* A store's own options, shown while it is on: indented under its name. */
 .sub-options {
   display: flex;
