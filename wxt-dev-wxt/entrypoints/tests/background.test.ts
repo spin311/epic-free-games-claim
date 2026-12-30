@@ -4855,6 +4855,170 @@ describe('getEpicGamesList claiming', () => {
     expect(claimed).toEqual([[epicLink('sker-ritual-aac702')]]);
   });
 
+  it.each([false, true])('checks the next Epic account for the same giveaway (forced: %s)', async (force) => {
+    const url = epicLink('home-19212a');
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    const { runner, claimed } = epicRunner();
+    await setStorageItem('epicLoggedIn', true);
+    await runner.getEpicGamesList(true);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url } as never);
+    await runner.getEpicGamesList(true, force);
+    expect(claimed).toEqual([[url]]);
+
+    await setStorageItem('epicLoggedIn', false);
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: true, newValue: false } }, 'local');
+    await setStorageItem('epicLoggedIn', true);
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: false, newValue: true } }, 'local');
+    await runner.getEpicGamesList(true, force);
+    expect(claimed).toEqual([[url], [url]]);
+    expect((await getStorageItem('claimHistory')).map((game: FreeGame) => game.title)).toEqual(['home-19212a']);
+  });
+
+  it("forgets the previous account's region and retry, not the public feed, history, counter or order pacing", async () => {
+    const { runner, claimed } = epicRunner();
+    const urls = ['home-19212a', 'sker-ritual-aac702'].map(epicLink);
+    vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
+    await setStorageItem('epicUnavailable', ['p/home-19212a']);
+    await setStorageItem('epicClaimAttempts', { [urls[1]]: new Date().toISOString() });
+    await setStorageItem('claimHistory', [{ title: 'Earlier giveaway' }]);
+    await setStorageItem('counter', 7);
+    await setStorageItem('epicNextClaimAt', '2030-01-01T12:00:00.000Z');
+    await runner.getEpicGamesList(true);
+    expect(claimed).toEqual([]);
+    const feed = await getStorageItem('epicGames');
+    const history = await getStorageItem('claimHistory');
+
+    // /id/logout clears epicLoggedIn to null rather than setting it to false.
+    await setStorageItem('epicLoggedIn', null);
+    await setStorageItem('epicUserSignedOut', true);
+    await runner.handleStorageChange({ epicUserSignedOut: { newValue: true }, epicLoggedIn: { oldValue: true } }, 'local');
+    expect(await getStorageItem('epicGames')).toEqual(feed);
+    expect(await getStorageItem('claimHistory')).toEqual(history);
+    expect(await getStorageItem('counter')).toBe(7);
+    expect(await getStorageItem('epicNextClaimAt')).toBe('2030-01-01T12:00:00.000Z');
+    await setStorageItem('epicLoggedIn', true);
+    await runner.handleStorageChange({ epicLoggedIn: { newValue: true } }, 'local');
+    await runner.getEpicGamesList(true);
+    expect(claimed.flat()).toEqual(urls);
+  });
+
+  it('does not let delayed tabs re-mark the new library or switch it back', async () => {
+    const { runner } = epicRunner();
+    const sender = { url: epicLink('home-19212a') };
+    const seen = (generation: number, account: string) => runner.handleMessage({
+      target: 'background', action: 'epicAccountSeen', data: { generation, signedIn: true, account },
+    }, sender);
+    const report = (action: string, generation?: number) => runner.handleMessage({ target: 'background', action, data: { generation } }, sender);
+    const alice = 'a'.repeat(64), bob = 'b'.repeat(64);
+    const a = await seen(0, alice);
+    await report('epicClaimed', a);
+    expect(await seen(a, alice)).toBe(a);
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+    const b = await seen(a, bob);
+    expect(b).not.toBe(a);
+    expect(await seen(a, alice)).toBeNull();
+    await runner.handleMessage({ target: 'background', action: 'epicAccountSeen', data: { generation: a, signedIn: false } }, sender);
+    await report('epicClaimSignedOut', a);
+    expect(await getStorageItem('epicLoggedIn')).toBe(true);
+    await Promise.all([report('epicClaimed', a), report('epicClaimUnavailable', a), report('epicClaimed')]);
+    expect(await getStorageItem('epicClaimed')).toBeNull();
+    expect(await getStorageItem('epicUnavailable')).toBeNull();
+    await report('epicClaimed', b);
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+  });
+
+  it("ignores a late signed-out tab once a new account without a display name is signed in", async () => {
+    const { runner } = epicRunner();
+    const sender = { url: epicLink('home-19212a') };
+    const seen = (generation: number, signedIn: boolean) => runner.handleMessage({
+      target: 'background', action: 'epicAccountSeen', data: { generation, signedIn },
+    }, sender);
+    const first = await seen(0, true);
+    const signedOut = await seen(first, false);
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: true, newValue: false } }, 'local');
+    const second = await seen(signedOut, true);
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: false, newValue: true } }, 'local');
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed', data: { generation: second } }, sender);
+
+    await runner.handleMessage({ target: 'background', action: 'epicClaimSignedOut', data: { generation: signedOut } }, sender);
+    expect(await getStorageItem('epicLoggedIn')).toBe(true);
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+    expect(second).not.toBe(signedOut);
+  });
+
+  it('ignores a delayed storage login event after the next account has reported a claim', async () => {
+    const { runner } = epicRunner();
+    const sender = { url: epicLink('home-19212a') };
+    const seen = (generation: number, signedIn: boolean) => runner.handleMessage({
+      target: 'background', action: 'epicAccountSeen', data: { generation, signedIn },
+    }, sender);
+    const first = await seen(0, true);
+    const signedOut = await seen(first, false);
+    const second = await seen(signedOut, true);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed', data: { generation: second } }, sender);
+
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: true, newValue: false } }, 'local');
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: false, newValue: true } }, 'local');
+    expect(await getStorageItem('epicLoggedIn')).toBe(true);
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+    expect(await seen(second, true)).toBe(second);
+  });
+
+  it.each(['checkout', 'logout page'])('a sign-in consumes a %s sign-out even before the listener sees it', async (source) => {
+    const { runner } = epicRunner();
+    const sender = { url: epicLink('home-19212a') };
+    await runner.handleMessage({ target: 'background', action: 'epicAccountSeen', data: { generation: 0, signedIn: true } }, sender);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, sender);
+    if (source === 'checkout') {
+      await runner.handleMessage({ target: 'background', action: 'epicClaimSignedOut', data: { generation: 0 } }, sender);
+    } else {
+      await setStorageItem('epicUserSignedOut', true);
+      await setStorageItem('epicLoggedIn', null);
+    }
+    const seen = (generation: number) => runner.handleMessage({
+      target: 'background', action: 'epicAccountSeen', data: { generation, signedIn: true },
+    }, sender);
+    const second = await seen(0);
+    expect(second).toBe(1);
+    expect(await getStorageItem('epicClaimed')).toBeNull();
+    expect(await getStorageItem('epicUserSignedOut')).toBeNull();
+    expect(await seen(second)).toBe(second);
+  });
+
+  it("retains marks on missing login data but rechecks after the user picks a different remembered account", async () => {
+    const { runner } = epicRunner();
+    const sender = { url: epicLink('home-19212a') };
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, sender);
+    await runner.handleStorageChange({ epicLoggedIn: { oldValue: true, newValue: null } }, 'local');
+    await runner.handleStorageChange({ epicChosenAccount: { oldValue: 'A', newValue: 'A' } }, 'local');
+    await runner.handleStorageChange({ epicChosenAccount: { oldValue: 'A', newValue: null } }, 'local');
+    expect(await getStorageItem('epicClaimed')).toEqual(['p/home-19212a']);
+    await setStorageItem('epicChosenAccount', 'B');
+    await runner.handleStorageChange({ epicChosenAccount: { oldValue: 'A', newValue: 'B' } }, 'local');
+    expect(await getStorageItem('epicClaimed')).toBeNull();
+  });
+
+  it.each(['A', null])("checks B after an explicit 'Use another account' click (previous choice: %s)", async (previous) => {
+    const { runner, claimed } = epicRunner();
+    const url = epicLink('home-19212a');
+    vi.stubGlobal('fetch', epicPromotions('home-19212a'));
+    await setStorageItem('epicLoggedIn', true);
+    await setStorageItem('epicAccountSelect', true);
+    await setStorageItem('epicChosenAccount', previous);
+    await runner.getEpicGamesList(true);
+    await runner.handleMessage({ target: 'background', action: 'epicClaimed' }, { url });
+    const clicked = { target: 'background', action: 'epicOtherAccountChosen' };
+    await runner.handleMessage(clicked, { url });
+    await runner.getEpicGamesList(true);
+    expect(claimed).toEqual([[url]]);
+
+    await runner.handleMessage(clicked, { url: 'https://www.epicgames.com/id/login/switch-account' });
+    await setStorageItem('epicChosenAccount', null);
+    await runner.handleMessage({ target: 'background', action: 'epicAccountSeen', data: { generation: 1, signedIn: true } }, { url });
+    await runner.getEpicGamesList(true);
+    expect(claimed).toEqual([[url], [url]]);
+  });
+
   // #491: "Claim now" did nothing for a game whose page was open, and no log line said why.
   it('logs once a day that a game is left alone while its page is open', async () => {
     vi.stubGlobal('fetch', epicPromotions('home-19212a', 'sker-ritual-aac702'));
@@ -12050,6 +12214,24 @@ describe('signing in to Epic again with the remembered account', () => {
     expect(claimTabs).toEqual(['a', 'b', 'b', 'c']);
   });
 
+  it('does not reopen an earlier game in the same run when the store renews its session', async () => {
+    await setStorageItem('epicLoggedIn', true);
+    const seen = (subject: typeof background, generation: number, signedIn: boolean) => subject.handleMessage({
+      target: 'background', action: 'epicAccountSeen', data: { generation, signedIn },
+    }, { url: epicLink('b') } as never);
+    const { subject, claimTabs } = runner(async (r) => { await seen(r, 1, true); });
+    const open = subject.openClaimTab;
+    subject.openClaimTab = (async (game: FreeGame) => {
+      if (claimTabs.length === 1) {
+        const signedOut = await seen(subject, 0, false);
+        await subject.handleMessage({ target: 'background', action: 'epicClaimSignedOut', data: { generation: signedOut } }, { url: game.link });
+      }
+      return open.call(subject, game);
+    }) as never;
+    await subject.claimEpicGames([epicGame('a'), epicGame('b'), epicGame('c')], false);
+    expect(claimTabs).toEqual(['a', 'b', 'b', 'c']);
+  });
+
   it('tries once a run, and not again for 12 hours after Epic wanted more', async () => {
     const { subject, create } = runner(answers('needsUser'));
     realWait(subject);
@@ -12194,6 +12376,7 @@ describe('signing in to Epic again with the remembered account', () => {
   it('forgets a sign-out and a failed try once the user is signed in', async () => {
     await setStorageItem('epicUserSignedOut', true);
     await setStorageItem('epicSelectFailedAt', new Date().toISOString());
+    await setStorageItem('epicLoggedIn', true);
 
     await Object.create(background).handleStorageChange({ epicLoggedIn: { newValue: true, oldValue: false } }, 'local');
 

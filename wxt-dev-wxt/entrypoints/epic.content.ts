@@ -6,7 +6,8 @@ import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import { oncePerPageRun } from "@/entrypoints/utils/oncePerPageRun";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
-import {detectAndRecordLoginState} from "@/entrypoints/utils/loginState.ts";
+import {epicClaimGeneration, epicHeaderAccount} from "@/entrypoints/utils/epicClaimSession.ts";
+import {detectLoginState} from "@/entrypoints/utils/loginState.ts";
 import {isEpicIosGiveaway} from "@/entrypoints/utils/epicGames.ts";
 import {HealthDetailKey, HealthProblem} from "@/entrypoints/utils/health.ts";
 import {CaptchaNotice, showCaptchaNotice} from "@/entrypoints/utils/captchaNotice.ts";
@@ -98,7 +99,18 @@ export default defineContentScript({
         }
         // On every Epic page: signing in on the store lifts the background's signed-out pause.
         // Not awaited, so it can't delay or fail a claim.
-        void detectAndRecordLoginState(Platforms.Epic);
+        // Capture the generation when this document starts, not when its checkout eventually finishes.
+        let pageGeneration: number | null = null;
+        let claimGeneration = epicClaimGeneration().then((value) => pageGeneration = value).catch(() => null);
+        void detectLoginState(Platforms.Epic).then((signedIn) => {
+            if (signedIn === null) return;
+            claimGeneration = claimGeneration.then(async (generation) => {
+                if (generation === null) return null;
+                const account = signedIn ? await epicHeaderAccount(document).catch(() => null) : null;
+                const seen = await browser.runtime.sendMessage({ target: 'background', action: 'epicAccountSeen', data: { generation, signedIn, account } });
+                return pageGeneration = typeof seen === 'number' ? seen : null;
+            }).catch(() => null);
+        }).catch((e: unknown) => console.error('[loginState] Epic detection failed:', e));
         // A claim message arriving while a resumed claim runs must not click "Get" a second time.
         // Declared before anything can start a claim.
         let isClaimStarted = false;
@@ -416,7 +428,7 @@ export default defineContentScript({
         // Never throws: it runs as the page goes.
         async function reportPageLeft(note: string) {
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note } });
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimPageLeft', data: { note, generation: pageGeneration } });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the page being left:', error);
             }
@@ -425,7 +437,7 @@ export default defineContentScript({
         // Never throws: the tab must still close after it.
         async function reportSignedOut() {
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimSignedOut' });
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimSignedOut', data: { generation: await claimGeneration } });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the signed-out store:', error);
             }
@@ -487,7 +499,7 @@ export default defineContentScript({
         // Never throws: the tab must still close after it.
         async function reportUnavailable() {
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimUnavailable' });
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimUnavailable', data: { generation: await claimGeneration } });
             } catch (error: unknown) {
                 console.error('[claimer] Could not report the region gate:', error);
             }
@@ -598,7 +610,7 @@ export default defineContentScript({
         // whose tab then finds the game "In Library".
         async function markClaimed() {
             try {
-                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimed' });
+                await browser.runtime.sendMessage({ target: 'background', action: 'epicClaimed', data: { generation: await claimGeneration } });
             } catch (error: unknown) {
                 console.error('[claimer] Could not record the claim:', error);
             }

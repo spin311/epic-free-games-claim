@@ -49,12 +49,13 @@ type SignInPage = {
     path: string;
     isSignInTab: () => Promise<boolean>;
     report: (outcome: EpicSelectOutcome) => Promise<void>;
+    otherAccount: () => Promise<void>;
     wait: (ms: number) => Promise<unknown>;
     // The script's own click is no choice of the user's.
     isUserClick?: (event: Event) => boolean;
 };
 
-export async function runEpicSignInPage({ doc, path, isSignInTab, report, wait, isUserClick = (event) => event.isTrusted }: SignInPage): Promise<void> {
+export async function runEpicSignInPage({ doc, path, isSignInTab, report, otherAccount, wait, isUserClick = (event) => event.isTrusted }: SignInPage): Promise<void> {
     // Epic's logout page moves on after about 2.5 s, so this is written before anything is read, whatever the setting.
     // The next sign-in may be to another account, and no stored `true` may hide it from the storage listener.
     if (/^\/id\/logout(\/|$)/.test(path)) {
@@ -62,7 +63,7 @@ export async function runEpicSignInPage({ doc, path, isSignInTab, report, wait, 
         return;
     }
     if ((await getStorageItem<boolean>(EPIC_ACCOUNT_SELECT_KEY)) !== true) return;
-    rememberUserChoice(doc, isUserClick);
+    rememberUserChoice(doc, isUserClick, otherAccount);
     if (!(await isSignInTab())) return;
 
     const cards = await waitForAccountCards(doc, wait);
@@ -76,7 +77,7 @@ export async function runEpicSignInPage({ doc, path, isSignInTab, report, wait, 
     await report("needsUser");
 }
 
-function rememberUserChoice(doc: Document, isUserClick: (event: Event) => boolean): void {
+function rememberUserChoice(doc: Document, isUserClick: (event: Event) => boolean, otherAccount: SignInPage["otherAccount"]): void {
     doc.addEventListener("click", (event) => {
         if (!isUserClick(event) || !(event.target instanceof Element)) return;
         // A button inside a card (such as one that removes the account) is no choice of it.
@@ -84,14 +85,16 @@ function rememberUserChoice(doc: Document, isUserClick: (event: Event) => boolea
         const card = control?.matches(CARD_SELECTOR) ? control : null;
         const isOther = event.target.closest("#use-different-account") !== null;
         if (!card && !isOther) return;
-        saveUserChoice(card ? accountIdOf(card) : null)
+        saveUserChoice(card ? accountIdOf(card) : null, otherAccount)
             .catch((e: unknown) => console.error("Saving the chosen Epic account failed:", e));
     }, true);
 }
 
 // Asked again at the click: the switch may have gone off while the page was open.
-async function saveUserChoice(accountId: string | null): Promise<void> {
-    if ((await getStorageItem<boolean>(EPIC_ACCOUNT_SELECT_KEY)) === true) await setStorageItem(EPIC_CHOSEN_ACCOUNT_KEY, accountId);
+async function saveUserChoice(accountId: string | null, otherAccount: SignInPage["otherAccount"]): Promise<void> {
+    if ((await getStorageItem<boolean>(EPIC_ACCOUNT_SELECT_KEY)) !== true) return;
+    // The chooser can already be empty: writing null alone would not tell the background about the click.
+    await Promise.all([setStorageItem(EPIC_CHOSEN_ACCOUNT_KEY, accountId), accountId === null ? otherAccount() : undefined]);
 }
 
 // Two equal reads, so a list still rendering isn't taken for its first account alone.

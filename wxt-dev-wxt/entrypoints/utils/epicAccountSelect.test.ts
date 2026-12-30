@@ -25,15 +25,17 @@ const clicks: string[] = [];
 
 function page({ isOurTab = true, path = '/id/login/switch-account' } = {}) {
   const outcomes: string[] = [];
+  const otherAccount = vi.fn(async () => {});
   const done = runEpicSignInPage({
     doc: document,
     path,
     isSignInTab: async () => isOurTab,
+    otherAccount,
     report: async (outcome) => { outcomes.push(outcome); },
     wait: async () => undefined,
     isUserClick: (event) => (event as MouseEvent).detail === 1,
   });
-  return { outcomes, done };
+  return { outcomes, done, otherAccount };
 }
 
 const userClick = async (selector: string) => {
@@ -123,11 +125,13 @@ describe("the user's own sign-in tab", () => {
     expect(await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)).toBe(B);
   });
 
-  it('forgets the choice when the user signs in to another account', async () => {
-    await setStorageItem(EPIC_CHOSEN_ACCOUNT_KEY, B);
+  it.each([B, null])('reports Use another account with previous choice %s', async (previous) => {
+    await setStorageItem(EPIC_CHOSEN_ACCOUNT_KEY, previous);
     chooser(A, B);
-    await page({ isOurTab: false }).done;
+    const { done, otherAccount } = page({ isOurTab: false });
+    await done;
     await userClick('#use-different-account');
+    expect(otherAccount).toHaveBeenCalledOnce();
     expect(await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)).toBeNull();
   });
 
