@@ -532,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "Größtenteils negativ"
   },
+  "epicSalesTip": {
+    "message": "Sichert neben den Gratis-Spielen von Epic auch kostenpflichtige Spiele, die ihre Publisher zeitweise gratis anbieten. Viele davon sind kleine, wenig bekannte Spiele."
+  },
   "epicSales": {
-    "message": "100%-Rabatte"
+    "message": "Weitere Spiele mit 100 % Rabatt"
   },
   "epicAndroid": {
     "message": "Android-Spiele"
@@ -953,6 +956,9 @@
   },
   "skipRulesTitle": {
     "message": "Spiele überspringen"
+  },
+  "steamTip": {
+    "message": "Sichert nur kostenpflichtige Spiele, die zeitweise um 100 % reduziert sind. Dauerhaft kostenlose Spiele, Demos und DLCs werden nicht gesichert."
   },
   "skipRulesTip": {
     "message": "Gratis-Spiele von Steam, auf die Ihre Auswahl hier zutrifft, werden nicht automatisch gesichert. Im Tab Gratis-Spiele können Sie sie trotzdem sichern."

@@ -559,8 +559,11 @@
   "steamRatingMostlyNegative": {
     "message": "Skôr záporné"
   },
+  "epicSalesTip": {
+    "message": "Okrem hier zadarmo od Epicu získava aj platené hry, ktoré ich vydavatelia dávajú na obmedzený čas zadarmo. Často ide o malé a málo známe hry."
+  },
   "epicSales": {
-    "message": "100% zľavy"
+    "message": "Ďalšie hry so zľavou 100 %"
   },
   "epicAndroid": {
     "message": "Hry pre Android"
@@ -998,6 +1001,9 @@
   },
   "skipRulesTitle": {
     "message": "Preskakovať hry"
+  },
+  "steamTip": {
+    "message": "Získava len platené hry so zľavou 100 % na obmedzený čas. Hry, ktoré sú zadarmo stále, demá ani DLC sa nezískavajú."
   },
   "skipRulesTip": {
     "message": "Hry zadarmo zo Steamu, ktoré zodpovedajú tomu, čo tu vyberiete, sa nezískajú automaticky. Stále ich môžete získať na karte Hry zadarmo."

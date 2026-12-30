@@ -598,8 +598,12 @@
     "message": "Mostly Negative",
     "description": "Steam's name for a review score, in the Min. rating dropdown. Use the wording Steam's store shows in your language."
   },
+  "epicSalesTip": {
+    "message": "Besides Epic's own free games, also claims paid games their publishers make free for a limited time. Many are small, little-known games.",
+    "description": "Settings: tip behind the \"i\" next to epicSales. \"Epic's own free games\" are the weekly ones, claimed without this checkbox."
+  },
   "epicSales": {
-    "message": "100%-off sales",
+    "message": "Other games at 100% off",
     "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games). Kept short: \"limited-time\" is left out."
   },
   "epicAndroid": {
@@ -1056,6 +1060,10 @@
   "skipRulesTitle": {
     "message": "Skip games",
     "description": "Settings: title of a folded group of rules that keep a free game from being claimed automatically."
+  },
+  "steamTip": {
+    "message": "Only claims paid games that are 100% off for a limited time. Games that are always free, demos and DLC aren't claimed.",
+    "description": "Settings: tip behind the \"i\" in the Steam row."
   },
   "skipRulesTip": {
     "message": "Free Steam games that match what you choose here aren't claimed automatically. You can still claim them in the Free Games tab.",

@@ -532,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "Çoğunlukla Olumsuz"
   },
+  "epicSalesTip": {
+    "message": "Epic'in ücretsiz oyunlarının yanı sıra, yayıncıların sınırlı bir süre için ücretsiz yaptığı ücretli oyunları da alır. Birçoğu küçük ve az bilinen oyunlardır."
+  },
   "epicSales": {
-    "message": "%100 indirimler"
+    "message": "%100 indirimli diğer oyunlar"
   },
   "epicAndroid": {
     "message": "Android oyunları"
@@ -953,6 +956,9 @@
   },
   "skipRulesTitle": {
     "message": "Oyunları atla"
+  },
+  "steamTip": {
+    "message": "Yalnızca sınırlı bir süre için %100 indirimli olan ücretli oyunları alır. Her zaman ücretsiz olan oyunlar, demolar ve DLC'ler alınmaz."
   },
   "skipRulesTip": {
     "message": "Burada seçtiklerinize uyan ücretsiz Steam oyunları otomatik olarak alınmaz. Bunları yine de Ücretsiz Oyunlar sekmesinden alabilirsiniz."

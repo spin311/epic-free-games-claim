@@ -530,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Perlopiù negative"
   },
+  "epicSalesTip": {
+    "message": "Oltre ai giochi gratuiti di Epic, riscatta anche giochi a pagamento che gli editori rendono gratuiti per un periodo limitato. Molti sono giochi piccoli e poco conosciuti."
+  },
   "epicSales": {
-    "message": "Sconti del 100%"
+    "message": "Altri giochi scontati del 100%"
   },
   "epicAndroid": {
     "message": "Giochi Android"
@@ -951,6 +954,9 @@
   },
   "skipRulesTitle": {
     "message": "Giochi da saltare"
+  },
+  "steamTip": {
+    "message": "Riscatta solo i giochi a pagamento scontati del 100% per un periodo limitato. I giochi sempre gratuiti, le demo e i DLC non vengono riscattati."
   },
   "skipRulesTip": {
     "message": "I giochi gratuiti di Steam che corrispondono a ciò che scegli qui non vengono riscattati automaticamente. Puoi comunque riscattarli nella scheda Giochi gratuiti."

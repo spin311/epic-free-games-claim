@@ -44,7 +44,8 @@ function EpicSettings() {
                               onChange={e => access.setWithAccess(EPIC_ACCOUNT_SELECT_KEY, e.target.checked, setAccountSelect)}
                               trailing={<InfoTip text={t("epicAccountSelectTip")}/>}/>
                     <Checkbox name={t("epicSales")} id="epic-sales" checked={isSalesOn}
-                              onChange={e => access.setWithAccess("epicSalesCheck", e.target.checked, setEpicSalesCheck)}/>
+                              onChange={e => access.setWithAccess("epicSalesCheck", e.target.checked, setEpicSalesCheck)}
+                              trailing={<InfoTip text={t("epicSalesTip")}/>}/>
                     <Checkbox name={t("epicAndroid")} id="epic-android" checked={isAndroidOn}
                               onChange={e => access.setWithAccess("epicAndroidCheck", e.target.checked, setEpicAndroidCheck)}/>
                     <Checkbox name={t("epicIos")} id="epic-ios" checked={isIosOn}

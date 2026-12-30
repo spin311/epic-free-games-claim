@@ -530,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Bem negativas"
   },
+  "epicSalesTip": {
+    "message": "Além dos jogos grátis da Epic, também resgata jogos pagos que as distribuidoras oferecem de graça por tempo limitado. Muitos são jogos pequenos e pouco conhecidos."
+  },
   "epicSales": {
-    "message": "Promoções de 100%"
+    "message": "Outros jogos com 100% de desconto"
   },
   "epicAndroid": {
     "message": "Jogos para Android"
@@ -960,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Pular jogos"
+  },
+  "steamTip": {
+    "message": "Só resgata jogos pagos com 100% de desconto por tempo limitado. Jogos sempre gratuitos, demos e DLCs não são resgatados."
   },
   "skipRulesTip": {
     "message": "Os jogos grátis da Steam que correspondem ao que você escolher aqui não são resgatados automaticamente. Você ainda pode resgatá-los na aba Jogos grátis."

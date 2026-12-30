@@ -586,8 +586,11 @@
   "steamRatingMostlyNegative": {
     "message": "Večinoma negativne"
   },
+  "epicSalesTip": {
+    "message": "Poleg Epicovih brezplačnih iger prevzame tudi plačljive igre, ki jih založniki za omejen čas ponudijo brezplačno. Med njimi je veliko majhnih in manj znanih iger."
+  },
   "epicSales": {
-    "message": "100-odstotni popusti"
+    "message": "Druge igre s 100-odstotnim popustom"
   },
   "epicAndroid": {
     "message": "Igre za Android"
@@ -1043,6 +1046,9 @@
   },
   "skipRulesTitle": {
     "message": "Izpusti igre"
+  },
+  "steamTip": {
+    "message": "Prevzame samo plačljive igre, ki imajo za omejen čas 100-odstotni popust. Iger, ki so vedno brezplačne, demov in DLC-jev ne prevzema."
   },
   "skipRulesTip": {
     "message": "Brezplačne igre na Steamu, ki ustrezajo temu, kar izberete tukaj, se ne prevzamejo samodejno. Še vedno jih lahko prevzamete v zavihku Brezplačne igre."
