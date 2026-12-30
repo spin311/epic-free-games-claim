@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic meldet Sie immer wieder ab. Setzen Sie bei der Passworteingabe das Häkchen bei „Angemeldet bleiben“."
+    "message": "Epic meldet Sie immer wieder ab."
+  },
+  "epicAccountSelect": {
+    "message": "Automatisch anmelden"
+  },
+  "epicAccountSelectTip": {
+    "message": "Wenn Epic Sie abmeldet, öffnet die Erweiterung die Anmeldeseite von Epic und wählt das Konto, das Epic sich gemerkt hat. Ein Passwort gibt sie nie ein. Bei mehreren Konten nimmt sie das, das Sie dort zuletzt gewählt haben."
+  },
+  "epicAccountSelectOn": {
+    "message": "Die automatische Anmeldung ist an. Wenn Epic ein Passwort oder ein Captcha verlangt, melden Sie sich selbst an."
   },
   "epicSignOutHintLink": {
     "message": "Warum?"

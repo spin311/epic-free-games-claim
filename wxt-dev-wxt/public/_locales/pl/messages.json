@@ -340,7 +340,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic ciągle Cię wylogowuje. Przy wpisywaniu hasła zaznacz „Zapamiętaj mnie”."
+    "message": "Epic ciągle Cię wylogowuje."
+  },
+  "epicAccountSelect": {
+    "message": "Loguj automatycznie"
+  },
+  "epicAccountSelectTip": {
+    "message": "Gdy Epic Cię wyloguje, rozszerzenie otwiera stronę logowania Epic i wybiera konto, które Epic pamięta. Nigdy nie wpisuje hasła. Jeśli kont jest kilka, wybiera to, które ostatnio tam wskazano."
+  },
+  "epicAccountSelectOn": {
+    "message": "Automatyczne logowanie jest włączone. Jeśli Epic poprosi o hasło lub captchę, zaloguj się samodzielnie."
   },
   "epicSignOutHintLink": {
     "message": "Dlaczego?"

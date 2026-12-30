@@ -11947,3 +11947,153 @@ describe('Fab claims', () => {
     });
   });
 });
+
+// Epic keeps some sign-ins only until the browser closes; its sign-in page then offers the remembered account (#567).
+describe('signing in to Epic again with the remembered account', () => {
+  const SIGN_IN_TAB = 77;
+  const epicGame = (slug: string) => ({ title: slug, platform: Platforms.Epic, link: epicLink(slug), img: '' } as FreeGame);
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    await setStorageItem('epicAccountSelect', true);
+    await setStorageItem('epicLoggedIn', false);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  // `onSignInTab` stands for what Epic's page does; claim tabs find the store signed out until it signs in.
+  function runner(onSignInTab: (subject: typeof background) => Promise<unknown>) {
+    const subject = Object.create(background) as typeof background;
+    const claimTabs: string[] = [];
+    subject.wait = (async () => undefined) as never;
+    subject.openEpicProductKeys = async () => new Set();
+    subject.isTabOpen = async () => true;
+    const create = vi.spyOn(fakeBrowser.tabs, 'create').mockReset().mockImplementation((async () => {
+      await onSignInTab(subject);
+      return { id: SIGN_IN_TAB };
+    }) as never);
+    const remove = vi.spyOn(fakeBrowser.tabs, 'remove').mockReset().mockResolvedValue(undefined as never);
+    subject.openClaimTab = (async (game: FreeGame) => {
+      claimTabs.push(game.title);
+      if ((await getStorageItem('epicLoggedIn')) !== true) await subject.recordEpicClaimSignedOut(game.link, '');
+      return undefined;
+    }) as never;
+    return { subject, claimTabs, create, remove };
+  }
+
+  const signsIn = async () => setStorageItem('epicLoggedIn', true);
+  const answers = (outcome: string) => async (subject: typeof background) => {
+    // The page's script reports only once the tab exists.
+    setTimeout(() => void subject.handleMessage(
+        { target: 'background', action: 'epicSignInResult', data: { outcome } }, { tab: { id: SIGN_IN_TAB } } as never), 0);
+  };
+  const realWait = (subject: typeof background) => { subject.wait = ((ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 1)))) as never; };
+  const texts = async () => (await readActivityLog()).map((entry) => entry.text);
+
+  it('signs in first and then claims, when Epic is recorded signed out', async () => {
+    const { subject, claimTabs, create, remove } = runner(signsIn);
+
+    await subject.claimEpicGames([epicGame('a')], false);
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringContaining('www.epicgames.com/id/login'), active: false }));
+    expect(remove).toHaveBeenCalledWith(SIGN_IN_TAB);
+    expect(claimTabs).toEqual(['a']);
+    expect(await texts()).toContain('Epic Games: signed in again with the remembered account');
+  });
+
+  it('claims the signed-out game and those held back, once a claim tab found the sign-out', async () => {
+    await setStorageItem('epicLoggedIn', true);
+    const { subject, claimTabs } = runner(signsIn);
+    const open = subject.openClaimTab;
+    subject.openClaimTab = (async (game: FreeGame) => {
+      if (claimTabs.length === 1) await setStorageItem('epicLoggedIn', false);
+      return open.call(subject, game);
+    }) as never;
+
+    await subject.claimEpicGames([epicGame('a'), epicGame('b'), epicGame('c')], false);
+
+    expect(claimTabs).toEqual(['a', 'b', 'b', 'c']);
+  });
+
+  it('tries once a run, and not again for 12 hours after Epic wanted more', async () => {
+    const { subject, create } = runner(answers('needsUser'));
+    realWait(subject);
+
+    await subject.claimEpicGames([epicGame('a')], false);
+    await subject.claimEpicGames([epicGame('a')], false);
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(await texts()).toContain('Epic Games: Epic asked for more than the account, so the sign-in is left to the user');
+
+    await subject.claimEpicGames([epicGame('a')], true);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['the switch is off', async () => setStorageItem('epicAccountSelect', false)],
+    ['the user signed out', async () => setStorageItem('epicUserSignedOut', true)],
+  ])('opens no sign-in page while %s', async (_name, arrange) => {
+    const { subject, create } = runner(signsIn);
+    await arrange();
+
+    await subject.claimEpicGames([epicGame('a')], true);
+
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('opens no sign-in page without access to it', async () => {
+    const { subject, create } = runner(signsIn);
+    withAccess(subject as never, ['epicStore']);
+
+    await subject.claimEpicGames([epicGame('a')], true);
+
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('opens no sign-in page with nothing to claim', async () => {
+    const { subject, create } = runner(signsIn);
+
+    await subject.claimEpicGames([], false);
+
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("also signs in for a card's Claim", async () => {
+    await setStorageItem('listOnly', true);
+    await setStorageItem('epicGames', [epicGame('a')]);
+    const { subject, claimTabs } = runner(signsIn);
+
+    await subject.claimPick({ platform: Platforms.Epic, link: epicLink('a') } as never);
+
+    expect(claimTabs).toEqual(['a', 'a']);
+  });
+
+  it("tells only its own tab to select an account", async () => {
+    const { subject } = runner(signsIn);
+    const ask = (id: number) => subject.handleMessage({ target: 'background', action: 'epicSignInTask' }, { tab: { id } } as never);
+    expect(await ask(SIGN_IN_TAB)).toBe(false);
+
+    subject.epicSignIn = { tabId: Promise.resolve(SIGN_IN_TAB), end: null };
+    expect(await ask(SIGN_IN_TAB)).toBe(true);
+    expect(await ask(5)).toBe(false);
+  });
+
+  it('forgets a sign-out and a failed try once the user is signed in', async () => {
+    await setStorageItem('epicUserSignedOut', true);
+    await setStorageItem('epicSelectFailedAt', new Date().toISOString());
+
+    await Object.create(background).handleStorageChange({ epicLoggedIn: { newValue: true, oldValue: false } }, 'local');
+
+    expect(await getStorageItem('epicUserSignedOut')).toBeNull();
+    expect(await getStorageItem('epicSelectFailedAt')).toBeNull();
+  });
+
+  it('forgets the chosen account when switched off', async () => {
+    await setStorageItem('epicChosenAccount', 'abc');
+
+    await Object.create(background).handleStorageChange({ epicAccountSelect: { newValue: false, oldValue: true } }, 'local');
+
+    expect(await getStorageItem('epicChosenAccount')).toBeNull();
+  });
+});

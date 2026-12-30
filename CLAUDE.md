@@ -372,8 +372,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`. Under Epic's
   line, once a recorded Epic sign-in turned into a sign-out on two different days (UTC) within 14 days (`utils/epicSignOuts.ts`, storage
   `epicSignOuts`, written by the background's storage listener when `epicLoggedIn` goes from `true` to `false`; the
-  12-hour recheck's `null` doesn't count), a hint to tick Epic's "Remember me" with a "Why?" link to the website's FAQ
-  (`#epic-sign-in`). Most reports of Epic signed out after a browser start (#430, #444) show it on several days
+  12-hour recheck's `null` doesn't count), an offer to switch on `epicAccountSelect` (below), or once it is on what is left
+  to the user, with a "Why?" link to the website's FAQ (`#epic-sign-in`). Most reports of Epic signed out after a browser start (#430, #444) show it on several days
   (Dec 21 2026). Problem reports add the 14-day count to Epic's line. `PendingRedemptions` sits right after it, also above the tabs
 - `hooks/useStorage.ts` — typed wrapper over `browser.storage`. `useStorage` (settings the popup edits) and
   `useStorageValue` (read-only, which `useCurrentGames` uses for every game list so it updates while the install
@@ -591,6 +591,17 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   answer yet, worded without alarm) apart from `signedOut`,
   `uninstallPage.ts` + `lifecycleUrls.ts` (`setUninstallPage` sets the uninstall address on install, update and browser start, since Firefox forgets it on restart: `svitspindler.com/uninstall?extension=Free+Game+Claimer&v=…&browser=…&lang=…&installed=…`. `installedOn` (UTC date) is saved at install in `storage.local`; an updating user has none, so `installed` is left out. The Firefox build sends only `extension`, `v` and `browser` (Mozilla's technical-data consent rule). A refused address is logged, never thrown; its `lang` is the browser's UI language, which the uninstall stats read),
   `siteLanguage.ts` (`withSiteLanguage`: every other svitspindler.com link the extension opens (welcome tab, How it works, What's new, Donate, Contact, the milestone card) gets `lang=<catalog>`, the popup's catalog as BCP 47 (`zh-CN`, `es-419`), so the website opens in the popup's language. Applied where the link is used, not in the constants, since it reads `browser.i18n`. Left out on Firefox (the same consent rule) and for the English catalog, which is the fallback for untranslated languages: the website then reads the browser's language. Existing parameters stay first, a `#section` stays last),
+  `epicAccountSelect.ts` (#567, the setting "Sign in automatically", default off, needs the `epicSignIn` group). Epic's
+  tokens last 8 hours and are renewed only while its `EPIC_SESSION_AP` cookie exists; some sign-ins get it as a session
+  cookie, gone when the browser closes, while the account stays remembered for 13 months. Epic's sign-in page then shows
+  "Welcome back", and a click on the account signs in without a password or captcha (2 of 2 live, Dec 30 2026, Chrome).
+  A run with a game to claim, or a card's Claim, that finds Epic signed out calls `signInToEpicAgain`: one background tab
+  at `EPIC_LOGIN_URL`, where `epicSignIn.content.ts` clicks the account, only in that tab (`epicSignInTask`, by tab id).
+  The store page it returns to records the sign-in, which ends the wait, and the run claims what is left. With several
+  accounts it takes the one the user last clicked on that page (`epicChosenAccount`), never a guess. Not after the user
+  signed out themself (`epicUserSignedOut`, seen on `/id/logout`), and a failed try waits 12 hours
+  (`epicSelectFailedAt`) unless the user started the run. The extension never handles a password; account ids stay in
+  storage and are in no log or problem report. Off clears all three,
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
   and marks the tab title; both go when the captcha does or the script gives up),
   `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", a signed-out store (the

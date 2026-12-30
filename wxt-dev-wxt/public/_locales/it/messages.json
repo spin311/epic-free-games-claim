@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic continua a disconnetterti. Spunta «Ricordami» quando inserisci la password."
+    "message": "Epic continua a disconnetterti."
+  },
+  "epicAccountSelect": {
+    "message": "Accedi automaticamente"
+  },
+  "epicAccountSelectTip": {
+    "message": "Quando Epic ti disconnette, l'estensione apre la pagina di accesso di Epic e sceglie l'account che Epic ricorda. Non inserisce mai una password. Se ce ne sono più d'uno, sceglie l'ultimo che hai selezionato lì."
+  },
+  "epicAccountSelectOn": {
+    "message": "L'accesso automatico è attivo. Se Epic chiede una password o un captcha, accedi tu."
   },
   "epicSignOutHintLink": {
     "message": "Perché?"

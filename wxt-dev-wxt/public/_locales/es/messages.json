@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic cierra tu sesión una y otra vez. Marca «Recordarme» al escribir tu contraseña."
+    "message": "Epic cierra tu sesión una y otra vez."
+  },
+  "epicAccountSelect": {
+    "message": "Iniciar sesión automáticamente"
+  },
+  "epicAccountSelectTip": {
+    "message": "Cuando Epic cierra tu sesión, la extensión abre la página de inicio de sesión de Epic y elige la cuenta que Epic recuerda. Nunca escribe una contraseña. Si hay varias, elige la última que seleccionaste allí."
+  },
+  "epicAccountSelectOn": {
+    "message": "El inicio de sesión automático está activado. Si Epic pide una contraseña o un captcha, inicia sesión tú."
   },
   "epicSignOutHintLink": {
     "message": "¿Por qué?"

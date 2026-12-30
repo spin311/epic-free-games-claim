@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic liên tục đăng xuất bạn. Hãy đánh dấu \"Ghi nhớ tôi\" khi nhập mật khẩu."
+    "message": "Epic liên tục đăng xuất bạn."
+  },
+  "epicAccountSelect": {
+    "message": "Tự động đăng nhập"
+  },
+  "epicAccountSelectTip": {
+    "message": "Khi Epic đăng xuất bạn, tiện ích mở trang đăng nhập của Epic và chọn tài khoản mà Epic ghi nhớ. Tiện ích không bao giờ nhập mật khẩu. Nếu có nhiều tài khoản, tiện ích chọn tài khoản bạn đã chọn gần nhất ở đó."
+  },
+  "epicAccountSelectOn": {
+    "message": "Tự động đăng nhập đang bật. Nếu Epic yêu cầu mật khẩu hoặc captcha, hãy tự đăng nhập."
   },
   "epicSignOutHintLink": {
     "message": "Tại sao?"

@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic 一直把你登出。輸入密碼時請勾選「記住我」。"
+    "message": "Epic 一直把你登出。"
+  },
+  "epicAccountSelect": {
+    "message": "自動登入"
+  },
+  "epicAccountSelectTip": {
+    "message": "當 Epic 把你登出時，擴充功能會開啟 Epic 的登入頁面，並選擇 Epic 記住的帳號。它從不輸入密碼。如果有多個帳號，會選擇你上次在那裡選的帳號。"
+  },
+  "epicAccountSelectOn": {
+    "message": "自動登入已開啟。如果 Epic 要求輸入密碼或驗證碼，請自行登入。"
   },
   "epicSignOutHintLink": {
     "message": "為什麼？"

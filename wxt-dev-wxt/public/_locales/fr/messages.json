@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic vous déconnecte sans cesse. Cochez « Se souvenir de moi » en saisissant votre mot de passe."
+    "message": "Epic vous déconnecte sans cesse."
+  },
+  "epicAccountSelect": {
+    "message": "Se connecter automatiquement"
+  },
+  "epicAccountSelectTip": {
+    "message": "Quand Epic vous déconnecte, l'extension ouvre la page de connexion d'Epic et choisit le compte qu'Epic a gardé en mémoire. Elle ne saisit jamais de mot de passe. S'il y en a plusieurs, elle prend le dernier que vous y avez choisi."
+  },
+  "epicAccountSelectOn": {
+    "message": "La connexion automatique est activée. Si Epic demande un mot de passe ou un captcha, connectez-vous vous-même."
   },
   "epicSignOutHintLink": {
     "message": "Pourquoi ?"

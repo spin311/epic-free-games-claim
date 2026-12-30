@@ -344,7 +344,7 @@ describe('collectDiagnostics', () => {
     const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
     await setStorageItem('epicSignOuts', [new Date(Date.now() - 20 * 24 * 3_600_000).toISOString(), hoursAgo(30), hoursAgo(5)]);
 
-    expect(await collectDiagnostics(grantedNothing)).toContain('iOS off; signed out after a sign-in 2 times in 14 days');
+    expect(await collectDiagnostics(grantedNothing)).toContain('iOS off; account select off; signed out after a sign-in 2 times in 14 days');
   });
 
   it('says nothing about sign-outs while none was recorded', async () => {

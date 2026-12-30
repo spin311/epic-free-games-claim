@@ -341,8 +341,20 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic keeps signing you out. Tick \"Remember me\" when you enter your password.",
-    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out, after being signed in, on two different days within 14 days. \"Remember me\" is the checkbox Epic's sign-in page shows next to the password; use the name Epic gives it in your language if you know it. A \"Why?\" link to the website's FAQ follows."
+    "message": "Epic keeps signing you out.",
+    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out, after being signed in, on two different days within 14 days. A \"Sign in automatically\" button (epicAccountSelect) and a \"Why?\" link to the website's FAQ follow."
+  },
+  "epicAccountSelect": {
+    "message": "Sign in automatically",
+    "description": "Settings, under Epic Games: checkbox to have the extension sign in to Epic again when Epic has signed the user out. Also the button after \"Epic keeps signing you out.\" above the tabs. Keep it short."
+  },
+  "epicAccountSelectTip": {
+    "message": "When Epic signs you out, the extension opens Epic's sign-in page and picks the account Epic remembers. It never enters a password. If there are several, it picks the one you last chose there.",
+    "description": "Settings: tip behind the \"i\" next to \"Sign in automatically\". Epic's page shows \"Welcome back\" with the accounts it remembers, and a click on one signs in without a password."
+  },
+  "epicAccountSelectOn": {
+    "message": "Automatic sign-in is on. If Epic asks for a password or a captcha, sign in yourself.",
+    "description": "Popup, above the tabs, under Epic's \"not logged in\" line, once \"Sign in automatically\" is on: shown right after switching it on, and when it could not sign in. A \"Why?\" link follows."
   },
   "epicSignOutHintLink": {
     "message": "Why?",

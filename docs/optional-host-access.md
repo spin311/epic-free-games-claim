@@ -13,7 +13,8 @@ each is a group of its own that no toggle needs. Epic's extras have a group each
 `epicSalesCheck` (default on) needs `epicStore` (`https://store.epicgames.com/*`, the `/graphql`
 search) and `epicAndroidCheck` / `epicIosCheck` (one per platform, default off; only the platforms
 switched on are fetched) need `epicMobile`
-(`https://egs-platform-service.store.epicgames.com/*`). The AI skip rule (`skipAiDisclosed`) needs
+(`https://egs-platform-service.store.epicgames.com/*`). `epicAccountSelect` (default off) needs `epicSignIn`
+(`https://www.epicgames.com/id/*`, for `epicSignIn.content.ts`). The AI skip rule (`skipAiDisclosed`) needs
 `steamApi` (`https://api.steampowered.com/*`, Steam's GetItems; it sends no CORS header). **Chrome counts a static content-script
 match as a granted host only while that origin is NOT also declared optional** (verified live,
 Nov 30 2026: `permissions.contains` turned false once it was), so `epicStore` is declared optional
@@ -26,7 +27,7 @@ a fetch hides a redirect's target; at most once a day, `primeGamingRegionChecked
 `primeGamingRegionalHost`, and the popup asks for that one site ("Allow access"). A
 feature is effective only when its flag is on **and** its groups are granted — background and
 popup both apply that rule; never gate on the flag alone. The gog / indiegala / indiegalaWheel /
-primegaming / microsoft / legacygames content scripts are `registration: "runtime"` (options in
+primegaming / microsoft / legacygames / epicSignIn content scripts are `registration: "runtime"` (options in
 `utils/runtimeContentScripts.ts`); the background registers each while its group is granted
 (`syncContentScripts`, on every start and on `permissions.onAdded`/`onRemoved`). A tab the background opened
 that doesn't take its message within ~3 s is asked once more after its page loads again (`sendToLandedPage`),
