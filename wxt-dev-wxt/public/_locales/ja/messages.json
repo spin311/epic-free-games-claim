@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic から何度もサインアウトされています。パスワード入力時に「ログイン状態を保持する」にチェックを入れてください。"
+    "message": "Epic から何度もサインアウトされています。"
+  },
+  "epicAccountSelect": {
+    "message": "自動でログイン"
+  },
+  "epicAccountSelectTip": {
+    "message": "Epic からサインアウトされると、拡張機能が Epic のログインページを開き、Epic が記憶しているアカウントを選びます。パスワードを入力することはありません。複数ある場合は、そのページで最後に選んだアカウントを使います。"
+  },
+  "epicAccountSelectOn": {
+    "message": "自動ログインはオンです。Epic がパスワードや CAPTCHA を求めた場合は、ご自身でログインしてください。"
   },
   "epicSignOutHintLink": {
     "message": "なぜ？"

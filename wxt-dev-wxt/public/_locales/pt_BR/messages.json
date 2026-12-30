@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "A Epic vive desconectando você. Marque \"Lembrar de mim\" ao digitar sua senha."
+    "message": "A Epic vive desconectando você."
+  },
+  "epicAccountSelect": {
+    "message": "Entrar automaticamente"
+  },
+  "epicAccountSelectTip": {
+    "message": "Quando a Epic desconecta você, a extensão abre a página de login da Epic e escolhe a conta que a Epic lembra. Ela nunca digita uma senha. Se houver várias, escolhe a última que você selecionou lá."
+  },
+  "epicAccountSelectOn": {
+    "message": "O login automático está ativado. Se a Epic pedir uma senha ou um captcha, entre você mesmo."
   },
   "epicSignOutHintLink": {
     "message": "Por quê?"

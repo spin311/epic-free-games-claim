@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic oturumunuzu sürekli kapatıyor. Şifrenizi girerken \"Beni hatırla\" kutusunu işaretleyin."
+    "message": "Epic oturumunuzu sürekli kapatıyor."
+  },
+  "epicAccountSelect": {
+    "message": "Otomatik giriş yap"
+  },
+  "epicAccountSelectTip": {
+    "message": "Epic oturumunuzu kapattığında uzantı, Epic'in giriş sayfasını açar ve Epic'in hatırladığı hesabı seçer. Hiçbir zaman şifre girmez. Birden fazla hesap varsa orada en son seçtiğinizi seçer."
+  },
+  "epicAccountSelectOn": {
+    "message": "Otomatik giriş açık. Epic şifre veya captcha isterse kendiniz giriş yapın."
   },
   "epicSignOutHintLink": {
     "message": "Neden?"

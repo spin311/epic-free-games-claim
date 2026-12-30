@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic 总是让你退出登录。输入密码时请勾选“记住我”。"
+    "message": "Epic 总是让你退出登录。"
+  },
+  "epicAccountSelect": {
+    "message": "自动登录"
+  },
+  "epicAccountSelectTip": {
+    "message": "当 Epic 让你退出登录时，扩展会打开 Epic 的登录页面，并选择 Epic 记住的账号。它从不输入密码。如果有多个账号，会选择你上次在那里选的账号。"
+  },
+  "epicAccountSelectOn": {
+    "message": "自动登录已开启。如果 Epic 要求输入密码或验证码，请自行登录。"
   },
   "epicSignOutHintLink": {
     "message": "为什么？"

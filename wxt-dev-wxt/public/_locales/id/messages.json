@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic terus membuat kamu logout. Centang \"Ingat saya\" saat memasukkan password."
+    "message": "Epic terus membuat kamu logout."
+  },
+  "epicAccountSelect": {
+    "message": "Login otomatis"
+  },
+  "epicAccountSelectTip": {
+    "message": "Saat Epic membuat kamu logout, extension ini membuka halaman login Epic dan memilih akun yang diingat Epic. Password tidak pernah diisi. Kalau ada beberapa akun, yang dipilih adalah akun yang terakhir kamu pilih di sana."
+  },
+  "epicAccountSelectOn": {
+    "message": "Login otomatis aktif. Kalau Epic meminta password atau captcha, login sendiri."
   },
   "epicSignOutHintLink": {
     "message": "Kenapa?"

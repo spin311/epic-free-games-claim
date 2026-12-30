@@ -315,7 +315,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic vás stále odhlašuje. Při zadávání hesla zaškrtněte „Zapamatovat si mě“."
+    "message": "Epic vás stále odhlašuje."
+  },
+  "epicAccountSelect": {
+    "message": "Přihlašovat automaticky"
+  },
+  "epicAccountSelectTip": {
+    "message": "Když vás Epic odhlásí, rozšíření otevře přihlašovací stránku Epicu a vybere účet, který si Epic pamatuje. Heslo nikdy nezadává. Pokud je účtů víc, vybere ten, který jste tam zvolili naposledy."
+  },
+  "epicAccountSelectOn": {
+    "message": "Automatické přihlašování je zapnuté. Pokud Epic chce heslo nebo captchu, přihlaste se sami."
   },
   "epicSignOutHintLink": {
     "message": "Proč?"

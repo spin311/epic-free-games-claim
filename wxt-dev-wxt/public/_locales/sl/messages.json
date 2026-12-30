@@ -342,7 +342,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic vas vedno znova odjavi. Ko vpisujete geslo, označite »Zapomni si me«."
+    "message": "Epic vas vedno znova odjavi."
+  },
+  "epicAccountSelect": {
+    "message": "Samodejna prijava"
+  },
+  "epicAccountSelectTip": {
+    "message": "Ko vas Epic odjavi, razširitev odpre Epicovo stran za prijavo in izbere račun, ki si ga je Epic zapomnil. Gesla nikoli ne vpiše. Če je računov več, izbere tistega, ki ste ga tam nazadnje izbrali."
+  },
+  "epicAccountSelectOn": {
+    "message": "Samodejna prijava je vklopljena. Če Epic zahteva geslo ali captcho, se prijavite sami."
   },
   "epicSignOutHintLink": {
     "message": "Zakaj?"
