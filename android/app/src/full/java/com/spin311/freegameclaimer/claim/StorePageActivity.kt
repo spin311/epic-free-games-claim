@@ -35,10 +35,9 @@ class StorePageActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Header.toArgb()), SystemBarStyle.dark(Header.toArgb()))
         super.onCreate(savedInstanceState)
         val scripts = PageScripts(this)
-        val rules = NavigationRules(scripts.config, System::currentTimeMillis)
         val url = intent.getStringExtra(ClaimFeature.EXTRA_URL).orEmpty()
         val store = scripts.config.stores.firstOrNull { it.platform == intent.getStringExtra(ClaimFeature.EXTRA_PLATFORM) }
-        if (store == null || rules.decide(url, store) != Navigation.Stay) {
+        if (store == null || NavigationRules.decide(url, store) != Navigation.Stay) {
             openInBrowser(this, url)
             finish()
             return
@@ -48,7 +47,6 @@ class StorePageActivity : ComponentActivity() {
             scope = lifecycleScope,
             scripts = scripts,
             storage = PageStorage(fgc.repository, scripts.config),
-            rules = rules,
             openInBrowser = { openInBrowser(this, it) },
             runsScripts = false,
         )

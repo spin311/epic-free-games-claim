@@ -9,7 +9,6 @@ import { storeLoginUrl } from "@/entrypoints/utils/loginUrls.ts";
 import { LUNA_REGIONAL_HOSTS } from "@/entrypoints/utils/optionalAccess.ts";
 import { shortStoreName } from "@/entrypoints/utils/platformFilter.ts";
 import { LUNA_CLAIMS_URL } from "@/entrypoints/utils/primeGamingApi.ts";
-import { REDEEM_CODE_PARAM, REDEEM_TITLE_PARAM } from "@/entrypoints/utils/redeemCode.ts";
 import { RUNTIME_CONTENT_SCRIPTS } from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 // What the app's Kotlin code needs to know about the stores, written to claim-config.json at build time, so no
@@ -57,8 +56,6 @@ export function claimConfig(staticScripts: readonly StaticScript[]) {
         epicOrderWindowMs: EPIC_ORDER_WINDOW_MS,
         epicOrdersPerWindow: EPIC_ORDERS_PER_WINDOW,
         spacingMs: CLAIM_TAB_SPACING_MS,
-        redeemCodeParam: REDEEM_CODE_PARAM,
-        redeemTitleParam: REDEEM_TITLE_PARAM,
         primeClaimsUrl: LUNA_CLAIMS_URL,
         primeMembershipKey: PRIME_MEMBERSHIP_KEY,
         stores: APP_PLATFORMS.map((platform) => ({

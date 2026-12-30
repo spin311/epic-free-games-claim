@@ -39,7 +39,6 @@ class StorePage(
     private val scope: CoroutineScope,
     private val scripts: PageScripts,
     private val storage: PageStorage,
-    private val rules: NavigationRules,
     /** Off for a page the user only looks at: the script would claim on it. */
     private val runsScripts: Boolean = true,
     private val openInBrowser: (String) -> Unit,
@@ -89,7 +88,7 @@ class StorePage(
     override fun open(store: StoreConfig, url: String) {
         leavePage()
         if (isBroken) replaceBrokenView()
-        if (rules.decide(url, store) != Navigation.Stay) {
+        if (NavigationRules.decide(url, store) != Navigation.Stay) {
             isLoading = false
             events.trySend(PageEvent.Broken("the link isn't one of the store's"))
             return
@@ -182,11 +181,10 @@ class StorePage(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame) return false
             val url = request.url.toString()
-            return when (val decision = rules.decide(url, store ?: return true)) {
+            return when (NavigationRules.decide(url, store ?: return true)) {
                 Navigation.Stay -> false
                 Navigation.Refuse -> true
                 Navigation.Elsewhere -> true.also { if (request.hasGesture()) openInBrowser(url) }
-                is Navigation.Redeem -> true.also { events.trySend(PageEvent.CodeFound(decision.code)) }
             }
         }
 
@@ -197,7 +195,7 @@ class StorePage(
             val current = store ?: return
             if (url == BLANK) return
             host = Uri.parse(url).host.orEmpty()
-            if (rules.decide(url, current) == Navigation.Stay) return
+            if (NavigationRules.decide(url, current) == Navigation.Stay) return
             view.stopLoading()
             view.loadUrl(BLANK)
             isLoading = false

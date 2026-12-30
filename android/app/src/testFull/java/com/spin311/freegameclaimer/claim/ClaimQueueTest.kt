@@ -368,13 +368,13 @@ class ClaimQueueTest {
         assertEquals(listOf(one.id), records.claimed)
     }
 
-    @Test fun `a Prime code is kept, from the redeem address or from the page, and ends the claim`() = runTest {
+    @Test fun `a Prime code is kept, and so is a page Amazon left without one, and each ends the claim`() = runTest {
         val offer = gameOn(Platforms.PRIME, "Offer", "https://luna.example/claims/offer-gog/dp/1")
-        val rules = NavigationRules(testConfig) { 5 }
-        val redeem = rules.decide("https://www.gog.com/en/redeem?extCode=test-code&extTitle=Offer", testConfig.store(Platforms.PRIME)) as Navigation.Redeem
-        val queue = queue(page { url, _ -> ready(url); events.trySend(PageEvent.CodeFound(redeem.code)) }, offer)
+        val withCode = JsonObject(mapOf("code" to JsonPrimitive("test-code"), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive("Offer"), "redeemUrl" to JsonPrimitive("https://www.gog.com/redeem?extRedeem=1")))
+        val queue = queue(page { url, _ -> ready(url); say("pendingRedemption", mapOf("add" to withCode)) }, offer)
         queue.run()
         assertEquals(ClaimResult.CODE_SAVED, queue.results()["Offer"])
+        assertEquals("https://www.gog.com/redeem", records.codes.single().redeemUrl)
 
         val entry = JsonObject(mapOf("code" to JsonPrimitive(""), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive(""), "redeemUrl" to JsonPrimitive("https://luna.example/x/details")))
         val page = page { url, _ -> ready(url); say("pendingRedemption", mapOf("add" to entry)) }

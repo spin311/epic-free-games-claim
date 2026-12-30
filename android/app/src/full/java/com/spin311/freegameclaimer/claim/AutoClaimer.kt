@@ -100,7 +100,7 @@ object AutoClaimer {
             isWanted = { game -> !isUserClaiming && waiting(context).any { it.id == game.id } },
             onGame = { title.value = it?.title },
             withPage = { claim ->
-                val page = StorePage(context, scope, scripts, PageStorage(repository, scripts.config), NavigationRules(scripts.config, System::currentTimeMillis)) {}
+                val page = StorePage(context, scope, scripts, PageStorage(repository, scripts.config)) {}
                 var screen: HiddenScreen? = null
                 try {
                     screen = HiddenScreen(context, page.view)

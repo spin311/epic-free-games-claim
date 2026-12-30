@@ -11,8 +11,6 @@ data class ClaimConfig(
     val epicOrderWindowMs: Long,
     val epicOrdersPerWindow: Int,
     val spacingMs: Long,
-    val redeemCodeParam: String,
-    val redeemTitleParam: String,
     val primeClaimsUrl: String,
     val primeMembershipKey: String,
     val stores: List<StoreConfig>,

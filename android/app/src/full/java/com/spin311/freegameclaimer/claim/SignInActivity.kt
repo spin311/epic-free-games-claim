@@ -58,7 +58,6 @@ class SignInActivity : ComponentActivity() {
             scope = lifecycleScope,
             scripts = scripts,
             storage = PageStorage(fgc.repository, scripts.config),
-            rules = NavigationRules(scripts.config, System::currentTimeMillis),
             openInBrowser = { url -> openInBrowser(this, url) },
         )
         page = storePage

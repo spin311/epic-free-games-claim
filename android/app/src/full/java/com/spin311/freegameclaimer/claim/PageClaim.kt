@@ -112,7 +112,6 @@ class PageClaim(
             is PageEvent.Message -> onMessage(event)
             is PageEvent.LoginState -> if (event.platform == item.platform) onLoginState(event.isSignedIn)
             is PageEvent.PrimeMembership -> if (!event.hasPrime) settle(ClaimResult.NO_PRIME)
-            is PageEvent.CodeFound -> onCode(event.code)
             is PageEvent.Broken -> end(ClaimResult.FAILED, event.note)
             PageEvent.SkipPressed -> end(ClaimResult.STOPPED)
         }
@@ -294,7 +293,10 @@ class PageClaim(
         val entry = data["add"] as? JsonObject ?: return
         val redeemUrl = entry.text("redeemUrl")?.takeIf { isRedeemPage(it, config) } ?: return
         val platform = REDEEM_STORE_NAMES[entry.text("platform")] ?: return
-        onCode(RedeemCode(entry.text("title").orEmpty(), platform, entry.text("code").orEmpty(), redeemUrl, clock()))
+        val code = entry.text("code").orEmpty()
+        // Without the id the extension adds for its own redeem script.
+        val address = if (code.isEmpty()) redeemUrl else redeemUrl.substringBefore("?")
+        onCode(RedeemCode(entry.text("title").orEmpty(), platform, code, address, clock()))
     }
 
     // A confirmed claim stays one whatever the page says after it.

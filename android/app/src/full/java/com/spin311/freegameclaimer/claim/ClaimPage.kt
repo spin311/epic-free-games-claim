@@ -1,6 +1,5 @@
 package com.spin311.freegameclaimer.claim
 
-import com.spin311.freegameclaimer.data.RedeemCode
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -24,7 +23,6 @@ sealed interface PageEvent {
     data class Message(val id: Long, val action: String, val data: JsonObject) : PageEvent
     data class LoginState(val platform: String, val isSignedIn: Boolean) : PageEvent
     data class PrimeMembership(val hasPrime: Boolean) : PageEvent
-    data class CodeFound(val code: RedeemCode) : PageEvent
     /** The page can't go on: no connection, a script error, a crashed renderer. */
     data class Broken(val note: String) : PageEvent
     data object SkipPressed : PageEvent

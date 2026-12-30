@@ -36,7 +36,7 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
                 is PageEvent.Ready -> store.signInCheck?.action?.let { page.send(ask(it)) }
                 is PageEvent.Message -> page.reply(event.id)
                 is PageEvent.Broken -> state.value = Status.NOT_SEEN
-                is PageEvent.PrimeMembership, is PageEvent.CodeFound, PageEvent.SkipPressed -> Unit
+                is PageEvent.PrimeMembership, PageEvent.SkipPressed -> Unit
             }
         }
     }

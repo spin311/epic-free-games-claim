@@ -17,7 +17,6 @@ fun store(platform: String, host: String, vararg sites: String) = StoreConfig(
 val testConfig = ClaimConfig(
     epicClaimMaxMs = 900_000, spacingMs = 3_000,
     epicSpacingMs = 15_000, epicOrderWindowMs = 300_000, epicOrdersPerWindow = 3,
-    redeemCodeParam = "extCode", redeemTitleParam = "extTitle",
     primeClaimsUrl = "https://luna.example/claims/home", primeMembershipKey = "hasPrime",
     stores = listOf(
         store(Platforms.EPIC, "store.epic.example", "epic.example"),
