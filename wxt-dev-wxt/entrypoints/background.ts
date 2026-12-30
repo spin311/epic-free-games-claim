@@ -5,6 +5,7 @@ import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} fr
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {CLAIM_HISTORY_KEY, parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
+import {stashMicrosoftCode, takeMicrosoftCode} from "@/entrypoints/utils/microsoftRedeemStash.ts";
 import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {isStoreListingLink} from "@/entrypoints/utils/storeLinks.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
@@ -1734,6 +1735,10 @@ export const background = {
       }
     } else if (request.action === "pendingRedemption") {
       return await this.changePendingRedemptions(request.data);
+    } else if (request.action === "stashMicrosoftCode") {
+      await stashMicrosoftCode(sender);
+    } else if (request.action === "takeMicrosoftCode") {
+      return await takeMicrosoftCode(sender);
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
       // sees the session again.

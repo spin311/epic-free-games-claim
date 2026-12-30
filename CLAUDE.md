@@ -271,7 +271,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   A redeem page acts only on a code the extension handed over (`utils/redeemHandoff.ts`), since any website can link to
   one: `primegaming.content.ts` puts the code in the pending list first, with a link that carries a random id
   (`?extRedeem=<id>`), and opens that; `readRedeemCode` gives a page only a code listed for its store under that id
-  (or, for entries saved until 4.4.1, under `?extCode=`). A redeemed code leaves the list before the claim is confirmed
+  (or, for entries saved until 4.4.1, under `?extCode=`). A redeemed code leaves the list before the claim is confirmed. Microsoft's form is in a
+  cross-origin frame, so the background stashes its code with the tab's id and gives it once, to that tab's frame only
+  (`utils/microsoftRedeemStash.ts`): until 4.4.1 any redeem page open at that moment could take it, and two could submit it
 - Messages and links from store pages: `background.ts`' `POPUP_ACTIONS` are refused from a web page (by the sender's
   address, since Firefox for Android opens the popup as a tab), and a listed game's link must be on its store's own host
   (`utils/storeLinks.ts`), so a store that moves to a new host needs it added there
