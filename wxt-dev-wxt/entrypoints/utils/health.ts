@@ -25,6 +25,7 @@ export type HealthStage = "check" | "claim";
 export const HEALTH_DETAIL_KEYS = [
     "healthEpicGetButtonMissing",
     "healthEpicCheckoutUnfinished",
+    "healthEpicFreeGameLimit",
     "healthEpicCaptcha",
     "healthEpicGate",
     "healthEpicSecurityCheck",

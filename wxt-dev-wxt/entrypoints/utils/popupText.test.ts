@@ -215,6 +215,13 @@ describe('canRetryClaim', () => {
     expect(canRetryClaim(Platforms.Epic, 'unfinished')).toBe(true);
   });
 
+  it("doesn't offer it while Epic refuses the account more free games", () => {
+    expect(canRetryClaim(Platforms.Epic, 'unfinished', false, 'healthEpicFreeGameLimit')).toBe(false);
+    const help = healthHelp('unfinished', Platforms.Epic, false, 'healthEpicFreeGameLimit');
+    expect(help).toContain("the game's card");
+    expect(help).not.toContain('Try again');
+  });
+
   // "Try again" reruns Epic's claim for every game it lists, which list-only
   // mode leaves to the user, one card at a time.
   it('offers it in list-only mode nowhere', () => {

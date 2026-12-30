@@ -2363,6 +2363,22 @@ describe('login state from the background checks', () => {
     expect(fetchMock.mock.calls[0]).toEqual([expect.any(String), expect.objectContaining({ credentials: 'include' })]);
   });
 
+  // #557: the account's cookie on the background's request made IndieGala's IP check lock the account.
+  it('lists the freebies without the account once it is known to be signed in', async () => {
+    await setStorageItem('indieGalaLoggedIn', true);
+    const fetchMock = respondWith(200, indieGalaFreebiesPage(false));
+    vi.stubGlobal('fetch', fetchMock);
+    const runner = Object.create(background);
+    const claimed: string[] = [];
+    runner.claimGames = async (games: { title: string }[]) => { claimed.push(...games.map((g) => g.title)); };
+
+    await runner.getIndieGalaGamesList(true);
+
+    expect(fetchMock.mock.calls[0]).toEqual([expect.any(String), expect.objectContaining({ credentials: 'omit' })]);
+    expect(claimed).toEqual(['Leaper']);
+    expect(await getStorageItem('indieGalaLoggedIn')).toBe(true);
+  });
+
   // Each listing replaces its own list (Claim now no longer empties them first), so a freebie that ended must go.
   it("empties IndieGala's list when its own page lists no freebie, and claims nothing", async () => {
     await setStorageItem('indieGalaGames', [{ title: 'Leaper', platform: Platforms.IndieGala, link: 'https://freebies.indiegala.com/leaper', img: '' }]);
@@ -5952,6 +5968,39 @@ describe('Epic claims, one at a time', () => {
     expect(await logTexts()).toContain('Epic Games: stopped after a claim tab found the account signed out; 2 not opened');
     expect(keepAlive).not.toHaveBeenCalled();
     expect(now()).toBe(MINUTE);
+  });
+
+  // #523: every further order is refused too. The next run tries again.
+  it('stops opening Epic claim tabs once Epic refused the account more free games, until the next run', async () => {
+    const { runner, opened } = pacedRunner();
+    const open = runner.openTabAndSendActionToContent;
+    runner.openTabAndSendActionToContent = async (url: string) => {
+      const tabId = await open(url);
+      await runner.handleMessage({
+        target: 'background', action: 'reportHealth',
+        data: { platform: Platforms.Epic, problem: 'unfinished', detailKey: 'healthEpicFreeGameLimit' },
+      }, { url } as never);
+      return tabId;
+    };
+    const games = [epicGame('a'), epicGame('b'), epicGame('c')];
+
+    await runner.claimEpicGames(games, false);
+
+    expect(opened).toHaveLength(1);
+    expect(await logTexts()).toContain("Epic Games: stopped after Epic refused the account more free games for now; 2 not opened");
+
+    await runner.claimEpicGames(games, false);
+
+    expect(opened).toHaveLength(2);
+  });
+
+  it("a card's pick that met the free-game limit doesn't stop the next run", async () => {
+    const { runner, opened } = pacedRunner();
+    runner.isEpicLimitReached = true;
+
+    await runner.claimEpicGames([epicGame('a'), epicGame('b')], false);
+
+    expect(opened).toHaveLength(2);
   });
 
   // A game whose tab never opened wasn't tried: a day's wait for it would hold

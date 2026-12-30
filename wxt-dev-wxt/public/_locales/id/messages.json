@@ -420,6 +420,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Tombol \"Dapatkan\" tidak ketemu di halaman game gratis"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic untuk sementara tidak menambahkan game gratis lagi ke akun ini. Tunggu 24 jam sebelum mencoba lagi."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Checkout Epic tidak selesai; dicoba lagi besok"
   },

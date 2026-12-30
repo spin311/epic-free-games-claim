@@ -23,6 +23,22 @@ describe.concurrent('IndieGala', () => {
     expect((await chrome.claims()).titles).toEqual([INDIEGALA_GAME.title]);
   });
 
+  it('lists the freebies without the account once it is known to be signed in', async (test) => {
+    const { store, chrome } = await claimWith(test, 'alreadyInLibrary');
+    expect((await chrome.stored()).indieGalaLoggedIn).toBe(true);
+    const before = store.listedWithSession.length;
+
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(store.listedWithSession.slice(before)).toEqual([false]);
+
+    // Signed out, the page is asked with the account again: only its header shows a new sign-in.
+    await chrome.store({ indieGalaLoggedIn: false });
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(store.listedWithSession.slice(before)).toEqual([false, true]);
+  });
+
   it('records a freebie already in the library without counting it', async (test) => {
     const { store, chrome } = await claimWith(test, 'alreadyInLibrary');
     expect(store.claims).toHaveLength(1);

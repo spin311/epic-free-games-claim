@@ -447,7 +447,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   once a day (`indieGalaClaimAttempts`), and none while IndieGala is recorded signed out. IndieGala's
   `login` answer (HTTP 200 `{"status":"login"}`) records signed out, stops the run's remaining tabs
   (`claimGames`' `shouldContinue`) and clears all attempts, so the first run after signing in claims them
-  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Its
+  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Once
+  the account is known signed in, the background lists the freebies without its cookie: IndieGala's IP check
+  locked accounts over that request (#557). Its
   freebies page answering 404 is "network" (the site down, as on Dec 9 2026), not "changed", so no
   fallback tab opens; a 404 anywhere else stays "changed". Before
   4.1.4 the popup's list also decided claims and was written before claiming, so a freebie listed while
@@ -678,7 +680,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   2026 in Chrome, signed in to a test account in Slovenia, without ordering: Celeste's checkout read paid
   (€3.99, "Pay Now"); a publisher's -100% sale and Skull and Bones Deluxe Edition (the
   week's free game) free (€0.00, "Add to library"). A whole claim with the build wasn't run),
-  `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
+  `epicCheckoutMessage.ts` (Epic's own messages inside the checkout: the region message settles the game like the page's gate; "unable to download any more free games" (#523, English only) ends the claim with `healthEpicFreeGameLimit`, no "Try again", and stops the run's other Epic claims; a checkout ending on "Continue browsing" is unfinished, not changed. "TRY AGAIN" is the captcha's own button and always in the page), `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
   checkout frame's confirmation text, Epic's post-purchase launcher dialog — "Get" is a quick
   purchase, and when Epic completes it at once it goes straight to "Is Epic Games Launcher
   installed?", with no checkout frame and no "It's all yours" — or the buy button saying "In

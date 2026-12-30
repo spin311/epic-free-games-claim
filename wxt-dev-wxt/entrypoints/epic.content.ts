@@ -1,3 +1,4 @@
+import { isDeadEnd, saysFreeGameLimit, saysUnavailableInRegion } from "@/entrypoints/utils/epicCheckoutMessage.ts";
 import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import { browser } from 'wxt/browser';
 import {getStorageItem} from "@/entrypoints/hooks/useStorage.ts";
@@ -262,6 +263,14 @@ export default defineContentScript({
                 reportRefused: async () => {
                     console.warn("[claimer] Stopped in Epic's checkout; nothing more clicked");
                     await reportHealth('changed', 'healthEpicOrderUnchecked', describeCheckout(describeCheckoutScreen(document)));
+                },
+                reportUnavailable: async () => {
+                    console.info("[claimer] Epic's checkout says the game isn't available in this region; nothing ordered");
+                    await reportUnavailable();
+                },
+                reportLimit: async () => {
+                    console.info('[claimer] Epic refuses this account more free games for now');
+                    await reportHealth('unfinished', 'healthEpicFreeGameLimit', describeCheckout());
                 },
                 closeTab: closeCurrentTab,
             });
@@ -706,6 +715,8 @@ export default defineContentScript({
                     deadline = checkoutDeadlineAfterClick(deadline, Date.now());
                 }
                 if (step !== 'none') continue;
+                if (saysFreeGameLimit(checkout)) return { kind: 'limit' };
+                if (!isOrderFree && saysUnavailableInRegion(checkout, checkoutLabels)) return { kind: 'unavailable' };
 
                 const consent = isOrderFree && !clickedSteps.has(CONSENT_STEP)
                     // The checkout's own texts count only in the checkout: a store page's button may read the same.
@@ -729,7 +740,8 @@ export default defineContentScript({
                 reportOrderPlaced();
                 return { kind: 'done' };
             }
-            const end = purchaseEndAtDeadline(lastOrderReading, hasCheckoutDrawn,
+            const hasReadableCheckout = hasCheckoutDrawn && !isDeadEnd(checkoutDocuments(getSearchRoots(), document));
+            const end = purchaseEndAtDeadline(lastOrderReading, hasReadableCheckout,
                 { orderClicked: isOrderFree, captchaPending: isCaptchaPending });
             if (end.kind === 'timeout') return end;
             traceStep(end.kind === 'notFree' ? 'paid total' : 'not clicked');

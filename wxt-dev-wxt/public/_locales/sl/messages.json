@@ -474,6 +474,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Na strani brezplačne igre ni bilo mogoče najti gumba »Get«"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic temu računu za zdaj ne doda več brezplačnih iger. Pred novim poskusom počakajte 24 ur."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Nakup v Epicu se ni končal; jutri bo nov poskus"
   },

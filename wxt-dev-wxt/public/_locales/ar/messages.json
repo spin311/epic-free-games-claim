@@ -528,6 +528,9 @@
   "healthEpicGetButtonMissing": {
     "message": "تعذر العثور على زر \"اقتناء\" في صفحة لعبة مجانية"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "يرفض Epic إضافة المزيد من الألعاب المجانية إلى هذا الحساب حاليًا. انتظر 24 ساعة قبل المحاولة مرة أخرى."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "لم تكتمل عملية الشراء في Epic؛ ستُعاد المحاولة غدًا"
   },

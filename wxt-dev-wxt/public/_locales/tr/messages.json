@@ -420,6 +420,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Ücretsiz bir oyunun sayfasında \"Al\" düğmesi bulunamadı"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic şimdilik bu hesaba başka ücretsiz oyun eklemiyor. Tekrar denemeden önce 24 saat bekleyin."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic'in ödeme işlemi tamamlanmadı; yarın tekrar denenecek"
   },

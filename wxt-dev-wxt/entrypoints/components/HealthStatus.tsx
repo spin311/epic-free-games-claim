@@ -30,7 +30,7 @@ function HealthStatus({ platform }: HealthStatusProps) {
     const isPressOnBackdrop = useRef(false);
     const problem = newer(activeProblem(check), activeProblem(claim));
     if (!problem) return null;
-    const isRetryable = canRetryClaim(platform, problem.problem, listOnly);
+    const isRetryable = canRetryClaim(platform, problem.problem, listOnly, problem.detailKey);
     // Only the user can accept Fab's agreement, so the dialog takes them there rather than to a bug report.
     const isFabTerms = problem.detailKey === "healthFabTerms";
     // The offer's page on Amazon is where its store's account gets linked.

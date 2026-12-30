@@ -418,6 +418,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Không tìm thấy nút \"Get\" trên trang game miễn phí"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Hiện Epic không thêm game miễn phí nào nữa vào tài khoản này. Hãy đợi 24 giờ trước khi thử lại."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Bước thanh toán của Epic chưa xong; sẽ thử lại vào ngày mai"
   },

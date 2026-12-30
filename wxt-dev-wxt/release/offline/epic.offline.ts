@@ -53,6 +53,14 @@ describe.concurrent('Epic', () => {
     expect((await chrome.claims()).count).toBe(0);
   });
 
+  it("ends the claim with its own warning when Epic allows the account no more free games", async (test) => {
+    const { store, chrome } = await claimWith(test, 'limit');
+    const stored = await chrome.runEnd();
+    expect(store.orders).toEqual([]);
+    expect(stored.epicClaimHealth.lastError).toMatchObject({ problem: 'unfinished', detailKey: 'healthEpicFreeGameLimit' });
+    expect(stored.epicClaimed ?? []).toEqual([]);
+  });
+
   it('leaves a captcha to the user and finishes the claim after it', async (test) => {
     const { store, chrome, waitForWarning } = await claimWith(test, 'captcha');
     await waitForWarning('captcha');

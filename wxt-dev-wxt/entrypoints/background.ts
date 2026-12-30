@@ -340,9 +340,10 @@ function isFromWebPage(sender?: Browser.runtime.MessageSender): boolean {
   return sender?.url !== undefined && !sender.url.startsWith(browser.runtime.getURL("/"));
 }
 
-type ClaimStop = "signed out" | "list only";
+type ClaimStop = "signed out" | "free game limit" | "list only";
 const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
   "signed out": "stopped after a claim tab found the account signed out",
+  "free game limit": "stopped after Epic refused the account more free games for now",
   "list only": "stopped because list-only mode was switched on",
 };
 
@@ -418,6 +419,9 @@ export const background = {
   // A second run would open a second claim tab for every game the first is
   // still claiming. Not the stored isClaiming: a worker stopped mid-run leaves it set.
   isRunInProgress: false,
+
+  // Epic refused the account more free games (#523): this run's other Epic claims would be refused too.
+  isEpicLimitReached: false,
   storeChecksThisRun: 0,
   runOutcomes: [] as RunOutcome[],
   claimTabsThisRun: 0,
@@ -1119,6 +1123,7 @@ export const background = {
     // A card's pick taken before the run may still have its Epic tab open: two checkouts never run at once.
     // The other stores' tabs don't check out with Epic, so they don't wait for it.
     if (!pickedByUser && isEpicBatch) await this.pickQueue;
+    if (!pickedByUser && isEpicBatch) this.isEpicLimitReached = false;
     const progressOwner = isEpicBatch ? Platforms.Epic : games[0].platform;
 
     // Prime Gaming's offers share one claims page, whose script claims them all in
@@ -1131,7 +1136,8 @@ export const background = {
     // A game the user picked is claimed in list-only mode; a run's claims stop
     // once it is on.
     const listOnlyStop = async (): Promise<ClaimStop | null> => (!pickedByUser && await this.readListOnly() ? "list only" : null);
-    const stopBeforeNext = async () => (await listOnlyStop()) ?? ((await shouldContinue()) ? null : "signed out");
+    const stopBeforeNext = async () => (await listOnlyStop()) ?? (isEpicBatch && this.isEpicLimitReached ? "free game limit" : null)
+        ?? ((await shouldContinue()) ? null : "signed out");
     try {
       for (let i = 0; i < uniqueByLink.length; i++) {
         const game = uniqueByLink[i];
@@ -1630,7 +1636,9 @@ export const background = {
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
       if (offerUrl) await this.stampPrimeReport(offerUrl);
-      await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, offerUrl ?? sender?.url);
+      const detailKey = parseHealthDetailKey(request.data?.detailKey);
+      if (detailKey === "healthEpicFreeGameLimit") this.isEpicLimitReached = true;
+      await this.recordClaimProblem(platform, problem, detailKey, note, offerUrl ?? sender?.url);
     } else if (request.action === "primeClaimNotTried") {
       // Signed out or without Prime, which the popup says elsewhere: this try is no failed claim.
       if (typeof request.data?.offerUrl === "string") await this.stampPrimeReport(request.data.offerUrl);
@@ -2732,7 +2740,10 @@ export const background = {
   },
 
   async getIndieGalaGamesList(shouldClaim: boolean = true, force: boolean = false) {
-    const { freebies, loginState } = await fetchFreebiesPage((input, init) => this.fetchStore(input, init));
+    // A known sign-in has nothing to learn from the page, and IndieGala's IP check locked accounts over this
+    // request (#557). A claim tab still finds a session that has ended.
+    const isSignedIn = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala])) === true;
+    const { freebies, loginState } = await fetchFreebiesPage((input, init) => this.fetchStore(input, init), isSignedIn ? "omit" : "include");
     // Read before the claim gate: no claim tab opens once "signed out" is stored, so
     // only this can clear it. Only a signed-in header counts, as with Steam's.
     if (loginState === true) await recordLoginState(Platforms.IndieGala, true);

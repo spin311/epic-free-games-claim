@@ -14,9 +14,9 @@ import { ClaimRecord } from "@/entrypoints/utils/claimHistory.ts";
 // Short copy the popup builds from stored data, kept here so it can be tested.
 
 // "Try again" reruns Epic's claim for every game Epic lists, so it is never offered in
-// list-only mode, where the game's card claims it again.
-export function canRetryClaim(platform: Platforms, problem: HealthProblem, listOnly: boolean = false): boolean {
-    return !listOnly && platform === Platforms.Epic && (problem === "captcha" || problem === "action" || problem === "unfinished");
+// list-only mode, where the game's card claims it again. Nor while Epic refuses the account every order.
+export function canRetryClaim(platform: Platforms, problem: HealthProblem, listOnly: boolean = false, detailKey?: HealthDetailKey): boolean {
+    return !listOnly && detailKey !== "healthEpicFreeGameLimit" && platform === Platforms.Epic && (problem === "captcha" || problem === "action" || problem === "unfinished");
 }
 
 // Claim tabs still opening win over the switch: list-only mode switched on mid-run
@@ -138,6 +138,8 @@ const LIST_ONLY_HELP_KEYS: Partial<Record<HealthProblem, MessageKey>> = {
 };
 
 export function healthHelp(problem: HealthProblem, store: string, listOnly: boolean = false, detailKey?: HealthDetailKey): string {
+    // No "Try again" here (canRetryClaim); the detail line says how long to wait.
+    if (detailKey === "healthEpicFreeGameLimit") return t("healthUnfinishedHelpListOnly", store);
     // Fab's tab is closed when its warning shows, and no Try again reruns it (canRetryClaim): its help names "Claim now".
     if (store === Platforms.Fab && problem === "action" && detailKey === "healthFabTerms") {
         return t(listOnly ? "healthFabTermsHelpListOnly" : "healthFabTermsHelp");
