@@ -489,6 +489,8 @@ select {
 }
 
 .check-row {
+  /* Anchors an info tip in the row. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
