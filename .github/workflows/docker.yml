@@ -1,0 +1,68 @@
+name: Docker image
+
+# Builds docker/ and starts it (docker/smokeTest.sh). From main it is then published to
+# ghcr.io/spin311/free-game-claimer, weekly too, so the image gets Firefox's updates.
+on:
+  pull_request:
+    paths: ['docker/**', '.github/workflows/docker.yml']
+  push:
+    branches: [main]
+    paths: ['docker/**', '.github/workflows/docker.yml']
+  schedule:
+    - cron: '20 4 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/spin311/free-game-claimer
+
+jobs:
+  # One digest for every job, so what is published is what was tested.
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.find.outputs.image }}
+    steps:
+      - id: find
+        run: |
+          digest="$(docker buildx imagetools inspect jlesage/firefox:latest --format '{{json .Manifest}}' | jq -er .digest)"
+          echo "image=jlesage/firefox@$digest" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    needs: base
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      BASE_IMAGE: ${{ needs.base.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --build-arg BASE_IMAGE -t fgc-smoke docker
+      - run: docker/smokeTest.sh fgc-smoke
+
+  publish:
+    needs: [base, test]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BASE_IMAGE: ${{ needs.base.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in to ghcr.io
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker buildx create --use
+      # The date tag is there to go back to when a new Firefox breaks something.
+      - run: |
+          docker buildx build --push --platform linux/amd64,linux/arm64 --build-arg BASE_IMAGE \
+            -t "$IMAGE:latest" -t "$IMAGE:$(date -u +%Y-%m-%d)" docker
