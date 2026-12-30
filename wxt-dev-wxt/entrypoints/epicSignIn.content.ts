@@ -19,6 +19,7 @@ export default defineContentScript({
             report: async (outcome) => {
                 await browser.runtime.sendMessage({ target: "background", action: "epicSignInResult", data: { outcome } });
             },
+            otherAccount: () => browser.runtime.sendMessage({ target: "background", action: "epicOtherAccountChosen" }),
             wait,
         }).catch((e: unknown) => console.error("[epicSignIn] failed:", e));
     },

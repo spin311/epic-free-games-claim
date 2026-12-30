@@ -133,6 +133,7 @@ import {resolvePositivePercent} from "@/entrypoints/utils/steamReviews.ts";
 import {fetchSteamAiDisclosures, parseSteamCountry, SteamTraitLookups, withSteamTraits} from "@/entrypoints/utils/steamTraits.ts";
 import {describeSkipReason, readSkipRules, SKIP_AI_KEY, SKIP_RULE_KEYS, skipReason, SkipRules} from "@/entrypoints/utils/skipRules.ts";
 import {browser, type Browser} from "wxt/browser";
+import { epicSessionChange, inEpicClaimSession, observeEpicAccount } from "@/entrypoints/utils/epicClaimSession.ts";
 import {EpicElement, EpicSearchResponse} from "@/entrypoints/types/epicGame.ts";
 import {
   EPIC_API_URL,
@@ -1724,20 +1725,28 @@ export const background = {
       return this.showStalledCheckout(tab.id, tab.windowId);
     } else if (request.action === "epicSignInTask") {
       return this.isEpicSignInTab(sender);
+    } else if (request.action === "epicOtherAccountChosen") {
+      if (sender?.url && isEpicSignInPage(sender.url) && (await getStorageItem<boolean>(EPIC_ACCOUNT_SELECT_KEY)) === true) {
+        await epicSessionChange("choose");
+      }
     } else if (request.action === "epicSignInResult") {
       const outcome = parseEpicSelectOutcome(request.data?.outcome);
       if (this.epicSignIn && outcome && outcome !== "selected" && await this.isEpicSignInTab(sender)) this.epicSignIn.end = outcome;
     } else if (request.action === "epicClaimSignedOut") {
-      await this.recordEpicClaimSignedOut(sender?.url, "");
+      await this.recordEpicClaimSignedOut(sender?.url, "", request.data?.generation);
     } else if (request.action === "epicClaimPageLeft") {
       if (sender?.tab?.id != null) await this.stopNeedingUser(sender.tab.id);
-      await this.handleEpicPageLeft(sender?.tab?.id, sender?.url, parseHealthNote(request.data?.note));
+      await this.handleEpicPageLeft(sender?.tab?.id, sender?.url, parseHealthNote(request.data?.note), request.data?.generation);
+    } else if (request.action === "epicAccountSeen") {
+      const url = sender?.url;
+      if (!url || !(url.startsWith("https://store.epicgames.com/") || url.startsWith("https://www.epicgames.com/store/"))) return null;
+      return observeEpicAccount(request.data?.generation, request.data?.signedIn, request.data?.account);
     } else if (request.action === "epicClaimUnavailable") {
       // The game comes from the tab's own address, not the message.
       const url = sender?.url;
       const key = url ? epicProductKey(url) : null;
       if (!key) return;
-      await this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key);
+      if (!await inEpicClaimSession(request.data?.generation, () => this.addEpicProductKey(EPIC_UNAVAILABLE_KEY, key))) return;
       await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: not available in this account's region or platform, so not tried again while it's free`);
     } else if (request.action === "claimConfirmed") {
       const claim = parseClaimConfirmed(request.data);
@@ -1772,8 +1781,7 @@ export const background = {
     } else if (request.action === "epicClaimed") {
       // Claimed or already in the library; the game comes from the tab's own address.
       const key = sender?.url ? epicProductKey(sender.url) : null;
-      if (key) {
-        await this.addEpicProductKey(EPIC_CLAIMED_KEY, key);
+      if (key && await inEpicClaimSession(request.data?.generation, () => this.addEpicProductKey(EPIC_CLAIMED_KEY, key))) {
         await addListedClaims().catch((e: unknown) => logError("addListedClaims", e));
       }
     } else if (request.action === "pendingRedemption") {
@@ -2127,19 +2135,21 @@ export const background = {
 
   // No claim tab opens until an Epic page shows the session again, and this
   // game is tried on the first run after it.
-  async recordEpicClaimSignedOut(url: string | undefined, how: string) {
-    await recordLoginState(Platforms.Epic, false);
-    await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, url));
-    await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: signed out${how}, so not claimed`);
-    await this.showProblemBadge();
+  async recordEpicClaimSignedOut(url: string | undefined, how: string, generation?: unknown) {
+    await inEpicClaimSession(generation, async () => {
+      await recordLoginState(Platforms.Epic, false);
+      await updateStorageItem<ClaimAttempts>("epicClaimAttempts", (attempts) => attempts && forgetEpicClaimAttempt(attempts, url));
+      await logActivity(`${Platforms.Epic} claim ${pageAddress(url)}: signed out${how}, so not claimed`);
+      await this.showProblemBadge();
+    }, true);
   },
 
   // The page a claim tab left mid-checkout tells why. Epic sends a session it no longer accepts from "Get" to its
   // sign-in page, which is a sign-out, not an unfinished claim.
-  async handleEpicPageLeft(tabId: number | undefined, url: string | undefined, note: string | undefined) {
+  async handleEpicPageLeft(tabId: number | undefined, url: string | undefined, note: string | undefined, generation?: unknown) {
     const landed = tabId == null ? null : await this.readLandedTab(tabId, url);
     if (tabId != null && landed !== null && isEpicSignInPage(landed.url)) {
-      await this.recordEpicClaimSignedOut(url, ` after "Get"${note ? ` (${note})` : ""}`);
+      await this.recordEpicClaimSignedOut(url, ` after "Get"${note ? ` (${note})` : ""}`, generation);
       await this.returnFromStalledCheckout(tabId, landed.isActive);
       await browser.tabs.remove(tabId).catch(() => undefined);
       return;
@@ -2197,8 +2207,22 @@ export const background = {
       void this.handleFabSwitchOn();
     }
     const epicLogin = changes[LOGIN_STATE_KEYS[Platforms.Epic]];
+    const logout = changes[EPIC_USER_SIGNED_OUT_KEY];
+    const choice = changes[EPIC_CHOSEN_ACCOUNT_KEY];
+    const loginKey = LOGIN_STATE_KEYS[Platforms.Epic];
+    const isCurrentLogin = async (value: boolean) => (await getStorageItem<LoginState>(loginKey)) === value;
+    if (logout?.newValue === true && logout.oldValue !== true) {
+      await epicSessionChange("signOut", async () =>
+          (await getStorageItem<boolean>(EPIC_USER_SIGNED_OUT_KEY)) === true && !await isCurrentLogin(true));
+    } else if (epicLogin?.newValue === false) {
+      await epicSessionChange("signOut", () => isCurrentLogin(false));
+    } else {
+      if (typeof choice?.newValue === "string" && choice.newValue !== choice.oldValue) {
+        await epicSessionChange("choose", async () => (await getStorageItem(EPIC_CHOSEN_ACCOUNT_KEY)) === choice.newValue);
+      }
+      if (epicLogin?.newValue === true) await epicSessionChange("signIn", () => isCurrentLogin(true));
+    }
     if (epicLogin?.oldValue === true && epicLogin.newValue === false) await this.recordEpicSignOut();
-    if (epicLogin?.newValue === true) await setStorageItems({ [EPIC_USER_SIGNED_OUT_KEY]: null, [EPIC_SELECT_FAILED_AT_KEY]: null });
     if (changes[EPIC_ACCOUNT_SELECT_KEY]?.newValue === false) {
       await setStorageItems({ [EPIC_CHOSEN_ACCOUNT_KEY]: null, [EPIC_SELECT_FAILED_AT_KEY]: null });
     }
@@ -2510,10 +2534,12 @@ export const background = {
     if (toClaim.length === 0) return;
     const claim = (games: FreeGame[]) => this.claimGames(games, async () => !(await isSignedOut()), { beforeOpen });
     await claim(toClaim);
-    if (await isSignedOut() && await signInOnce()) {
-      // Those not opened, and the one whose tab found the sign-out: its attempt was dropped.
+    if (await isSignedOut()) {
+      // Keep this run's retry decision before sign-in drops the old account's attempts.
       const tried = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
-      await claim(toClaim.filter((game) => !opened.has(game.link) || tried[game.link] === undefined));
+      if (await signInOnce()) {
+        await claim(toClaim.filter((game) => !opened.has(game.link) || tried[game.link] === undefined));
+      }
     }
     // Epic took the account but the claim tab still found a sign-out: trying each run would only repeat that.
     if (hasSignedIn && await isSignedOut()) await this.stampEpicSelectFailed();

@@ -28,6 +28,30 @@ describe.concurrent('Epic', () => {
     expect(store.orders).toHaveLength(1);
   });
 
+  it('checks the same giveaway in the second library after a store sign-out', async (test) => {
+    const first = epicStore('free'), second = epicStore('free');
+    let active = first;
+    const chrome = await openWith(test, { hosts: first.hosts, answer: (request) => active.answer(request) }, 'epicCheck');
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(first.orders).toHaveLength(1);
+    const page = await chrome.context.newPage();
+    active = epicStore('signedOut');
+    await page.goto('https://store.epicgames.com/en-US/');
+    await waitUntil('the signed-out header', async () => (await chrome.stored()).epicLoggedIn === false);
+    active = second;
+    await page.reload();
+    await waitUntil('the second signed-in header', async () => (await chrome.stored()).epicLoggedIn === true);
+
+    await chrome.claimNow();
+    await chrome.runEnd();
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(first.orders).toHaveLength(1);
+    expect(second.orders).toHaveLength(1);
+    expect(await chrome.claims()).toEqual({ count: 2, titles: [EPIC_GAME.title] });
+  });
+
   it("orders in a language only the checkout's own messages name, EU consent included", async (test) => {
     const { store, chrome } = await claimWith(test, 'translated');
     const stored = await chrome.runEnd(PAID_ORDER_TIMEOUT_MS);

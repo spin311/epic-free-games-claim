@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
+import { epicHeaderAccount } from "./epicClaimSession";
 import { Platforms } from '@/entrypoints/enums/platforms';
 import { getStorageItem } from '@/entrypoints/hooks/useStorage';
 import {
@@ -21,6 +22,16 @@ function docFrom(html: string): Document {
 }
 
 describe('readEpicLoginState', () => {
+  it('compares only a display name from a signed-in header', async () => {
+    const header = (attrs: string) => epicHeaderAccount(docFrom(`<egs-navigation ${attrs}></egs-navigation>`));
+    const a = await header('isloggedin="true" displayname="Player A"');
+    expect(a).toMatch(/^[a-f0-9]{64}$/);
+    expect(await header('isloggedin="true" displayname=" Player A "')).toBe(a);
+    expect(await header('isloggedin="true" displayname="Player B"')).not.toBe(a);
+    expect(await header('isloggedin="true"')).toBeNull();
+    expect(await header('isloggedin="false" displayname="Player A"')).toBeNull();
+  });
+
   it('is true when the nav reports a signed-in session', () => {
     const doc = docFrom('<egs-navigation isloggedin="true"></egs-navigation>');
     expect(readEpicLoginState(doc)).toBe(true);
