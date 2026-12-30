@@ -53,6 +53,18 @@ class AutoClaimTest {
         assertEquals(listOf(Platforms.EPIC), records.signedOut)
     }
 
+    @Test fun `at Epic's limit it leaves the other Epic games untried and goes on with the other stores`() = runTest {
+        val page = pageThat {
+            if (opened.last().first == first.claimLink) say("reportHealth", "problem" to "unfinished", "detailKey" to "healthEpicFreeGameLimit")
+            else say("claimConfirmed")
+            say("closeTab")
+        }
+        val records = FakeRecords { currentTime }
+        assertFalse(autoClaim(listOf(first, second, steam), records, page).run())
+        assertEquals(listOf(first.claimLink, steam.claimLink), page.opened.map { it.first })
+        assertEquals(listOf(first.id, steam.id), records.tried)
+    }
+
     @Test fun `leaves the rest to the next job before Android would end this one`() = runTest {
         val page = pageThat { }
         val games = listOf(first, second, gameOn(Platforms.EPIC, "last"), steam)
