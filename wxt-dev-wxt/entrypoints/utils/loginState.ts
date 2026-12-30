@@ -13,6 +13,7 @@ export const LOGIN_STATE_KEYS: Record<Platforms, string> = {
     [Platforms.GOG]: "gogLoggedIn",
     [Platforms.IndieGala]: "indieGalaLoggedIn",
     [Platforms.PrimeGaming]: "primeGamingLoggedIn",
+    [Platforms.Meta]: "metaLoggedIn",
 };
 
 // A signed-in account without Prime can't claim, so it must not read as a plain "Logged in".

@@ -20,9 +20,10 @@ export function useCurrentGames(): FreeGame[] {
     const gogGames = useStorageValue<FreeGame[]>("gogGames") ?? [];
     // The background marks IndieGala's claimed freebies in the list itself.
     const indieGalaGames = useStorageValue<FreeGame[]>("indieGalaGames") ?? [];
+    const metaGames = useStorageValue<FreeGame[]>("metaGames") ?? [];
     const primeGamingGames = useStorageValue<FreeGame[]>("primeGamingGames") ?? [];
     // A stored list can still hold giveaways that have ended.
-    return withoutEnded([...epicGames, ...fabGames, ...primeGamingGames, ...steamGames, ...gogGames, ...indieGalaGames])
+    return withoutEnded([...epicGames, ...fabGames, ...primeGamingGames, ...steamGames, ...gogGames, ...indieGalaGames, ...metaGames])
         .filter((game) => isFromStores(game, enabled));
 }
 

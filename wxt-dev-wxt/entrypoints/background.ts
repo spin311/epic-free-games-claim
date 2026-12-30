@@ -26,6 +26,7 @@ import {
   SteamFreeLicenseOutcome,
 } from "@/entrypoints/utils/steamFreeLicense.ts";
 import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
+import {META_GAMES_KEY, META_LAST_CHECK_KEY, META_URL} from "@/entrypoints/utils/metaGames.ts";
 import {GOG_HOME_URL, fetchGiveaway, storeGogGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
 import {EPIC_SIGN_OUTS_KEY, withSignOut} from "@/entrypoints/utils/epicSignOuts.ts";
 
@@ -359,6 +360,7 @@ const RUN_STORE_RANK: Record<Platforms, number> = {
   [Platforms.GOG]: 3,
   [Platforms.IndieGala]: 4,
   [Platforms.PrimeGaming]: 5,
+  [Platforms.Meta]: 6,
 };
 
 // What a run does at each store on the track beside Epic's.
@@ -370,6 +372,7 @@ interface OtherStoreChecks {
   canReachIndieGala: boolean;
   claimIndieGala: boolean;
   claimPrimeGaming: boolean;
+  checkMeta: boolean;
 }
 
 function fabAssetsOf(games: readonly FreeGame[]): FabAsset[] {
@@ -822,11 +825,11 @@ export const background = {
   // In list-only mode no store claims (no claim tab, wheel spin or Prime Gaming
   // code); login state, health and the log are as on any run.
   async runFreeGamesChecks(force: boolean = false) {
-    const { steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck, indieGalaWheelCheck, [LIST_ONLY_KEY]: listOnly } =
+    const { steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck, metaCheck, indieGalaWheelCheck, [LIST_ONLY_KEY]: listOnly } =
         await getStorageItems([
-          "steamCheck", "epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "indieGalaWheelCheck", LIST_ONLY_KEY,
+          "steamCheck", "epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "metaCheck", "indieGalaWheelCheck", LIST_ONLY_KEY,
         ]);
-    const toggles = resolvePlatformToggles({ steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck });
+    const toggles = resolvePlatformToggles({ steamCheck, epicCheck, fabCheck, gogCheck, indieGalaCheck, primeGamingCheck, metaCheck });
     this.listOnlyThisRun = isListOnly(listOnly);
     // Asked by both tracks before each store: switched on during the run (Epic's
     // claims can take minutes), list-only mode stops the claims still to come.
@@ -841,6 +844,7 @@ export const background = {
     const claimIndieGala = toggles.claimIndieGala && canReachIndieGala;
     const spinWheel = claimIndieGala && indieGalaWheelCheck === true && hasAccessFor("indieGalaWheelCheck", granted);
     const claimPrimeGaming = toggles.claimPrimeGaming && hasAccessFor("primeGamingCheck", granted);
+    const checkMeta = toggles.claimMeta && hasAccessFor("metaCheck", granted);
     // A claim tab opened before its content script is registered would just
     // sit there unclaimed.
     await contentScriptSync;
@@ -855,13 +859,13 @@ export const background = {
     await Promise.all([
       this.runStoreCheck(Platforms.Epic, claimEpic, async () => this.getEpicGamesList(claimEpic && await shouldClaim(), force, claimEpic))
           .catch(logTrackError("Epic track")),
-      this.runOtherStores({ claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming }, force, shouldClaim)
+      this.runOtherStores({ claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming, checkMeta }, force, shouldClaim)
           .catch(logTrackError("other stores track")),
     ]);
   },
 
   async runOtherStores(checks: OtherStoreChecks, force: boolean, shouldClaim: () => Promise<boolean>) {
-    const { claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming } = checks;
+    const { claimSteam, claimFab, claimGog, spinWheel, canReachIndieGala, claimIndieGala, claimPrimeGaming, checkMeta } = checks;
     if (claimSteam) await this.checkSteam(force, shouldClaim);
     if (claimFab) await this.runStoreCheck(Platforms.Fab, true, async () => this.getFabGamesList(await shouldClaim(), force));
     // Skipped entirely when off: unlike the other stores' public APIs, GOG's
@@ -894,6 +898,42 @@ export const background = {
       if (claimPrimeGaming) await this.recordStoreFailure(Platforms.PrimeGaming, e);
       else console.error("checkPrimeGaming failed:", e);
     }
+    if (checkMeta) {
+      try {
+        await this.checkMeta(force);
+      } catch (e) {
+        await this.recordStoreFailure(Platforms.Meta, e);
+      }
+    }
+  },
+
+  // The store renders in the page only, so listing takes a tab: once a day, or on "Claim now". The tab's
+  // answer ("metaListing") records the health and claims.
+  async checkMeta(force: boolean = false) {
+    const now = new Date().toISOString();
+    const lastCheck = await getStorageItem<string>(META_LAST_CHECK_KEY);
+    if (!force && lastCheck && !areDatesDifferent(lastCheck, now)) return;
+    await setStorageItem(META_LAST_CHECK_KEY, now);
+    await this.openTabAndSendActionToContent(META_URL, "getFreeGames");
+  },
+
+  // Null: the page has no monthly games section.
+  async handleMetaListing(games: unknown) {
+    if (!Array.isArray(games)) {
+      await this.recordStoreFailure(Platforms.Meta, new StoreChangedError("Meta Horizon+ page has no monthly games section"));
+      return;
+    }
+    const listed = (games as FreeGame[]).filter((game) => game?.platform === Platforms.Meta && isStoreListingLink(game.platform, game.link));
+    await setStorageItem(META_GAMES_KEY, listed);
+    await this.recordStoreOk(Platforms.Meta);
+    // No card says "Redeem" or "Redeemed": signed out and no subscription look alike, so neither is recorded.
+    if (listed.every((game) => game.claimed === undefined)) {
+      await logActivity(`${Platforms.Meta}: no Redeem button, so signed out or no Horizon+ subscription`);
+      return;
+    }
+    await recordLoginState(Platforms.Meta, true);
+    if (await this.readListOnly()) return;
+    await this.claimGames(listed.filter((game) => game.claimed === false));
   },
 
   // `force` ("Claim now") asks Steam even during the pause a refusal starts.
@@ -1587,6 +1627,15 @@ export const background = {
       const others = [...steam, ...games.filter((game) => game.platform !== Platforms.IndieGala)];
       if (freebies.length > 0) await this.claimIndieGalaFreebies(freebies);
       if (others.length > 0) await this.claimGames(others);
+    } else if (request.action === "metaListing") {
+      await this.handleMetaListing(request.data?.games);
+    } else if (request.action === "metaClaimResult") {
+      const outcome = request.data?.outcome;
+      if (outcome === "failed") {
+        await recordHealthError(Platforms.Meta, "unfinished", "no Redeem button, or no Install after it", new Date(), "claim");
+      } else if (outcome === "claimed" || outcome === "owned") {
+        await recordHealthOk(Platforms.Meta, new Date(), "claim");
+      }
     } else if (request.action === "indieGalaClaimResult") {
       const report = parseClaimReport(request.data?.outcome);
       if (report) await this.recordIndieGalaClaimReport(report, sender?.url);

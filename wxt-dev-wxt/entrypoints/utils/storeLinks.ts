@@ -6,6 +6,7 @@ const LISTING_HOSTS: Readonly<Partial<Record<Platforms, readonly string[]>>> = {
     [Platforms.Epic]: ["store.epicgames.com"],
     [Platforms.Steam]: ["store.steampowered.com"],
     [Platforms.GOG]: ["www.gog.com"],
+    [Platforms.Meta]: ["www.meta.com"],
     [Platforms.IndieGala]: ["freebies.indiegala.com", "www.indiegala.com"],
     [Platforms.PrimeGaming]: ["gaming.amazon.com", "luna.amazon.com", ...LUNA_REGIONAL_HOSTS],
 };

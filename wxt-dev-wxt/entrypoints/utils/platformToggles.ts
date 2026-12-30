@@ -10,6 +10,7 @@ export const PLATFORM_ACCESS_TOGGLES: Partial<Record<Platforms, AccessToggle>> =
   [Platforms.GOG]: "gogCheck",
   [Platforms.IndieGala]: "indieGalaCheck",
   [Platforms.PrimeGaming]: "primeGamingCheck",
+  [Platforms.Meta]: "metaCheck",
 };
 
 // Unset keys read as null (the popup never stores its defaults, and default parameters skip
@@ -21,9 +22,10 @@ export interface PlatformFlags {
   gogCheck?: boolean | null;
   indieGalaCheck?: boolean | null;
   primeGamingCheck?: boolean | null;
+  metaCheck?: boolean | null;
 }
 
-export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck"] as const;
+export const PLATFORM_FLAG_KEYS = ["steamCheck", "epicCheck", "fabCheck", "gogCheck", "indieGalaCheck", "primeGamingCheck", "metaCheck"] as const;
 
 export const PLATFORM_BY_FLAG_KEY: Record<(typeof PLATFORM_FLAG_KEYS)[number], Platforms> = {
   steamCheck: Platforms.Steam,
@@ -32,6 +34,7 @@ export const PLATFORM_BY_FLAG_KEY: Record<(typeof PLATFORM_FLAG_KEYS)[number], P
   gogCheck: Platforms.GOG,
   indieGalaCheck: Platforms.IndieGala,
   primeGamingCheck: Platforms.PrimeGaming,
+  metaCheck: Platforms.Meta,
 };
 
 export function resolvePlatformToggles(flags: PlatformFlags): {
@@ -41,6 +44,7 @@ export function resolvePlatformToggles(flags: PlatformFlags): {
   claimGog: boolean;
   claimIndieGala: boolean;
   claimPrimeGaming: boolean;
+  claimMeta: boolean;
 } {
   return {
     claimSteam: flags.steamCheck !== false,
@@ -50,6 +54,7 @@ export function resolvePlatformToggles(flags: PlatformFlags): {
     claimGog: flags.gogCheck === true,
     claimIndieGala: flags.indieGalaCheck === true,
     claimPrimeGaming: flags.primeGamingCheck === true,
+    claimMeta: flags.metaCheck === true,
   };
 }
 
@@ -62,6 +67,7 @@ export function switchedOnStores(flags: PlatformFlags): Record<Platforms, boolea
     [Platforms.GOG]: toggles.claimGog,
     [Platforms.IndieGala]: toggles.claimIndieGala,
     [Platforms.PrimeGaming]: toggles.claimPrimeGaming,
+    [Platforms.Meta]: toggles.claimMeta,
   };
 }
 

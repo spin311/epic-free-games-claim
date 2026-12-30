@@ -14,6 +14,7 @@ export function useSignedOutStores(): Platforms[] {
         [Platforms.GOG]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.GOG]),
         [Platforms.IndieGala]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala]),
         [Platforms.PrimeGaming]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.PrimeGaming]),
+        [Platforms.Meta]: useStorageValue<LoginState>(LOGIN_STATE_KEYS[Platforms.Meta]),
     };
     return signedOutStores(enabled, loginStates);
 }
