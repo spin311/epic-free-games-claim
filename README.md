@@ -54,7 +54,7 @@ It claims while the browser is running. On Android, Firefox is stopped in the ba
 ## Run it on a server (Docker)
 
 ```
-docker run -d --name free-game-claimer --restart unless-stopped \
+docker run -d --name free-game-claimer --restart unless-stopped --stop-timeout 30 \
   -p 127.0.0.1:5800:5800 -e TZ=Europe/London -v fgc:/config \
   ghcr.io/spin311/free-game-claimer
 ```

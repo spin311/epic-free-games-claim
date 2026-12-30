@@ -12,7 +12,7 @@ services:
       # SECURE_CONNECTION: 1
       # WEB_AUTHENTICATION: 1
       # WEB_AUTHENTICATION_USERNAME: me
-      # WEB_AUTHENTICATION_PASSWORD: change-me
+      # WEB_AUTHENTICATION_PASSWORD: your-password
     volumes:
       - fgc:/config
     restart: unless-stopped

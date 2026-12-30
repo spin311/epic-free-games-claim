@@ -25,9 +25,10 @@ cd wxt-dev-wxt
 ```
 
 `docker/` is the server image (`ghcr.io/spin311/free-game-claimer`): `jlesage/firefox` plus a Firefox policy file that
-installs the released extension from AMO, so an extension release needs no new image. `docker/smokeTest.sh <image>`
-checks it; `.github/workflows/docker.yml` runs that on pull requests and publishes from main, and weekly for Firefox's
-updates. Its Firefox always reports focus, so `showStalledCheckout` never brings a scheduled claim's tab forward there;
+installs the released extension from AMO, so an extension release needs no new image, and a start script that makes the
+page refuse other websites (its WebSocket controls a signed-in Firefox). `docker/smokeTest.sh <image>`
+checks it; `.github/workflows/docker.yml` runs that on pull requests on amd64 and arm64 and publishes from main, and weekly for
+Firefox's updates. Its Firefox always reports focus, so `showStalledCheckout` never brings a scheduled claim's tab forward there;
 the policy turns off background timer throttling instead (measured Dec 23 2026: about 9 timer runs a second in a hidden
 tab, against 1 or fewer).
 
