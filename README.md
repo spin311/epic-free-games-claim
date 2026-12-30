@@ -21,7 +21,7 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 ## Features
 
 - Checks on browser start, every 1, 6 or 12 hours, or every day at a set hour, and when a new free Epic game comes out. Claim now runs a check immediately.
-- Epic Games Store: weekly free games, other paid games while they are 100% off, and free mobile games for Android and iOS (iOS in the EU only).
+- Epic Games Store: weekly free games, other paid games while they are 100% off (off by default on new installs), and free mobile games for Android and iOS (iOS in the EU only).
 - Fab: the limited-time free assets on Epic's asset store, off by default. It accepts Fab's license agreement for your account if you haven't yet.
 - Steam: free-to-keep games, with an optional minimum review score.
 - GOG: giveaways.

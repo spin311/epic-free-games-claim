@@ -2335,6 +2335,10 @@ export const background = {
         console.error("Could not mark What's new as seen:", e);
         void logError("markWhatsNewSeen", e);
       });
+      // Off for new users only: with nothing stored it is on, as for everyone who installed before 4.4.2.
+      // A stored choice stays, since Safari keeps an extension's data through a reinstall.
+      await updateStorageItem<boolean>("epicSalesCheck", (stored) => stored ?? false)
+        .catch((e: unknown) => logError("setEpicSalesDefault", e));
       const firstClaimAt = firstClaimTime(new Date());
       await setStorageItem(FIRST_CLAIM_AT_KEY, firstClaimAt);
       await setStorageItem(WELCOME_PENDING_KEY, true);

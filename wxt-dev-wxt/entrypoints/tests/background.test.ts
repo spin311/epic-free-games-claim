@@ -68,6 +68,39 @@ describe('handleInstall', () => {
 
   // A fresh install claims nothing: the user logs in to the stores first, and
   // the first claim is a one-shot alarm 30 minutes later.
+  it("leaves Epic's other 100%-off games off on a new install, before anything is listed", async () => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    const runner = Object.create(background);
+    let atListing: unknown;
+    runner.listGamesAfterInstall = async () => { atListing = await getStorageItem('epicSalesCheck'); };
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(atListing).toBe(false);
+  });
+
+  // Safari keeps an extension's data through a reinstall.
+  it("keeps a stored choice about Epic's other 100%-off games on a reinstall", async () => {
+    fakeBrowser.reset();
+    vi.spyOn(fakeBrowser.tabs, 'create').mockResolvedValue({} as never);
+    await setStorageItem('epicSalesCheck', true);
+    const runner = Object.create(background);
+    runner.listGamesAfterInstall = async () => {};
+
+    await runner.handleInstall({ reason: 'install' });
+
+    expect(await getStorageItem('epicSalesCheck')).toBe(true);
+  });
+
+  it("leaves Epic's other 100%-off games on for someone who updates", async () => {
+    fakeBrowser.reset();
+
+    await Object.create(background).handleInstall({ reason: 'update', previousVersion: '4.4.1' });
+
+    expect(await getStorageItem('epicSalesCheck')).toBeNull();
+  });
+
   it('claims nothing at install', async () => {
     const runner = Object.create(background);
     let claims = 0;
