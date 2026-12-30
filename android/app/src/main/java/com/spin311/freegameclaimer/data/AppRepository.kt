@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -64,7 +65,11 @@ class AppRepository(
     private fun write(state: AppState) {
         val next = File(file.path + ".new")
         try {
-            next.writeText(AppJson.encodeToString(AppState.serializer(), state))
+            FileOutputStream(next).use { out ->
+                out.write(AppJson.encodeToString(AppState.serializer(), state).encodeToByteArray())
+                // Or a power cut after the rename could leave an empty file.
+                out.fd.sync()
+            }
             Files.move(next.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } catch (error: IOException) {
             onError("Couldn't save the state", error)

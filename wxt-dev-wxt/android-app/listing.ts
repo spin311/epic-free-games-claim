@@ -13,13 +13,13 @@ import { hasEnded } from "@/entrypoints/utils/gameDates.ts";
 import { fetchGiveaway } from "@/entrypoints/utils/gogGiveaway.ts";
 import { classifyFailure, type HealthProblem } from "@/entrypoints/utils/health.ts";
 import { fetchFreebies } from "@/entrypoints/utils/indieGalaGiveaway.ts";
-import { assertStoreOk, fetchWithRetry, StoreChangedError } from "@/entrypoints/utils/network.ts";
+import { assertStoreOk, fetchWithRetry, StoreChangedError, StoreRefusedError } from "@/entrypoints/utils/network.ts";
 import { gamesToNotify, nextNotifiedRecord, noticeableGames } from "@/entrypoints/utils/newGameNotice.ts";
 import { gameKey } from "@/entrypoints/utils/newGames.ts";
 import { platformLabel } from "@/entrypoints/utils/popupText.ts";
 import { fetchPrimeLookup, LUNA_CLAIMS_URL } from "@/entrypoints/utils/primeGamingApi.ts";
 import { detectExternalPlatform } from "@/entrypoints/utils/primeGamingGiveaway.ts";
-import { hasSteamResultList, parseSteamFreeGames, STEAM_GAMES_URL } from "@/entrypoints/utils/steamGames.ts";
+import { hasSteamResultList, parseSteamFreeGames, STEAM_GAMES_URL, steamPausedUntil } from "@/entrypoints/utils/steamGames.ts";
 
 // The Android app's daily check: runs in QuickJS (prelude.js), with every request made by the app.
 
@@ -56,6 +56,8 @@ export interface CheckInput {
     // Null before the first check, which announces nothing.
     notified: string[] | null;
     claimed: readonly string[];
+    // When Steam last refused its list (a 403), in milliseconds. It is then left alone for a day.
+    steamRefusedAt?: number | null;
 }
 
 export interface CheckOutput {
@@ -63,6 +65,7 @@ export interface CheckOutput {
     problems: Partial<Record<Platforms, { problem: HealthProblem; detail: string }>>;
     newGames: { id: string; title: string; storeLabel: string }[];
     notified: string[];
+    steamRefusedAt: number | null;
 }
 
 type StoreCheck = {
@@ -107,7 +110,12 @@ async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<Store
     };
 }
 
-async function checkSteam(): Promise<StoreCheck> {
+function isSteamPaused(refusedAt: number | null, now: Date): boolean {
+    return refusedAt !== null && steamPausedUntil(new Date(refusedAt).toISOString(), now) !== null;
+}
+
+async function checkSteam(refusedAt: number | null, now: Date): Promise<StoreCheck> {
+    if (isSteamPaused(refusedAt, now)) throw new StoreRefusedError("Steam refused a check before, so it is not asked now");
     const html = await assertStoreOk(await storeFetch(STEAM_GAMES_URL), "Steam's search page").text();
     if (!hasSteamResultList(html)) throw new StoreChangedError("Steam's search page has no result list");
     return { games: parseSteamFreeGames(html) ?? [] };
@@ -129,7 +137,7 @@ function checkStore(platform: AppPlatform, input: CheckInput, now: Date): Promis
         case Platforms.Epic:
             return checkEpic(input.extras, now);
         case Platforms.Steam:
-            return checkSteam();
+            return checkSteam(input.steamRefusedAt ?? null, now);
         case Platforms.GOG:
             return checkGog();
         case Platforms.IndieGala:
@@ -146,7 +154,14 @@ function canClaim(game: FreeGame): boolean {
 
 function gameId(game: FreeGame): string {
     const epicKey = game.platform === Platforms.Epic ? epicProductKey(game.link) : null;
-    return epicKey ? `${game.platform}|${epicKey}` : gameKey(game);
+    if (epicKey) return `${game.platform}|${epicKey}`;
+    // Epic's unrevealed games share one address, and often one title.
+    return game.future && game.startDate ? `${gameKey(game)}|${game.startDate}` : gameKey(game);
+}
+
+// The app's list needs each id once.
+function uniqueById(games: readonly ListedGame[]): ListedGame[] {
+    return [...new Map(games.map((game) => [game.id, game])).values()];
 }
 
 export function toListedGame(game: FreeGame): ListedGame {
@@ -190,21 +205,26 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
     const lists: CheckOutput["lists"] = {};
     const problems: CheckOutput["problems"] = {};
     const found: FreeGame[] = [];
+    let steamRefusedAt: number | null = null;
     results.forEach((result, index) => {
         const platform = platforms[index];
         const previous = input.lists[platform] ?? [];
         if (result.status === "rejected") {
             lists[platform] = previous;
             problems[platform] = describeFailure(result.reason);
+            if (platform === Platforms.Steam && result.reason instanceof StoreRefusedError) {
+                const earlier = input.steamRefusedAt ?? null;
+                steamRefusedAt = isSteamPaused(earlier, now) ? earlier : now.getTime();
+            }
             return;
         }
         const { games, failure, sourceOf, failedSources = new Set(), typeOf } = result.value;
         found.push(...games);
-        const listed = games.map((game) => {
+        const listed = uniqueById(games.map((game) => {
             const listedGame = toListedGame(game);
             const source = sourceOf?.get(listedGame.id);
             return { ...listedGame, ...(source ? { source } : {}), ...(typeOf ? { type: typeOf(game) } : {}) };
-        });
+        }));
         lists[platform] = [...listed, ...keptFromLastCheck(previous, listed, failedSources, now)];
         if (failure !== undefined) problems[platform] = describeFailure(failure);
     });
@@ -217,6 +237,7 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
         newGames: gamesToNotify(noticeable, input.notified).map(toListedGame)
             .map(({ id, title, storeLabel }) => ({ id, title, storeLabel })),
         notified: nextNotifiedRecord(input.notified, noticeable),
+        steamRefusedAt,
     };
 }
 

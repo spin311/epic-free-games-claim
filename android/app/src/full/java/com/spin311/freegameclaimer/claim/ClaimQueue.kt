@@ -36,11 +36,12 @@ class ClaimQueue(
     val isInCheckout: Boolean get() = running?.startedCheckout == true
 
     suspend fun run() {
-        val signedOut = mutableSetOf<String>()
+        // Stores with nothing more to claim in this run, and why.
+        val stopped = mutableMapOf<String, ClaimResult>()
         var hasOpenedPage = false
         items.forEachIndexed { index, item ->
-            if (item.platform in signedOut) {
-                add(item.games.map { GameOutcome(it, ClaimResult.SIGNED_OUT) })
+            stopped[item.platform]?.let { reason ->
+                add(item.games.map { GameOutcome(it, reason) })
                 return@forEachIndexed
             }
             // The background may have claimed it while this queue waited for its turn.
@@ -60,9 +61,10 @@ class ClaimQueue(
             running = null
             add(outcome.games)
             if (outcome.isSignedOut) {
-                signedOut += item.platform
+                stopped[item.platform] = ClaimResult.SIGNED_OUT
                 records.signedOut(item.platform, item.games.map(Game::id))
             }
+            if (outcome.isLimited) stopped[item.platform] = ClaimResult.LIMIT
             if (outcome.startedCheckout) records.epicCheckoutEnded()
         }
         state.update { it.copy(current = null, isDone = true) }

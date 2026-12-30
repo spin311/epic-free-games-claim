@@ -29,6 +29,11 @@ private const val UNATTENDED_WAIT_MS = 45_000L
 
 // Amazon wants the other store's account linked first (health.ts); its page then waits for the user.
 private const val LINK_ACCOUNT_KEY = "healthPrimeLinkAccount"
+// Epic takes no more free games from this account for now.
+private const val FREE_GAME_LIMIT_KEY = "healthEpicFreeGameLimit"
+// For a user who keeps going to other games' pages.
+private const val MAX_REOPENS = 3
+private const val REDEEM_ID_PARAM = "extRedeem"
 
 /** Lets a claim's time limits wait while the app is off the screen, where Android may freeze it. */
 interface Presence {
@@ -51,7 +56,7 @@ class PageClaim(
     private val clock: () -> Long,
     private val onUserTurn: (Boolean) -> Unit,
 ) {
-    data class Outcome(val games: List<GameOutcome>, val startedCheckout: Boolean, val isSignedOut: Boolean)
+    data class Outcome(val games: List<GameOutcome>, val startedCheckout: Boolean, val isSignedOut: Boolean, val isLimited: Boolean)
 
     private val store = config.store(item.platform)
     private val claimedIds = mutableSetOf<String>()
@@ -61,7 +66,10 @@ class PageClaim(
         private set
     private var sentToHost: String? = null
     private var isDetour = false
-    private var hasReopened = false
+    private var reopens = 0
+    // Until the item's own address has led somewhere: Epic may have renamed the game since.
+    private var isFreshlyOpened = true
+    private var openedProduct: String? = null
     private var neededUser = false
     private var isLinking = false
     private var hasLeftCheckout = false
@@ -127,6 +135,7 @@ class PageClaim(
             if (sentToHost == null) deadline = minOf(deadline, clock() + SILENT_PAGE_MS)
             return
         }
+        isFreshlyOpened = false
         // "Get" sends a session Epic no longer accepts to its sign-in page. The user may still sign in there.
         // Any other page after a checkout may mean the order is on its way: the claim isn't started again after it.
         if (!hasLeftCheckout) isDetour = true
@@ -150,12 +159,16 @@ class PageClaim(
             return
         }
         // After a login or a gate the user may be on another game's page, and the script claims whatever page it is on.
-        if (isDetour && !hasReopened && item.platform == Platforms.EPIC && productOf(event.url) != productOf(item.url)) {
-            hasReopened = true
+        val product = productOf(event.url)
+        if (isFreshlyOpened) openedProduct = product
+        if (isDetour && item.platform == Platforms.EPIC && product != productOf(item.url) && product != openedProduct) {
+            if (++reopens > MAX_REOPENS) return end(ClaimResult.UNCONFIRMED, "another game's page")
+            isFreshlyOpened = true
             extend(pageLimit())
             page.open(store, item.url)
             return
         }
+        isFreshlyOpened = false
         val host = hostOf(event.url)
         val shouldSend = sentToHost == null || isDetour || host != sentToHost
         onUserTurn(false)
@@ -258,7 +271,7 @@ class PageClaim(
                     waitForUser()
                 }
             }
-            else -> settle(ClaimResult.FAILED, listOfNotNull(problem, note).joinToString("; "))
+            else -> settle(if (data.text("detailKey") == FREE_GAME_LIMIT_KEY) ClaimResult.LIMIT else ClaimResult.FAILED, listOfNotNull(problem, note).joinToString("; "))
         }
     }
 
@@ -295,7 +308,7 @@ class PageClaim(
         val platform = REDEEM_STORE_NAMES[entry.text("platform")] ?: return
         val code = entry.text("code").orEmpty()
         // Without the id the extension adds for its own redeem script.
-        val address = if (code.isEmpty()) redeemUrl else redeemUrl.substringBefore("?")
+        val address = if (code.isEmpty()) redeemUrl else withoutRedeemId(redeemUrl)
         onCode(RedeemCode(entry.text("title").orEmpty(), platform, code, address, clock()))
     }
 
@@ -329,8 +342,14 @@ class PageClaim(
             val isMissed = game.id !in claimedIds && (last == ClaimResult.CLAIMED || last == ClaimResult.CODE_SAVED)
             GameOutcome(game, if (isMissed) ClaimResult.UNCONFIRMED else last, note)
         }
-        return Outcome(games, startedCheckout, last == ClaimResult.SIGNED_OUT)
+        return Outcome(games, startedCheckout, last == ClaimResult.SIGNED_OUT, last == ClaimResult.LIMIT)
     }
+}
+
+private fun withoutRedeemId(url: String): String {
+    val query = url.substringAfter("?", "").substringBefore("#")
+    val kept = query.split("&").filterNot { it.isEmpty() || it.substringBefore("=") == REDEEM_ID_PARAM }
+    return url.substringBefore("?") + if (kept.isEmpty()) "" else kept.joinToString("&", prefix = "?")
 }
 
 private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()

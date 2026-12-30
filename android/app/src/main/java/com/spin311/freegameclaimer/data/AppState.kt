@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 
 @Serializable
-data class EpicExtras(val sales: Boolean = true, val android: Boolean = true, val ios: Boolean = false, val weekly: Boolean = true) {
+data class EpicExtras(val sales: Boolean = false, val android: Boolean = true, val ios: Boolean = false, val weekly: Boolean = true) {
     val hasAny: Boolean get() = weekly || sales || android || ios
 
     fun includes(type: String?): Boolean = when (type) {
@@ -70,6 +70,8 @@ data class AppState(
     // The lookup's own record of the titles it has asked about.
     val steamMatches: JsonObject = JsonObject(emptyMap()),
     val steamRefusedAt: Long? = null,
+    // Its list of free games too: likely a block on this address, so nothing at all is asked of it for a day.
+    val steamListRefusedAt: Long? = null,
     val codes: List<RedeemCode> = emptyList(),
     val signedIn: Map<String, Boolean> = emptyMap(),
     val hasPrime: Boolean? = null,

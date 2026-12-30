@@ -195,6 +195,7 @@ private fun ClaimResult.label(): Int = when (this) {
     ClaimResult.NO_PRIME -> R.string.no_prime
     ClaimResult.UNAVAILABLE -> R.string.unavailable_region
     ClaimResult.NOT_FREE -> R.string.result_not_free
+    ClaimResult.LIMIT -> R.string.result_limit
     ClaimResult.UNCONFIRMED -> R.string.result_unconfirmed
     ClaimResult.FAILED -> R.string.result_failed
     ClaimResult.STOPPED -> R.string.result_stopped

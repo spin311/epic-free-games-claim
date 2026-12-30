@@ -158,6 +158,24 @@ class CheckRunnerTest {
         assertEquals(2, asked)
     }
 
+    @Test fun `leaves Steam alone for 23 hours after it refused its list`() = runTest {
+        repository.update { it.copy(storesOff = emptySet()) }
+        var asked = 0
+        val refusals = mutableListOf<Long?>()
+        val runner = runner(lookUp = { asked++; DetailsOutput() }) { input ->
+            refusals += input.steamRefusedAt
+            CheckOutput(lists = mapOf(Platforms.EPIC to listOf(game("a"))), steamRefusedAt = if (refusals.size == 1) time else null)
+        }
+        val refusedAt = time
+        runner.run()
+        time += 22 * 60 * 60 * 1000L
+        runner.lookUpDetails()
+        assertEquals(0, asked)
+        runner.run()
+        assertEquals(listOf(null, refusedAt), refusals)
+        assertEquals(1, asked)
+    }
+
     @Test fun `a lookup that fails costs neither the check nor what was known`() = runTest {
         repository.update { it.copy(details = mapOf("a" to GameDetails(ai = true))) }
         val output = CheckOutput(lists = mapOf(Platforms.EPIC to listOf(game("a"))))

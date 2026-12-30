@@ -45,7 +45,8 @@ class CheckRunner(
     suspend fun lookUpDetails(onlyMissing: Boolean = false) = detailsLock.withLock {
         val state = repository.state.value
         val games = state.currentGames(Instant.ofEpochMilli(clock())).filterNot(Game::future)
-        val isRefused = state.steamRefusedAt?.let { clock() - it in 0 until REFUSED_PAUSE_MS } ?: false
+        fun isWithin(pauseMs: Long, at: Long?) = at != null && clock() - at in 0 until pauseMs
+        val isRefused = isWithin(REFUSED_PAUSE_MS, state.steamRefusedAt) || isWithin(LIST_REFUSED_PAUSE_MS, state.steamListRefusedAt)
         if (games.isEmpty() || isRefused || (onlyMissing && games.all { it.id in state.details })) return@withLock
         try {
             val output = withTimeout(DETAILS_TIMEOUT_MS) { lookUp(DetailsInput(games, state.steamMatches, state.details)) }
@@ -85,5 +86,7 @@ class CheckRunner(
         const val CHECK_TIMEOUT_MS = 5 * 60 * 1000L
         const val DETAILS_TIMEOUT_MS = 3 * 60 * 1000L
         const val REFUSED_PAUSE_MS = 60 * 60 * 1000L
+        // As steamPausedUntil in the extension.
+        const val LIST_REFUSED_PAUSE_MS = 23 * 60 * 60 * 1000L
     }
 }

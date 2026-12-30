@@ -3,6 +3,7 @@ package com.spin311.freegameclaimer.check
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.EpicExtras
 import com.spin311.freegameclaimer.data.Game
+import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.StoreProblem
 import com.spin311.freegameclaimer.data.GameDetails
 import kotlinx.serialization.Serializable
@@ -17,6 +18,7 @@ data class CheckInput(
     val lists: Map<String, List<Game>>,
     val notified: List<String>?,
     val claimed: Set<String>,
+    val steamRefusedAt: Long? = null,
 )
 
 @Serializable
@@ -28,6 +30,7 @@ data class CheckOutput(
     val problems: Map<String, StoreProblem> = emptyMap(),
     val newGames: List<NewGame> = emptyList(),
     val notified: List<String> = emptyList(),
+    val steamRefusedAt: Long? = null,
 )
 
 // The shapes of android-app/gameDetails.ts.
@@ -51,6 +54,7 @@ fun checkInput(state: AppState) = CheckInput(
     lists = state.lists,
     notified = state.notified,
     claimed = state.claimed,
+    steamRefusedAt = state.steamListRefusedAt,
 )
 
 // "network" is the extension's word for a store that couldn't be reached at all.
@@ -71,6 +75,7 @@ fun AppState.withCheck(output: CheckOutput, input: CheckInput, now: Long): AppSt
     unavailable = unavailable.filterTo(mutableSetOf()) { id -> !output.hasDropped(id) },
     // A check that reached nothing hasn't seen the games, so it must not start the record.
     notified = if (output.reachedAStore()) output.notified else notified,
+    steamListRefusedAt = if (Platforms.STEAM in input.stores) output.steamRefusedAt else steamListRefusedAt,
     lastCheckAt = if (output.reachedAStore() && hasSettingsOf(input)) now else lastCheckAt,
 )
 

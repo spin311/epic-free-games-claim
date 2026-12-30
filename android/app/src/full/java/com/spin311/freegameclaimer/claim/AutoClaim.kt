@@ -38,6 +38,8 @@ class AutoClaim(
     /** Whether games are left for another job. */
     suspend fun run(): Boolean {
         for (item in claimItems(games, config.primeClaimsUrl)) {
+            // Epic refuses every further order too, so the next job goes on.
+            if (item.platform == Platforms.EPIC && outcomes.any { it.result == ClaimResult.LIMIT }) continue
             if (!item.games.all(isWanted)) continue
             val wait = maxOf(orderWait(item, records, config), if (outcomes.isNotEmpty()) config.spacingMs else 0)
             if (clock() - jobStartedAt + wait + UNATTENDED_LIMIT_MS > JOB_BUDGET_MS) return true

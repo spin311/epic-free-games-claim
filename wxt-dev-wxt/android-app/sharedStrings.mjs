@@ -38,6 +38,7 @@ export const SHARED_STRINGS = {
   not_now: 'promptNotNow',
   how_it_works: 'welcomeHowItWorks',
   no_prime: 'primeNoMembership',
+  result_limit: 'healthEpicFreeGameLimit',
   pick_one: 'primePickAtLeastOne',
   free_games: 'freeGamesTab',
   hide: 'gameHideButton',

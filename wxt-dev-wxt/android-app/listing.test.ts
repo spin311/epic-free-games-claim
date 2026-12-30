@@ -74,6 +74,27 @@ describe('check', () => {
     expect(second.problems).toEqual({ [Platforms.Steam]: { problem: 'network', detail: 'no connection' } });
   });
 
+  it('asks Steam nothing for 23 hours after it refused', async () => {
+    const now = new Date('2026-12-30T12:00:00Z');
+    let asked = 0;
+    const others = allStores();
+    serve((request) => {
+      if (new URL(request.url).hostname !== 'store.steampowered.com') return others(request);
+      asked++;
+      return { status: 403, body: '' };
+    });
+    const { steamRefusedAt, problems } = await check(input(), now);
+    expect([steamRefusedAt, problems[Platforms.Steam]?.problem, asked]).toEqual([now.getTime(), 'network', 1]);
+
+    const later = new Date(now.getTime() + 22 * 60 * 60_000);
+    expect((await check(input({ steamRefusedAt }), later)).steamRefusedAt).toBe(now.getTime());
+    expect(asked).toBe(1);
+
+    serve(others);
+    const next = await check(input({ steamRefusedAt }), new Date(now.getTime() + 24 * 60 * 60_000));
+    expect([next.steamRefusedAt, next.lists[Platforms.Steam]?.length]).toEqual([null, 1]);
+  });
+
   it('says which kind each game is, so the user can leave a kind out', async () => {
     serve(allStores());
     const { lists } = await check(input());
@@ -115,6 +136,12 @@ describe('check', () => {
 });
 
 describe('toListedGame', () => {
+  it('tells unrevealed Epic games apart, which share an address and a title', () => {
+    const mystery = { title: 'Mystery Game', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/free-games/', img: '', future: true };
+    const ids = ['2026-12-31T16:00:00.000Z', '2027-01-01T16:00:00.000Z'].map((startDate) => toListedGame({ ...mystery, startDate }).id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
   const game = { title: 'Game', platform: Platforms.Epic, link: 'https://www.epicgames.com/store/en-US/p/game-1', img: '/icon/128.png' };
 
   it("gives an Epic game one id under both of the store's addresses", () => {

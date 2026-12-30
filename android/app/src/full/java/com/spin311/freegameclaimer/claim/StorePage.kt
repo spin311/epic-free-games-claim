@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ScriptHandler
+import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import com.spin311.freegameclaimer.LOG_TAG
 import kotlinx.coroutines.CoroutineScope
@@ -140,7 +141,8 @@ class StorePage(
         script?.remove()
         if (store != null) WebViewCompat.removeWebMessageListener(view, BRIDGE)
         WebViewCompat.addWebMessageListener(view, BRIDGE, next.origins) { _, message, origin, isMainFrame, proxy ->
-            onMessage(message.data, origin, isMainFrame, proxy)
+            // Reading the text of any other kind throws.
+            if (message.type == WebMessageCompat.TYPE_STRING) onMessage(message.data, origin, isMainFrame, proxy)
         }
         script = WebViewCompat.addDocumentStartJavaScript(view, scripts.of(next), next.origins)
         store = next

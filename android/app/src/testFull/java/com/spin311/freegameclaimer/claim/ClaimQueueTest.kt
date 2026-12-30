@@ -223,6 +223,44 @@ class ClaimQueueTest {
         assertEquals(2, page.opened.size)
     }
 
+    @Test fun `opens no more Epic games once Epic takes no more free ones`() = runTest {
+        val page = page { url, _ ->
+            ready(url)
+            if (url == a.link) say("reportHealth", "problem" to "unfinished", "detailKey" to "healthEpicFreeGameLimit") else say("claimConfirmed")
+            say("closeTab")
+        }
+        val queue = queue(page, a, b, steam)
+        queue.run()
+        assertEquals(mapOf("a" to ClaimResult.LIMIT, "b" to ClaimResult.LIMIT, "s" to ClaimResult.CLAIMED), queue.results())
+        assertEquals(listOf(a.link, steam.link), page.opened.map { it.first })
+    }
+
+    @Test fun `goes back to the game after each detour, and gives up on a user who keeps leaving`() = runTest {
+        val a = gameOn(Platforms.EPIC, "a")
+        val page = FakePage({ currentTime }) { _, _ ->
+            loadedWithoutScript("https://www.epic.example/login")
+            ready(a.claimLink.replace("/a", "/other"))
+        }
+        page.onSend = { say("epicClaimed"); say("closeTab") }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(4, page.opened.size)
+        assertEquals(0, page.sent.size)
+        assertEquals(ClaimResult.UNCONFIRMED, queue.results()["a"])
+    }
+
+    @Test fun `claims a game whose address Epic has renamed`() = runTest {
+        val a = gameOn(Platforms.EPIC, "a")
+        val page = FakePage({ currentTime }) { _, visit ->
+            if (visit == 1) loadedWithoutScript("https://www.epic.example/login")
+            ready(a.claimLink.replace("/a", "/a-renamed"))
+        }
+        page.onSend = { say("epicClaimed"); say("closeTab") }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(ClaimResult.CLAIMED, queue.results()["a"])
+    }
+
     @Test fun `a page that records signed out counts too, until it reads signed in`() = runTest {
         val page = page { url, visit ->
             ready(url)
