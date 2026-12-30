@@ -530,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "多半差评"
   },
+  "epicSalesTip": {
+    "message": "除 Epic 自己的免费游戏外，还会领取发行商限时免费赠送的付费游戏。其中许多是知名度不高的小型游戏。"
+  },
   "epicSales": {
-    "message": "100% 折扣"
+    "message": "其他 100% 折扣的游戏"
   },
   "epicAndroid": {
     "message": "Android 游戏"
@@ -960,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "跳过游戏"
+  },
+  "steamTip": {
+    "message": "只领取限时 100% 折扣的付费游戏。始终免费的游戏、试玩版和 DLC 不会领取。"
   },
   "skipRulesTip": {
     "message": "符合此处所选条件的 Steam 免费游戏不会自动领取。你仍可在“免费游戏”标签页中领取。"

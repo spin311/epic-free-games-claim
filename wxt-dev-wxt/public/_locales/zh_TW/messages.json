@@ -530,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "大多負評"
   },
+  "epicSalesTip": {
+    "message": "除了 Epic 自己的免費遊戲，也會領取發行商限時免費贈送的付費遊戲。其中許多是知名度不高的小型遊戲。"
+  },
   "epicSales": {
-    "message": "100% 折扣"
+    "message": "其他 100% 折扣的遊戲"
   },
   "epicAndroid": {
     "message": "Android 遊戲"
@@ -960,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "略過遊戲"
+  },
+  "steamTip": {
+    "message": "只領取限時 100% 折扣的付費遊戲。一直免費的遊戲、試玩版和 DLC 不會領取。"
   },
   "skipRulesTip": {
     "message": "符合此處所選條件的 Steam 免費遊戲不會自動領取。你仍可在「免費遊戲」分頁中領取。"

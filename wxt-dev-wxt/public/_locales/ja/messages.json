@@ -532,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "やや不評"
   },
+  "epicSalesTip": {
+    "message": "Epic の無料ゲームに加えて、パブリッシャーが期間限定で無料にしている有料ゲームも入手します。あまり知られていない小規模なゲームも多くあります。"
+  },
   "epicSales": {
-    "message": "100%オフセール"
+    "message": "その他の100%オフのゲーム"
   },
   "epicAndroid": {
     "message": "Android ゲーム"
@@ -956,6 +959,9 @@
   },
   "skipRulesTitle": {
     "message": "ゲームをスキップ"
+  },
+  "steamTip": {
+    "message": "期間限定で100%オフの有料ゲームだけを入手します。常に無料のゲーム、体験版、DLC は入手しません。"
   },
   "skipRulesTip": {
     "message": "ここで選んだ条件に当てはまる Steam の無料ゲームは自動で入手されません。「無料ゲーム」タブからは入手できます。"

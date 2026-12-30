@@ -8,7 +8,6 @@ import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { accessHosts } from "@/entrypoints/utils/optionalAccess.ts";
 import { t } from "@/entrypoints/utils/i18n.ts";
 import { EPIC_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
-import InfoTip from "@/entrypoints/components/InfoTip.tsx";
 import { EPIC_ACCOUNT_SELECT_KEY } from "@/entrypoints/utils/epicAccountSelect.ts";
 import { FAB_LOGIN_URL } from "@/entrypoints/utils/fabGiveaway.ts";
 import { FAB_LICENSE_KEY, FabLicenseSlug, readFabLicense } from "@/entrypoints/utils/fabLicense.ts";
@@ -42,9 +41,10 @@ function EpicSettings() {
                 <div className="sub-options">
                     <Checkbox name={t("epicAccountSelect")} id="epic-account-select" checked={access.isOn(EPIC_ACCOUNT_SELECT_KEY, accountSelect)}
                               onChange={e => access.setWithAccess(EPIC_ACCOUNT_SELECT_KEY, e.target.checked, setAccountSelect)}
-                              trailing={<InfoTip text={t("epicAccountSelectTip")}/>}/>
+                              tip={t("epicAccountSelectTip")}/>
                     <Checkbox name={t("epicSales")} id="epic-sales" checked={isSalesOn}
-                              onChange={e => access.setWithAccess("epicSalesCheck", e.target.checked, setEpicSalesCheck)}/>
+                              onChange={e => access.setWithAccess("epicSalesCheck", e.target.checked, setEpicSalesCheck)}
+                              tip={t("epicSalesTip")}/>
                     <Checkbox name={t("epicAndroid")} id="epic-android" checked={isAndroidOn}
                               onChange={e => access.setWithAccess("epicAndroidCheck", e.target.checked, setEpicAndroidCheck)}/>
                     <Checkbox name={t("epicIos")} id="epic-ios" checked={isIosOn}

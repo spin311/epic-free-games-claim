@@ -551,7 +551,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (Firefox keeps no alarms). Any run that reached a store, "Claim now" included, ends the wait through
   `endFirstClaimWait`: it clears `firstClaimAt`, `welcomePending` and the alarm, and stamps `lastOpened`
   only if unset. It does nothing unless a wait is on (`firstClaimAt` set, or `welcomePending` still
-  true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install only
+  true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install stores
+  `epicSalesCheck` false unless a choice is stored (4.4.2: a new user gets only Epic's own free games; with nothing stored it stays on, as for
+  everyone who installed earlier). It only
   lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam is left to the first run),
   `welcome.ts` (`WELCOME_URL`, the website's setup page with `?welcome=1` that install opens in a tab, and only that tab carries the flag; `SETUP_URL`, the same section without it, for the popup card's "How it works" link; `welcomePending`,
   which the popup's `WelcomeCard` — chosen before every other prompt by `sponsorPrompt.ts`'s

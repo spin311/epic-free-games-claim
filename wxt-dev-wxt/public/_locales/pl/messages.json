@@ -584,8 +584,11 @@
   "steamRatingMostlyNegative": {
     "message": "W większości negatywne"
   },
+  "epicSalesTip": {
+    "message": "Oprócz darmowych gier od Epic odbiera też płatne gry, które wydawcy udostępniają za darmo przez ograniczony czas. Wiele z nich to małe, mało znane gry."
+  },
   "epicSales": {
-    "message": "Przeceny o 100%"
+    "message": "Inne gry przecenione o 100%"
   },
   "epicAndroid": {
     "message": "Gry na Androida"
@@ -1041,6 +1044,9 @@
   },
   "skipRulesTitle": {
     "message": "Pomijanie gier"
+  },
+  "steamTip": {
+    "message": "Odbiera tylko płatne gry przecenione o 100% na ograniczony czas. Gry zawsze darmowe, dema i DLC nie są odbierane."
   },
   "skipRulesTip": {
     "message": "Darmowe gry ze Steam pasujące do tego, co tu wybierzesz, nie są odbierane automatycznie. Nadal możesz je odebrać w karcie Darmowe gry."

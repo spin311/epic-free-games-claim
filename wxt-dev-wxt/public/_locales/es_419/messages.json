@@ -530,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Mayormente negativas"
   },
+  "epicSalesTip": {
+    "message": "Además de los juegos gratis de Epic, reclama juegos de pago que sus editores regalan por tiempo limitado. Muchos son juegos pequeños y poco conocidos."
+  },
   "epicSales": {
-    "message": "Ofertas del 100%"
+    "message": "Otros juegos con 100% de descuento"
   },
   "epicAndroid": {
     "message": "Juegos para Android"
@@ -960,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Omitir juegos"
+  },
+  "steamTip": {
+    "message": "Solo reclama juegos de pago con 100% de descuento por tiempo limitado. No reclama juegos que siempre son gratis, demos ni DLC."
   },
   "skipRulesTip": {
     "message": "Los juegos gratis de Steam que coincidan con lo que elijas aquí no se reclaman automáticamente. Puedes reclamarlos en la pestaña Juegos gratis."

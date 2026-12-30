@@ -530,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Khá tiêu cực"
   },
+  "epicSalesTip": {
+    "message": "Ngoài game miễn phí của Epic, tiện ích còn nhận các game trả phí được nhà phát hành tặng miễn phí trong thời gian có hạn. Nhiều game trong số đó là game nhỏ, ít người biết."
+  },
   "epicSales": {
-    "message": "Giảm giá 100%"
+    "message": "Game khác giảm giá 100%"
   },
   "epicAndroid": {
     "message": "Game Android"
@@ -960,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Bỏ qua game"
+  },
+  "steamTip": {
+    "message": "Chỉ nhận game trả phí đang giảm giá 100% trong thời gian có hạn. Không nhận game luôn miễn phí, bản demo và DLC."
   },
   "skipRulesTip": {
     "message": "Game Steam miễn phí khớp với lựa chọn của bạn ở đây sẽ không được nhận tự động. Bạn vẫn có thể nhận chúng trong thẻ Game miễn phí."
