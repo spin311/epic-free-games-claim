@@ -159,9 +159,10 @@ function gameId(game: FreeGame): string {
     return game.future && game.startDate ? `${gameKey(game)}|${game.startDate}` : gameKey(game);
 }
 
-// The app's list needs each id once.
-function uniqueById(games: readonly ListedGame[]): ListedGame[] {
-    return [...new Map(games.map((game) => [game.id, game])).values()];
+// The app's list needs each id once. The first stays: Epic's current games come before its upcoming ones, and a game
+// its store search already lists as free can still be upcoming in the other list.
+export function uniqueById(games: readonly ListedGame[]): ListedGame[] {
+    return games.filter((game, i) => games.findIndex(({ id }) => id === game.id) === i);
 }
 
 export function toListedGame(game: FreeGame): ListedGame {

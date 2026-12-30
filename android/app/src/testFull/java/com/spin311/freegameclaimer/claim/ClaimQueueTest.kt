@@ -261,6 +261,23 @@ class ClaimQueueTest {
         assertEquals(ClaimResult.CLAIMED, queue.results()["a"])
     }
 
+    @Test fun `a renamed game's page doesn't open the way to a third game`() = runTest {
+        val a = gameOn(Platforms.EPIC, "a")
+        val renamed = a.claimLink.replace("/a", "/a-renamed")
+        val page = FakePage({ currentTime }) { _, _ -> ready(renamed) }
+        page.onSend = {
+            if (sent.size == 1) {
+                say("epicGateWaiting"); say("epicGateLeft")
+                ready(a.claimLink.replace("/a", "/other"))
+            } else { say("epicClaimed"); say("closeTab") }
+        }
+        val queue = queue(page, a)
+        queue.run()
+        assertEquals(2, page.opened.size)
+        assertEquals(2, page.sent.size)
+        assertEquals(ClaimResult.CLAIMED, queue.results()["a"])
+    }
+
     @Test fun `a page that records signed out counts too, until it reads signed in`() = runTest {
         val page = page { url, visit ->
             ready(url)
@@ -408,11 +425,11 @@ class ClaimQueueTest {
 
     @Test fun `a Prime code is kept, and so is a page Amazon left without one, and each ends the claim`() = runTest {
         val offer = gameOn(Platforms.PRIME, "Offer", "https://luna.example/claims/offer-gog/dp/1")
-        val withCode = JsonObject(mapOf("code" to JsonPrimitive("test-code"), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive("Offer"), "redeemUrl" to JsonPrimitive("https://www.gog.com/redeem?extRedeem=1")))
+        val withCode = JsonObject(mapOf("code" to JsonPrimitive("test-code"), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive("Offer"), "redeemUrl" to JsonPrimitive("https://www.gog.com/redeem?wpId=3&extRedeem=1")))
         val queue = queue(page { url, _ -> ready(url); say("pendingRedemption", mapOf("add" to withCode)) }, offer)
         queue.run()
         assertEquals(ClaimResult.CODE_SAVED, queue.results()["Offer"])
-        assertEquals("https://www.gog.com/redeem", records.codes.single().redeemUrl)
+        assertEquals("https://www.gog.com/redeem?wpId=3", records.codes.single().redeemUrl)
 
         val entry = JsonObject(mapOf("code" to JsonPrimitive(""), "platform" to JsonPrimitive("GOG"), "title" to JsonPrimitive(""), "redeemUrl" to JsonPrimitive("https://luna.example/x/details")))
         val page = page { url, _ -> ready(url); say("pendingRedemption", mapOf("add" to entry)) }

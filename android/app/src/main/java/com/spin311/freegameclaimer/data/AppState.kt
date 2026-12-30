@@ -117,8 +117,11 @@ data class AppState(
     /** The games to claim without a tap. Prime Gaming's are the user's to pick. The others only where the store last showed them logged in, each at most once a day. */
     private fun untapped(now: Instant, claimsOn: (String) -> Boolean): List<Game> = currentGames(now).filter { game ->
         isClaimable(game) && skipReason(game) == null && game.platform != Platforms.PRIME && claimsOn(game.platform) &&
-            signedIn[game.platform] == true && !wasTried(game.id, now.toEpochMilli())
+            signedIn[game.platform] == true && !wasTried(game.id, now.toEpochMilli()) &&
+            !(game.platform == Platforms.STEAM && isSteamPaused(now.toEpochMilli()))
     }
+
+    fun isSteamPaused(now: Long): Boolean = steamListRefusedAt?.let { now - it in 0 until STEAM_PAUSE_MS } ?: false
 
     /** What the background may claim. */
     fun autoClaimable(now: Instant, claimsOn: (String) -> Boolean): List<Game> = if (autoClaim) untapped(now, claimsOn) else emptyList()
@@ -157,6 +160,8 @@ private const val MAX_REMEMBERED = 1000
 // Under a day, so a daily check that runs a little early still counts as the next day.
 private const val AUTO_RETRY_MS = 20 * 60 * 60 * 1000L
 private const val MAX_EPIC_ORDERS = 10
+// As steamPausedUntil in the extension.
+private const val STEAM_PAUSE_MS = 23 * 60 * 60 * 1000L
 
 // Oldest first, so the ones dropped are for giveaways long over.
 private fun remembered(known: Set<String>, added: Collection<String>): Set<String> =

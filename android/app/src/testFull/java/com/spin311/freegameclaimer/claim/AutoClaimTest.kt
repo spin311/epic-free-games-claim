@@ -162,4 +162,15 @@ class AutoClaimTest {
         assertEquals(0 to 0, counts(onOpen.withAutoTried(listOf(first.id), now.toEpochMilli())))
         assertEquals(ClaimMode.ON_TAP, onOpen.withClaimMode(ClaimMode.ON_TAP).claimMode)
     }
+
+    @Test fun `opens no Steam page by itself for 23 hours after Steam refused its list`() {
+        val refusedAt = Instant.parse("2026-12-30T12:00:00Z")
+        val state = AppState(
+            storesOff = emptySet(), lists = mapOf(Platforms.STEAM to listOf(steam), Platforms.EPIC to listOf(first)),
+            signedIn = mapOf(Platforms.STEAM to true, Platforms.EPIC to true), autoClaim = true, steamListRefusedAt = refusedAt.toEpochMilli(),
+        )
+        val ids = { hours: Long -> state.autoClaimable(refusedAt.plusSeconds(hours * 3600)) { true }.map { it.id } }
+        assertEquals(listOf(first.id), ids(22))
+        assertEquals(setOf(first.id, steam.id), ids(23).toSet())
+    }
 }

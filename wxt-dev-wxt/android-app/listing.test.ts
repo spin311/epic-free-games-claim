@@ -8,7 +8,7 @@ import { indieGalaStore, INDIEGALA_GAME } from '@/release/offline/indieGalaStore
 import { steamStore, STEAM_GAME } from '@/release/offline/steamStore.ts';
 import type { FakeStore, StoreReply } from '@/release/offline/storeServer.ts';
 import { listingScript } from './buildAssets.mjs';
-import { check, type CheckInput, type CheckOutput, type ListedGame, toListedGame } from './listing.ts';
+import { check, type CheckInput, type CheckOutput, type ListedGame, toListedGame, uniqueById } from './listing.ts';
 
 type Request = { url: string; method?: string; body?: string | null };
 type Answer = (request: Request) => StoreReply | null;
@@ -132,6 +132,16 @@ describe('check', () => {
     const { lists } = await check(input({ stores: [Platforms.GOG] }));
     const claimed = lists[Platforms.GOG]!.map(({ id }) => id);
     expect((await check(input({ stores: [Platforms.GOG], notified: [], claimed }))).newGames).toEqual([]);
+  });
+});
+
+describe('uniqueById', () => {
+  it('keeps the game that is free now over its upcoming copy, in the same order', () => {
+    const game = (id: string, future = false) => ({
+      ...toListedGame({ title: id, platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/x', img: '', future }), id,
+    });
+    expect(uniqueById([game('a'), game('b'), game('c', true), game('a', true)]).map(({ id, future }) => [id, future]))
+      .toEqual([['a', false], ['b', false], ['c', true]]);
   });
 });
 
