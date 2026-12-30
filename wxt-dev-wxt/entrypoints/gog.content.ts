@@ -5,7 +5,7 @@ import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
+import {claimGiveaway, fetchGiveaway, hasRedeemSuccessScreen, readGogSession, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
 import {findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {readRedeemCode} from "@/entrypoints/utils/redeemHandoff.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -61,11 +61,6 @@ export default defineContentScript({
                     return;
                 }
 
-                // The button flow alone can't tell a real redeem from GOG's UI moving between steps.
-                const ownedBefore = await fetchOwnedGameIds();
-                if (!ownedBefore) {
-                    console.warn("[gog] couldn't snapshot owned games; only GOG's success screen can confirm this redeem");
-                }
                 const outcome = await submitRedeemCode(
                     code,
                     input,
@@ -77,8 +72,6 @@ export default defineContentScript({
                 // The button flow is only a hint: "redeemed" gets the full wait for GOG to confirm, anything
                 // else one look in case GOG's success screen is up anyway.
                 const isRedeemed = await waitForRedeemConfirmation(
-                    ownedBefore,
-                    () => fetchOwnedGameIds(),
                     () => hasRedeemSuccessScreen(document),
                     wait,
                     outcome === "redeemed" ? REDEEM_CONFIRM_TIMEOUT_MS : 0,
