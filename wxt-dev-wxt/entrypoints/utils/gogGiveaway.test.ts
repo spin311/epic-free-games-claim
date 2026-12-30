@@ -5,10 +5,8 @@ import {
   GOG_HOMEPAGE_URL,
   GOG_REDEEM_URL,
   GOG_STATUS_URL,
-  GOG_OWNED_GAMES_URL,
   claimGiveaway,
   fetchGiveaway,
-  fetchOwnedGameIds,
   parseGiveawayFromHomepage,
   readGogSession,
   hasRedeemSuccessScreen,
@@ -301,54 +299,6 @@ describe('claimGiveaway', () => {
   });
 });
 
-describe('fetchOwnedGameIds', () => {
-  // A same-origin endpoint answering {"owned": number[]}.
-  it('returns the owned product ids, sending the session cookie', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(200, { owned: [1111421371, 1207658755] }));
-
-    const owned = await fetchOwnedGameIds(fetchImpl);
-
-    expect(owned).toEqual(new Set([1111421371, 1207658755]));
-    expect(fetchImpl).toHaveBeenCalledWith(
-      GOG_OWNED_GAMES_URL,
-      expect.objectContaining({ credentials: 'include' })
-    );
-  });
-
-  it('returns null on a non-OK response', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(500, { message: 'Server error' }));
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
-  // Signed out is no error for Chrome's Errors page, which lists every console.warn.
-  it('returns null without a warning when signed out', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-
-    await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
-    info.mockRestore();
-  });
-
-  it('returns null when the payload has no owned array', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(200, '<html>login</html>'));
-
-    await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
-  });
-
-  it('returns null when the request itself fails', async () => {
-    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
-
-    await expect(fetchOwnedGameIds(fetchImpl)).resolves.toBeNull();
-  });
-});
-
 describe('hasRedeemSuccessScreen', () => {
   // GOG's success step renders a .success-message header in every UI language.
   it('is true when GOG renders its success message', () => {
@@ -363,58 +313,28 @@ describe('hasRedeemSuccessScreen', () => {
 });
 
 describe('waitForRedeemConfirmation', () => {
-  const before = new Set([1, 2]);
-  const noSuccessScreen = () => false;
-
-  it('returns true once a product id not owned before shows up', async () => {
-    const fetchOwned = vi.fn()
-      .mockResolvedValueOnce(new Set([1, 2]))
-      .mockResolvedValueOnce(new Set([1, 2, 1367161365]));
-
-    await expect(waitForRedeemConfirmation(before, fetchOwned, noSuccessScreen, vi.fn(async () => {}))).resolves.toBe(true);
-    expect(fetchOwned).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps polling past a failed lookup', async () => {
-    const fetchOwned = vi.fn()
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(new Set([1, 2, 3]));
-
-    await expect(waitForRedeemConfirmation(before, fetchOwned, noSuccessScreen, vi.fn(async () => {}))).resolves.toBe(true);
-  });
-
-  it('returns false when nothing new appears before the timeout', async () => {
-    const fetchOwned = vi.fn().mockResolvedValue(new Set([1, 2]));
-
-    await expect(waitForRedeemConfirmation(before, fetchOwned, noSuccessScreen, vi.fn(async () => {}), 3000, 1000)).resolves.toBe(false);
-    expect(fetchOwned).toHaveBeenCalledTimes(3);
-  });
-
-  // GOG warns the library can lag behind a redeem, so its success screen must be enough.
-  it('returns true on GOG\'s success screen without waiting for the library', async () => {
-    const fetchOwned = vi.fn().mockResolvedValue(new Set([1, 2]));
-
-    await expect(waitForRedeemConfirmation(before, fetchOwned, () => true, vi.fn(async () => {}))).resolves.toBe(true);
-    expect(fetchOwned).not.toHaveBeenCalled();
-  });
-
-  // gog.content.ts's "not-redeemed" button flow takes one look, with no waiting.
-  it('with a zero timeout, checks exactly once without waiting', async () => {
-    const fetchOwned = vi.fn().mockResolvedValue(new Set([1, 2]));
+  it('stops polling when GOG shows the success step', async () => {
+    const isSuccessShown = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
     const waitFn = vi.fn(async () => {});
 
-    await expect(waitForRedeemConfirmation(before, fetchOwned, noSuccessScreen, waitFn, 0)).resolves.toBe(false);
-    expect(fetchOwned).toHaveBeenCalledTimes(1);
-    expect(waitFn).not.toHaveBeenCalled();
+    await expect(waitForRedeemConfirmation(isSuccessShown, waitFn)).resolves.toBe(true);
+    expect(isSuccessShown).toHaveBeenCalledTimes(2);
+    expect(waitFn).toHaveBeenCalledTimes(1);
   });
 
-  // No baseline means a library diff can't tell new from already-owned: only the success
-  // screen can confirm.
-  it('without a "before" snapshot, never consults the library', async () => {
-    const fetchOwned = vi.fn().mockResolvedValue(new Set([1, 2, 3]));
+  it('returns false if GOG never shows the success step', async () => {
+    const isSuccessShown = vi.fn(() => false);
+    await expect(waitForRedeemConfirmation(isSuccessShown, vi.fn(async () => {}), 3000, 1000)).resolves.toBe(false);
+    expect(isSuccessShown).toHaveBeenCalledTimes(3);
+  });
 
-    await expect(waitForRedeemConfirmation(null, fetchOwned, noSuccessScreen, vi.fn(async () => {}), 3000, 1000)).resolves.toBe(false);
-    expect(fetchOwned).not.toHaveBeenCalled();
+  it.each([true, false])('with a zero timeout, checks the screen once (%s)', async (shown) => {
+    const isSuccessShown = vi.fn(() => shown);
+    const waitFn = vi.fn(async () => {});
+
+    await expect(waitForRedeemConfirmation(isSuccessShown, waitFn, 0)).resolves.toBe(shown);
+    expect(isSuccessShown).toHaveBeenCalledTimes(1);
+    expect(waitFn).not.toHaveBeenCalled();
   });
 });
 
