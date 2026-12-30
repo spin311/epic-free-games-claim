@@ -336,6 +336,9 @@ const EPIC_SIGN_IN_POLL_MS = 500;
 const EPIC_SIGN_IN_MAX_POLLS = 120;
 // 10 s: epic.content.ts reads the header within a few.
 const EPIC_BACK_AT_STORE_POLLS = 20;
+// The store looks for no sign-in for 30 s after one of its pages found none (its EPIC_AUTH_SKIP cookie, read live
+// Dec 30 2026), and the claim tab has just been that page.
+const EPIC_SIGN_IN_SKIP_POLLS = 32_000 / EPIC_SIGN_IN_POLL_MS;
 type EpicSignInEnd = Exclude<EpicSelectOutcome, "selected"> | "signedIn" | "backAtStore" | "tabClosed" | "timedOut";
 // `tabId` is a promise: the tab's script can ask before its id is known.
 type EpicSignIn = { tabId: Promise<number | undefined>; end: EpicSignInEnd | null; done: Promise<boolean> };
@@ -2565,12 +2568,20 @@ export const background = {
     const tabId = await signIn.tabId;
     if (tabId === undefined) return "tabClosed";
     let pollsAtStore = 0;
+    let hasReloaded = false;
     for (let poll = 0; poll < EPIC_SIGN_IN_MAX_POLLS; poll++) {
       if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === true) return "signedIn";
       if (signIn.end !== null) return signIn.end;
       const tab = await browser.tabs.get(tabId).catch(() => null);
       if (!tab) return "tabClosed";
-      if (tab.url?.startsWith("https://store.epicgames.com/") && ++pollsAtStore > EPIC_BACK_AT_STORE_POLLS) return "backAtStore";
+      if (tab.url?.startsWith("https://store.epicgames.com/") && ++pollsAtStore > EPIC_BACK_AT_STORE_POLLS) {
+        if (hasReloaded) return "backAtStore";
+        if (poll >= EPIC_SIGN_IN_SKIP_POLLS) {
+          hasReloaded = true;
+          pollsAtStore = 0;
+          await browser.tabs.reload(tabId).catch(() => undefined);
+        }
+      }
       await this.wait(EPIC_SIGN_IN_POLL_MS);
     }
     return "timedOut";

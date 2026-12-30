@@ -597,7 +597,10 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   "Welcome back", and a click on the account signs in without a password or captcha (seen live Dec 30 2026, Chrome and Firefox).
   A run with a game to claim, or a card's Claim, that finds Epic signed out calls `signInToEpicAgain`: one background tab
   at `EPIC_LOGIN_URL`, where `epicSignIn.content.ts` clicks the account, only in that tab (`epicSignInTask`, by tab id).
-  The store page it returns to records the sign-in, which ends the wait, and the run claims what is left. When
+  The store page it returns to records the sign-in, which ends the wait, and the run claims what is left. A store page
+  that finds no sign-in sets Epic's `EPIC_AUTH_SKIP` cookie for 30 s, and until it expires the store looks for none
+  (read live Dec 30 2026); the claim tab that found the sign-out has just set it, so the sign-in tab's store page is
+  loaded once more after 32 s (`waitForEpicSignIn`; the offline store does the same). When
   Cloudflare's check covers that page, the claim tab reads the sign-in instead, or shows the user the check there. Live on
   Dec 30 2026 that check came after every sign-in in a background tab (3 in Chrome, 1 in Firefox, and once in Chrome
   without the extension) and after none in a tab in front (4, without the extension), all in driven browsers. How often

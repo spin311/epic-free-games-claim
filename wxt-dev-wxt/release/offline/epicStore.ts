@@ -117,6 +117,7 @@ function checkoutPage(mode: EpicMode): StoreReply {
   return { headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: page.replace('</body>', `${CHECKOUT_BEHAVIOUR}</body>`) };
 }
 
+const SIGN_IN_SKIP_MS = 30_000;
 export const EPIC_ACCOUNTS = ['0123456789abcdef0123456789abcdef', 'fedcba9876543210fedcba9876543210'];
 
 // The markup read live on Dec 30 2026. A click activates the account, then Epic goes back to the store.
@@ -137,7 +138,17 @@ export function epicStore(mode: EpicMode): EpicStore {
   const orders: string[] = [];
   const signIns: string[] = [];
   const accounts = mode === 'oneAccount' ? EPIC_ACCOUNTS.slice(0, 1) : mode === 'twoAccounts' ? EPIC_ACCOUNTS : [];
-  const isSignedIn = () => mode !== 'signedOut' && (accounts.length === 0 || signIns.length > 0);
+  // As its EPIC_AUTH_SKIP cookie does (read live Dec 30 2026): a store page that found no sign-in keeps the store from
+  // looking for one again for 30 s.
+  let skipsSignInUntil = 0;
+  const isSignedIn = () => {
+    if (mode === 'signedOut') return false;
+    if (accounts.length === 0) return true;
+    if (Date.now() < skipsSignInUntil) return false;
+    if (signIns.length > 0) return true;
+    skipsSignInUntil = Date.now() + SIGN_IN_SKIP_MS;
+    return false;
+  };
   let isCaptchaWaiting = mode === 'captcha';
   let isSecurityCheckUp = mode === 'securityCheck';
 

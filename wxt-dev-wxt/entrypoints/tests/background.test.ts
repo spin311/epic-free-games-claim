@@ -12064,6 +12064,7 @@ describe('signing in to Epic again with the remembered account', () => {
   it('lets the claim tab check the sign-in when the store page it returned to shows none', async () => {
     const { subject, claimTabs, tab, remove } = runner(async () => undefined);
     tab.url = 'https://store.epicgames.com/en-US/';
+    vi.spyOn(fakeBrowser.tabs, 'reload').mockResolvedValue(undefined as never);
     const open = subject.openClaimTab;
     subject.openClaimTab = (async (game: FreeGame) => {
       expect(await getStorageItem('epicLoggedIn')).toBeNull();
@@ -12075,6 +12076,25 @@ describe('signing in to Epic again with the remembered account', () => {
 
     expect(claimTabs).toEqual(['a']);
     expect(remove).toHaveBeenCalledWith(SIGN_IN_TAB);
+  });
+
+  // Epic's store ignores a new sign-in for 30 s after a page of it found none, which the claim tab's just did.
+  it('loads the store page again once Epic looks for the sign-in again', async () => {
+    const { subject, claimTabs, tab } = runner(async () => undefined);
+    tab.url = 'https://store.epicgames.com/en-US/';
+    let waitedMs = 0;
+    subject.wait = (async (ms: number) => { waitedMs += ms; }) as never;
+    const reload = vi.spyOn(fakeBrowser.tabs, 'reload').mockImplementation((async () => {
+      expect(waitedMs).toBeGreaterThan(30_000);
+      await setStorageItem('epicLoggedIn', true);
+    }) as never);
+
+    await subject.claimEpicGames([epicGame('a')], false);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledWith(SIGN_IN_TAB);
+    expect(claimTabs).toEqual(['a']);
+    expect(await texts()).toContain('Epic Games: signed in again with the remembered account');
   });
 
   it('signs in once a run and then waits 12 hours when the claim tab still finds a sign-out', async () => {
