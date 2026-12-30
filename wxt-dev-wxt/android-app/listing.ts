@@ -194,7 +194,8 @@ function describeFailure(error: unknown): { problem: HealthProblem; detail: stri
 function keptFromLastCheck(
     previous: readonly ListedGame[], listed: readonly ListedGame[], failedSources: ReadonlySet<string>, now: Date,
 ): ListedGame[] {
-    const ids = new Set(listed.map((game) => game.id));
+    // A game the failed source listed as free stays free, though another source still has it as upcoming.
+    const ids = new Set(listed.filter((game) => !game.future).map((game) => game.id));
     return previous.filter((game) => game.source !== undefined && failedSources.has(game.source)
         && !ids.has(game.id) && !hasEnded(game as unknown as FreeGame, now));
 }
@@ -226,7 +227,9 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
             const source = sourceOf?.get(listedGame.id);
             return { ...listedGame, ...(source ? { source } : {}), ...(typeOf ? { type: typeOf(game) } : {}) };
         }));
-        lists[platform] = [...listed, ...keptFromLastCheck(previous, listed, failedSources, now)];
+        lists[platform] = uniqueById([
+            ...listed.filter((game) => !game.future), ...keptFromLastCheck(previous, listed, failedSources, now), ...listed.filter((game) => game.future),
+        ]);
         if (failure !== undefined) problems[platform] = describeFailure(failure);
     });
 

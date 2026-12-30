@@ -118,6 +118,33 @@ describe('check', () => {
     expect(output.problems[Platforms.Epic]?.problem).toBe('network');
   });
 
+  it('keeps a sale free when its source fails and the other source has it as upcoming', async () => {
+    const sale: ListedGame = { ...toListedGame({
+      title: 'Later', platform: Platforms.Epic, link: 'https://store.epicgames.com/en-US/p/later-game', img: '', endDate: '2999-01-01T00:00:00Z',
+    }), source: "Epic's store search" };
+    const normal = without('store.epicgames.com', allStores());
+    serve((request) => {
+      const reply = normal(request);
+      if (!request.url.includes('freeGamesPromotions') || !reply?.body) return reply;
+      const feed = JSON.parse(String(reply.body));
+      const elements = feed.data.Catalog.searchStore.elements;
+      const [current] = elements;
+      const offers = current.promotions.promotionalOffers;
+      const upcoming = structuredClone(offers);
+      upcoming[0].promotionalOffers[0].startDate = '2998-01-01T00:00:00Z';
+      upcoming[0].promotionalOffers[0].endDate = '2999-01-01T00:00:00Z';
+      const slug = 'later-game';
+      elements.push({ ...current, title: 'Later', id: 'later', productSlug: slug, urlSlug: slug,
+        catalogNs: { mappings: [{ pageSlug: slug, pageType: 'productHome' }] }, offerMappings: [{ pageSlug: slug, pageType: 'productHome' }],
+        promotions: { promotionalOffers: [], upcomingPromotionalOffers: upcoming } });
+      return { ...reply, body: JSON.stringify(feed) };
+    });
+    const read = async (lists: CheckInput['lists']) => (await check(input({ stores: [Platforms.Epic], extras: { sales: true, android: false, ios: false }, lists })))
+      .lists[Platforms.Epic]!.filter(({ id }) => id === sale.id).map(({ future }) => future);
+    expect(await read({})).toEqual([true]);
+    expect(await read({ [Platforms.Epic]: [sale] })).toEqual([false]);
+  });
+
   it('announces nothing on the first check, then only games not named before', async () => {
     serve(allStores());
     const first = await check(input({ stores: [Platforms.Steam] }));
