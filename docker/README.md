@@ -39,7 +39,7 @@ docker run -d --name free-game-claimer --restart unless-stopped --stop-timeout 3
 
 Open https://your-server:5800. The browser warns about the certificate because the container made it itself. Don't open the port to the internet: use a VPN or the SSH command above. Ports published by Docker usually bypass `ufw`.
 
-The page refuses requests from other websites, and without a password it also refuses domain names such as `games.example.com`. Behind a reverse proxy, set the password and let the proxy pass the original `Host` header on.
+The page refuses requests from other websites, and without a password it also refuses domain names such as `games.example.com`. Behind a reverse proxy, set the password and let the proxy pass the original `Host` header on with its port (nginx: `proxy_set_header Host $http_host;`).
 
 ## Update
 

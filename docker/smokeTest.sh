@@ -75,4 +75,5 @@ expectSocket 101 http://192.168.1.5:5800 192.168.1.5:5800
 expectSocket 403 https://example.com localhost:5800
 expectSocket 403 null localhost:5800
 expectSocket 403 http://example.com:5800 example.com:5800
+curl -fsS -m 5 -D - -o /dev/null "http://$(address)/" | grep -qi "frame-ancestors 'self'" || fail "another website can show the page in a frame"
 echo "ok: only its own page reaches Firefox"
