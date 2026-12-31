@@ -674,6 +674,9 @@
   "gamesEmpty": {
     "message": "現在、無料ゲームはありません。"
   },
+  "steamNoneFree": {
+    "message": "現在、Steam で無料配布中の有料ゲームはありません。"
+  },
   "gamesFilterEmpty": {
     "message": "このフィルターに一致するゲームはありません。"
   },

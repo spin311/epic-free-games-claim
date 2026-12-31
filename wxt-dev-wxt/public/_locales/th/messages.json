@@ -674,6 +674,9 @@
   "gamesEmpty": {
     "message": "ขณะนี้ไม่มีเกมฟรี"
   },
+  "steamNoneFree": {
+    "message": "ขณะนี้ไม่มีเกมเสียเงินที่แจกฟรีบน Steam"
+  },
   "gamesFilterEmpty": {
     "message": "ไม่มีเกมที่ตรงกับตัวกรองนี้"
   },

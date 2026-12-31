@@ -142,3 +142,52 @@ describe('GamesList cards', () => {
     expect(titlesIn(section(/^Coming next/))).toEqual([]);
   });
 });
+
+describe('GamesList without a Steam game', () => {
+  const LINE = 'No paid Steam game is free to keep right now.';
+  const steamLine = () => container.querySelector('.steam-none')?.textContent ?? '';
+  const checkedOk = { lastOkAt: '2026-12-31T08:00:00.000Z', lastError: null };
+
+  it('says Steam has nothing to claim, and which games count, beside other stores\' games', async () => {
+    await setStorageItem('steamHealth', checkedOk);
+    await renderList([game('A', Platforms.Epic)]);
+    expect(steamLine()).toContain(LINE);
+    expect(container.querySelector('.steam-none .info-tip__button')?.getAttribute('aria-label')).toContain('Games that are always free, demos and DLC');
+  });
+
+  it('says it when no store has a game', async () => {
+    await setStorageItem('steamHealth', checkedOk);
+    await renderList([]);
+    expect(steamLine()).toContain(LINE);
+  });
+
+  it('stays away while Steam lists a game, a hidden one included', async () => {
+    await setStorageItem('steamHealth', checkedOk);
+    await setStorageItem('hiddenGames', [hiding('A')]);
+    await renderList([game('A')]);
+    expect(steamLine()).toBe('');
+  });
+
+  it('stays away before Steam\'s first good check', async () => {
+    await renderList([game('A', Platforms.Epic)]);
+    expect(steamLine()).toBe('');
+  });
+
+  it('stays away when Steam\'s last check failed, even before the warning shows', async () => {
+    await setStorageItem('steamHealth', { ...checkedOk, lastError: { problem: 'network', detail: '', at: '2026-12-31T09:00:00.000Z', since: '2026-12-31T09:00:00.000Z' } });
+    await renderList([game('A', Platforms.Epic)]);
+    expect(steamLine()).toBe('');
+  });
+
+  it('stays away while Steam is switched off or filtered out', async () => {
+    await setStorageItem('steamHealth', checkedOk);
+    await setStorageItem('steamCheck', false);
+    await renderList([game('A', Platforms.Epic)]);
+    expect(steamLine()).toBe('');
+
+    await setStorageItem('steamCheck', true);
+    await setStorageItem('visiblePlatforms', [Platforms.Epic]);
+    await settle();
+    expect(steamLine()).toBe('');
+  });
+});

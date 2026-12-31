@@ -672,6 +672,9 @@
   "gamesEmpty": {
     "message": "Nessun gioco gratuito al momento."
   },
+  "steamNoneFree": {
+    "message": "Ora su Steam nessun gioco a pagamento è gratis."
+  },
   "gamesFilterEmpty": {
     "message": "Nessun gioco corrisponde a questo filtro."
   },

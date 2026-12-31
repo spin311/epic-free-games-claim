@@ -672,6 +672,9 @@
   "gamesEmpty": {
     "message": "目前没有免费游戏。"
   },
+  "steamNoneFree": {
+    "message": "目前 Steam 上没有限时免费的付费游戏。"
+  },
   "gamesFilterEmpty": {
     "message": "没有符合此筛选条件的游戏。"
   },

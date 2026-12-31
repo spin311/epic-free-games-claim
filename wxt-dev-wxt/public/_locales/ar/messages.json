@@ -782,6 +782,9 @@
   "gamesEmpty": {
     "message": "لا ألعاب مجانية الآن."
   },
+  "steamNoneFree": {
+    "message": "لا توجد الآن لعبة مدفوعة مجانية على Steam."
+  },
   "gamesFilterEmpty": {
     "message": "لا توجد ألعاب مطابقة لهذا الفلتر."
   },

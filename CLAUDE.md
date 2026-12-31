@@ -317,7 +317,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   list showed, so a store switched off still filled the list (Discussions #194). The store chips (`visiblePlatforms`)
   pick among those stores: only stores with a listed game, and none for one store that is shown (`platformsWithGames`,
   `showsStoreChips`); a hidden store stays hidden and keeps its chip, the only way to show it again (4.3.0 showed
-  every game while one store had games). Claimed lists every store's claims; its chips (`claimedVisiblePlatforms`)
+  every game while one store had games). With Steam on and shown but no Steam game listed, `SteamNoneFree` says so above the
+  games, with Settings' `steamTip`: users read the empty list as a broken extension (#456, #531). It shows only after a good
+  check (`unresolvedProblem`, so not during a network streak that isn't shown yet either). Claimed lists every store's claims; its chips (`claimedVisiblePlatforms`)
   follow the same rule.
   **Hide** (4.4; `utils/hiddenGames.ts`, `hooks/useHiddenGames.ts`, storage `hiddenGames`: `{platform, link, title}`,
   capped at 2000): display only, a hidden game is still claimed, notified (the background never reads the list) and exported. The claim counter and the Claimed chip totals count it too, but the "new" count in the last-check line and on the tab does not (`popup/App.tsx` passes `useNewGames` what `shownInFreeGames` gives, the list GamesList shows). Only the popup reads

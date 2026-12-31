@@ -10,6 +10,7 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {useCardClaims} from "@/entrypoints/hooks/useCardClaims.ts";
 import {NewGames} from "@/entrypoints/hooks/useNewGames.ts";
 import {useUpcomingGames} from "@/entrypoints/hooks/useCurrentGames.ts";
+import SteamNoneFree from "@/entrypoints/components/SteamNoneFree.tsx";
 import LastCheckLine from "@/entrypoints/components/LastCheckLine.tsx";
 import {t} from "@/entrypoints/utils/i18n.ts";
 import {canOpenFromCard, isListOnly, LIST_ONLY_KEY} from "@/entrypoints/utils/listOnly.ts";
@@ -55,6 +56,8 @@ function GamesList({freeGames, newGames}: GamesListProps) {
     return (
         <div className="tab-content">
             <LastCheckLine newCount={newGames.count}/>
+            <SteamNoneFree hasSteamGame={freeGames.some((game) => game.platform === Platforms.Steam)}
+                           isSteamShown={visiblePlatforms.includes(Platforms.Steam)}/>
 
             {freeGames.length === 0 && futureGames.length === 0 ? (
                 <div className="empty-state">

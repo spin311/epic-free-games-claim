@@ -674,6 +674,9 @@
   "gamesEmpty": {
     "message": "Tidak ada game gratis sekarang."
   },
+  "steamNoneFree": {
+    "message": "Kini tak ada game berbayar gratis di Steam."
+  },
   "gamesFilterEmpty": {
     "message": "Tidak ada game yang cocok dengan filter ini."
   },

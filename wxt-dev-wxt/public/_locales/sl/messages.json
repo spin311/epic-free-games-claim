@@ -728,6 +728,9 @@
   "gamesEmpty": {
     "message": "Trenutno ni brezplačnih iger."
   },
+  "steamNoneFree": {
+    "message": "Na Steamu trenutno ni brezplačna nobena plačljiva igra."
+  },
   "gamesFilterEmpty": {
     "message": "Temu filtru ne ustreza nobena igra."
   },

@@ -672,6 +672,9 @@
   "gamesEmpty": {
     "message": "Hiện chưa có game miễn phí."
   },
+  "steamNoneFree": {
+    "message": "Hiện không có game trả phí nào miễn phí trên Steam."
+  },
   "gamesFilterEmpty": {
     "message": "Không có game nào khớp bộ lọc này."
   },

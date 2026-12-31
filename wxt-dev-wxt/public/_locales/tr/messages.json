@@ -674,6 +674,9 @@
   "gamesEmpty": {
     "message": "Şu anda ücretsiz oyun yok."
   },
+  "steamNoneFree": {
+    "message": "Şu anda Steam'de ücretsiz olan ücretli oyun yok."
+  },
   "gamesFilterEmpty": {
     "message": "Bu filtreye uyan oyun yok."
   },
