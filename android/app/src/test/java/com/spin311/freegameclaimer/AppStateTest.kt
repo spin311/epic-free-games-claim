@@ -70,4 +70,26 @@ class AppStateTest {
         assertEquals(listOf("b", "a", "u2"), state.codes.map { it.redeemUrl })
         assertEquals(listOf("a", "u2"), state.withoutCode("b").codes.map { it.redeemUrl })
     }
+
+    @Test fun `history lists the newest claim first, and one claim reported twice once`() {
+        val hour = 3_600_000L
+        val state = AppState().withHistory(listOf(game("a")), hour).withHistory(listOf(game("b")), 2 * hour).withHistory(listOf(game("b")), 3 * hour)
+        assertEquals(listOf("b" to 3 * hour, "a" to hour), state.history.map { it.game.id to it.at })
+        // The same game given away again, much later.
+        assertEquals(3, state.withHistory(listOf(game("a")), 1000 * hour).history.size)
+    }
+
+    @Test fun `reminds once of a game that ends before the next check, and only of one the user can still get`() {
+        val soon = "2026-12-24T16:00:00.000Z"
+        val ids = listOf("soon", "claimed", "hidden", "blocked")
+        val games = ids.map { game(it, endDate = soon) } + game("later", endDate = "2026-12-26T16:00:00.000Z") + game("no end") +
+            game("coming", endDate = soon).copy(future = true)
+        val state = AppState(
+            storesOff = emptySet(), hasPrime = false,
+            lists = mapOf(Platforms.EPIC to games, Platforms.PRIME to listOf(game("prime", Platforms.PRIME, soon))),
+        ).withClaimed(listOf("claimed")).withHidden("hidden", true).withUnavailable("blocked")
+        assertEquals(listOf("soon"), state.endingSoon(now).map { it.id })
+        assertEquals(listOf("soon", "prime"), state.copy(hasPrime = null).endingSoon(now).map { it.id })
+        assertEquals(emptyList<String>(), state.withReminded(listOf("soon")).endingSoon(now).map { it.id })
+    }
 }

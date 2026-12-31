@@ -64,6 +64,7 @@ export async function removeApp(): Promise<void> {
 
 export interface AppState {
   claimed: string[];
+  history: { game: { id: string } }[];
   unavailable: string[];
   signedIn: Record<string, boolean>;
   autoTried?: Record<string, number>;

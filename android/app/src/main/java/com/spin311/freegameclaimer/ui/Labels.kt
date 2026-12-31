@@ -42,7 +42,9 @@ fun Context.lastCheckLabel(lastCheckAt: Long, now: Instant): String {
 fun Context.problemLabel(problem: StoreProblem): String =
     getString(if (problem.problem == "network") R.string.problem_network else R.string.problem_changed)
 
-private fun Context.shortDate(at: Instant): String = format(at, DateFormat.getBestDateTimePattern(locale(), "MMMd"))
+fun Context.monthLabel(at: Instant): String = format(at, DateFormat.getBestDateTimePattern(locale(), "yMMMM"))
+
+fun Context.shortDate(at: Instant): String = format(at, DateFormat.getBestDateTimePattern(locale(), "MMMd"))
 
 private fun Context.timePattern(): String = DateFormat.getBestDateTimePattern(locale(), if (DateFormat.is24HourFormat(this)) "Hm" else "hm")
 

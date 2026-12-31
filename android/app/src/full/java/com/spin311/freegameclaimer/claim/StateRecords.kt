@@ -1,6 +1,7 @@
 package com.spin311.freegameclaimer.claim
 
 import com.spin311.freegameclaimer.data.AppRepository
+import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.RedeemCode
 
 class StateRecords(private val repository: AppRepository, private val now: () -> Long = System::currentTimeMillis) : ClaimRecords {
@@ -20,6 +21,10 @@ class StateRecords(private val repository: AppRepository, private val now: () ->
 
     override suspend fun claimed(ids: List<String>) {
         repository.update { it.withClaimed(ids) }
+    }
+
+    override suspend fun gained(games: List<Game>) {
+        repository.update { it.withHistory(games, now()) }
     }
 
     override suspend fun unavailable(id: String) {

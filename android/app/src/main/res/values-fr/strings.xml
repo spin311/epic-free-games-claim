@@ -67,4 +67,6 @@
     <string name="skip_text">L\'application ne récupère pas et n\'annonce pas les jeux qui correspondent à ces choix. Vous pouvez toujours les récupérer vous-même avec le bouton de chaque jeu. Les informations viennent du même jeu sur Steam.</string>
     <string name="skip_missing">Ignorer les jeux aux informations manquantes</string>
     <string name="skip_reason_missing">informations manquantes</string>
+    <string name="claimed_empty">Les jeux récupérés par l\'application s\'affichent ici.</string>
+    <string name="remind_ending">Me prévenir avant la fin d\'un jeu gratuit</string>
 </resources>

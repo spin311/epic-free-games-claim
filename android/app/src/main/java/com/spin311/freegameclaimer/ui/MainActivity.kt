@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { GAMES, STORES, CODES, SETTINGS }
+enum class Screen { GAMES, CLAIMED, STORES, CODES, SETTINGS }
 
 /** What the screens can do, so none of them reaches for the app's parts itself. */
 class AppActions(
@@ -72,13 +72,14 @@ class AppActions(
 
 private val TABS = listOf(
     Triple(Screen.GAMES, R.string.free_games, R.drawable.ic_games),
+    Triple(Screen.CLAIMED, R.string.claimed_tab, R.drawable.ic_check),
     Triple(Screen.STORES, R.string.stores, R.drawable.ic_stores),
     Triple(Screen.SETTINGS, R.string.settings, R.drawable.ic_settings),
 )
 
 @Composable
-private fun TabBar(selected: Screen, onSelect: (Screen) -> Unit) = NavigationBar(containerColor = Header) {
-    TABS.forEach { (screen, label, icon) ->
+private fun TabBar(selected: Screen, canClaim: Boolean, onSelect: (Screen) -> Unit) = NavigationBar(containerColor = Header) {
+    TABS.filter { (screen) -> canClaim || screen != Screen.CLAIMED }.forEach { (screen, label, icon) ->
         NavigationBarItem(screen == selected, { onSelect(screen) }, { Icon(painterResource(icon), null) }, label = { Text(stringResource(label)) })
     }
 }
@@ -172,10 +173,11 @@ private fun App() {
         }
         return
     }
-    val tabs = @Composable { TabBar(screen) { if (it == Screen.GAMES) back() else screen = it } }
+    val tabs = @Composable { TabBar(screen, canClaim) { if (it == Screen.GAMES) back() else screen = it } }
     saved.SaveableStateProvider(screen) {
         when (screen) {
             Screen.GAMES -> GamesScreen(state, GamesStatus(isChecking, hasFailed, canClaim, seenBefore), actions, { screen = Screen.CODES }, tabs)
+            Screen.CLAIMED -> ClaimedScreen(state.history, actions, tabs)
             Screen.STORES -> StoresScreen(state, canClaim, actions, tabs)
             Screen.CODES -> CodesScreen(state.codes, actions, back)
             Screen.SETTINGS -> SettingsScreen(state, canClaim, actions, tabs)

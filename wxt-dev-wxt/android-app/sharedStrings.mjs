@@ -25,6 +25,7 @@ export const SHARED_STRINGS = {
   no_games_for_filter: 'gamesFilterEmpty',
   coming_next: 'comingNextTitle',
   claimed: 'gameClaimedPrime',
+  claimed_tab: 'claimedTab',
   in_library: 'gameInLibrary',
   claim: 'gameClaimButton',
   claiming: 'headerClaimingStatus',

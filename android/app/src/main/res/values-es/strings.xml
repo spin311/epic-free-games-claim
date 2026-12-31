@@ -67,4 +67,6 @@
     <string name="skip_text">La app no reclama ni anuncia los juegos que coinciden con estas opciones. Puedes reclamarlos tú con el botón de cada juego. La información procede del mismo juego en Steam.</string>
     <string name="skip_missing">Omitir juegos sin información suficiente</string>
     <string name="skip_reason_missing">falta información</string>
+    <string name="claimed_empty">Aquí aparecen los juegos que reclama la aplicación.</string>
+    <string name="remind_ending">Avisar antes de que termine un juego gratis</string>
 </resources>

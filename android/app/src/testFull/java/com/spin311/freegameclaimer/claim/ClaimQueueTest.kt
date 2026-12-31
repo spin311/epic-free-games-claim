@@ -316,6 +316,12 @@ class ClaimQueueTest {
         assertTrue(records.claimed.isEmpty())
     }
 
+    @Test fun `a game the account already had is claimed, but not one the app got`() = runTest {
+        queue(page { url, _ -> ready(url); say("epicClaimed"); say("closeTab") }, a).run()
+        assertEquals(listOf(a.id), records.claimed)
+        assertTrue(records.gained.isEmpty())
+    }
+
     @Test fun `a confirmed claim stays one, and is saved before the page closes`() = runTest {
         val page = page { url, _ ->
             ready(url)
@@ -327,6 +333,7 @@ class ClaimQueueTest {
         val job = launch { queue.run() }
         runCurrent()
         assertEquals(listOf(a.id), records.claimed)
+        assertEquals(listOf(a.id), records.gained)
         assertEquals(JsonPrimitive(true), page.replies[1])
         page.say("closeTab")
         job.join()

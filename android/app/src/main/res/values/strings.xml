@@ -68,4 +68,6 @@
     <string name="skip_text">The app doesn\'t claim or announce games that match these choices. You can still claim them with the button on each game. The information comes from the same game on Steam.</string>
     <string name="skip_missing">Skip games with missing information</string>
     <string name="skip_reason_missing">missing information</string>
+    <string name="claimed_empty">Games the app claims show up here.</string>
+    <string name="remind_ending">Remind me before a free game ends</string>
 </resources>

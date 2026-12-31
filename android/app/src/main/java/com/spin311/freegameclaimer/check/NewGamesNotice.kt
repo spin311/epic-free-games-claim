@@ -31,7 +31,7 @@ object NewGamesNotice {
         if (games.isEmpty() || !manager(context).areNotificationsEnabled()) return
         val title = context.resources.getQuantityString(R.plurals.notice_title, games.size, games.size.toString())
         val lines = games.take(MAX_LINES).map { "${it.title} (${it.storeLabel})" } + if (games.size > MAX_LINES) listOf("…") else emptyList()
-        manager(context).notify(ID, build(context, CHANNEL, title, lines, pending(context, ID, openApp(context)), claim = claimAction(context, games)))
+        manager(context).notify(ID, build(context, CHANNEL, title, lines, pending(context, ID, openApp(context)), claim = claimAction(context, games.mapTo(mutableSetOf(), NewGame::id), CLAIM_REQUEST, ID)))
     }
 
     fun build(context: Context, channel: String, title: String, lines: List<String>, onTap: PendingIntent, extras: Bundle = Bundle(), claim: Notification.Action? = null): Notification =
@@ -48,15 +48,14 @@ object NewGamesNotice {
             .build()
 
     // A tap on the notice only shows the games. Claiming needs the button that says so. Prime Gaming's are the user's to pick.
-    private fun claimAction(context: Context, games: List<NewGame>): Notification.Action? {
+    fun claimAction(context: Context, named: Set<String>, request: Int, notice: Int): Notification.Action? {
         val state = context.fgc.repository.state.value
         val claiming: Claiming = ClaimFeature
-        val named = games.mapTo(mutableSetOf(), NewGame::id)
         val ids = state.currentGames(Instant.now()).filter { it.id in named && it.platform != Platforms.PRIME && state.isClaimable(it) && claiming.claimsOn(it.platform) }.map { it.id }
         // The claim screen isn't exported, so no other app can start a claim this way.
         val target = ids.takeIf(List<String>::isNotEmpty)?.let { claiming.claimIntent(context, it) } ?: return null
         val label = context.getString(if (ids.size > 1) R.string.claim_all else R.string.claim)
-        return Notification.Action.Builder(null, label, pending(context, CLAIM_REQUEST, target.putExtra(EXTRA_NOTICE, ID))).build()
+        return Notification.Action.Builder(null, label, pending(context, request, target.putExtra(EXTRA_NOTICE, notice))).build()
     }
 
     /** As the launcher does: whatever the app has open, a running claim too, stays as it is. */

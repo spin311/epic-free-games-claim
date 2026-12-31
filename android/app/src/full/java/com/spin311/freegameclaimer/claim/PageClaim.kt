@@ -197,7 +197,9 @@ class PageClaim(
             "closeTab" -> onScriptEnd()
             "epicClaimed" -> onClaimed(item.games)
             "claimConfirmed" -> {
-                onClaimed(gamesNamed(message.data.text("title")))
+                val games = gamesNamed(message.data.text("title"))
+                onClaimed(games)
+                records.gained(games)
                 response = JsonPrimitive(true)
             }
             "pendingRedemption" -> {
@@ -297,6 +299,7 @@ class PageClaim(
     private suspend fun onCode(code: RedeemCode) {
         records.addCode(if (code.title.isBlank()) code.copy(title = item.games.first().title) else code)
         onClaimed(item.games)
+        records.gained(item.games)
         result = ClaimResult.CODE_SAVED
         isOver = true
     }

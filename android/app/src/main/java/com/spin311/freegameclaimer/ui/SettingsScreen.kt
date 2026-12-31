@@ -72,15 +72,16 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
             }
             if (canClaim) SkipRulesCard(state.skip) { skip -> actions.update { it.copy(skip = skip) } }
             ListCard {
-                SwitchRow(
-                    stringResource(R.string.notify_new_games),
-                    state.notifyNewGames,
-                    { on ->
-                        actions.update { it.copy(notifyNewGames = on) }
-                        if (on && !isAllowed && needsNotificationPermission(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    },
-                )
-                if (state.notifyNewGames && !isAllowed) {
+                val askIfNeeded = { on: Boolean -> if (on && !isAllowed && needsNotificationPermission(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                SwitchRow(stringResource(R.string.notify_new_games), state.notifyNewGames, { on ->
+                    actions.update { it.copy(notifyNewGames = on) }
+                    askIfNeeded(on)
+                })
+                SwitchRow(stringResource(R.string.remind_ending), state.remindEnding, { on ->
+                    actions.update { it.copy(remindEnding = on) }
+                    askIfNeeded(on)
+                })
+                if ((state.notifyNewGames || state.remindEnding) && !isAllowed) {
                     Text(stringResource(R.string.notifications_blocked), color = Warn, style = MaterialTheme.typography.bodyMedium)
                     LinkButton(stringResource(R.string.open_settings)) { openNotificationSettings(context) }
                 }

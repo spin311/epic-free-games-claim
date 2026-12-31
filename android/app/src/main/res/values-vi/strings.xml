@@ -67,4 +67,6 @@
     <string name="skip_text">Ứng dụng không nhận và không thông báo các game khớp với những lựa chọn này. Bạn vẫn có thể tự nhận bằng nút ở từng game. Thông tin lấy từ chính game đó trên Steam.</string>
     <string name="skip_missing">Bỏ qua game thiếu thông tin</string>
     <string name="skip_reason_missing">thiếu thông tin</string>
+    <string name="claimed_empty">Game mà ứng dụng đã nhận sẽ hiện ở đây.</string>
+    <string name="remind_ending">Nhắc tôi trước khi game miễn phí hết hạn</string>
 </resources>

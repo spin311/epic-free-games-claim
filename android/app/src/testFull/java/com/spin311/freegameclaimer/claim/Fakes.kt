@@ -64,6 +64,7 @@ class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
     val orders = mutableListOf<Long>()
     var checkoutEndedAt: Long? = null
     val claimed = mutableListOf<String>()
+    val gained = mutableListOf<String>()
     val unavailable = mutableListOf<String>()
     val codes = mutableListOf<RedeemCode>()
     val tried = mutableListOf<String>()
@@ -73,6 +74,7 @@ class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
     override suspend fun untried(ids: List<String>) { tried -= ids.toSet() }
     override suspend fun signedOut(platform: String, ids: List<String>) { signedOut += platform }
     override suspend fun claimed(ids: List<String>) { claimed += ids }
+    override suspend fun gained(games: List<Game>) { gained += games.map(Game::id) }
     override suspend fun unavailable(id: String) { unavailable += id }
     override suspend fun addCode(code: RedeemCode) { codes += code }
     override suspend fun removeCode(key: String) { codes.removeAll { it.key == key } }

@@ -33,6 +33,10 @@ data class RedeemCode(
     val key: String get() = code.ifEmpty { redeemUrl }
 }
 
+/** A game the app itself got for the user, as Claimed lists it. */
+@Serializable
+data class ClaimedGame(val game: Game, val at: Long)
+
 enum class GameSort { STORE, ENDING, NAME }
 
 /** When the app claims: in the background, on the screen each time it is opened, or only what the user taps. */
@@ -46,6 +50,9 @@ data class AppState(
     val extras: EpicExtras = EpicExtras(),
     val primeStoresOff: Set<String> = emptySet(),
     val notifyNewGames: Boolean = true,
+    val remindEnding: Boolean = true,
+    /** Games a reminder has named. */
+    val reminded: Set<String> = emptySet(),
     val showComingNext: Boolean = true,
     // In the background. Read and changed as [claimMode].
     val autoClaim: Boolean = false,
@@ -63,6 +70,8 @@ data class AppState(
     // Games the user has seen in the list. Null before the list was first shown.
     val seen: Set<String>? = null,
     val claimed: Set<String> = emptySet(),
+    /** Newest first. Unlike [claimed], without the games the user already had. */
+    val history: List<ClaimedGame> = emptyList(),
     val unavailable: Set<String> = emptySet(),
     /** Only out of sight: a hidden game is still claimed, as in the extension. */
     val hidden: Set<String> = emptySet(),
@@ -145,6 +154,22 @@ data class AppState(
 
     fun withClaimed(ids: Collection<String>): AppState = copy(claimed = remembered(claimed, ids))
 
+    // The page can report one claim twice.
+    fun withHistory(games: Collection<Game>, at: Long): AppState {
+        val ids = games.map(Game::id)
+        val others = history.filterNot { it.game.id in ids && at - it.at < SAME_CLAIM_MS }
+        return copy(history = (games.map { ClaimedGame(it, at) } + others).take(MAX_HISTORY))
+    }
+
+    /** Free games that may be over before the next daily check, and that the user could still get. */
+    fun endingSoon(now: Instant): List<Game> = currentGames(now).filter { game ->
+        val end = game.endsAt
+        end != null && end.isBefore(now.plusMillis(ENDING_MS)) && !game.future && game.id !in claimed && !isUnavailable(game) &&
+            skipReason(game) == null && game.id !in hidden && game.id !in reminded && !(game.platform == Platforms.PRIME && hasPrime == false)
+    }
+
+    fun withReminded(ids: Collection<String>): AppState = copy(reminded = remembered(reminded, ids))
+
     fun withSeen(ids: Collection<String>): AppState = copy(seen = remembered(seen.orEmpty(), ids))
 
     fun withAnnounced(games: Collection<NewGame>): AppState = copy(unannounced = unannounced - games.toSet())
@@ -162,6 +187,10 @@ data class AppState(
 }
 
 private const val MAX_REMEMBERED = 1000
+private const val MAX_HISTORY = 1000
+private const val SAME_CLAIM_MS = 24 * 60 * 60 * 1000L
+// A day, and the hours Android may run the next check late.
+private const val ENDING_MS = 30 * 60 * 60 * 1000L
 // Under a day, so a daily check that runs a little early still counts as the next day.
 private const val AUTO_RETRY_MS = 20 * 60 * 60 * 1000L
 private const val MAX_EPIC_ORDERS = 10

@@ -67,4 +67,6 @@
     <string name="skip_text">Aplikacja nie odbiera i nie ogłasza gier, które pasują do tych ustawień. Nadal możesz odebrać je samodzielnie przyciskiem przy grze. Informacje pochodzą z tej samej gry na Steamie.</string>
     <string name="skip_missing">Pomijaj gry z brakującymi informacjami</string>
     <string name="skip_reason_missing">brak informacji</string>
+    <string name="claimed_empty">Tutaj pojawią się gry odebrane przez aplikację.</string>
+    <string name="remind_ending">Przypominaj, zanim darmowa gra się skończy</string>
 </resources>

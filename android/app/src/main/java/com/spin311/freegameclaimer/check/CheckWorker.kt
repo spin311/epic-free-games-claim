@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.spin311.freegameclaimer.FgcApplication
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.claim.Claiming
+import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.fgc
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -29,13 +30,16 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 val claimedNext = state.autoClaimable(Instant.now(), claiming::claimsOn).mapTo(mutableSetOf()) { it.id }
                 val (later, now) = result.newGames.partition { it.id in claimedNext }
                 announce(app, now)
+                var settled = emptySet<String>()
                 if (claimedNext.isNotEmpty()) {
-                    val settled = claiming.autoClaim(app, startedAt)
+                    settled = claiming.autoClaim(app, startedAt)
                     // At Epic's limit, after a lost login or out of time: nothing has named these yet.
                     val left = later.filterNot { it.id in settled }
                     if (left.isNotEmpty()) announce(app, now + left)
                     app.repository.update { it.withAnnounced(later) }
                 }
+                // Without the games another notice has just named.
+                remind(app, settled + result.newGames.map(NewGame::id))
                 if (result.reachedAStore) Result.success() else retry()
             }
             CheckRunner.Result.AlreadyRunning -> Result.success()
@@ -46,6 +50,15 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     private suspend fun announce(app: FgcApplication, games: List<NewGame>) {
         if (app.repository.state.value.notifyNewGames) NewGamesNotice.show(app, games)
         app.repository.update { it.withAnnounced(games) }
+    }
+
+    private suspend fun remind(app: FgcApplication, named: Set<String>) {
+        val state = app.repository.state.value
+        if (!state.remindEnding) return
+        val games = state.endingSoon(Instant.now()).filterNot { it.id in named }
+        if (games.isEmpty()) return
+        EndingNotice.show(app, games)
+        app.repository.update { it.withReminded(games.map(Game::id)) }
     }
 
     private fun retry(): Result = if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()

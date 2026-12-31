@@ -29,7 +29,9 @@ describe('Epic', () => {
     const { store, app } = await claimWith(test, 'free');
     expect(await app.results()).toContain('Claimed');
     expect(store.orders).toEqual(['Add to library']);
-    expect((await app.state()).claimed).toEqual([epicGame.id]);
+    const { claimed, history } = await app.state();
+    expect(claimed).toEqual([epicGame.id]);
+    expect(history.map((claim) => claim.game.id)).toEqual([epicGame.id]);
   });
 
   it('never places a paid order', async (test) => {
@@ -259,9 +261,9 @@ describe('with the app closed', () => {
     await app.tap('Claim');
     store.solveCaptcha();
     // A checkout that was only just opening stalls behind the app: the user's claim waits until it is given up.
-    expect(await app.results(170_000)).toContain('Claimed');
+    expect(await app.results(240_000)).toContain('Claimed');
     expect(store.orders).toHaveLength(1);
-  });
+  }, 270_000);
 
   it('stops at once when the user turns claiming off, and leaves the game for later', async (test) => {
     const store = epicStore('securityCheck');

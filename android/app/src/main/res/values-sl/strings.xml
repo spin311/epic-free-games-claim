@@ -67,4 +67,6 @@
     <string name="skip_text">Aplikacija iger, ki ustrezajo tem izbiram, ne prevzame in o njih ne obvešča. Še vedno jih lahko prevzamete sami z gumbom pri igri. Podatki so od iste igre na Steamu.</string>
     <string name="skip_missing">Izpusti igre z manjkajočimi podatki</string>
     <string name="skip_reason_missing">manjkajoči podatki</string>
+    <string name="claimed_empty">Tu se prikažejo igre, ki jih prevzame aplikacija.</string>
+    <string name="remind_ending">Opomni, preden brezplačna igra poteče</string>
 </resources>

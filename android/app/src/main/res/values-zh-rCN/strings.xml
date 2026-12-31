@@ -67,4 +67,6 @@
     <string name="skip_text">应用不会领取或通知符合这些选项的游戏。你仍可用每个游戏的按钮自行领取。信息来自 Steam 上的同一款游戏。</string>
     <string name="skip_missing">跳过信息不全的游戏</string>
     <string name="skip_reason_missing">信息不全</string>
+    <string name="claimed_empty">应用领取的游戏会显示在这里。</string>
+    <string name="remind_ending">免费游戏结束前提醒我</string>
 </resources>
