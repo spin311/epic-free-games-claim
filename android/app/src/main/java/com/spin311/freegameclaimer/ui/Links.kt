@@ -13,6 +13,8 @@ import com.spin311.freegameclaimer.data.Game
 const val EXTENSION_URL = "https://svitspindler.com/free-game-claimer"
 const val SOURCE_URL = "https://github.com/spin311/epic-free-games-claim"
 
+private const val CONTACT_URL = "https://svitspindler.com/contact"
+
 private const val MAX_NOTE_LENGTH = 1500
 
 fun openInBrowser(context: Context, url: String) {
@@ -32,18 +34,23 @@ fun openGame(context: Context, game: Game, isLoggedIn: Boolean) {
     if (page == null) openInBrowser(context, game.link) else context.startActivity(page)
 }
 
+/** The website's contact form. Its message can't be filled in by a link, so the versions go in the subject. */
+fun contactUrl(): String = Uri.parse(CONTACT_URL).buildUpon()
+    .appendQueryParameter("subject", "Free Game Claimer for Android ${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})")
+    .build().toString()
+
 /** The repo's problem form, filled in. GitHub gets the text when the page opens; it is public once the user submits it. */
-fun reportUrl(store: String? = null, note: String? = null): String {
-    val lines = listOfNotNull(
+fun reportUrl(store: String, note: String): String {
+    val lines = listOf(
         "Android app: ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})",
         "Android: ${Build.VERSION.RELEASE}",
-        store?.let { "Store: $it" },
-        note?.let { "Claim: ${it.take(MAX_NOTE_LENGTH)}" },
+        "Store: $store",
+        "Claim: ${note.take(MAX_NOTE_LENGTH)}",
     )
     return Uri.parse("$SOURCE_URL/issues/new").buildUpon()
         .appendQueryParameter("template", "problem-report.yml")
-        .appendQueryParameter("title", listOfNotNull(store?.let { "[$it]" }, "Android app").joinToString(" "))
-        .apply { store?.let { appendQueryParameter("store", it) } }
+        .appendQueryParameter("title", "[$store] Android app")
+        .appendQueryParameter("store", store)
         .appendQueryParameter("diagnostics", lines.joinToString("\n"))
         .build().toString()
 }

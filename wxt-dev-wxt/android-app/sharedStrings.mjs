@@ -17,6 +17,7 @@ export const SHARED_STRINGS = {
   problem_changed: 'healthChanged',
   try_again: 'healthRetry',
   report_problem: 'reportProblemFooter',
+  contact: 'footerContact',
   epic_sales: 'epicSales',
   epic_android: 'epicAndroid',
   epic_ios: 'epicIos',

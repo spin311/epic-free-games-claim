@@ -3,6 +3,7 @@ package com.spin311.freegameclaimer.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,9 +59,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 /** The surface every list in the app is made of. */
 @Composable
-fun ListCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun ListCard(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(12.dp), content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Column(Modifier.padding(12.dp), content = content)
+        Column(Modifier.padding(contentPadding), content = content)
     }
 }
 

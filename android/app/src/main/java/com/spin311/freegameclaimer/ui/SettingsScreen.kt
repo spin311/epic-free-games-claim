@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -33,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -82,11 +86,11 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
                 }
                 SwitchRow(stringResource(R.string.show_coming_next), state.showComingNext, { on -> actions.update { it.copy(showComingNext = on) } })
             }
-            ListCard {
-                LinkButton(stringResource(R.string.how_it_works)) { actions.update { it.copy(welcomeSeen = false) } }
-                LinkButton(stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
-                LinkButton(stringResource(R.string.report_problem)) { actions.openPage(reportUrl()) }
-                LinkButton(stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }
+            ListCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                LinkRow(R.drawable.ic_help, stringResource(R.string.how_it_works), opensBrowser = false) { actions.update { it.copy(welcomeSeen = false) } }
+                LinkRow(R.drawable.ic_mail, stringResource(R.string.contact)) { actions.openPage(contactUrl()) }
+                LinkRow(R.drawable.ic_extension, stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
+                LinkRow(R.drawable.ic_code, stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }
             }
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
@@ -118,6 +122,19 @@ private fun ClaimModeText(mode: ClaimMode, isRecommended: Boolean, modifier: Mod
             Text(stringResource(R.string.claim_recommended), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         }
         Text(stringResource(detail), color = Muted, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun LinkRow(icon: Int, label: String, opensBrowser: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), Muted)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Icon(painterResource(if (opensBrowser) R.drawable.ic_open_in_new else R.drawable.ic_chevron), null, Modifier.size(18.dp), Muted)
     }
 }
 
