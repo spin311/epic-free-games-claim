@@ -1,0 +1,22 @@
+{
+  "screenshot-1-games": {
+    "h": "다섯 개 스토어의 무료 게임을 자동으로 받기",
+    "s": "Epic Games, Steam, GOG, Prime Gaming, IndieGala"
+  },
+  "screenshot-2-settings": {
+    "h": "스토어와 확인 시간을 선택하세요",
+    "s": "또는 매시간 확인"
+  },
+  "screenshot-3-prime": {
+    "h": "Prime Gaming 게임을 받을 곳 선택",
+    "s": "Amazon Games, Epic, GOG, Microsoft Store 또는 Legacy Games"
+  },
+  "screenshot-4-library": {
+    "h": "지금 무료인 게임과 곧 무료가 될 게임 보기",
+    "s": "그리고 이미 라이브러리에 있는 게임"
+  },
+  "screenshot-5-pending": {
+    "h": "등록할 때까지 코드를 보관합니다",
+    "s": "스토어가 캡차를 요구하면 코드가 여기서 기다립니다"
+  }
+}
