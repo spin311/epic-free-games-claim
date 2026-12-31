@@ -728,6 +728,9 @@
   "gamesEmpty": {
     "message": "Зараз немає безплатних ігор."
   },
+  "steamNoneFree": {
+    "message": "Зараз у Steam не роздають платних ігор."
+  },
   "gamesFilterEmpty": {
     "message": "Немає ігор, що відповідають фільтру."
   },

@@ -674,6 +674,9 @@
   "gamesEmpty": {
     "message": "Gerade keine Gratis-Spiele."
   },
+  "steamNoneFree": {
+    "message": "Auf Steam ist gerade kein kostenpflichtiges Spiel gratis."
+  },
   "gamesFilterEmpty": {
     "message": "Keine Spiele passen zu diesem Filter."
   },

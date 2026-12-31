@@ -701,6 +701,9 @@
   "gamesEmpty": {
     "message": "Momentálně nejsou žádné hry zdarma."
   },
+  "steamNoneFree": {
+    "message": "Na Steamu teď není zdarma žádná placená hra."
+  },
   "gamesFilterEmpty": {
     "message": "Tomuto filtru neodpovídá žádná hra."
   },

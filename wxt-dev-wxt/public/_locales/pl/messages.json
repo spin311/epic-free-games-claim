@@ -726,6 +726,9 @@
   "gamesEmpty": {
     "message": "Obecnie nie ma darmowych gier."
   },
+  "steamNoneFree": {
+    "message": "Obecnie żadna płatna gra na Steamie nie jest za darmo."
+  },
   "gamesFilterEmpty": {
     "message": "Żadna gra nie pasuje do tego filtra."
   },

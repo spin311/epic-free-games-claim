@@ -744,6 +744,10 @@
     "message": "No free games right now.",
     "description": "Free Games tab, when no store has a free game."
   },
+  "steamNoneFree": {
+    "message": "No paid Steam game is free to keep right now.",
+    "description": "Free Games tab, above the games: Steam was checked and has no game to claim. An info tip with steamTip follows it."
+  },
   "gamesFilterEmpty": {
     "message": "No games match this filter.",
     "description": "Free Games tab, when the store filter hides every game."

@@ -573,6 +573,15 @@ select {
   font-size: 12px;
 }
 
+.steam-none {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .group .last-check {
   margin-top: -4px;
 }

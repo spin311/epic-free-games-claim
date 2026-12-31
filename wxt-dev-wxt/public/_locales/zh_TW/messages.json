@@ -672,6 +672,9 @@
   "gamesEmpty": {
     "message": "目前沒有免費遊戲。"
   },
+  "steamNoneFree": {
+    "message": "目前 Steam 上沒有限時免費的付費遊戲。"
+  },
   "gamesFilterEmpty": {
     "message": "沒有符合此篩選條件的遊戲。"
   },
