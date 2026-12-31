@@ -22,6 +22,9 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         val startedAt = SystemClock.elapsedRealtime()
         val app = applicationContext.fgc
+        // First: a version that a store's change broke may never get to the end of a check.
+        UpdateCheck.run(app)
+        UpdateCheck.notifyOnce(app)
         return when (val result = app.checkRunner.run()) {
             is CheckRunner.Result.Done -> {
                 val claiming: Claiming = ClaimFeature

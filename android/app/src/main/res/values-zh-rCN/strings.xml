@@ -69,4 +69,8 @@
     <string name="skip_reason_missing">信息不全</string>
     <string name="claimed_empty">应用领取的游戏会显示在这里。</string>
     <string name="remind_ending">免费游戏结束前提醒我</string>
+    <string name="notify_updates">应用有新版本时通知我</string>
+    <string name="update_available">%1$s 版已发布</string>
+    <string name="update_open">点按即可打开下载页面。</string>
+    <string name="channel_updates">应用更新</string>
 </resources>

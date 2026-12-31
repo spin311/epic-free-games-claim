@@ -69,4 +69,8 @@
     <string name="skip_reason_missing">informazioni mancanti</string>
     <string name="claimed_empty">Qui compaiono i giochi riscattati dall\'app.</string>
     <string name="remind_ending">Avvisa prima che un gioco gratis scada</string>
+    <string name="notify_updates">Avvisa delle nuove versioni dell\'app</string>
+    <string name="update_available">È disponibile la versione %1$s</string>
+    <string name="update_open">Tocca per aprire la pagina di download.</string>
+    <string name="channel_updates">Aggiornamenti dell\'app</string>
 </resources>

@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.check.CheckRunner
+import com.spin311.freegameclaimer.check.UpdateCheck
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Game
@@ -144,6 +145,7 @@ private fun App() {
     }
 
     LifecycleStartEffect(Unit) {
+        scope.launch { UpdateCheck.run(context) }
         if (app.checkRunner.isDue()) actions.check() else {
             ClaimFeature.startAutoClaim(context)
             // The last lookup may have been cut off, or the list may be from a version without one.

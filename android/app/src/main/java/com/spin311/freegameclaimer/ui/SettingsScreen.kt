@@ -45,12 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.spin311.freegameclaimer.BuildConfig
 import com.spin311.freegameclaimer.R
+import com.spin311.freegameclaimer.check.UpdateCheck
+import com.spin311.freegameclaimer.check.newerVersion
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.ClaimMode
 
 @Composable
 fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs: @Composable () -> Unit) {
     val context = LocalContext.current
+    val needsUpdates = remember { UpdateCheck.isNeeded(context) }
     var isAllowed by remember { mutableStateOf(areNotificationsAllowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed = areNotificationsAllowed(context) }
     LifecycleResumeEffect(Unit) {
@@ -81,7 +84,11 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
                     actions.update { it.copy(remindEnding = on) }
                     askIfNeeded(on)
                 })
-                if ((state.notifyNewGames || state.remindEnding) && !isAllowed) {
+                if (needsUpdates) SwitchRow(stringResource(R.string.notify_updates), state.notifyUpdates, { on ->
+                    actions.update { it.copy(notifyUpdates = on) }
+                    askIfNeeded(on)
+                })
+                if ((state.notifyNewGames || state.remindEnding || (needsUpdates && state.notifyUpdates)) && !isAllowed) {
                     Text(stringResource(R.string.notifications_blocked), color = Warn, style = MaterialTheme.typography.bodyMedium)
                     LinkButton(stringResource(R.string.open_settings)) { openNotificationSettings(context) }
                 }
@@ -93,6 +100,7 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
                 LinkRow(R.drawable.ic_extension, stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
                 LinkRow(R.drawable.ic_code, stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }
             }
+            state.newerVersion()?.takeIf { needsUpdates }?.let { UpdateCard(it, actions) }
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -124,6 +132,11 @@ private fun ClaimModeText(mode: ClaimMode, isRecommended: Boolean, modifier: Mod
         }
         Text(stringResource(detail), color = Muted, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+@Composable
+fun UpdateCard(version: String, actions: AppActions) = ListCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+    LinkRow(R.drawable.ic_download, stringResource(R.string.update_available, version)) { actions.openPage(UpdateCheck.pageOf(version)) }
 }
 
 @Composable

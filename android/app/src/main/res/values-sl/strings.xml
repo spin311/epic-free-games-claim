@@ -69,4 +69,8 @@
     <string name="skip_reason_missing">manjkajoči podatki</string>
     <string name="claimed_empty">Tu se prikažejo igre, ki jih prevzame aplikacija.</string>
     <string name="remind_ending">Opomni, preden brezplačna igra poteče</string>
+    <string name="notify_updates">Obvesti o novih različicah aplikacije</string>
+    <string name="update_available">Na voljo je različica %1$s</string>
+    <string name="update_open">Tapnite, da odprete stran za prenos.</string>
+    <string name="channel_updates">Posodobitve aplikacije</string>
 </resources>

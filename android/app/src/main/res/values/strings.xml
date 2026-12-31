@@ -70,4 +70,8 @@
     <string name="skip_reason_missing">missing information</string>
     <string name="claimed_empty">Games the app claims show up here.</string>
     <string name="remind_ending">Remind me before a free game ends</string>
+    <string name="notify_updates">Tell me about new versions of the app</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_open">Tap to open the download page.</string>
+    <string name="channel_updates">App updates</string>
 </resources>

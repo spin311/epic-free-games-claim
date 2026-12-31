@@ -69,4 +69,8 @@
     <string name="skip_reason_missing">thiếu thông tin</string>
     <string name="claimed_empty">Game mà ứng dụng đã nhận sẽ hiện ở đây.</string>
     <string name="remind_ending">Nhắc tôi trước khi game miễn phí hết hạn</string>
+    <string name="notify_updates">Thông báo khi ứng dụng có phiên bản mới</string>
+    <string name="update_available">Đã có phiên bản %1$s</string>
+    <string name="update_open">Nhấn để mở trang tải xuống.</string>
+    <string name="channel_updates">Cập nhật ứng dụng</string>
 </resources>

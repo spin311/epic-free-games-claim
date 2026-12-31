@@ -69,4 +69,8 @@
     <string name="skip_reason_missing">falta información</string>
     <string name="claimed_empty">Aquí aparecen los juegos que reclama la aplicación.</string>
     <string name="remind_ending">Avisar antes de que termine un juego gratis</string>
+    <string name="notify_updates">Avisar de nuevas versiones de la aplicación</string>
+    <string name="update_available">La versión %1$s está disponible</string>
+    <string name="update_open">Toca para abrir la página de descarga.</string>
+    <string name="channel_updates">Actualizaciones de la aplicación</string>
 </resources>

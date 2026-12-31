@@ -53,6 +53,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spin311.freegameclaimer.R
+import com.spin311.freegameclaimer.check.UpdateCheck
+import com.spin311.freegameclaimer.check.newerVersion
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Game
@@ -76,6 +78,9 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     var isFiltering by rememberSaveable { mutableStateOf(false) }
     var showsHidden by rememberSaveable { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val needsUpdates = remember { UpdateCheck.isNeeded(context) }
+    val newerVersion = state.newerVersion()?.takeIf { needsUpdates }
     val claimingNow by ClaimFeature.claimingNow.collectAsStateWithLifecycle()
 
     val games = state.currentGames(Instant.now())
@@ -137,6 +142,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                 claimingNow?.let { title ->
                     item(key = "claiming") { Text(stringResource(R.string.claiming_game, title), Modifier.padding(top = 12.dp), MaterialTheme.colorScheme.primary) }
                 }
+                if (newerVersion != null) item(key = "update") { Column(Modifier.padding(top = 12.dp)) { UpdateCard(newerVersion, actions) } }
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {
                     EmptyNote(state, games, onReset = {

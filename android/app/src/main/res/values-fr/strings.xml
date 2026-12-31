@@ -69,4 +69,8 @@
     <string name="skip_reason_missing">informations manquantes</string>
     <string name="claimed_empty">Les jeux récupérés par l\'application s\'affichent ici.</string>
     <string name="remind_ending">Me prévenir avant la fin d\'un jeu gratuit</string>
+    <string name="notify_updates">M\'avertir des nouvelles versions de l\'application</string>
+    <string name="update_available">La version %1$s est disponible</string>
+    <string name="update_open">Touchez pour ouvrir la page de téléchargement.</string>
+    <string name="channel_updates">Mises à jour de l\'application</string>
 </resources>

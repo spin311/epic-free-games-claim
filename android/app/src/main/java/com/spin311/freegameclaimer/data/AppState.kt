@@ -53,6 +53,11 @@ data class AppState(
     val remindEnding: Boolean = true,
     /** Games a reminder has named. */
     val reminded: Set<String> = emptySet(),
+    val notifyUpdates: Boolean = true,
+    /** The newest version of the app on GitHub, as of [updateCheckedAt]. */
+    val latestVersion: String? = null,
+    val updateCheckedAt: Long? = null,
+    val notifiedVersion: String? = null,
     val showComingNext: Boolean = true,
     // In the background. Read and changed as [claimMode].
     val autoClaim: Boolean = false,
