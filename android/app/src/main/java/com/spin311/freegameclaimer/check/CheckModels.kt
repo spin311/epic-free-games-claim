@@ -8,6 +8,7 @@ import com.spin311.freegameclaimer.data.StoreProblem
 import com.spin311.freegameclaimer.data.GameDetails
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import java.time.Instant
 
 // The shapes of android-app/listing.ts.
 
@@ -62,10 +63,10 @@ fun CheckOutput.reachedAStore(): Boolean = lists.keys.any { problems[it]?.proble
 
 fun AppState.hasSettingsOf(input: CheckInput): Boolean = storesOn == input.stores && extras == input.extras
 
-/** The new games, without the kinds the user left out and those the skip rules leave to the user. */
-fun AppState.wanted(newGames: List<NewGame>): List<NewGame> {
-    val leftOut = lists.values.flatten().filterNot { includes(it) && skipReason(it) == null }.mapTo(mutableSetOf(), Game::id)
-    return newGames.filterNot { it.id in leftOut }
+/** The new games to name in a notice: still free, not seen in the app, and none the user left out or the skip rules leave to them. */
+fun AppState.toAnnounce(now: Instant): List<NewGame> {
+    val wanted = currentGames(now).filter { skipReason(it) == null && it.id !in claimed && it.id !in seen.orEmpty() }.mapTo(mutableSetOf(), Game::id)
+    return unannounced.filter { it.id in wanted }
 }
 
 /** A store switched on or off since [input] was read keeps what it has, and the check stays due. */
@@ -75,6 +76,7 @@ fun AppState.withCheck(output: CheckOutput, input: CheckInput, now: Long): AppSt
     unavailable = unavailable.filterTo(mutableSetOf()) { id -> !output.hasDropped(id) },
     // A check that reached nothing hasn't seen the games, so it must not start the record.
     notified = if (output.reachedAStore()) output.notified else notified,
+    unannounced = (unannounced + output.newGames).distinctBy(NewGame::id).filterNot { output.hasDropped(it.id) },
     steamListRefusedAt = if (Platforms.STEAM in input.stores) output.steamRefusedAt else steamListRefusedAt,
     lastCheckAt = if (output.reachedAStore() && hasSettingsOf(input)) now else lastCheckAt,
 )

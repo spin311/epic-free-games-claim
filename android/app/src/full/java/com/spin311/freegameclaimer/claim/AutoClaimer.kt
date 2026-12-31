@@ -44,13 +44,13 @@ object AutoClaimer {
         }
     }
 
-    /** Whether games are left for another job. [jobStartedAt] is in [SystemClock.elapsedRealtime]. */
-    suspend fun run(context: Context, jobStartedAt: Long): Boolean {
-        if (waiting(context).isEmpty() || !ClaimFeature.isSupported()) return false
+    /** [jobStartedAt] is in [SystemClock.elapsedRealtime]. */
+    suspend fun run(context: Context, jobStartedAt: Long): AutoClaimRun {
+        if (waiting(context).isEmpty() || !ClaimFeature.isSupported()) return AutoClaimRun(hasMore = false)
         // A game Steam hasn't been asked about yet would pass every rule.
         if (context.fgc.repository.state.value.skip.hasAny) context.fgc.checkRunner.lookUpDetails(onlyMissing = true)
         return withContext(Dispatchers.Main) {
-            if (isUserClaiming || !lock.tryLock()) return@withContext true
+            if (isUserClaiming || !lock.tryLock()) return@withContext AutoClaimRun(hasMore = true)
             try {
                 supervisorScope {
                     val job = async { claim(context, jobStartedAt) }
@@ -61,10 +61,10 @@ object AutoClaimer {
                     } catch (error: CancellationException) {
                         // Android ending the job ends this too. Otherwise the user's own claim cut in.
                         ensureActive()
-                        true
+                        AutoClaimRun(hasMore = true, claims?.settled.orEmpty())
                     } catch (error: Exception) {
                         Log.e(LOG_TAG, "The background claim failed", error)
-                        false
+                        AutoClaimRun(hasMore = false, claims?.settled.orEmpty())
                     } finally {
                         watch.cancel()
                     }
@@ -87,7 +87,7 @@ object AutoClaimer {
     private fun waiting(context: Context) =
         context.fgc.repository.state.value.autoClaimable(Instant.now(), ClaimFeature::claimsOn)
 
-    private suspend fun CoroutineScope.claim(context: Context, jobStartedAt: Long): Boolean {
+    private suspend fun CoroutineScope.claim(context: Context, jobStartedAt: Long): AutoClaimRun {
         val repository = context.fgc.repository
         val scripts = PageScripts(context)
         val scope = this
@@ -114,7 +114,8 @@ object AutoClaimer {
         claims = autoClaim
         try {
             // Games passed over because the user started a claim are left too.
-            return autoClaim.run() || isUserClaiming
+            val hasMore = autoClaim.run()
+            return AutoClaimRun(hasMore || isUserClaiming, autoClaim.settled)
         } finally {
             ClaimNotice.show(context, autoClaim.outcomes)
         }

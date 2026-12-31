@@ -2,11 +2,13 @@ package com.spin311.freegameclaimer.claim
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 import com.spin311.freegameclaimer.BuildConfig
+import com.spin311.freegameclaimer.LOG_TAG
 import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -22,8 +24,20 @@ object ClaimFeature : Claiming {
     private val stores = BuildConfig.CLAIM_STORES.split(",")
 
     private val hasWebViewFeatures by lazy {
-        WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
-            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+        try {
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
+                WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+        } catch (error: RuntimeException) {
+            noWebView(error)
+        } catch (error: LinkageError) {
+            noWebView(error)
+        }
+    }
+
+    // Android's WebView can be turned off or missing. The app then only lists.
+    private fun noWebView(error: Throwable): Boolean {
+        Log.w(LOG_TAG, "No usable WebView on this phone", error)
+        return false
     }
 
     override val claimingNow get() = AutoClaimer.claimingNow
@@ -52,8 +66,10 @@ object ClaimFeature : Claiming {
         context.fgc.repository.update { it.copy(signedIn = emptyMap(), hasPrime = null) }
     }
 
-    override suspend fun autoClaim(context: Context, jobStartedAt: Long) {
-        if (AutoClaimer.run(context, jobStartedAt)) startAutoClaim(context)
+    override suspend fun autoClaim(context: Context, jobStartedAt: Long): Set<String> {
+        val run = AutoClaimer.run(context, jobStartedAt)
+        if (run.hasMore) startAutoClaim(context)
+        return run.settled
     }
 
     override fun startAutoClaim(context: Context) {

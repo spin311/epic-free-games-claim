@@ -38,7 +38,7 @@ class CheckRunner(
         val result = runCheck()
         if (result !is Result.Done) return result
         lookUpDetails()
-        return result.copy(newGames = repository.state.value.wanted(result.newGames))
+        return result.copy(newGames = repository.state.value.toAnnounce(Instant.ofEpochMilli(clock())))
     }
 
     /** What Steam says about the listed games. With [onlyMissing], nothing is asked while every game has its answer. */
@@ -60,15 +60,13 @@ class CheckRunner(
         if (!lock.tryLock()) return Result.AlreadyRunning
         running.value = true
         try {
-            var newGames = emptyList<NewGame>()
             while (true) {
                 val input = checkInput(repository.state.value)
-                if (input.stores.isEmpty()) return Result.Done(newGames, reachedAStore = true)
+                if (input.stores.isEmpty()) return Result.Done(emptyList(), reachedAStore = true)
                 val output = withTimeout(CHECK_TIMEOUT_MS) { check(input) }
                 repository.update { it.withCheck(output, input, clock()) }
-                newGames = newGames + output.newGames
                 // Stores switched while it ran: this check didn't cover them.
-                if (repository.state.value.hasSettingsOf(input)) return Result.Done(newGames, output.reachedAStore())
+                if (repository.state.value.hasSettingsOf(input)) return Result.Done(output.newGames, output.reachedAStore())
             }
         } catch (error: Exception) {
             if (error is CancellationException && error !is TimeoutCancellationException) throw error

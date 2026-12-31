@@ -9,6 +9,11 @@ import kotlinx.coroutines.withContext
 // Android ends a background job after 10 minutes. A claim that wouldn't fit any more is left to the next job.
 private const val JOB_BUDGET_MS = 9 * 60_000L
 
+/** [hasMore]: whether games are left for another job. [settled]: the games a claim notice named, or that turned out not to be free here. */
+data class AutoClaimRun(val hasMore: Boolean, val settled: Set<String> = emptySet())
+
+private val UNSETTLED = setOf(ClaimResult.LIMIT, ClaimResult.STOPPED)
+
 /** Claims games with nobody watching, one page at a time, and stops in time for Android's limit on a job. */
 class AutoClaim(
     private val games: List<Game>,
@@ -30,6 +35,7 @@ class AutoClaim(
 
     /** Also what a cancelled run got done. */
     val outcomes = mutableListOf<GameOutcome>()
+    val settled: Set<String> get() = outcomes.filterNot { it.result in UNSETTLED }.mapTo(mutableSetOf()) { it.game.id }
     private var queue: ClaimQueue? = null
     val isInCheckout: Boolean get() = queue?.isInCheckout == true
     /** The games on the page that is open now. */

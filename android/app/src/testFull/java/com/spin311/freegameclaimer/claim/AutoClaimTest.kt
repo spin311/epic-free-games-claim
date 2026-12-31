@@ -60,7 +60,10 @@ class AutoClaimTest {
             say("closeTab")
         }
         val records = FakeRecords { currentTime }
-        assertFalse(autoClaim(listOf(first, second, steam), records, page).run())
+        val claims = autoClaim(listOf(first, second, steam), records, page)
+        assertFalse(claims.run())
+        // Neither Epic game is named by a claim notice.
+        assertEquals(setOf(steam.id), claims.settled)
         assertEquals(listOf(first.claimLink, steam.claimLink), page.opened.map { it.first })
         assertEquals(listOf(first.id, steam.id), records.tried)
     }

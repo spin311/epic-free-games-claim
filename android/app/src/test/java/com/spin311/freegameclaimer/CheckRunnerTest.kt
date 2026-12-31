@@ -72,6 +72,28 @@ class CheckRunnerTest {
         assertEquals(CheckRunner.Result.Done(listOf(NewGame("pc", "pc", "Epic")), true), runner { output }.run())
     }
 
+    @Test fun `a new game whose check was cut off before its notice is named by the next one`() = runTest {
+        val newGame = NewGame("a", "a", "Epic")
+        val outputs = ArrayDeque(listOf(CheckOutput(mapOf(Platforms.EPIC to listOf(game("a"))), newGames = listOf(newGame)), CheckOutput(mapOf(Platforms.EPIC to listOf(game("a"))))))
+        var isStuck = true
+        val runner = runner(lookUp = { if (isStuck) awaitCancellation() else DetailsOutput() }) { outputs.removeFirst() }
+        val job = async { runner.run() }
+        runCurrent()
+        job.cancel()
+        runCurrent()
+        isStuck = false
+        assertEquals(CheckRunner.Result.Done(listOf(newGame), true), runner.run())
+        repository.update { it.withAnnounced(listOf(newGame)) }
+        assertEquals(emptyList<NewGame>(), repository.state.value.unannounced)
+    }
+
+    @Test fun `names no new game the user has seen, claimed or can't get any more`() = runTest {
+        val listed = listOf(game("seen"), game("claimed"), game("new"))
+        val names = listOf("seen", "claimed", "new", "gone").map { NewGame(it, it, "Epic") }
+        repository.update { it.withSeen(listOf("seen")).withClaimed(listOf("claimed")) }
+        assertEquals(CheckRunner.Result.Done(listOf(NewGame("new", "new", "Epic")), true), runner { CheckOutput(mapOf(Platforms.EPIC to listed), newGames = names) }.run())
+    }
+
     @Test fun `without a connection the check stays due and the notice record isn't started`() = runTest {
         val runner = runner { input ->
             CheckOutput(lists = input.stores.associateWith { emptyList() }, problems = input.stores.associateWith { StoreProblem("network") })

@@ -24,8 +24,9 @@ interface Claiming {
     suspend fun signOutOfAllStores(context: Context)
 
     /** Claims what is waiting without the user, if they asked for that. For a background job,
-     * whose start (in SystemClock.elapsedRealtime) limits how much is claimed now; the rest gets a job of its own. */
-    suspend fun autoClaim(context: Context, jobStartedAt: Long)
+     * whose start (in SystemClock.elapsedRealtime) limits how much is claimed now; the rest gets a job of its own.
+     * The answer is the ids of the games that need no other notice. */
+    suspend fun autoClaim(context: Context, jobStartedAt: Long): Set<String>
 
     /** The same, in a job of its own. */
     fun startAutoClaim(context: Context)

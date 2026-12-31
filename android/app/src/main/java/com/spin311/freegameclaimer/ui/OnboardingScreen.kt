@@ -52,9 +52,10 @@ fun onboardingSteps(canClaim: Boolean, claimsOnPicked: Boolean, needsPermission:
     }
 }
 
-/** The first start: what the app does, why it needs logins, which stores, who claims, and what notifications are for before Android asks. */
+/** The first start: what the app does, why it needs logins, which stores, who claims, and what notifications are for before Android asks.
+ * [onLeave] is for a user who opened it again from Settings, and null on the first start. */
 @Composable
-fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, onDone: () -> Unit) {
+fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, onLeave: (() -> Unit)?, onDone: () -> Unit) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableStateOf(OnboardingStep.INTRO) }
     // Read once: granting it on the last step must not take that step away while it is on the screen.
@@ -62,7 +63,7 @@ fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, on
     val steps = onboardingSteps(canClaim, state.storesOn.any(ClaimFeature::claimsOn), needsPermission)
     val index = steps.indexOf(step).coerceAtLeast(0)
     val next = { steps.getOrNull(index + 1)?.let { step = it } ?: onDone() }
-    BackHandler(index > 0) { step = steps[index - 1] }
+    BackHandler(index > 0 || onLeave != null) { if (index > 0) step = steps[index - 1] else onLeave?.invoke() }
 
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -71,7 +72,7 @@ fun OnboardingScreen(state: AppState, canClaim: Boolean, actions: AppActions, on
                 OnboardingStep.INTRO -> Intro(canClaim, next)
                 OnboardingStep.STORES -> PickStores(state, canClaim, actions, next)
                 OnboardingStep.LOGIN_SAFETY -> LoginSafety(next)
-                OnboardingStep.AUTO_CLAIM -> ClaimModeChoice(actions, next)
+                OnboardingStep.AUTO_CLAIM -> ClaimModeChoice(state.claimMode.takeIf { onLeave != null }, actions, next)
                 OnboardingStep.NOTIFICATIONS -> Notifications(next)
             }
         }
@@ -134,10 +135,10 @@ private fun ColumnScope.PickStores(state: AppState, canClaim: Boolean, actions: 
     }
 }
 
-/** One is recommended, none is picked beforehand: claiming without a tap is the user's own choice. */
+/** One is recommended, none is picked before the user's first choice: claiming without a tap is the user's own choice. */
 @Composable
-private fun ColumnScope.ClaimModeChoice(actions: AppActions, onNext: () -> Unit) {
-    var picked by rememberSaveable { mutableStateOf<ClaimMode?>(null) }
+private fun ColumnScope.ClaimModeChoice(chosen: ClaimMode?, actions: AppActions, onNext: () -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(chosen) }
     Step(
         stringResource(R.string.claim_mode_title),
         null,

@@ -12,7 +12,7 @@ import androidx.work.WorkerParameters
 
 /** Claims outside the daily check: after a login, after a check in the open app, and what one job had no time for. */
 class AutoClaimWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = if (AutoClaimer.run(applicationContext, SystemClock.elapsedRealtime())) Result.retry() else Result.success()
+    override suspend fun doWork(): Result = if (AutoClaimer.run(applicationContext, SystemClock.elapsedRealtime()).hasMore) Result.retry() else Result.success()
 
     companion object {
         private const val NAME = "auto-claim"

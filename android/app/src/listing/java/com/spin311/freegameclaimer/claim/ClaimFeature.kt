@@ -13,6 +13,6 @@ object ClaimFeature : Claiming {
     override fun signInIntent(context: Context, platform: String): Intent? = null
     override fun storePageIntent(context: Context, platform: String, url: String): Intent? = null
     override suspend fun signOutOfAllStores(context: Context) = Unit
-    override suspend fun autoClaim(context: Context, jobStartedAt: Long) = Unit
+    override suspend fun autoClaim(context: Context, jobStartedAt: Long) = emptySet<String>()
     override fun startAutoClaim(context: Context) = Unit
 }

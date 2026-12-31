@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.spin311.freegameclaimer.FgcApplication
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.claim.Claiming
 import com.spin311.freegameclaimer.fgc
@@ -26,13 +27,25 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 val state = app.repository.state.value
                 // What the app claims itself is named once that has ended.
                 val claimedNext = state.autoClaimable(Instant.now(), claiming::claimsOn).mapTo(mutableSetOf()) { it.id }
-                if (state.notifyNewGames) NewGamesNotice.show(app, result.newGames.filterNot { it.id in claimedNext })
-                if (claimedNext.isNotEmpty()) claiming.autoClaim(app, startedAt)
+                val (later, now) = result.newGames.partition { it.id in claimedNext }
+                announce(app, now)
+                if (claimedNext.isNotEmpty()) {
+                    val settled = claiming.autoClaim(app, startedAt)
+                    // At Epic's limit, after a lost login or out of time: nothing has named these yet.
+                    val left = later.filterNot { it.id in settled }
+                    if (left.isNotEmpty()) announce(app, now + left)
+                    app.repository.update { it.withAnnounced(later) }
+                }
                 if (result.reachedAStore) Result.success() else retry()
             }
             CheckRunner.Result.AlreadyRunning -> Result.success()
             CheckRunner.Result.Failed -> retry()
         }
+    }
+
+    private suspend fun announce(app: FgcApplication, games: List<NewGame>) {
+        if (app.repository.state.value.notifyNewGames) NewGamesNotice.show(app, games)
+        app.repository.update { it.withAnnounced(games) }
     }
 
     private fun retry(): Result = if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()

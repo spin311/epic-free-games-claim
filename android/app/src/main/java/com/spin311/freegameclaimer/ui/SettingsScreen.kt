@@ -87,7 +87,7 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
                 SwitchRow(stringResource(R.string.show_coming_next), state.showComingNext, { on -> actions.update { it.copy(showComingNext = on) } })
             }
             ListCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                LinkRow(R.drawable.ic_help, stringResource(R.string.how_it_works), opensBrowser = false) { actions.update { it.copy(welcomeSeen = false) } }
+                LinkRow(R.drawable.ic_help, stringResource(R.string.how_it_works), opensBrowser = false, onClick = actions.showIntro)
                 LinkRow(R.drawable.ic_mail, stringResource(R.string.contact)) { actions.openPage(contactUrl()) }
                 LinkRow(R.drawable.ic_extension, stringResource(R.string.extension_link)) { actions.openPage(EXTENSION_URL) }
                 LinkRow(R.drawable.ic_code, stringResource(R.string.source_code)) { actions.openPage(SOURCE_URL) }

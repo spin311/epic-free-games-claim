@@ -39,13 +39,18 @@ fun contactUrl(): String = Uri.parse(CONTACT_URL).buildUpon()
     .appendQueryParameter("subject", "Free Game Claimer for Android ${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})")
     .build().toString()
 
+// A page's own error text can hold a link or an e-mail address.
+private val ADDRESSES = Regex("""\b[a-z][a-z0-9+.-]*://\S+|\S+@\S+""", RegexOption.IGNORE_CASE)
+
+fun withoutAddresses(text: String): String = text.replace(ADDRESSES, "…")
+
 /** The repo's problem form, filled in. GitHub gets the text when the page opens; it is public once the user submits it. */
 fun reportUrl(store: String, note: String): String {
     val lines = listOf(
         "Android app: ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})",
         "Android: ${Build.VERSION.RELEASE}",
         "Store: $store",
-        "Claim: ${note.take(MAX_NOTE_LENGTH)}",
+        "Claim: ${withoutAddresses(note).take(MAX_NOTE_LENGTH)}",
     )
     return Uri.parse("$SOURCE_URL/issues/new").buildUpon()
         .appendQueryParameter("template", "problem-report.yml")

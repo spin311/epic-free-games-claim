@@ -35,6 +35,7 @@ import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -58,6 +59,7 @@ class AppActions(
     val signOutOfAll: () -> Unit,
     val openPage: (String) -> Unit,
     val openGame: (Game) -> Unit,
+    val showIntro: () -> Unit,
 ) {
     /** The lists no longer match the stores, so the next screen checks again. */
     fun changeStores(change: (AppState) -> AppState) = update { change(it).copy(lastCheckAt = null) }
@@ -90,6 +92,7 @@ private fun App() {
     val isChecking by app.checkRunner.isRunning.collectAsStateWithLifecycle()
     var hasFailed by remember { mutableStateOf(false) }
     var screen by rememberSaveable { mutableStateOf(Screen.GAMES) }
+    var isIntroAgain by rememberSaveable { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
     // What was already seen when the app opened: a game keeps its "New" until the next visit.
     val seenBefore = remember { app.repository.state.value.seen }
@@ -119,7 +122,10 @@ private fun App() {
             // The app's own scope would outlive the screen; a check the user walked away from isn't needed.
             activity.lifecycleScope.launch {
                 hasFailed = false
-                hasFailed = app.checkRunner.run() == CheckRunner.Result.Failed
+                val result = app.checkRunner.run()
+                hasFailed = result == CheckRunner.Result.Failed
+                // The daily check's lists are what the claims below need.
+                if (result == CheckRunner.Result.AlreadyRunning) app.checkRunner.isRunning.first { !it }
                 ClaimFeature.startAutoClaim(context)
                 claimOnScreen()
             }
@@ -132,6 +138,7 @@ private fun App() {
             signOutOfAll = { scope.launch { ClaimFeature.signOutOfAllStores(context) } },
             openPage = { url -> openInBrowser(context, url) },
             openGame = { game -> openGame(context, game, app.repository.state.value.signedIn[game.platform] == true) },
+            showIntro = { isIntroAgain = true },
         )
     }
 
@@ -156,9 +163,10 @@ private fun App() {
     BackHandler(screen != Screen.GAMES, back)
 
     val canClaim = claimSupport == true
-    if (!state.welcomeSeen) {
+    if (!state.welcomeSeen || isIntroAgain) {
         if (claimSupport == null) return
-        OnboardingScreen(state, canClaim, actions) {
+        OnboardingScreen(state, canClaim, actions, onLeave = { isIntroAgain = false }.takeIf { isIntroAgain }) {
+            isIntroAgain = false
             actions.update { it.copy(welcomeSeen = true) }
             back()
         }

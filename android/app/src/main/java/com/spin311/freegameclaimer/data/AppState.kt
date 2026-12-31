@@ -1,5 +1,6 @@
 package com.spin311.freegameclaimer.data
 
+import com.spin311.freegameclaimer.check.NewGame
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.time.Instant
@@ -57,6 +58,8 @@ data class AppState(
     val lastCheckAt: Long? = null,
     // The extension's record of games a notice has named. Null before the first check.
     val notified: List<String>? = null,
+    /** New games no notice has named yet. A job Android stops leaves them to the next one. */
+    val unannounced: List<NewGame> = emptyList(),
     // Games the user has seen in the list. Null before the list was first shown.
     val seen: Set<String>? = null,
     val claimed: Set<String> = emptySet(),
@@ -143,6 +146,8 @@ data class AppState(
     fun withClaimed(ids: Collection<String>): AppState = copy(claimed = remembered(claimed, ids))
 
     fun withSeen(ids: Collection<String>): AppState = copy(seen = remembered(seen.orEmpty(), ids))
+
+    fun withAnnounced(games: Collection<NewGame>): AppState = copy(unannounced = unannounced - games.toSet())
 
     fun withUnavailable(id: String): AppState = copy(unavailable = remembered(unavailable, listOf(id)))
 

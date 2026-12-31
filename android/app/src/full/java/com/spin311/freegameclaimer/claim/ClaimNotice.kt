@@ -23,7 +23,7 @@ object ClaimNotice {
 
     fun show(context: Context, outcomes: List<GameOutcome>) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (!context.fgc.repository.state.value.notifyNewGames || !manager.areNotificationsEnabled()) return
+        if (!manager.areNotificationsEnabled()) return
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_claims), NotificationManager.IMPORTANCE_DEFAULT))
 
         // With the games an earlier notice still names: a new one takes its place.
@@ -42,8 +42,9 @@ object ClaimNotice {
             }
             manager.notify(id, NewGamesNotice.build(context, CHANNEL, context.getString(title), lines, onTap, extras))
         }
-        val claimed = context.fgc.repository.state.value.claimed
-        notify(CLAIMED_ID, R.string.notice_claimed, outcomes.filter { it.result in DONE }, { true }) { NewGamesNotice.openApp(context) }
-        notify(FINISH_ID, R.string.notice_finish, outcomes.filter { it.result in UNFINISHED }, { it !in claimed }) { ids -> ClaimFeature.claimIntent(context, ids) }
+        val state = context.fgc.repository.state.value
+        if (state.notifyNewGames) notify(CLAIMED_ID, R.string.notice_claimed, outcomes.filter { it.result in DONE }, { true }) { NewGamesNotice.openApp(context) }
+        // Even then: without the user these games are lost.
+        notify(FINISH_ID, R.string.notice_finish, outcomes.filter { it.result in UNFINISHED }, { it !in state.claimed }) { ids -> ClaimFeature.claimIntent(context, ids) }
     }
 }
