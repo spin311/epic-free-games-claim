@@ -1,0 +1,927 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Epic Games Store, Steam, GOG, IndieGala, Prime Gaming의 무료 게임을 자동으로 받으세요. 로그인만 유지하면 됩니다."
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "ko"
+  },
+  "headerClaimedCount_one": {
+    "message": "게임 $COUNT$개 받음",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "게임 $COUNT$개 받음",
+    "placeholders": {
+      "count": { "content": "$1", "example": "47" }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "받는 중…"
+  },
+  "headerClaimingProgress": {
+    "message": "$TOTAL$개 중 $CURRENT$번째 받는 중",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "headerNextEpicGame": {
+    "message": "다음 Epic 게임까지 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "5분 안에 3개 넘게 받으면 Epic이 캡차를 요구하는 경우가 많아 다음 게임은 기다립니다."
+  },
+  "lastCheckJustNow": {
+    "message": "방금 확인함"
+  },
+  "lastCheckToday": {
+    "message": "$TIME$에 확인함",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "$DATE$에 확인함",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "새 게임 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "새 게임 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "새 게임 없음"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "다음 확인 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "다음 확인 $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "다음 확인은 브라우저 시작 시"
+  },
+  "nextCheckSoon": {
+    "message": "곧 다시 확인"
+  },
+  "gameNewTag": {
+    "message": "신규"
+  },
+  "sponsorPill": {
+    "message": "후원"
+  },
+  "sponsorPillTooltip": {
+    "message": "일회성 또는 월간 후원이 가능합니다. 월 $$5부터 README에 이름이 올라갑니다."
+  },
+  "tabsLabel": {
+    "message": "섹션"
+  },
+  "settingsTab": {
+    "message": "설정"
+  },
+  "freeGamesTab": {
+    "message": "무료 게임"
+  },
+  "claimedTab": {
+    "message": "받은 게임"
+  },
+  "claimedEmpty": {
+    "message": "확장 프로그램이 받은 게임이 여기에 표시됩니다."
+  },
+  "claimedSearchLabel": {
+    "message": "받은 게임 검색"
+  },
+  "claimedSearchEmpty": {
+    "message": "일치하는 받은 게임이 없습니다."
+  },
+  "claimedOlderNote": {
+    "message": "4.3 버전 이전에 받은 게임은 없을 수 있습니다."
+  },
+  "claimedExport": {
+    "message": "CSV 내보내기"
+  },
+  "autoClaimSwitch": {
+    "message": "자동 받기"
+  },
+  "autoCheckSwitch": {
+    "message": "자동 확인"
+  },
+  "autoClaimPaused": {
+    "message": "일시 중지됨"
+  },
+  "claimNowButton": {
+    "message": "지금 받기"
+  },
+  "claimNowButtonBusy": {
+    "message": "받는 중…"
+  },
+  "checkNowButton": {
+    "message": "지금 확인"
+  },
+  "checkNowButtonBusy": {
+    "message": "확인 중…"
+  },
+  "listOnlySwitch": {
+    "message": "목록만 표시하고 받지 않기"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "새 게임 알림"
+  },
+  "freeGamesPageLink": {
+    "message": "모든 무료 게임 보기"
+  },
+  "notificationsRequestFailed": {
+    "message": "브라우저가 이 확장 프로그램의 알림 표시를 허용하지 않았습니다. 브라우저 확장 프로그램 설정에서 허용한 뒤 다시 시도하세요."
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "새 무료 게임 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "새 무료 게임 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "확인"
+  },
+  "scheduleAtLabel": {
+    "message": "시간"
+  },
+  "scheduleFrequencyTooltip": {
+    "message": "Epic의 다음 무료 게임이 나오는 즉시에도 확인합니다."
+  },
+  "scheduleHourTooltip": {
+    "message": "그날의 확인은 이 시간까지 기다립니다. 그때 브라우저가 닫혀 있으면 그날 다시 열 때 실행됩니다."
+  },
+  "scheduleAnyTime": {
+    "message": "언제든"
+  },
+  "frequencyBrowserStart": {
+    "message": "브라우저 시작 시"
+  },
+  "frequencyHourly": {
+    "message": "매시간"
+  },
+  "frequencyEvery6Hours": {
+    "message": "6시간마다"
+  },
+  "frequencyEvery12Hours": {
+    "message": "12시간마다"
+  },
+  "frequencyDaily": {
+    "message": "매일"
+  },
+  "storesLabel": {
+    "message": "스토어"
+  },
+  "loginLoggedIn": {
+    "message": "로그인됨"
+  },
+  "loginLoggedInTooltip": {
+    "message": "마지막으로 받을 때 로그인되어 있었습니다"
+  },
+  "loginLogIn": {
+    "message": "로그인"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: 로그인되어 있지 않습니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "epicSignOutHint": {
+    "message": "Epic이 계속 로그아웃합니다."
+  },
+  "epicAccountSelect": {
+    "message": "자동으로 로그인"
+  },
+  "epicAccountSelectTip": {
+    "message": "Epic이 로그아웃하면 확장 프로그램이 Epic 로그인 페이지를 열어 Epic이 기억하는 계정을 선택합니다. 비밀번호를 입력하지는 않습니다. 여러 개가 있으면 거기서 마지막으로 선택한 계정을 고릅니다."
+  },
+  "epicAccountSelectOn": {
+    "message": "자동 로그인이 켜져 있습니다. Epic이 비밀번호나 캡차를 요구하면 직접 로그인하세요."
+  },
+  "epicSignOutHintLink": {
+    "message": "왜인가요?"
+  },
+  "loginSignedOutTooltip": {
+    "message": "마지막 확인 때 로그인되어 있지 않아 무료 게임을 받을 수 없습니다. 클릭하여 로그인하세요."
+  },
+  "loginUncheckedTooltip": {
+    "message": "아직 확인하지 않았습니다. 클릭하여 로그인하세요."
+  },
+  "primeNoMembership": {
+    "message": "Prime 없음"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "로그인되어 있지만 이 Amazon 계정에는 Prime 멤버십이 없어 Prime Gaming 혜택을 받을 수 없습니다."
+  },
+  "healthNetwork": {
+    "message": "스토어에 연결할 수 없음"
+  },
+  "healthChanged": {
+    "message": "스토어가 변경됨"
+  },
+  "healthCaptcha": {
+    "message": "캡차 필요"
+  },
+  "healthAction": {
+    "message": "사용자 조치 필요"
+  },
+  "healthUnfinished": {
+    "message": "받기 미완료"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": { "content": "$1", "example": "Epic's checkout didn't finish; it's retried tomorrow" },
+      "time": { "content": "$2", "example": "11/14/2026, 9:30:00 AM" }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "문제 보기"
+  },
+  "healthNetworkHelp": {
+    "message": "여러 번 시도해도 확장 프로그램이 $STORE$에 연결하지 못했습니다. 대개 저절로 해결됩니다. 계속되면 이 브라우저에서 $STORE$가 열리는지, VPN이나 DNS 필터, 광고 차단기가 막고 있지 않은지 확인하세요.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$가 확장 프로그램이 알아보지 못하는 방식으로 응답했습니다. 스토어가 바뀐 것 같습니다. 확장 프로그램 업데이트가 필요하니 신고해 주세요.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$가 열린 탭에서 캡차를 풀어 달라고 합니다. 거기서 풀면 받기가 자동으로 완료됩니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$가 먼저 게임 페이지에서 나이 확인이나 보안 확인 통과 같은 조치를 요구합니다. 열린 탭에서 완료하면 받기가 자동으로 끝나고, 완료한 뒤 \"다시 시도\"를 눌러도 됩니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "$STORE$에서 게임이 추가되기 전에 받기가 중단됐습니다. 다시 시도를 누르거나 다음 확인 때 다시 시도합니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$에서 게임이 추가되기 전에 받기가 중단됐습니다. \"지금 받기\"를 누르거나 다음 확인 때 다시 시도합니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$가 먼저 게임 페이지에서 나이 확인이나 보안 확인 통과 같은 조치를 요구합니다. 열린 탭에서 완료하면 받기가 자동으로 끝나고, 완료한 뒤 게임 카드에서 받기를 눌러도 됩니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "$STORE$에서 게임이 추가되기 전에 받기가 중단됐습니다. 다시 시도하려면 게임 카드에서 받기를 누르세요.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "reportProblem": {
+    "message": "이 문제 신고"
+  },
+  "reportProblemFooter": {
+    "message": "문제 신고"
+  },
+  "dialogClose": {
+    "message": "닫기"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "무료 게임 페이지에서 \"Get\" 버튼을 찾지 못했습니다"
+  },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic이 당분간 이 계정에 무료 게임을 더 추가하지 않습니다. 다시 시도하기 전에 24시간 기다리세요."
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Epic 결제가 끝나지 않았습니다. 내일 다시 시도합니다"
+  },
+  "healthNotFree": {
+    "message": "무료가 아님"
+  },
+  "healthNotFreeHelp": {
+    "message": "확장 프로그램이 무료로 표시한 게임이 $STORE$ 결제 화면에서는 유료로 나와 주문하지 않았습니다. 그 게임은 나중에 다시 시도합니다.",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic 결제 화면에 가격이 표시되어 주문하지 않았습니다"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "확장 프로그램이 Epic 결제 화면의 가격을 확인하지 못해 주문하지 않았습니다. 내일 다시 시도합니다"
+  },
+  "healthEpicCaptcha": {
+    "message": "받기를 마치려면 Epic이 열린 탭에서 캡차를 풀어 달라고 합니다"
+  },
+  "healthEpicGate": {
+    "message": "Epic이 게임 페이지에서 생년월일 같은 정보를 확인해 달라고 합니다"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic이 게임 페이지 대신 보안 확인(\"사람인지 확인\")을 표시했습니다"
+  },
+  "healthFabSecurityCheck": {
+    "message": "Fab의 브라우저 확인이 끝나지 않았습니다."
+  },
+  "healthFabActionHelp": {
+    "message": "Fab은 응답하기 전에 브라우저를 확인합니다. 탭에서 fab.com을 열어 확인이 끝날 때까지 기다린 뒤 \"지금 받기\"를 누르세요."
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab은 응답하기 전에 브라우저를 확인합니다. 탭에서 fab.com을 열어 확인이 끝날 때까지 기다린 뒤 \"지금 확인\"을 누르세요."
+  },
+  "healthPrimeLinkAccount": {
+    "message": "이 스토어 계정이 아직 Amazon과 연결되지 않았습니다."
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon이 먼저 게임 스토어 계정 연결을 요구합니다. Amazon에서 게임 페이지를 열어 계정을 연결한 뒤 \"지금 받기\"를 누르세요."
+  },
+  "healthFabTerms": {
+    "message": "Fab 라이선스 계약을 아직 수락하지 않았습니다."
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab이 먼저 라이선스 계약 수락을 요구합니다. fab.com에서 무료 에셋을 라이브러리에 추가하고 Fab이 표시하는 계약을 수락한 뒤 \"지금 받기\"를 누르세요."
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab이 먼저 라이선스 계약 수락을 요구합니다. fab.com에서 무료 에셋을 라이브러리에 추가하고 Fab이 표시하는 계약을 수락한 뒤 에셋 카드에서 받기를 누르세요."
+  },
+  "healthOpenFab": {
+    "message": "fab.com 열기"
+  },
+  "steamMinRatingLabel": {
+    "message": "최소 평가"
+  },
+  "steamMinRatingTooltip": {
+    "message": "긍정 평가 비율이 이보다 낮은 무료 Steam 게임은 건너뜁니다."
+  },
+  "steamMinRatingAny": {
+    "message": "제한 없음"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "80" },
+      "rating": { "content": "$2", "example": "Very Positive" }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (사용자 지정)",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "73" }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "매우 긍정적"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "대체로 긍정적"
+  },
+  "steamRatingMixed": {
+    "message": "복합적"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "대체로 부정적"
+  },
+  "epicSalesTip": {
+    "message": "Epic 자체 무료 게임 외에도, 퍼블리셔가 기간 한정으로 무료로 푸는 유료 게임도 받습니다. 대부분 작고 잘 알려지지 않은 게임입니다."
+  },
+  "epicSales": {
+    "message": "100% 할인 중인 다른 게임"
+  },
+  "epicAndroid": {
+    "message": "Android 게임"
+  },
+  "epicIos": {
+    "message": "iOS 게임 (EU 전용)"
+  },
+  "fabAssets": {
+    "message": "Fab 에셋"
+  },
+  "fabLicense": {
+    "message": "라이선스"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
+  "accessRequestFailed": {
+    "message": "브라우저가 이 확장 프로그램의 $SITE$ 사용을 허용하지 않았습니다. 브라우저 확장 프로그램 설정에서 해당 사이트에 대한 확장 프로그램을 허용한 뒤 다시 시도하세요.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "store.epicgames.com" }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: 캡차를 풀면 받기가 자동으로 완료됩니다."
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: 이 페이지가 요구하는 조치를 완료하면 받기가 자동으로 끝납니다."
+  },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: 받기가 자동으로 진행 중입니다. 클릭할 필요가 없습니다."
+  },
+  "captchaTabTitle": {
+    "message": "캡차"
+  },
+  "healthReportIfRepeats": {
+    "message": "계속 발생하나요?"
+  },
+  "healthReportIt": {
+    "message": "신고"
+  },
+  "healthRetry": {
+    "message": "다시 시도"
+  },
+  "healthDismiss": {
+    "message": "닫기"
+  },
+  "indieGalaWheel": {
+    "message": "행운의 바퀴"
+  },
+  "indieGalaLastPrize": {
+    "message": "마지막 상품: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": { "content": "$1", "example": "50 Galasilver" },
+      "date": { "content": "$2", "example": "11/14/2026" }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Steam 키 활성화됨: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": { "content": "$1", "example": "Some Game" },
+      "date": { "content": "$2", "example": "11/14/2026" }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "이미 보유한 Steam 키: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": { "content": "$1", "example": "Some Game" },
+      "date": { "content": "$2", "example": "11/14/2026" }
+    }
+  },
+  "siteAccessNotice": {
+    "message": "확장 프로그램이 무료 게임을 찾고 받을 수 있도록 $STORES$ 접근을 허용하세요.",
+    "placeholders": {
+      "stores": { "content": "$1", "example": "Epic Games, Steam" }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon이 $HOST$(으)로 보냅니다. Prime Gaming 게임을 받을 수 있도록 $BUTTON$.",
+    "placeholders": {
+      "host": { "content": "$1", "example": "luna.amazon.de" },
+      "button": { "content": "$2", "example": "Allow access" }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "접근 허용"
+  },
+  "primeClaimOffersFor": {
+    "message": "혜택을 받을 대상:"
+  },
+  "primePickAtLeastOne": {
+    "message": "하나 이상 선택하세요. 그렇지 않으면 아무것도 받지 않습니다."
+  },
+  "legacyEmailLabel": {
+    "message": "Legacy Games 이메일"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "유효한 이메일이 아닙니다. 코드는 직접 완료할 수 있도록 미리 입력됩니다."
+  },
+  "legacyEmailHint": {
+    "message": "코드가 이 이메일로 전송됩니다(뉴스레터 아님). 각 코드를 직접 완료하려면 비워 두세요."
+  },
+  "gamesEmpty": {
+    "message": "현재 무료 게임이 없습니다."
+  },
+  "gamesFilterEmpty": {
+    "message": "이 필터와 일치하는 게임이 없습니다."
+  },
+  "platformFilterLabel": {
+    "message": "플랫폼별 필터"
+  },
+  "comingNextTitle": {
+    "message": "곧 출시 ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "gameHideButton": {
+    "message": "숨기기"
+  },
+  "gameUnhideButton": {
+    "message": "표시"
+  },
+  "hiddenTitle": {
+    "message": "숨김 ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "숨긴 게임도 받습니다."
+  },
+  "gameClaimedPrime": {
+    "message": "받음"
+  },
+  "gameInLibrary": {
+    "message": "라이브러리에 있음"
+  },
+  "gameOpenButton": {
+    "message": "열기"
+  },
+  "gameClaimButton": {
+    "message": "받기"
+  },
+  "gameClaimStarted": {
+    "message": "시작됨"
+  },
+  "gameFreeUntil": {
+    "message": "$DATE$까지 무료",
+    "placeholders": {
+      "date": { "content": "$1", "example": "Nov 13" }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "$DATE$부터",
+    "placeholders": {
+      "date": { "content": "$1", "example": "Nov 13" }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": { "content": "$1", "example": "Nov 13" },
+      "end": { "content": "$2", "example": "Nov 20" }
+    }
+  },
+  "pendingTitle": {
+    "message": "직접 등록 필요"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": { "content": "$1", "example": "GOG" }
+    }
+  },
+  "pendingCopy": {
+    "message": "복사"
+  },
+  "pendingCopied": {
+    "message": "복사됨"
+  },
+  "pendingActivate": {
+    "message": "활성화"
+  },
+  "pendingTryAgain": {
+    "message": "다시 시도"
+  },
+  "pendingDismiss": {
+    "message": "닫기"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam에서 키가 유효하지 않다고 합니다"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam에서 다른 계정이 이미 이 키를 사용했다고 합니다"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "활성화가 많아 Steam이 잠시 쉬라고 합니다. 나중에 다시 시도하세요"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam에서 이 게임은 해당 국가에서 판매되지 않는다고 합니다"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam에서 먼저 다른 게임이 필요하다고 합니다"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Steam에 로그인하여 활성화하세요"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam이 활성화하지 않았습니다"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Steam 활성화가 끝나지 않았습니다"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "바퀴에서 당첨됐지만 선물이 아직 G. Giveaway에 표시되지 않았습니다"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "선물 페이지가 열리지 않았습니다"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "선물 페이지에 키가 표시되지 않았습니다"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Steam 키가 아닙니다. IndieGala가 안내하는 곳에서 등록하세요"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala가 키를 표시하지 않았습니다"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "키를 읽지 못했습니다. IndieGala에 있습니다."
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "IndieGala에서 열기"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "코드를 읽지 못했습니다. Amazon 페이지에 있습니다."
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Amazon에서 열기"
+  },
+  "reviewPromptTitle": {
+    "message": "Free Game Claimer가 마음에 드시나요?"
+  },
+  "reviewPromptBody_one": {
+    "message": "게임 $COUNT$개를 받아 드렸습니다. 짧은 평가가 다른 게이머들이 이 확장 프로그램을 찾는 데 도움이 됩니다.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "게임 $COUNT$개를 받아 드렸습니다. 짧은 평가가 다른 게이머들이 이 확장 프로그램을 찾는 데 도움이 됩니다.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "5" }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "평가하기"
+  },
+  "promptNotNow": {
+    "message": "나중에"
+  },
+  "reviewPromptReport": {
+    "message": "작동하지 않나요? 신고"
+  },
+  "sponsorCardTitle_one": {
+    "message": "게임 $COUNT$개를 받아 드렸습니다",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "게임 $COUNT$개를 받아 드렸습니다",
+    "placeholders": {
+      "count": { "content": "$1", "example": "20" }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "무료이며 여가 시간에 만들었습니다. 스토어가 바뀔 때 후원이 계속 운영되게 합니다. 일회성 또는 월간 후원이 가능합니다."
+  },
+  "sponsorCardButton": {
+    "message": "후원"
+  },
+  "footerContact": {
+    "message": "연락처"
+  },
+  "badgeUpdated": {
+    "message": "신규"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$의 새 기능",
+    "placeholders": {
+      "version": { "content": "$1", "example": "4.0" }
+    }
+  },
+  "whatsNewFabAssets": {
+    "message": "Fab 무료 에셋 받기: Epic Games 아래에서 \"$SETTING$\"을 켜세요.",
+    "placeholders": {
+      "setting": { "content": "$1", "example": "Fab assets" }
+    }
+  },
+  "whatsNewHideGames": {
+    "message": "보고 싶지 않은 게임을 숨기세요. 그래도 받습니다."
+  },
+  "whatsNewDismiss": {
+    "message": "읽은 뒤 스토어 경고를 닫으세요."
+  },
+  "whatsNewGotIt": {
+    "message": "확인"
+  },
+  "whatsNewReadMore": {
+    "message": "자세히 보기"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer 작동 방식"
+  },
+  "welcomeText": {
+    "message": "이 브라우저에서 로그인한 스토어 계정으로 무료 게임을 받습니다. 이미 로그인되어 있으면 할 일이 없습니다."
+  },
+  "welcomeFirstClaimAt": {
+    "message": "첫 받기 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "첫 받기 내일 $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "첫 받기가 곧 시작됩니다"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "첫 받기 진행 중…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "자동 받기가 꺼져 있습니다. 받으려면 지금 받기를 누르세요."
+  },
+  "welcomeGotIt": {
+    "message": "확인"
+  },
+  "welcomeHowItWorks": {
+    "message": "작동 방식"
+  },
+  "skipRulesTitle": {
+    "message": "게임 건너뛰기"
+  },
+  "steamTip": {
+    "message": "기간 한정 100% 할인 중인 유료 게임만 받습니다. 상시 무료 게임, 데모, DLC는 받지 않습니다."
+  },
+  "skipRulesTip": {
+    "message": "여기서 선택한 항목과 일치하는 무료 Steam 게임은 자동으로 받지 않습니다. 무료 게임 탭에서는 여전히 받을 수 있습니다."
+  },
+  "skipRulesOn": {
+    "message": "켜짐"
+  },
+  "skipRulesOff": {
+    "message": "꺼짐"
+  },
+  "skipAiDisclosed": {
+    "message": "생성형 AI 공개"
+  },
+  "skipMature": {
+    "message": "성인 콘텐츠"
+  },
+  "skipTagsLabel": {
+    "message": "태그:"
+  },
+  "skipTagHorror": {
+    "message": "공포"
+  },
+  "skipTagAnime": {
+    "message": "애니메이션"
+  },
+  "skipTagVisualNovel": {
+    "message": "비주얼 노벨"
+  },
+  "skipTagDatingSim": {
+    "message": "연애 시뮬레이션"
+  },
+  "skipTagEarlyAccess": {
+    "message": "앞서 해보기"
+  },
+  "skipTagCasual": {
+    "message": "캐주얼"
+  },
+  "skipTagPuzzle": {
+    "message": "퍼즐"
+  },
+  "skipTagSimulation": {
+    "message": "시뮬레이션"
+  },
+  "skipTagStrategy": {
+    "message": "전략"
+  },
+  "skipTagSports": {
+    "message": "스포츠"
+  },
+  "skipTagRacing": {
+    "message": "레이싱"
+  },
+  "skipTagShooter": {
+    "message": "슈팅"
+  },
+  "skipTagSurvival": {
+    "message": "생존"
+  },
+  "skipTagMmo": {
+    "message": "대규모 멀티플레이어"
+  },
+  "gameSkipped": {
+    "message": "건너뜀: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "mature content" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI 공개"
+  },
+  "skipReasonMature": {
+    "message": "성인 콘텐츠"
+  },
+  "skipReasonRating": {
+    "message": "평가"
+  }
+}
