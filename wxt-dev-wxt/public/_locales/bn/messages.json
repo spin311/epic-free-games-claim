@@ -1,0 +1,927 @@
+{
+  "extName": {
+    "message": "Free Game Claimer: Epic, Steam, GOG, Prime"
+  },
+  "extDescription": {
+    "message": "Epic Games Store, Steam, GOG, IndieGala ও Prime Gaming থেকে স্বয়ংক্রিয়ভাবে ফ্রি গেম ক্লেইম করুন। শুধু সাইন ইন থাকুন।"
+  },
+  "extActionTitle": {
+    "message": "Free Game Claimer"
+  },
+  "catalogLocale": {
+    "message": "bn"
+  },
+  "headerClaimedCount_one": {
+    "message": "$COUNT$টি গেম ক্লেইম করা হয়েছে",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "headerClaimedCount_other": {
+    "message": "$COUNT$টি গেম ক্লেইম করা হয়েছে",
+    "placeholders": {
+      "count": { "content": "$1", "example": "47" }
+    }
+  },
+  "headerClaimingStatus": {
+    "message": "ক্লেইম করা হচ্ছে…"
+  },
+  "headerClaimingProgress": {
+    "message": "$TOTAL$টির মধ্যে $CURRENT$ নম্বরটি ক্লেইম করা হচ্ছে",
+    "placeholders": {
+      "current": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "headerNextEpicGame": {
+    "message": "পরের Epic গেম $TIME$ পরে",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "3:40"
+      }
+    }
+  },
+  "headerNextEpicGameTip": {
+    "message": "৫ মিনিটে ৩টির বেশি ক্লেইমের পর Epic প্রায়ই ক্যাপচা চায়, তাই পরেরটি অপেক্ষা করে।"
+  },
+  "lastCheckJustNow": {
+    "message": "এইমাত্র যাচাই করা হয়েছে"
+  },
+  "lastCheckToday": {
+    "message": "$TIME$-এ যাচাই করা হয়েছে",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "14:05"
+      }
+    }
+  },
+  "lastCheckEarlier": {
+    "message": "$DATE$-এ যাচাই করা হয়েছে",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 11, 14:05"
+      }
+    }
+  },
+  "newGamesCount_one": {
+    "message": "$COUNT$টি নতুন গেম",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesCount_other": {
+    "message": "$COUNT$টি নতুন গেম",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "newGamesNone": {
+    "message": "নতুন কোনো গেম নেই"
+  },
+  "lastCheckSummary": {
+    "message": "$CHECKED$, $FOUND$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "found": {
+        "content": "$2",
+        "example": "2 new games"
+      }
+    }
+  },
+  "checkTimesSummary": {
+    "message": "$CHECKED$, $NEXT$",
+    "placeholders": {
+      "checked": {
+        "content": "$1",
+        "example": "Checked at 14:05"
+      },
+      "next": {
+        "content": "$2",
+        "example": "next at 20:05"
+      }
+    }
+  },
+  "nextCheckToday": {
+    "message": "পরেরটি $TIME$-এ",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "20:05"
+      }
+    }
+  },
+  "nextCheckLater": {
+    "message": "পরেরটি $DATE$-এ",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Dec 20, 08:00"
+      }
+    }
+  },
+  "nextCheckBrowserStart": {
+    "message": "পরেরটি ব্রাউজার চালু হলে"
+  },
+  "nextCheckSoon": {
+    "message": "পরের যাচাই শীঘ্রই"
+  },
+  "gameNewTag": {
+    "message": "নতুন"
+  },
+  "sponsorPill": {
+    "message": "দান করুন"
+  },
+  "sponsorPillTooltip": {
+    "message": "একবারে বা প্রতি মাসে দান করুন। মাসে $$5 থেকে আপনার নাম README-তে থাকবে।"
+  },
+  "tabsLabel": {
+    "message": "বিভাগ"
+  },
+  "settingsTab": {
+    "message": "সেটিংস"
+  },
+  "freeGamesTab": {
+    "message": "ফ্রি গেম"
+  },
+  "claimedTab": {
+    "message": "ক্লেইম করা"
+  },
+  "claimedEmpty": {
+    "message": "এক্সটেনশন যেসব গেম ক্লেইম করবে সেগুলো এখানে দেখা যাবে।"
+  },
+  "claimedSearchLabel": {
+    "message": "ক্লেইম করা গেম খুঁজুন"
+  },
+  "claimedSearchEmpty": {
+    "message": "ক্লেইম করা কোনো গেম মেলেনি।"
+  },
+  "claimedOlderNote": {
+    "message": "৪.৩ সংস্করণের আগে ক্লেইম করা গেম নাও থাকতে পারে।"
+  },
+  "claimedExport": {
+    "message": "CSV রপ্তানি করুন"
+  },
+  "autoClaimSwitch": {
+    "message": "স্বয়ংক্রিয় ক্লেইম"
+  },
+  "autoCheckSwitch": {
+    "message": "স্বয়ংক্রিয় যাচাই"
+  },
+  "autoClaimPaused": {
+    "message": "বিরতি দেওয়া"
+  },
+  "claimNowButton": {
+    "message": "এখনই ক্লেইম করুন"
+  },
+  "claimNowButtonBusy": {
+    "message": "ক্লেইম করা হচ্ছে…"
+  },
+  "checkNowButton": {
+    "message": "এখনই যাচাই করুন"
+  },
+  "checkNowButtonBusy": {
+    "message": "যাচাই করা হচ্ছে…"
+  },
+  "listOnlySwitch": {
+    "message": "শুধু তালিকা করুন, ক্লেইম করবেন না"
+  },
+  "notifyNewGamesSwitch": {
+    "message": "নতুন গেম সম্পর্কে জানান"
+  },
+  "freeGamesPageLink": {
+    "message": "সব ফ্রি গেম দেখুন"
+  },
+  "notificationsRequestFailed": {
+    "message": "ব্রাউজার এই এক্সটেনশনকে বিজ্ঞপ্তি দেখাতে দেয়নি। ব্রাউজারের এক্সটেনশন সেটিংসে অনুমতি দিয়ে আবার চেষ্টা করুন।"
+  },
+  "newGamesNoticeTitle_one": {
+    "message": "$COUNT$টি নতুন ফ্রি গেম",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "newGamesNoticeTitle_other": {
+    "message": "$COUNT$টি নতুন ফ্রি গেম",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleCheckLabel": {
+    "message": "যাচাই"
+  },
+  "scheduleAtLabel": {
+    "message": "সময়"
+  },
+  "scheduleFrequencyTooltip": {
+    "message": "Epic-এর পরের ফ্রি গেম বের হওয়ার সঙ্গে সঙ্গেও যাচাই করে।"
+  },
+  "scheduleHourTooltip": {
+    "message": "দিনের যাচাই এই ঘণ্টা পর্যন্ত অপেক্ষা করে; তখন ব্রাউজার বন্ধ থাকলে সেদিন আবার খুললেই এটি চলবে।"
+  },
+  "scheduleAnyTime": {
+    "message": "যেকোনো সময়"
+  },
+  "frequencyBrowserStart": {
+    "message": "ব্রাউজার চালু হলে"
+  },
+  "frequencyHourly": {
+    "message": "প্রতি ঘণ্টায়"
+  },
+  "frequencyEvery6Hours": {
+    "message": "প্রতি ৬ ঘণ্টায়"
+  },
+  "frequencyEvery12Hours": {
+    "message": "প্রতি ১২ ঘণ্টায়"
+  },
+  "frequencyDaily": {
+    "message": "প্রতিদিন"
+  },
+  "storesLabel": {
+    "message": "স্টোর"
+  },
+  "loginLoggedIn": {
+    "message": "লগ ইন করা আছে"
+  },
+  "loginLoggedInTooltip": {
+    "message": "শেষ ক্লেইমের সময় সাইন ইন করা ছিল"
+  },
+  "loginLogIn": {
+    "message": "লগ ইন করুন"
+  },
+  "signedOutNotice": {
+    "message": "$STORE$: লগ ইন করা নেই।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "epicSignOutHint": {
+    "message": "Epic বারবার আপনাকে সাইন আউট করে দিচ্ছে।"
+  },
+  "epicAccountSelect": {
+    "message": "স্বয়ংক্রিয়ভাবে সাইন ইন করুন"
+  },
+  "epicAccountSelectTip": {
+    "message": "Epic আপনাকে সাইন আউট করলে এক্সটেনশন Epic-এর সাইন-ইন পৃষ্ঠা খুলে Epic-এর মনে রাখা অ্যাকাউন্টটি বেছে নেয়। এটি কখনো পাসওয়ার্ড দেয় না। একাধিক থাকলে সেখানে শেষবার বেছে নেওয়াটিই বেছে নেয়।"
+  },
+  "epicAccountSelectOn": {
+    "message": "স্বয়ংক্রিয় সাইন-ইন চালু আছে। Epic পাসওয়ার্ড বা ক্যাপচা চাইলে নিজে সাইন ইন করুন।"
+  },
+  "epicSignOutHintLink": {
+    "message": "কেন?"
+  },
+  "loginSignedOutTooltip": {
+    "message": "শেষ যাচাইয়ে সাইন ইন করা ছিল না, তাই ফ্রি গেম ক্লেইম করা যাচ্ছে না। লগ ইন করতে ক্লিক করুন।"
+  },
+  "loginUncheckedTooltip": {
+    "message": "এখনো যাচাই করা হয়নি। লগ ইন করতে ক্লিক করুন।"
+  },
+  "primeNoMembership": {
+    "message": "Prime নেই"
+  },
+  "primeNoMembershipTooltip": {
+    "message": "সাইন ইন করা আছে, কিন্তু এই Amazon অ্যাকাউন্টে Prime সদস্যতা নেই, তাই Prime Gaming অফার ক্লেইম করা যাচ্ছে না।"
+  },
+  "healthNetwork": {
+    "message": "স্টোরে পৌঁছানো যাচ্ছে না"
+  },
+  "healthChanged": {
+    "message": "স্টোর বদলে গেছে"
+  },
+  "healthCaptcha": {
+    "message": "ক্যাপচা প্রয়োজন"
+  },
+  "healthAction": {
+    "message": "আপনাকে প্রয়োজন"
+  },
+  "healthUnfinished": {
+    "message": "ক্লেইম অসম্পূর্ণ"
+  },
+  "healthTooltip": {
+    "message": "$DETAIL$ ($TIME$)",
+    "placeholders": {
+      "detail": { "content": "$1", "example": "Epic's checkout didn't finish; it's retried tomorrow" },
+      "time": { "content": "$2", "example": "11/14/2026, 9:30:00 AM" }
+    }
+  },
+  "healthOpenDetails": {
+    "message": "সমস্যাটি দেখুন"
+  },
+  "healthNetworkHelp": {
+    "message": "বারবার চেষ্টার পরও এক্সটেনশন $STORE$-এর সঙ্গে সংযোগ করতে পারেনি। এটি প্রায়ই নিজে থেকেই ঠিক হয়ে যায়। বারবার হলে $STORE$ এই ব্রাউজারে খোলে কি না দেখুন, এবং VPN, DNS ফিল্টার বা বিজ্ঞাপন ব্লকার এটি আটকাচ্ছে কি না যাচাই করুন।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthChangedHelp": {
+    "message": "$STORE$ এমনভাবে সাড়া দিয়েছে যা এক্সটেনশন চিনতে পারেনি, তাই স্টোরটি সম্ভবত বদলে গেছে। এক্সটেনশনটির হালনাগাদ প্রয়োজন: অনুগ্রহ করে এটি জানান।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthCaptchaHelp": {
+    "message": "$STORE$ চায় তার খোলা ট্যাবে একটি ক্যাপচা সমাধান করা হোক। সেখানে সমাধান করলেই ক্লেইম নিজে থেকে শেষ হবে।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthActionHelp": {
+    "message": "$STORE$ চায় আপনি আগে কোনো গেমের পৃষ্ঠায় কিছু করুন, যেমন বয়স নিশ্চিত করা বা নিরাপত্তা যাচাই পার করা। খোলা ট্যাবে তা করলেই ক্লেইম নিজে থেকে শেষ হবে, অথবা করার পর \"আবার চেষ্টা করুন\" চাপুন।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthUnfinishedHelp": {
+    "message": "$STORE$-এ একটি ক্লেইম গেম যোগ হওয়ার আগেই থেমে গেছে। আবার চেষ্টা করুন চাপুন, নইলে পরেরবার আবার চেষ্টা করা হবে।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthFabUnfinishedHelp": {
+    "message": "$STORE$-এ একটি ক্লেইম গেম যোগ হওয়ার আগেই থেমে গেছে। \"এখনই ক্লেইম করুন\" চাপুন, নইলে পরেরবার আবার চেষ্টা করা হবে।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthActionHelpListOnly": {
+    "message": "$STORE$ চায় আপনি আগে কোনো গেমের পৃষ্ঠায় কিছু করুন, যেমন বয়স নিশ্চিত করা বা নিরাপত্তা যাচাই পার করা। খোলা ট্যাবে তা করলেই ক্লেইম নিজে থেকে শেষ হবে, অথবা করার পর গেমের কার্ডে ক্লেইম করুন চাপুন।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthUnfinishedHelpListOnly": {
+    "message": "$STORE$-এ একটি ক্লেইম গেম যোগ হওয়ার আগেই থেমে গেছে। আবার চেষ্টা করতে গেমের কার্ডে ক্লেইম করুন চাপুন।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "reportProblem": {
+    "message": "এই সমস্যাটি জানান"
+  },
+  "reportProblemFooter": {
+    "message": "সমস্যা জানান"
+  },
+  "dialogClose": {
+    "message": "বন্ধ করুন"
+  },
+  "healthEpicGetButtonMissing": {
+    "message": "ফ্রি গেমের পৃষ্ঠায় \"Get\" বোতামটি পাওয়া যায়নি"
+  },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic আপাতত এই অ্যাকাউন্টে আর ফ্রি গেম যোগ করবে না। আবার চেষ্টার আগে ২৪ ঘণ্টা অপেক্ষা করুন।"
+  },
+  "healthEpicCheckoutUnfinished": {
+    "message": "Epic-এর চেকআউট শেষ হয়নি; আগামীকাল আবার চেষ্টা করা হবে"
+  },
+  "healthNotFree": {
+    "message": "আপনার জন্য ফ্রি নয়"
+  },
+  "healthNotFreeHelp": {
+    "message": "এক্সটেনশন যে গেমটিকে ফ্রি হিসেবে দেখিয়েছিল, $STORE$-এর চেকআউটে তার দাম দেখা গেছে, তাই এক্সটেনশন কোনো অর্ডার দেয়নি। পরে সেই গেমটি আবার চেষ্টা করা হবে।",
+    "placeholders": {
+      "store": { "content": "$1", "example": "Epic Games" }
+    }
+  },
+  "healthEpicNotFree": {
+    "message": "Epic-এর চেকআউটে দাম দেখা গেছে, তাই কোনো অর্ডার দেওয়া হয়নি"
+  },
+  "healthEpicOrderUnchecked": {
+    "message": "এক্সটেনশন Epic-এর চেকআউটে দাম যাচাই করতে পারেনি, তাই কোনো অর্ডার দেওয়া হয়নি; আগামীকাল আবার চেষ্টা করা হবে"
+  },
+  "healthEpicCaptcha": {
+    "message": "ক্লেইম শেষ করতে Epic চায় তার খোলা ট্যাবে একটি ক্যাপচা সমাধান করা হোক"
+  },
+  "healthEpicGate": {
+    "message": "Epic চায় আপনি গেমের পৃষ্ঠায় কিছু নিশ্চিত করুন, যেমন আপনার জন্মতারিখ"
+  },
+  "healthEpicSecurityCheck": {
+    "message": "Epic গেমের পৃষ্ঠার বদলে একটি নিরাপত্তা যাচাই (\"আপনি মানুষ তা যাচাই করুন\") দেখিয়েছে"
+  },
+  "healthFabSecurityCheck": {
+    "message": "Fab-এর ব্রাউজার যাচাই শেষ হয়নি।"
+  },
+  "healthFabActionHelp": {
+    "message": "Fab সাড়া দেওয়ার আগে কিছু ব্রাউজার যাচাই করে। একটি ট্যাবে fab.com খুলুন, যাচাই শেষ হতে দিন, তারপর \"এখনই ক্লেইম করুন\" চাপুন।"
+  },
+  "healthFabActionHelpListOnly": {
+    "message": "Fab সাড়া দেওয়ার আগে কিছু ব্রাউজার যাচাই করে। একটি ট্যাবে fab.com খুলুন, যাচাই শেষ হতে দিন, তারপর \"এখনই যাচাই করুন\" চাপুন।"
+  },
+  "healthPrimeLinkAccount": {
+    "message": "এই স্টোরের অ্যাকাউন্ট এখনো Amazon-এর সঙ্গে যুক্ত নয়।"
+  },
+  "healthPrimeLinkHelp": {
+    "message": "Amazon আগে গেমের স্টোর অ্যাকাউন্ট যুক্ত করতে চায়। Amazon-এ গেমের পৃষ্ঠা খুলে সেখানে অ্যাকাউন্ট যুক্ত করুন, তারপর \"এখনই ক্লেইম করুন\" চাপুন।"
+  },
+  "healthFabTerms": {
+    "message": "Fab-এর লাইসেন্স চুক্তি এখনো গ্রহণ করা হয়নি।"
+  },
+  "healthFabTermsHelp": {
+    "message": "Fab চায় আপনি আগে তার লাইসেন্স চুক্তি গ্রহণ করুন। fab.com-এ একটি ফ্রি অ্যাসেট আপনার লাইব্রেরিতে যোগ করুন, Fab যে চুক্তি দেখায় তা গ্রহণ করুন, তারপর \"এখনই ক্লেইম করুন\" চাপুন।"
+  },
+  "healthFabTermsHelpListOnly": {
+    "message": "Fab চায় আপনি আগে তার লাইসেন্স চুক্তি গ্রহণ করুন। fab.com-এ একটি ফ্রি অ্যাসেট আপনার লাইব্রেরিতে যোগ করুন, Fab যে চুক্তি দেখায় তা গ্রহণ করুন, তারপর অ্যাসেটের কার্ডে ক্লেইম করুন চাপুন।"
+  },
+  "healthOpenFab": {
+    "message": "fab.com খুলুন"
+  },
+  "steamMinRatingLabel": {
+    "message": "সর্বনিম্ন রেটিং"
+  },
+  "steamMinRatingTooltip": {
+    "message": "যেসব ফ্রি Steam গেমের রিভিউ এর চেয়ে কম ইতিবাচক, সেগুলো এড়িয়ে যান।"
+  },
+  "steamMinRatingAny": {
+    "message": "যেকোনো"
+  },
+  "steamMinRatingOption": {
+    "message": "$PERCENT$%+ ($RATING$)",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "80" },
+      "rating": { "content": "$2", "example": "Very Positive" }
+    }
+  },
+  "steamMinRatingCustom": {
+    "message": "$PERCENT$%+ (কাস্টম)",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "73" }
+    }
+  },
+  "steamRatingVeryPositive": {
+    "message": "খুবই ইতিবাচক"
+  },
+  "steamRatingMostlyPositive": {
+    "message": "বেশিরভাগই ইতিবাচক"
+  },
+  "steamRatingMixed": {
+    "message": "মিশ্র"
+  },
+  "steamRatingMostlyNegative": {
+    "message": "বেশিরভাগই নেতিবাচক"
+  },
+  "epicSalesTip": {
+    "message": "Epic-এর নিজের ফ্রি গেমের পাশাপাশি, প্রকাশকরা সীমিত সময়ের জন্য যেসব পেইড গেম ফ্রি করেন সেগুলোও ক্লেইম করে। অনেকগুলোই ছোট, কম পরিচিত গেম।"
+  },
+  "epicSales": {
+    "message": "১০০% ছাড়ে অন্য গেম"
+  },
+  "epicAndroid": {
+    "message": "Android গেম"
+  },
+  "epicIos": {
+    "message": "iOS গেম (শুধু EU)"
+  },
+  "fabAssets": {
+    "message": "Fab অ্যাসেট"
+  },
+  "fabLicense": {
+    "message": "লাইসেন্স"
+  },
+  "fabLicenseProfessional": {
+    "message": "Professional"
+  },
+  "fabLicensePersonal": {
+    "message": "Personal"
+  },
+  "accessRequestFailed": {
+    "message": "ব্রাউজার এই এক্সটেনশনকে $SITE$ ব্যবহার করতে দেয়নি। ব্রাউজারের এক্সটেনশন সেটিংসে সেই সাইটে এক্সটেনশনটিকে অনুমতি দিয়ে আবার চেষ্টা করুন।",
+    "placeholders": {
+      "site": { "content": "$1", "example": "store.epicgames.com" }
+    }
+  },
+  "captchaNotice": {
+    "message": "Free Game Claimer: ক্যাপচাটি সমাধান করুন, ক্লেইম নিজে থেকেই শেষ হবে।"
+  },
+  "epicActionNotice": {
+    "message": "Free Game Claimer: এই পৃষ্ঠা যা চায় তা করুন, ক্লেইম নিজে থেকেই শেষ হবে।"
+  },
+  "epicTurnNotice": {
+    "message": "Free Game Claimer: ক্লেইম নিজে থেকেই এগিয়ে যাচ্ছে। কিছুতে ক্লিক করার দরকার নেই।"
+  },
+  "captchaTabTitle": {
+    "message": "ক্যাপচা"
+  },
+  "healthReportIfRepeats": {
+    "message": "বারবার হচ্ছে?"
+  },
+  "healthReportIt": {
+    "message": "জানান"
+  },
+  "healthRetry": {
+    "message": "আবার চেষ্টা করুন"
+  },
+  "healthDismiss": {
+    "message": "খারিজ করুন"
+  },
+  "indieGalaWheel": {
+    "message": "ভাগ্যের চাকা"
+  },
+  "indieGalaLastPrize": {
+    "message": "শেষ পুরস্কার: $PRIZE$ ($DATE$)",
+    "placeholders": {
+      "prize": { "content": "$1", "example": "50 Galasilver" },
+      "date": { "content": "$2", "example": "11/14/2026" }
+    }
+  },
+  "indieGalaSteamKeyActivated": {
+    "message": "Steam কী সক্রিয় করা হয়েছে: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": { "content": "$1", "example": "Some Game" },
+      "date": { "content": "$2", "example": "11/14/2026" }
+    }
+  },
+  "indieGalaSteamKeyOwned": {
+    "message": "Steam কী আগে থেকেই আছে: $GAME$ ($DATE$)",
+    "placeholders": {
+      "game": { "content": "$1", "example": "Some Game" },
+      "date": { "content": "$2", "example": "11/14/2026" }
+    }
+  },
+  "siteAccessNotice": {
+    "message": "$STORES$-এ অ্যাক্সেসের অনুমতি দিন যাতে এক্সটেনশন সেখানে ফ্রি গেম খুঁজে ক্লেইম করতে পারে।",
+    "placeholders": {
+      "stores": { "content": "$1", "example": "Epic Games, Steam" }
+    }
+  },
+  "primeRegionalAccess": {
+    "message": "Amazon আপনাকে $HOST$-এ পাঠায়। সেখানে Prime Gaming গেম ক্লেইম করা যাওয়ার জন্য $BUTTON$।",
+    "placeholders": {
+      "host": { "content": "$1", "example": "luna.amazon.de" },
+      "button": { "content": "$2", "example": "Allow access" }
+    }
+  },
+  "primeRegionalAccessButton": {
+    "message": "অ্যাক্সেসের অনুমতি দিন"
+  },
+  "primeClaimOffersFor": {
+    "message": "যেসবের জন্য অফার ক্লেইম করা হবে:"
+  },
+  "primePickAtLeastOne": {
+    "message": "অন্তত একটি বেছে নিন, নইলে কিছুই ক্লেইম করা হবে না।"
+  },
+  "legacyEmailLabel": {
+    "message": "Legacy Games ইমেল"
+  },
+  "legacyEmailPlaceholder": {
+    "message": "you@example.com"
+  },
+  "legacyEmailInvalid": {
+    "message": "বৈধ ইমেল নয়: কোডগুলো আপনার শেষ করার জন্য পূরণ করে দেওয়া হবে।"
+  },
+  "legacyEmailHint": {
+    "message": "কোড এই ইমেলে যাবে (কোনো নিউজলেটার নয়)। প্রতিটি নিজে শেষ করতে খালি রাখুন।"
+  },
+  "gamesEmpty": {
+    "message": "এখন কোনো ফ্রি গেম নেই।"
+  },
+  "gamesFilterEmpty": {
+    "message": "এই ফিল্টারের সঙ্গে কোনো গেম মেলে না।"
+  },
+  "platformFilterLabel": {
+    "message": "প্ল্যাটফর্ম অনুযায়ী ফিল্টার করুন"
+  },
+  "comingNextTitle": {
+    "message": "এরপর আসছে ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "gameHideButton": {
+    "message": "লুকান"
+  },
+  "gameUnhideButton": {
+    "message": "দেখান"
+  },
+  "hiddenTitle": {
+    "message": "লুকানো ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "hiddenTip": {
+    "message": "লুকানো গেমও ক্লেইম করা হয়।"
+  },
+  "gameClaimedPrime": {
+    "message": "ক্লেইম করা হয়েছে"
+  },
+  "gameInLibrary": {
+    "message": "লাইব্রেরিতে আছে"
+  },
+  "gameOpenButton": {
+    "message": "খুলুন"
+  },
+  "gameClaimButton": {
+    "message": "ক্লেইম করুন"
+  },
+  "gameClaimStarted": {
+    "message": "শুরু হয়েছে"
+  },
+  "gameFreeUntil": {
+    "message": "$DATE$ পর্যন্ত ফ্রি",
+    "placeholders": {
+      "date": { "content": "$1", "example": "Nov 13" }
+    }
+  },
+  "gameFreeFrom": {
+    "message": "$DATE$ থেকে",
+    "placeholders": {
+      "date": { "content": "$1", "example": "Nov 13" }
+    }
+  },
+  "gameDateRange": {
+    "message": "$START$ – $END$",
+    "placeholders": {
+      "start": { "content": "$1", "example": "Nov 13" },
+      "end": { "content": "$2", "example": "Nov 20" }
+    }
+  },
+  "pendingTitle": {
+    "message": "নিজে রিডিম করা প্রয়োজন"
+  },
+  "pendingStore": {
+    "message": "($STORE$)",
+    "placeholders": {
+      "store": { "content": "$1", "example": "GOG" }
+    }
+  },
+  "pendingCopy": {
+    "message": "কপি করুন"
+  },
+  "pendingCopied": {
+    "message": "কপি হয়েছে"
+  },
+  "pendingActivate": {
+    "message": "সক্রিয় করুন"
+  },
+  "pendingTryAgain": {
+    "message": "আবার চেষ্টা করুন"
+  },
+  "pendingDismiss": {
+    "message": "খারিজ করুন"
+  },
+  "pendingReasonSteamInvalid": {
+    "message": "Steam বলছে কীটি বৈধ নয়"
+  },
+  "pendingReasonSteamUsed": {
+    "message": "Steam বলছে অন্য একটি অ্যাকাউন্ট ইতিমধ্যে এই কী ব্যবহার করেছে"
+  },
+  "pendingReasonSteamRateLimited": {
+    "message": "অনেক সক্রিয়করণের পর Steam বিরতি চায়; পরে আবার চেষ্টা করুন"
+  },
+  "pendingReasonSteamRegion": {
+    "message": "Steam বলছে এই গেম আপনার দেশে বিক্রি হয় না"
+  },
+  "pendingReasonSteamNeedsBaseGame": {
+    "message": "Steam বলছে এর জন্য আগে অন্য একটি গেম প্রয়োজন"
+  },
+  "pendingReasonSteamSignedOut": {
+    "message": "Steam-এ সাইন ইন করে এটি সক্রিয় করুন"
+  },
+  "pendingReasonSteamFailed": {
+    "message": "Steam এটি সক্রিয় করেনি"
+  },
+  "pendingReasonSteamUnfinished": {
+    "message": "Steam-এ সক্রিয়করণ শেষ হয়নি"
+  },
+  "pendingReasonGiftNotShown": {
+    "message": "চাকায় জেতা; এর উপহার এখনো G. Giveaway-তে দেখা যায়নি"
+  },
+  "pendingReasonGiftPageNotOpened": {
+    "message": "উপহারের পৃষ্ঠা খোলেনি"
+  },
+  "pendingReasonGiftNoKey": {
+    "message": "উপহারের পৃষ্ঠায় কোনো কী দেখা যায়নি"
+  },
+  "pendingReasonNotSteamKey": {
+    "message": "Steam কী নয়; IndieGala যেখানে বলে সেখানে রিডিম করুন"
+  },
+  "pendingReasonKeyNotShown": {
+    "message": "IndieGala কীটি দেখায়নি"
+  },
+  "pendingIndieGalaKeyNotRead": {
+    "message": "কী পড়া যায়নি; এটি IndieGala-তে আছে।"
+  },
+  "pendingOpenOnIndieGala": {
+    "message": "IndieGala-তে খুলুন"
+  },
+  "pendingAmazonCodeNotRead": {
+    "message": "কোড পড়া যায়নি; এটি Amazon-এর পৃষ্ঠায় আছে।"
+  },
+  "pendingOpenOnAmazon": {
+    "message": "Amazon-এ খুলুন"
+  },
+  "reviewPromptTitle": {
+    "message": "Free Game Claimer ভালো লাগছে?"
+  },
+  "reviewPromptBody_one": {
+    "message": "এটি আপনার জন্য $COUNT$টি গেম ক্লেইম করেছে। একটি ছোট রেটিং অন্য খেলোয়াড়দের এটি খুঁজে পেতে সাহায্য করে।",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "reviewPromptBody_other": {
+    "message": "এটি আপনার জন্য $COUNT$টি গেম ক্লেইম করেছে। একটি ছোট রেটিং অন্য খেলোয়াড়দের এটি খুঁজে পেতে সাহায্য করে।",
+    "placeholders": {
+      "count": { "content": "$1", "example": "5" }
+    }
+  },
+  "reviewPromptRate": {
+    "message": "রেটিং দিন"
+  },
+  "promptNotNow": {
+    "message": "এখন নয়"
+  },
+  "reviewPromptReport": {
+    "message": "কাজ করছে না? জানান"
+  },
+  "sponsorCardTitle_one": {
+    "message": "এটি আপনার জন্য $COUNT$টি গেম ক্লেইম করেছে",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "sponsorCardTitle_other": {
+    "message": "এটি আপনার জন্য $COUNT$টি গেম ক্লেইম করেছে",
+    "placeholders": {
+      "count": { "content": "$1", "example": "20" }
+    }
+  },
+  "sponsorCardBody": {
+    "message": "ফ্রি এবং আমার অবসর সময়ে তৈরি। স্টোর বদলালে দান এটি চালু রাখে। একবারে বা প্রতি মাসে দান করুন।"
+  },
+  "sponsorCardButton": {
+    "message": "দান করুন"
+  },
+  "footerContact": {
+    "message": "যোগাযোগ"
+  },
+  "badgeUpdated": {
+    "message": "নতুন"
+  },
+  "whatsNewTitle": {
+    "message": "$VERSION$-এ নতুন যা",
+    "placeholders": {
+      "version": { "content": "$1", "example": "4.0" }
+    }
+  },
+  "whatsNewFabAssets": {
+    "message": "Fab-এর ফ্রি অ্যাসেট ক্লেইম করুন: Epic Games-এর নিচে \"$SETTING$\" চালু করুন।",
+    "placeholders": {
+      "setting": { "content": "$1", "example": "Fab assets" }
+    }
+  },
+  "whatsNewHideGames": {
+    "message": "যেসব গেম দেখতে চান না লুকিয়ে রাখুন। সেগুলো তবু ক্লেইম করা হয়।"
+  },
+  "whatsNewDismiss": {
+    "message": "পড়ার পর স্টোরের সতর্কবার্তা খারিজ করুন।"
+  },
+  "whatsNewGotIt": {
+    "message": "বুঝেছি"
+  },
+  "whatsNewReadMore": {
+    "message": "আরও পড়ুন"
+  },
+  "welcomeTitle": {
+    "message": "Free Game Claimer কীভাবে কাজ করে"
+  },
+  "welcomeText": {
+    "message": "এই ব্রাউজারে আপনি যেসব স্টোর অ্যাকাউন্টে সাইন ইন করে আছেন সেগুলো দিয়ে এটি ফ্রি গেম ক্লেইম করে। আগে থেকেই সাইন ইন করা থাকলে কিছুই করতে হবে না।"
+  },
+  "welcomeFirstClaimAt": {
+    "message": "প্রথম ক্লেইম $TIME$-এ",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimTomorrow": {
+    "message": "প্রথম ক্লেইম আগামীকাল $TIME$-এ",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "10:30"
+      }
+    }
+  },
+  "welcomeFirstClaimSoon": {
+    "message": "প্রথম ক্লেইম কিছুক্ষণের মধ্যে শুরু হচ্ছে"
+  },
+  "welcomeFirstClaimRunning": {
+    "message": "প্রথম ক্লেইম চলছে…"
+  },
+  "welcomeAutoClaimOff": {
+    "message": "স্বয়ংক্রিয় ক্লেইম বন্ধ আছে: ক্লেইম করতে এখনই ক্লেইম করুন চাপুন।"
+  },
+  "welcomeGotIt": {
+    "message": "বুঝেছি"
+  },
+  "welcomeHowItWorks": {
+    "message": "কীভাবে কাজ করে"
+  },
+  "skipRulesTitle": {
+    "message": "গেম এড়িয়ে যান"
+  },
+  "steamTip": {
+    "message": "শুধু সীমিত সময়ের জন্য ১০০% ছাড়ে থাকা পেইড গেম ক্লেইম করে। সবসময় ফ্রি গেম, ডেমো ও DLC ক্লেইম করা হয় না।"
+  },
+  "skipRulesTip": {
+    "message": "এখানে বেছে নেওয়া বিষয়ের সঙ্গে মেলা ফ্রি Steam গেম স্বয়ংক্রিয়ভাবে ক্লেইম করা হয় না। ফ্রি গেম ট্যাবে সেগুলো তবু ক্লেইম করতে পারবেন।"
+  },
+  "skipRulesOn": {
+    "message": "চালু"
+  },
+  "skipRulesOff": {
+    "message": "বন্ধ"
+  },
+  "skipAiDisclosed": {
+    "message": "জেনারেটিভ AI প্রকাশ"
+  },
+  "skipMature": {
+    "message": "প্রাপ্তবয়স্কদের বিষয়বস্তু"
+  },
+  "skipTagsLabel": {
+    "message": "ট্যাগ:"
+  },
+  "skipTagHorror": {
+    "message": "Horror"
+  },
+  "skipTagAnime": {
+    "message": "Anime"
+  },
+  "skipTagVisualNovel": {
+    "message": "Visual Novel"
+  },
+  "skipTagDatingSim": {
+    "message": "Dating Sim"
+  },
+  "skipTagEarlyAccess": {
+    "message": "Early Access"
+  },
+  "skipTagCasual": {
+    "message": "Casual"
+  },
+  "skipTagPuzzle": {
+    "message": "Puzzle"
+  },
+  "skipTagSimulation": {
+    "message": "Simulation"
+  },
+  "skipTagStrategy": {
+    "message": "Strategy"
+  },
+  "skipTagSports": {
+    "message": "Sports"
+  },
+  "skipTagRacing": {
+    "message": "Racing"
+  },
+  "skipTagShooter": {
+    "message": "Shooter"
+  },
+  "skipTagSurvival": {
+    "message": "Survival"
+  },
+  "skipTagMmo": {
+    "message": "Massively Multiplayer"
+  },
+  "gameSkipped": {
+    "message": "এড়িয়ে যাওয়া হয়েছে: $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "mature content" }
+    }
+  },
+  "skipReasonAi": {
+    "message": "AI প্রকাশ"
+  },
+  "skipReasonMature": {
+    "message": "প্রাপ্তবয়স্কদের বিষয়বস্তু"
+  },
+  "skipReasonRating": {
+    "message": "রেটিং"
+  }
+}

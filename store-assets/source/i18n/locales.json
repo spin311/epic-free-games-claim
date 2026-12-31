@@ -66,6 +66,9 @@
     },
     "id": {
       "tag": "id"
+    },
+    "bn": {
+      "tag": "bn"
     }
   },
   "skipReasons": {
