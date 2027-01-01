@@ -42,6 +42,13 @@ const SIGN_IN_CHECKS: Partial<Record<AppPlatform, { url: string; action?: string
     [Platforms.PrimeGaming]: { url: LUNA_CLAIMS_URL, action: "getFreeGames" },
 };
 
+// Luna's own page hides its login in a menu and looks like a shop. The form is opened from where that page ends up,
+// which is a country's own Amazon site for some visitors: a login on another one doesn't count there.
+const PRIME_LOGIN_FORM = { from: "/claims/home", path: "/mobile/login" };
+
+// GOG's address is its home page, and the fragment opens the login on it.
+const loginUrl = (platform: AppPlatform): string => storeLoginUrl(platform, null) + (platform === Platforms.GOG ? "#openlogin" : "");
+
 export function claimConfig(staticScripts: readonly StaticScript[]) {
     const matchesOf = (script: string): string[] => {
         const declared = staticScripts.find(({ js }) => js.includes(`content-scripts/${script}.js`));
@@ -64,7 +71,8 @@ export function claimConfig(staticScripts: readonly StaticScript[]) {
             script: SCRIPTS[platform],
             matches: matchesOf(SCRIPTS[platform]),
             sites: SITES[platform],
-            loginUrl: storeLoginUrl(platform, null),
+            loginUrl: loginUrl(platform),
+            loginForm: platform === Platforms.PrimeGaming ? PRIME_LOGIN_FORM : null,
             loginStateKey: LOGIN_STATE_KEYS[platform],
             signInCheck: SIGN_IN_CHECKS[platform] ?? null,
         })),

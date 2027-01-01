@@ -12,6 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.net.URI
+import java.net.URLEncoder
 
 /** Follows a sign-in until the store's page script sees the session. */
 class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
@@ -21,6 +22,8 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
     val status: StateFlow<Status> = state.asStateFlow()
     private val checks = Channel<Unit>(Channel.CONFLATED)
     private var hasSeenLogin = false
+    private var formOrigin: String? = null
+    private var isUserCheck = false
 
     /** Returns once signed in. */
     suspend fun run() {
@@ -30,15 +33,32 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
                 null -> if (state.value == Status.CHECKING) state.value = Status.NOT_SEEN
                 is PageEvent.LoginState -> if (event.platform == store.platform) {
                     if (event.isSignedIn) return awaitMembership()
-                    if (state.value == Status.CHECKING) state.value = Status.NOT_SEEN
+                    if (state.value == Status.CHECKING) {
+                        state.value = Status.NOT_SEEN
+                        if (isUserCheck) formOrigin?.let(::openForm)
+                    }
+                    isUserCheck = false
                 }
                 is PageEvent.Loaded -> if (hasLeftLogin(event)) check()
-                is PageEvent.Ready -> store.signInCheck?.action?.let { page.send(ask(it)) }
+                is PageEvent.Ready -> ready(event.url)
                 is PageEvent.Message -> page.reply(event.id)
                 is PageEvent.Broken -> state.value = Status.NOT_SEEN
                 is PageEvent.PrimeMembership, PageEvent.SkipPressed -> Unit
             }
         }
+    }
+
+    private fun ready(url: String) {
+        val form = store.loginForm
+        if (form != null && pathOf(url) == form.path) return
+        if (form != null && formOrigin == null && pathOf(url) == form.from) return openForm(originOf(url))
+        store.signInCheck?.action?.let { page.send(ask(it)) }
+    }
+
+    private fun openForm(origin: String) {
+        val form = store.loginForm ?: return
+        formOrigin = origin
+        page.open(store, "$origin${form.path}?returnTo=" + URLEncoder.encode("$origin${form.from}?signedIn=true", "UTF-8"))
     }
 
     // Asked to check, a store that doesn't answer mustn't leave the screen checking for ever.
@@ -65,6 +85,7 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
     /** The user says they are signed in: look where the store's script can see it. */
     fun check() {
         state.value = Status.CHECKING
+        isUserCheck = true
         page.open(store, store.signInCheck?.url ?: store.loginUrl)
         checks.trySend(Unit)
     }
@@ -83,6 +104,8 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
         put("target", "content")
         put("action", action)
     }
+
+    private fun originOf(url: String): String = url.split("/").take(3).joinToString("/")
 
     private fun pathOf(url: String): String? = runCatching { URI(url).path.trimEnd('/') }.getOrNull()
 

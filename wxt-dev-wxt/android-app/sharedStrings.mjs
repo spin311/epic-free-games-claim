@@ -13,6 +13,7 @@ export const SHARED_STRINGS = {
   notify_new_games: 'notifyNewGamesSwitch',
   logged_in: 'loginLoggedIn',
   log_in: 'loginLogIn',
+  not_logged_in: 'signedOutNotice',
   problem_network: 'healthNetwork',
   problem_changed: 'healthChanged',
   try_again: 'healthRetry',

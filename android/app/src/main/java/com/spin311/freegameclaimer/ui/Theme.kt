@@ -13,6 +13,8 @@ val Header = Color(0xFF18191B)
 val Muted = Color(0xFFA4A6AB)
 val Warn = Color(0xFFF0AD4E)
 private val Brand = Color(0xFF60EA67)
+/** The brand green for what is on, but can't work yet. */
+val BrandFaded = Color(0xFF3C7D40)
 private val Text = Color(0xFFECECEC)
 private val Background = Color(0xFF1F2023)
 private val Surface = Color(0xFF2A2B2F)

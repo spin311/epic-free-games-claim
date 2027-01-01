@@ -96,6 +96,8 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     val unskipped = claimable.filter { state.skipReason(it) == null }
     val pickedNow = claimable.filter { it.id in picked }
 
+    val signedOut = state.storesOn.filter { needsLogin(it, state, status.canClaim, ClaimFeature::claimsOn) }
+
     val currentIds = games.filterNot(Game::future).map(Game::id)
     LaunchedEffect(currentIds) {
         if (currentIds.isNotEmpty()) actions.update { it.withSeen(currentIds) }
@@ -107,6 +109,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
         isClaimed = game.id in state.claimed,
         isUnavailable = state.isUnavailable(game),
         canClaim = game in claimable,
+        needsLogin = game.platform in signedOut,
         isPicked = game.id in picked,
         isHidden = game.id in state.hidden,
         skipReason = state.skipReason(game),
@@ -146,6 +149,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                 }
                 if (newerVersion != null) item(key = "update") { Column(Modifier.padding(top = 12.dp)) { UpdateCard(newerVersion, actions) } }
                 if (isHeld) item(key = "power saving") { Column(Modifier.padding(top = 12.dp)) { ListCard { PowerSavingNote() } } }
+                if (signedOut.isNotEmpty()) item(key = "login") { Column(Modifier.padding(top = 12.dp)) { LoginNote(signedOut, actions) } }
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {
                     EmptyNote(state, games, onReset = {

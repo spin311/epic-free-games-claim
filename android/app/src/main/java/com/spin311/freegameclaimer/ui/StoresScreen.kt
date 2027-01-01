@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -98,11 +99,27 @@ fun StoreRow(platform: String, state: AppState, canClaim: Boolean, actions: AppA
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).heightIn(min = 52.dp).clickable { actions.turnStore(platform, !isOn, needsLogin) }, Arrangement.Center) {
             Text(platform, style = MaterialTheme.typography.titleSmall)
-            if (status != null) Text(status, color = Muted, style = MaterialTheme.typography.bodyMedium)
+            if (isOn && needsLogin) Text(stringResource(R.string.login_needed), color = Warn, style = MaterialTheme.typography.bodyMedium)
+            else if (status != null) Text(status, color = Muted, style = MaterialTheme.typography.bodyMedium)
         }
         if (isOn && needsLogin) TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }
-        Switch(isOn, { actions.turnStore(platform, it, needsLogin) }, Modifier.semantics { contentDescription = platform })
+        Switch(
+            isOn, { actions.turnStore(platform, it, needsLogin) }, Modifier.semantics { contentDescription = platform },
+            colors = if (needsLogin) SwitchDefaults.colors(checkedTrackColor = BrandFaded, checkedThumbColor = Muted) else SwitchDefaults.colors(),
+        )
     }
+}
+
+/** Above the games: the stores that are on, and where nothing can be claimed until the user logs in. */
+@Composable
+fun LoginNote(platforms: List<String>, actions: AppActions) = ListCard {
+    platforms.forEach { platform ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.not_logged_in, shortStoreName(platform)), Modifier.weight(1f), color = Warn, style = MaterialTheme.typography.bodyMedium)
+            TextButton({ actions.signIn(platform) }) { Text(stringResource(R.string.log_in)) }
+        }
+    }
+    Text(stringResource(R.string.login_needed_why), color = Muted, style = MaterialTheme.typography.bodySmall)
 }
 
 fun needsLogin(platform: String, state: AppState, canClaim: Boolean, claimsOn: (String) -> Boolean): Boolean =

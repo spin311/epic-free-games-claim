@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -51,6 +52,7 @@ data class CardState(
     val isClaimed: Boolean = false,
     val isUnavailable: Boolean = false,
     val canClaim: Boolean = false,
+    val needsLogin: Boolean = false,
     val isPicked: Boolean = false,
     val isHidden: Boolean = false,
     val skipReason: SkipReason? = null,
@@ -117,7 +119,8 @@ private fun CardButtons(game: Game, card: CardState, onPick: (Boolean) -> Unit, 
         }
         val padding = PaddingValues(horizontal = 16.dp)
         OutlinedButton({ actions.openGame(game) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.open)) }
-        if (card.canClaim) Button({ actions.claim(listOf(game.id)) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(stringResource(R.string.claim)) }
+        val colors = if (card.needsLogin) ButtonDefaults.buttonColors(BrandFaded, MaterialTheme.colorScheme.onSurface) else ButtonDefaults.buttonColors()
+        if (card.canClaim) Button({ actions.claim(listOf(game.id)) }, shape = MaterialTheme.shapes.small, colors = colors, contentPadding = padding) { Text(stringResource(R.string.claim)) }
     }
 }
 

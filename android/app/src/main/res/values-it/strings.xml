@@ -73,5 +73,7 @@
     <string name="update_available">È disponibile la versione %1$s</string>
     <string name="update_open">Tocca per aprire la pagina di download.</string>
     <string name="channel_updates">Aggiornamenti dell\'app</string>
+    <string name="login_needed">Accesso non effettuato, impossibile riscattare</string>
+    <string name="login_needed_why">Accedi per permettere all\'app di riscattare i giochi di questi store.</string>
     <string name="power_saving">Il risparmio energetico è attivo. Può bloccare i riscatti quando l\'app è chiusa. Per evitarlo, scegli \"Senza limitazioni\" per la batteria dell\'app.</string>
 </resources>

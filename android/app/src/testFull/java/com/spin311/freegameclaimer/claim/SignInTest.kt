@@ -45,6 +45,32 @@ class SignInTest {
         assertEquals("getFreeGames", page.sent.single()["action"]?.jsonPrimitive?.content)
     }
 
+    @Test fun `opens the login form on the site the country's visitors land on, and again after a check in vain`() = runTest {
+        val form = "https://luna.amazon.de/mobile/login?returnTo=https%3A%2F%2Fluna.amazon.de%2Fclaims%2Fhome%3FsignedIn%3Dtrue"
+        var isSignedIn = false
+        val page = page { url, _ -> ready(if (url == form) url else "https://luna.amazon.de/claims/home") }
+        page.onSend = { login(Platforms.PRIME, isSignedIn) }
+        val store = testConfig.store(Platforms.PRIME).copy(
+            loginForm = LoginForm("/claims/home", "/mobile/login"),
+            signInCheck = SignInCheck("https://luna.amazon.com/claims/home", "getFreeGames"),
+        )
+        val signIn = SignIn(store, page)
+        val job = launch { signIn.run() }
+        runCurrent()
+        assertEquals(form, page.opened.last().first)
+        assertEquals("the form isn't asked about the session", 0, page.sent.size)
+        signIn.check()
+        runCurrent()
+        assertEquals(SignIn.Status.NOT_SEEN, signIn.status.value)
+        assertEquals(form, page.opened.last().first)
+        isSignedIn = true
+        page.ready("https://luna.amazon.de/")
+        runCurrent()
+        page.events.trySend(PageEvent.PrimeMembership(true))
+        runCurrent()
+        assertTrue(job.isCompleted)
+    }
+
     @Test fun `checks another site once the login page is left`() = runTest {
         val store = testConfig.store(Platforms.INDIEGALA).copy(signInCheck = SignInCheck("https://freebies.indiegala.example/"), loginUrl = "https://www.indiegala.example/login")
         val page = page { url, visit -> if (visit == 1) loadedWithoutScript(url) else login(Platforms.INDIEGALA, true) }

@@ -35,6 +35,7 @@ data class StoreConfig(
     val loginUrl: String,
     val loginStateKey: String,
     val signInCheck: SignInCheck? = null,
+    val loginForm: LoginForm? = null,
 ) {
     /** For WebView's bridge and scripts, which take origins and no paths. */
     val origins: Set<String> get() = matches.map { it.split("/").take(3).joinToString("/") }.toSet()
@@ -43,6 +44,10 @@ data class StoreConfig(
         Regex(pattern.split("*").joinToString(".*") { Regex.escape(it) }).matches(url)
     }
 }
+
+/** A login the store's own page hides: once [from] is open, [path] on the same host shows it. */
+@Serializable
+data class LoginForm(val from: String, val path: String)
 
 /** Where the store's script can read the session after signing in, and the message that makes it, if it needs one. */
 @Serializable
