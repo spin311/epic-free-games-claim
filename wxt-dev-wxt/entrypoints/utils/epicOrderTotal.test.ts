@@ -236,8 +236,16 @@ describe('readOrder', () => {
       expect(read(free(row('Total', '$0.00'))).kind).toBe('free');
     });
 
-    it('ignores a total row it cannot read', () => {
-      expect(read(free(row('Total', '—'))).kind).toBe('free');
+    it.each(['', '—', 'Loading', '$0.00 / $4.99'])('waits for unreadable Total %j without reporting a paid amount', amount => {
+      expect(read(free(row('Total', amount)))).toEqual({kind: 'notYet', paidLabel: null, paidTotal: null});
+    });
+
+    it('rechecks when an amount becomes unreadable just before the click', () => {
+      const doc = page(free(row('Total', '$0.00')));
+      const order = readOrder([doc], labels);
+      if (order.kind !== 'free') throw new Error('Expected the initial zero checkout');
+      doc.querySelector('.row span:last-child')!.textContent = 'Loading';
+      expect(isStillFreeOrder([doc], order.button, labels)).toBe(false);
     });
 
     it('is not free on a total that costs something', () => {
@@ -271,8 +279,8 @@ describe('readOrder', () => {
       expect(read(summary([['Total', '$0.00']]) + summary([['Total', '$5.99']]))).toMatchObject({ kind: 'notYet', paidTotal: '$5.99' });
     });
 
-    it('ignores a total row holding more than one amount', () => {
-      expect(read(free('<div><span>Total</span><span>$4.99</span><span>$0.00</span></div>')).kind).toBe('free');
+    it('waits on a total row holding more than one amount', () => {
+      expect(read(free('<div><span>Total</span><span>$4.99</span><span>$0.00</span></div>')).kind).toBe('notYet');
     });
 
     // Epic's checkout opens in en-US, where a currency has a sign or its code. Three francs and the
@@ -286,13 +294,13 @@ describe('readOrder', () => {
     });
 
     // Only an amount beside a currency sign or code, or with cents, is a price.
-    it('takes no number without a currency for a price', () => {
-      expect(read(free(row('Total', 'Level 99'))).kind).toBe('free');
+    it('waits on a total with unrelated text', () => {
+      expect(read(free(row('Total', 'Level 99'))).kind).toBe('notYet');
     });
 
     // The total's amount not rendered yet, its label alone in a wrapper: the row beside it is no total.
     it.each(['Subtotal', 'VAT', 'Tax', 'Fee'])('does not take the %s row for a total whose amount is missing', (label) => {
-      expect(read(free(`<section><div><span>${label}</span><span>€5.99</span></div><div><div><span>Total</span></div></div></section>`)).kind).toBe('free');
+      expect(read(free(`<section><div><span>${label}</span><span>€5.99</span></div><div><div><span>Total</span></div></div></section>`)).kind).toBe('notYet');
     });
   });
 });
