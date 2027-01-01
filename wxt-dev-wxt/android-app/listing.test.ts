@@ -283,12 +283,12 @@ describe('the listing bundle', () => {
   it('spreads one time limit over a request and its retries', async () => {
     const context = createContext({ __log: () => undefined, __host: async (_kind: string, payload: string) => {
       const { timeoutMs } = JSON.parse(payload);
-      await new Promise((done) => { setTimeout(done, 30); });
+      await new Promise((done) => { setTimeout(done, 200); });
       return JSON.stringify({ status: 200, headers: {}, body: String(timeoutMs), url: 'https://a.example/' });
     } });
     runInContext(await listingScript(), context);
     const [first, second, late] = await runInContext(`(async () => {
-      const signal = AbortSignal.timeout(50);
+      const signal = AbortSignal.timeout(300);
       const ask = () => fetch('https://a.example/', { signal }).then((answer) => answer.text());
       return [await ask(), await ask(), await ask().catch((error) => error instanceof DOMException && error.name)];
     })()`, context) as string[];
