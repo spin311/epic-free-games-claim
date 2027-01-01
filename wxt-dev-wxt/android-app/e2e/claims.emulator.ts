@@ -141,6 +141,12 @@ describe('GOG', () => {
     expect(store.claims).toBe(1);
   });
 
+  it('marks a giveaway the account already has as claimed', async (test) => {
+    const { store, app } = await claimWith(test, 'owned');
+    expect(await app.results()).toContain('Claimed');
+    expect(store.claims).toBe(0);
+  });
+
   it('claims nothing signed out, and says so', async (test) => {
     const { store, app } = await claimWith(test, 'signedOut');
     expect(await app.results()).toContain('Not logged in');

@@ -118,14 +118,17 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
 
     Scaffold(
         topBar = {
-            val text = query
-            if (text != null) SearchBar(text, { query = it }, { query = null })
-            else FgcTopBar(stringResource(R.string.app_name)) {
-                if (state.codes.isNotEmpty()) TextButton(openCodes) { Text(stringResource(R.string.codes)) }
-                IconButton({ query = "" }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) }
-                IconButton({ isFiltering = true }) {
-                    Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filter), tint = if (filter.isNarrowed) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            Column {
+                val text = query
+                if (text != null) SearchBar(text, { query = it }, { query = null })
+                else FgcTopBar(stringResource(R.string.app_name)) {
+                    if (state.codes.isNotEmpty()) TextButton(openCodes) { Text(stringResource(R.string.codes)) }
+                    IconButton({ query = "" }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) }
+                    IconButton({ isFiltering = true }) {
+                        Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filter), tint = if (filter.isNarrowed) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                    }
                 }
+                if (isHeld) PowerSavingBar()
             }
         },
         bottomBar = {
@@ -148,7 +151,6 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                     item(key = "claiming") { Text(stringResource(R.string.claiming_game, title), Modifier.padding(top = 12.dp), MaterialTheme.colorScheme.primary) }
                 }
                 if (newerVersion != null) item(key = "update") { Column(Modifier.padding(top = 12.dp)) { UpdateCard(newerVersion, actions) } }
-                if (isHeld) item(key = "power saving") { Column(Modifier.padding(top = 12.dp)) { ListCard { PowerSavingNote() } } }
                 if (signedOut.isNotEmpty()) item(key = "login") { Column(Modifier.padding(top = 12.dp)) { LoginNote(signedOut, actions) } }
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {

@@ -76,4 +76,5 @@
     <string name="login_needed">Nie zalogowano, nie można odebrać gier</string>
     <string name="login_needed_why">Zaloguj się, aby aplikacja mogła odbierać gry z tych sklepów.</string>
     <string name="power_saving">Oszczędzanie baterii jest włączone. Może zatrzymać odbieranie gier, gdy aplikacja jest zamknięta. Aby temu zapobiec, ustaw baterię aplikacji na „Bez ograniczeń”.</string>
+    <string name="power_saving_short">Oszczędzanie baterii może zatrzymać odbieranie gier w tle.</string>
 </resources>

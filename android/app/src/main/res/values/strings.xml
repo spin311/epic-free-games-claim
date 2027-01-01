@@ -77,4 +77,5 @@
     <string name="login_needed">Not logged in, can\'t claim</string>
     <string name="login_needed_why">Log in so the app can claim these stores\' games.</string>
     <string name="power_saving">Power saving is on. It can stop claims while the app is closed. To prevent that, set Battery to \"Unrestricted\" in the app\'s settings.</string>
+    <string name="power_saving_short">Power saving can stop background claims.</string>
 </resources>

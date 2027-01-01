@@ -142,6 +142,14 @@ export default defineContentScript({
             await closeCurrentTab();
         }
 
+        async function reportAlreadyClaimed() {
+            try {
+                await browser.runtime.sendMessage({target: "background", action: "gogAlreadyClaimed"});
+            } catch (error: unknown) {
+                console.warn("[gog] couldn't mark the giveaway claimed:", error);
+            }
+        }
+
         async function claimCurrentGiveaway() {
             await waitForPageLoad();
 
@@ -155,6 +163,7 @@ export default defineContentScript({
             await recordLoginState(Platforms.GOG, true);
             // "already-claimed" is not a new game, so it doesn't raise the counter.
             if (outcome === "claimed") await reportClaimConfirmed({platform: Platforms.GOG});
+            if (outcome === "already-claimed") await reportAlreadyClaimed();
             await closeCurrentTab();
         }
     },

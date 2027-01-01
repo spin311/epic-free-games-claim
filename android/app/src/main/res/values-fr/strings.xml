@@ -76,4 +76,5 @@
     <string name="login_needed">Non connecté, récupération impossible</string>
     <string name="login_needed_why">Connectez-vous pour que l\'application puisse récupérer les jeux de ces boutiques.</string>
     <string name="power_saving">L\'économiseur de batterie est activé. Il peut bloquer les récupérations quand l\'application est fermée. Pour l\'éviter, choisissez « Sans restriction » pour la batterie de l\'application.</string>
+    <string name="power_saving_short">L\'économiseur de batterie peut bloquer les récupérations en arrière-plan.</string>
 </resources>

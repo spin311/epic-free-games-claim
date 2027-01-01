@@ -76,4 +76,5 @@
     <string name="login_needed">Accesso non effettuato, impossibile riscattare</string>
     <string name="login_needed_why">Accedi per permettere all\'app di riscattare i giochi di questi store.</string>
     <string name="power_saving">Il risparmio energetico è attivo. Può bloccare i riscatti quando l\'app è chiusa. Per evitarlo, scegli \"Senza limitazioni\" per la batteria dell\'app.</string>
+    <string name="power_saving_short">Il risparmio energetico può bloccare i riscatti in background.</string>
 </resources>

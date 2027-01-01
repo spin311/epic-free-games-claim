@@ -44,7 +44,7 @@ interface Presence {
 }
 
 // A store's page may only say what its own script does: any script on the page can use the bridge.
-private val STORE_OF_ACTION = mapOf("epic" to Platforms.EPIC, "steam" to Platforms.STEAM, "indieGala" to Platforms.INDIEGALA, "pendingRedemption" to Platforms.PRIME, "prime" to Platforms.PRIME)
+private val STORE_OF_ACTION = mapOf("epic" to Platforms.EPIC, "steam" to Platforms.STEAM, "indieGala" to Platforms.INDIEGALA, "gog" to Platforms.GOG, "pendingRedemption" to Platforms.PRIME, "prime" to Platforms.PRIME)
 
 /** One item's claim, from opening its page to the script's last word. Answers the script as the extension's background does. */
 class PageClaim(
@@ -195,7 +195,7 @@ class PageClaim(
         if (owner != null && owner != item.platform) return page.reply(message.id, response)
         when (message.action) {
             "closeTab" -> onScriptEnd()
-            "epicClaimed" -> onClaimed(item.games)
+            "epicClaimed", "gogAlreadyClaimed" -> onClaimed(item.games)
             "claimConfirmed" -> {
                 val games = gamesNamed(message.data.text("title"))
                 onClaimed(games)

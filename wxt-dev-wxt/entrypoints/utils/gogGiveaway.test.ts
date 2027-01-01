@@ -276,6 +276,17 @@ describe('claimGiveaway', () => {
     await expect(claimGiveaway(fetchImpl)).resolves.toBe('already-claimed');
   });
 
+  it('asks GOG whether the account has the giveaway after a 409 or a lost answer', async () => {
+    const answers = (claim: () => Promise<Response>, isClaimed: boolean) => vi.fn((url: string) =>
+      url === GOG_CLAIM_URL ? claim() : Promise.resolve(response(200, { isClaimed }))) as unknown as typeof fetch;
+    const conflict = () => Promise.resolve(response(409, {}));
+    const lost = () => Promise.reject(new TypeError('Failed to fetch'));
+
+    await expect(claimGiveaway(answers(conflict, true))).resolves.toBe('already-claimed');
+    await expect(claimGiveaway(answers(lost, true))).resolves.toBe('already-claimed');
+    await expect(claimGiveaway(answers(conflict, false))).resolves.toBe('failed');
+  });
+
   it('reports unauthorized on 401', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
 

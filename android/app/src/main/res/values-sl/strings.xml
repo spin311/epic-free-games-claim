@@ -76,4 +76,5 @@
     <string name="login_needed">Niste prijavljeni, prevzem ni mogoč</string>
     <string name="login_needed_why">Prijavite se, da lahko aplikacija prevzame igre teh trgovin.</string>
     <string name="power_saving">Varčevanje z energijo je vklopljeno. Ko je aplikacija zaprta, lahko ustavi prevzeme. Da to preprečite, v nastavitvah aplikacije pod Baterija izberite »Neomejeno«.</string>
+    <string name="power_saving_short">Varčevanje z energijo lahko ustavi prevzeme v ozadju.</string>
 </resources>

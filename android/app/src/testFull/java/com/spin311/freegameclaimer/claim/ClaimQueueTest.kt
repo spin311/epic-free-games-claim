@@ -322,6 +322,13 @@ class ClaimQueueTest {
         assertTrue(records.gained.isEmpty())
     }
 
+    @Test fun `a GOG giveaway the account already had is claimed`() = runTest {
+        val giveaway = gameOn(Platforms.GOG, "giveaway")
+        queue(page { url, _ -> ready(url); say("gogAlreadyClaimed"); say("closeTab") }, giveaway).run()
+        assertEquals(listOf(giveaway.id), records.claimed)
+        assertTrue(records.gained.isEmpty())
+    }
+
     @Test fun `a confirmed claim stays one, and is saved before the page closes`() = runTest {
         val page = page { url, _ ->
             ready(url)
