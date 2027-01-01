@@ -73,4 +73,5 @@
     <string name="update_available">A versão %1$s está disponível</string>
     <string name="update_open">Toque para abrir a página de download.</string>
     <string name="channel_updates">Atualizações do app</string>
+    <string name="power_saving">A economia de bateria está ativada. Ela pode interromper os resgates com o app fechado. Para evitar isso, escolha \"Sem restrições\" na bateria do app.</string>
 </resources>

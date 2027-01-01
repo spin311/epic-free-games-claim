@@ -73,4 +73,5 @@
     <string name="update_available">%1$s 版已推出</string>
     <string name="update_open">輕觸即可開啟下載頁面。</string>
     <string name="channel_updates">應用程式更新</string>
+    <string name="power_saving">省電模式已開啟，應用程式關閉後可能無法領取遊戲。如要避免，請在應用程式設定的電池選項中選取「無限制」。</string>
 </resources>

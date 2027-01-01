@@ -73,4 +73,5 @@
     <string name="update_available">Đã có phiên bản %1$s</string>
     <string name="update_open">Nhấn để mở trang tải xuống.</string>
     <string name="channel_updates">Cập nhật ứng dụng</string>
+    <string name="power_saving">Chế độ tiết kiệm pin đang bật. Chế độ này có thể chặn việc nhận game khi ứng dụng đã đóng. Để tránh điều đó, hãy chọn \"Không hạn chế\" trong mục pin của ứng dụng.</string>
 </resources>

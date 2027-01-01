@@ -57,6 +57,7 @@ import com.spin311.freegameclaimer.check.UpdateCheck
 import com.spin311.freegameclaimer.check.newerVersion
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.ClaimMode
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.GameSort
 import com.spin311.freegameclaimer.data.GameTags
@@ -79,6 +80,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     var showsHidden by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val isHeld = isHeldByPowerSaving() && status.canClaim && state.claimMode == ClaimMode.BACKGROUND
     val needsUpdates = remember { UpdateCheck.isNeeded(context) }
     val newerVersion = state.newerVersion()?.takeIf { needsUpdates }
     val claimingNow by ClaimFeature.claimingNow.collectAsStateWithLifecycle()
@@ -143,6 +145,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                     item(key = "claiming") { Text(stringResource(R.string.claiming_game, title), Modifier.padding(top = 12.dp), MaterialTheme.colorScheme.primary) }
                 }
                 if (newerVersion != null) item(key = "update") { Column(Modifier.padding(top = 12.dp)) { UpdateCard(newerVersion, actions) } }
+                if (isHeld) item(key = "power saving") { Column(Modifier.padding(top = 12.dp)) { ListCard { PowerSavingNote() } } }
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {
                     EmptyNote(state, games, onReset = {

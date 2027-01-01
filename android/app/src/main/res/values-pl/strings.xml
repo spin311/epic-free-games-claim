@@ -73,4 +73,5 @@
     <string name="update_available">Dostępna jest wersja %1$s</string>
     <string name="update_open">Dotknij, aby otworzyć stronę pobierania.</string>
     <string name="channel_updates">Aktualizacje aplikacji</string>
+    <string name="power_saving">Oszczędzanie baterii jest włączone. Może zatrzymać odbieranie gier, gdy aplikacja jest zamknięta. Aby temu zapobiec, ustaw baterię aplikacji na „Bez ograniczeń”.</string>
 </resources>

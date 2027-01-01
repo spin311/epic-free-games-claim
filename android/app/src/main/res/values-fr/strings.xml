@@ -73,4 +73,5 @@
     <string name="update_available">La version %1$s est disponible</string>
     <string name="update_open">Touchez pour ouvrir la page de téléchargement.</string>
     <string name="channel_updates">Mises à jour de l\'application</string>
+    <string name="power_saving">L\'économiseur de batterie est activé. Il peut bloquer les récupérations quand l\'application est fermée. Pour l\'éviter, choisissez « Sans restriction » pour la batterie de l\'application.</string>
 </resources>

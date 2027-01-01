@@ -53,6 +53,7 @@ import com.spin311.freegameclaimer.data.ClaimMode
 @Composable
 fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs: @Composable () -> Unit) {
     val context = LocalContext.current
+    val isHeld = isHeldByPowerSaving() && state.claimMode == ClaimMode.BACKGROUND
     val needsUpdates = remember { UpdateCheck.isNeeded(context) }
     var isAllowed by remember { mutableStateOf(areNotificationsAllowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed = areNotificationsAllowed(context) }
@@ -72,6 +73,7 @@ fun SettingsScreen(state: AppState, canClaim: Boolean, actions: AppActions, tabs
                         ClaimModeRow(mode, state.claimMode == mode) { actions.update { it.withClaimMode(mode) } }
                     }
                 }
+                if (isHeld) PowerSavingNote()
             }
             if (canClaim) SkipRulesCard(state.skip) { skip -> actions.update { it.copy(skip = skip) } }
             ListCard {
@@ -153,7 +155,7 @@ private fun LinkRow(icon: Int, label: String, opensBrowser: Boolean = true, onCl
 }
 
 @Composable
-private fun LinkButton(label: String, onClick: () -> Unit) {
+fun LinkButton(label: String, onClick: () -> Unit) {
     TextButton(onClick, contentPadding = PaddingValues(0.dp)) { Text(label) }
 }
 

@@ -73,4 +73,5 @@
     <string name="update_available">La versión %1$s está disponible</string>
     <string name="update_open">Toca para abrir la página de descarga.</string>
     <string name="channel_updates">Actualizaciones de la aplicación</string>
+    <string name="power_saving">El ahorro de batería está activado. Puede detener las reclamaciones con la aplicación cerrada. Para evitarlo, elige «Sin restricciones» en la batería de la aplicación.</string>
 </resources>
