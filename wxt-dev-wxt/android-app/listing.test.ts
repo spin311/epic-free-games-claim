@@ -145,6 +145,52 @@ describe('check', () => {
     expect(await read({ [Platforms.Epic]: [sale] })).toEqual([false]);
   });
 
+  describe("with Epic's weekly game not sold in Germany", () => {
+    const blocked = (request: Request): StoreReply | null => {
+      const { hostname, pathname } = new URL(request.url);
+      if (hostname !== 'store.epicgames.com') return allStores()(request);
+      if (request.method === 'HEAD') return { headers: { 'x-egs-edge-ip-country': 'DE' }, body: '' };
+      if (pathname !== '/graphql') return { status: 404 };
+      const element = (title: string, slug: string, countriesBlacklist: string[]) => ({
+        title, offerType: 'BASE_GAME', productSlug: slug, countriesBlacklist, catalogNs: { mappings: [{ pageSlug: slug }] }, keyImages: [],
+        price: { totalPrice: { discountPrice: 0, originalPrice: 1999 } },
+      });
+      const elements = [element(EPIC_GAME.title, EPIC_GAME.slug, ['DE']), element('Sale', 'some-sale', [])];
+      return { body: JSON.stringify({ data: { Catalog: { searchStore: { elements, paging: { total: 2 } } } } }) };
+    };
+    const epicOnly = (sales: boolean) => input({ stores: [Platforms.Epic], extras: { sales, android: false, ios: false }, notified: [] });
+
+    it.each([true, false])('marks it unavailable and does not announce it, with sales on: %s', async (sales) => {
+      serve(blocked);
+      const output = await check(epicOnly(sales));
+      const games = output.lists[Platforms.Epic]!.map(({ title, unavailable, type }) => [title, unavailable, type]);
+      expect(games).toEqual([[EPIC_GAME.title, true, 'weekly'], ...(sales ? [['Sale', false, 'sales']] : [])]);
+      expect(output.newGames.map(({ title }) => title)).toEqual(sales ? ['Sale'] : []);
+      expect(output.country).toBe('DE');
+    });
+
+    it.each([
+      ['{"country":"DE","city":"Berlin"}', 'DE', true],
+      ['{"country":"Germany"}', null, false],
+      ['<html>', null, false],
+    ])('asks another page of Epic for the country when the store refuses: %s', async (body, country, unavailable) => {
+      serve((request) => {
+        if (request.method === 'HEAD') return { status: 403, body: '' };
+        return request.url === 'https://www.epicgames.com/id/api/location' ? { body } : blocked(request);
+      });
+      const output = await check(epicOnly(false));
+      expect([output.country, output.lists[Platforms.Epic]![0].unavailable]).toEqual([country, unavailable]);
+      expect(output.problems).toEqual({});
+    });
+
+    it('lists it as free, without a warning about sales the user left out, when the search fails', async () => {
+      serve((request) => request.url.endsWith('/graphql') ? { status: 400 } : blocked(request));
+      const output = await check(epicOnly(false));
+      expect(output.lists[Platforms.Epic]!.map(({ unavailable }) => unavailable)).toEqual([false]);
+      expect(output.problems).toEqual({});
+    });
+  });
+
   it('announces nothing on the first check, then only games not named before', async () => {
     serve(allStores());
     const first = await check(input({ stores: [Platforms.Steam] }));

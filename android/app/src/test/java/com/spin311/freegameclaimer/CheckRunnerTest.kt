@@ -148,6 +148,30 @@ class CheckRunnerTest {
         assertEquals(setOf("${Platforms.EPIC}|listed", "${Platforms.GOG}|down"), repository.state.value.unavailable)
     }
 
+    @Test fun `tries a region-blocked Epic game again once the phone is in another country`() = runTest {
+        val epic = "${Platforms.EPIC}|blocked"
+        val other = "${Platforms.GOG}|other"
+        suspend fun checkIn(country: String?) = runner {
+            CheckOutput(lists = mapOf(Platforms.EPIC to listOf(game("blocked").copy(id = epic))), country = country)
+        }.run()
+        repository.update { it.copy(unavailable = setOf(epic, other), autoTried = mapOf(epic to time, other to time)) }
+        listOf("DE", null, "DE").forEach { checkIn(it) }
+        assertEquals(setOf(epic, other), repository.state.value.unavailable)
+        checkIn("SI")
+        assertEquals(setOf(other), repository.state.value.unavailable)
+        assertEquals(setOf(other), repository.state.value.autoTried.keys)
+        assertEquals("SI", repository.state.value.country)
+    }
+
+    @Test fun `doesn't announce a game a claim found blocked in this region`() = runTest {
+        val id = "${Platforms.EPIC}|blocked"
+        repository.update { it.withUnavailable(id) }
+        val result = runner {
+            CheckOutput(lists = mapOf(Platforms.EPIC to listOf(game("blocked").copy(id = id))), newGames = listOf(NewGame(id, "blocked", "Epic")))
+        }.run()
+        assertEquals(CheckRunner.Result.Done(emptyList(), true), result)
+    }
+
     @Test fun `a check that throws or hangs fails and leaves the lists`() = runTest {
         repository.update { it.copy(lists = mapOf(Platforms.EPIC to listOf(game("a")))) }
         assertEquals(CheckRunner.Result.Failed, runner { error("broken") }.run())

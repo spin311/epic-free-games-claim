@@ -8,6 +8,7 @@ import { epicExtraSources, loadEpicExtraGames } from "@/entrypoints/utils/epicEx
 import {
     EPIC_API_URL, epicProductKey, formatEpicFreeGame, mergeEpicGames, partitionEpicPromotions, withEpicEnglishLocale,
 } from "@/entrypoints/utils/epicGames.ts";
+import { EPIC_COUNTRY_TIMEOUT_MS, fetchEpicVisitorCountry } from "@/entrypoints/utils/epicRegion.ts";
 import type { EpicMobilePlatform } from "@/entrypoints/utils/epicMobileGiveaways.ts";
 import { hasEnded } from "@/entrypoints/utils/gameDates.ts";
 import { fetchGiveaway } from "@/entrypoints/utils/gogGiveaway.ts";
@@ -66,6 +67,8 @@ export interface CheckOutput {
     newGames: { id: string; title: string; storeLabel: string }[];
     notified: string[];
     steamRefusedAt: number | null;
+    // Where Epic's store sees the phone. Null when it didn't say.
+    country: string | null;
 }
 
 type StoreCheck = {
@@ -74,10 +77,27 @@ type StoreCheck = {
     sourceOf?: ReadonlyMap<string, string>;
     failedSources?: ReadonlySet<string>;
     typeOf?: (game: FreeGame) => string;
+    country?: string | null;
 };
 
 function storeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     return fetchWithRetry(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+}
+
+// Its store refuses some addresses (a VPN's, seen Jan 1 2027), and its sign-in site names the country there too.
+const EPIC_LOCATION_URL = "https://www.epicgames.com/id/api/location";
+
+async function fetchEpicCountry(): Promise<string | null> {
+    const country = await fetchEpicVisitorCountry(storeFetch);
+    if (country !== null) return country;
+    try {
+        const response = await fetch(EPIC_LOCATION_URL, { signal: AbortSignal.timeout(EPIC_COUNTRY_TIMEOUT_MS) });
+        const answer = (await response.json()) as { country?: unknown } | null;
+        return typeof answer?.country === "string" && /^[A-Z]{2}$/.test(answer.country) ? answer.country : null;
+    } catch (error) {
+        console.warn("Epic's sign-in site didn't name the country either:", error);
+        return null;
+    }
 }
 
 async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<StoreCheck> {
@@ -85,9 +105,12 @@ async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<Store
         ...(extras.android ? ["android" as const] : []),
         ...(extras.ios ? ["ios" as const] : []),
     ];
-    const sources = epicExtraSources({ searchSales: extras.sales, mobilePlatforms }, now);
+    const country = fetchEpicCountry();
+    // Only the store search says where a game isn't sold, the weekly ones too, so it is asked with the sales off as well.
+    const sources = epicExtraSources({ searchSales: true, mobilePlatforms }, now, () => country);
+    const isWanted = (game: FreeGame) => extras.sales || game.epicSale !== true;
     const extrasLoading = Promise.all(sources.map(async (source) =>
-        ({ name: source.name, ...await loadEpicExtraGames([source], storeFetch) })));
+        ({ name: source.name, isSearch: source === sources[0], ...await loadEpicExtraGames([source], storeFetch) })));
     const response = assertStoreOk(await storeFetch(EPIC_API_URL), "Epic's free-games API");
     const elements = ((await response.json()) as EpicSearchResponse)?.data?.Catalog?.searchStore?.elements;
     if (!Array.isArray(elements)) throw new StoreChangedError("Epic's free-games API answered without a game list");
@@ -96,10 +119,10 @@ async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<Store
     const loaded = await extrasLoading;
     const curated = current.map((game) => formatEpicFreeGame(game, false));
     const curatedIds = new Set(curated.map(gameId));
-    const failed = loaded.filter(({ failures }) => failures.length > 0);
+    const failed = loaded.filter(({ failures, isSearch }) => failures.length > 0 && (extras.sales || !isSearch));
     return {
         games: [
-            ...mergeEpicGames(curated, loaded.flatMap(({ games }) => games)),
+            ...mergeEpicGames(curated, loaded.flatMap(({ games }) => games)).filter(isWanted),
             ...future.map((game) => formatEpicFreeGame(game, true)),
         ],
         failure: failed[0]?.failures[0],
@@ -107,6 +130,7 @@ async function checkEpic(extras: CheckInput["extras"], now: Date): Promise<Store
             .filter(([id]) => !curatedIds.has(id))),
         failedSources: new Set(failed.map(({ name }) => name)),
         typeOf: (game) => curatedIds.has(gameId(game)) ? "weekly" : game.mobilePlatform ?? (game.epicSale ? "sales" : "weekly"),
+        country: await country,
     };
 }
 
@@ -208,6 +232,7 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
     const problems: CheckOutput["problems"] = {};
     const found: FreeGame[] = [];
     let steamRefusedAt: number | null = null;
+    let country: string | null = null;
     results.forEach((result, index) => {
         const platform = platforms[index];
         const previous = input.lists[platform] ?? [];
@@ -222,6 +247,7 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
         }
         const { games, failure, sourceOf, failedSources = new Set(), typeOf } = result.value;
         found.push(...games);
+        country ??= result.value.country ?? null;
         const listed = uniqueById(games.map((game) => {
             const listedGame = toListedGame(game);
             const source = sourceOf?.get(listedGame.id);
@@ -242,6 +268,7 @@ export async function check(input: CheckInput, now: Date = new Date()): Promise<
             .map(({ id, title, storeLabel }) => ({ id, title, storeLabel })),
         notified: nextNotifiedRecord(input.notified, noticeable),
         steamRefusedAt,
+        country,
     };
 }
 

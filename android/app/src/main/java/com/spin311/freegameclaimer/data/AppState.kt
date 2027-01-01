@@ -78,6 +78,8 @@ data class AppState(
     /** Newest first. Unlike [claimed], without the games the user already had. */
     val history: List<ClaimedGame> = emptyList(),
     val unavailable: Set<String> = emptySet(),
+    /** Where Epic's store last saw the phone: its region blocks hold only there. */
+    val country: String? = null,
     /** Only out of sight: a hidden game is still claimed, as in the extension. */
     val hidden: Set<String> = emptySet(),
     val sort: GameSort = GameSort.STORE,

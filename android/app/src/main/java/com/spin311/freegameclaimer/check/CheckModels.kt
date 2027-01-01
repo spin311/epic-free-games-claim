@@ -32,6 +32,7 @@ data class CheckOutput(
     val newGames: List<NewGame> = emptyList(),
     val notified: List<String> = emptyList(),
     val steamRefusedAt: Long? = null,
+    val country: String? = null,
 )
 
 // The shapes of android-app/gameDetails.ts.
@@ -65,21 +66,29 @@ fun AppState.hasSettingsOf(input: CheckInput): Boolean = storesOn == input.store
 
 /** The new games to name in a notice: still free, not seen in the app, and none the user left out or the skip rules leave to them. */
 fun AppState.toAnnounce(now: Instant): List<NewGame> {
-    val wanted = currentGames(now).filter { skipReason(it) == null && it.id !in claimed && it.id !in seen.orEmpty() }.mapTo(mutableSetOf(), Game::id)
+    val wanted = currentGames(now).filter { skipReason(it) == null && it.id !in claimed && !isUnavailable(it) && it.id !in seen.orEmpty() }.mapTo(mutableSetOf(), Game::id)
     return unannounced.filter { it.id in wanted }
 }
 
 /** A store switched on or off since [input] was read keeps what it has, and the check stays due. */
-fun AppState.withCheck(output: CheckOutput, input: CheckInput, now: Long): AppState = copy(
+fun AppState.withCheck(output: CheckOutput, input: CheckInput, now: Long): AppState = inCountry(output.country).copy(
     lists = lists + output.lists.filterKeys(input.stores::contains),
     problems = problems - input.stores.toSet() + output.problems,
-    unavailable = unavailable.filterTo(mutableSetOf()) { id -> !output.hasDropped(id) },
+    unavailable = inCountry(output.country).unavailable.filterTo(mutableSetOf()) { id -> !output.hasDropped(id) },
     // A check that reached nothing hasn't seen the games, so it must not start the record.
     notified = if (output.reachedAStore()) output.notified else notified,
     unannounced = (unannounced + output.newGames).distinctBy(NewGame::id).filterNot { output.hasDropped(it.id) },
     steamListRefusedAt = if (Platforms.STEAM in input.stores) output.steamRefusedAt else steamListRefusedAt,
     lastCheckAt = if (output.reachedAStore() && hasSettingsOf(input)) now else lastCheckAt,
 )
+
+/** In another country, Epic may offer the games it blocked before: they are tried again. */
+private fun AppState.inCountry(now: String?): AppState {
+    if (now == null || now == country) return this
+    if (country == null) return copy(country = now)
+    val blocked = unavailable.filterTo(mutableSetOf()) { it.startsWith("${Platforms.EPIC}|") }
+    return copy(country = now, unavailable = unavailable - blocked, autoTried = autoTried - blocked)
+}
 
 // Ids start with their store. A game listed again later may be for this region by then.
 private fun CheckOutput.hasDropped(id: String): Boolean {

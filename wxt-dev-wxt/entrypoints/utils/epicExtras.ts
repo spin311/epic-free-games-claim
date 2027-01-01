@@ -30,13 +30,14 @@ export type EpicExtras = { games: FreeGame[]; failures: unknown[]; failedSources
 // lists the other's.
 export function epicExtraSources(
     extras: { searchSales: boolean; mobilePlatforms: readonly EpicMobilePlatform[] },
-    now: Date
+    now: Date,
+    readCountry: (fetchImpl: typeof fetch) => Promise<string | null> = fetchEpicVisitorCountry
 ): EpicExtraSource[] {
   const sales: EpicExtraSource[] = extras.searchSales
       ? [{
         name: "Epic's store search",
         lists: (game) => game.epicSale === true,
-        load: (fetchImpl) => fetchEpicFreeSales(fetchImpl, fetchEpicVisitorCountry(fetchImpl)),
+        load: (fetchImpl) => fetchEpicFreeSales(fetchImpl, readCountry(fetchImpl)),
       }]
       : [];
   const mobile: EpicExtraSource[] = extras.mobilePlatforms.map((platform) => ({
