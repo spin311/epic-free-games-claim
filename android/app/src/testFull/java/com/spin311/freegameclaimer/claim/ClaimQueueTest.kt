@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -435,6 +436,20 @@ class ClaimQueueTest {
         assertEquals(listOf("One", "Two"), titles)
         assertEquals(mapOf("One" to ClaimResult.CLAIMED, "Two" to ClaimResult.UNCONFIRMED), queue.results())
         assertEquals(listOf(one.id), records.claimed)
+    }
+
+    @Test fun `a Prime offer claimed earlier is claimed, and so are the others Amazon names`() = runTest {
+        val offer = gameOn(Platforms.PRIME, "Offer").copy(id = "${Platforms.PRIME}|offer")
+        val ids = mapOf("ids" to JsonArray(listOf(offer.id, "${Platforms.PRIME}|other", "${Platforms.EPIC}|x").map(::JsonPrimitive)))
+        val told = queue(page { url, _ -> ready(url); say("primeClaimedOffers", ids); say("closeTab") }, offer)
+        told.run()
+        assertEquals(ClaimResult.CLAIMED, told.results()[offer.title])
+        assertTrue("${Platforms.PRIME}|other" in records.claimed && "${Platforms.EPIC}|x" !in records.claimed)
+
+        val disabled = queue(page { url, _ -> ready(url); say("reportHealth", mapOf("alreadyClaimed" to JsonPrimitive(true))); say("closeTab") }, offer)
+        disabled.run()
+        assertEquals(ClaimResult.CLAIMED, disabled.results()[offer.title])
+        assertTrue(records.gained.isEmpty())
     }
 
     @Test fun `a Prime code is kept, and so is a page Amazon left without one, and each ends the claim`() = runTest {

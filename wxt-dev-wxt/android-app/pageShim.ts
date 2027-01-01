@@ -1,3 +1,4 @@
+import { isLunaClaimsPage, readClaimedPrimeIds } from "@/android-app/primeClaimed.ts";
 import { addFreeLicenseInMainWorld } from "@/entrypoints/utils/steamFreeLicense.ts";
 import { isSteamAgeCheckPage, passAgeCheckInMainWorld } from "@/entrypoints/utils/steamAgeCheck.ts";
 
@@ -113,6 +114,11 @@ function createApis(bridge: AppBridge, catalog: Catalog) {
     return { browser, post };
 }
 
+async function reportClaimedPrime(browser: ReturnType<typeof createApis>["browser"]): Promise<void> {
+    const ids = await readClaimedPrimeIds(location.origin);
+    if (ids) await browser.runtime.sendMessage({ action: "primeClaimedOffers", data: { ids } });
+}
+
 // Called at document start, before the page's own scripts, in every frame of the store's sites.
 export function startPage(settings: PageSettings, script: PageScript): void {
     const holder = window as unknown as { fgcBridge?: AppBridge };
@@ -126,6 +132,7 @@ export function startPage(settings: PageSettings, script: PageScript): void {
         try {
             script({ browser, chrome: browser });
             post({ kind: "ready", url: location.href });
+            if (isLunaClaimsPage(location.href)) void reportClaimedPrime(browser);
         } catch (error: unknown) {
             post({ kind: "scriptError", error: error instanceof Error ? error.message : String(error) });
         }

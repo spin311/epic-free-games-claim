@@ -46,6 +46,11 @@ interface Presence {
 // A store's page may only say what its own script does: any script on the page can use the bridge.
 private val STORE_OF_ACTION = mapOf("epic" to Platforms.EPIC, "steam" to Platforms.STEAM, "indieGala" to Platforms.INDIEGALA, "gog" to Platforms.GOG, "pendingRedemption" to Platforms.PRIME, "prime" to Platforms.PRIME)
 
+internal const val PRIME_CLAIMED_OFFERS = "primeClaimedOffers"
+
+internal fun claimedPrimeIds(message: PageEvent.Message): List<String> =
+    (message.data["ids"] as? JsonArray)?.texts().orEmpty().filter { it.startsWith("${Platforms.PRIME}|") }
+
 /** One item's claim, from opening its page to the script's last word. Answers the script as the extension's background does. */
 class PageClaim(
     private val item: ClaimItem,
@@ -206,6 +211,7 @@ class PageClaim(
                 onPendingRedemption(message.data)
                 response = JsonPrimitive(true)
             }
+            PRIME_CLAIMED_OFFERS -> onClaimedOffers(claimedPrimeIds(message))
             "indieGalaClaimResult" -> onIndieGalaResult(message.data.text("outcome"))
             "epicClaimSignedOut" -> settle(ClaimResult.SIGNED_OUT)
             "epicClaimUnavailable" -> {
@@ -256,11 +262,19 @@ class PageClaim(
         if (presence.isAttended) extend(USER_LIMIT_MS) else deadline = minOf(deadline, clock() + UNATTENDED_WAIT_MS)
     }
 
-    private fun onHealth(data: JsonObject) {
+    // Every offer the account has, this claim's own games included when they were claimed earlier.
+    private suspend fun onClaimedOffers(ids: List<String>) {
+        records.claimed(ids)
+        val own = item.games.filter { it.id in ids }
+        if (own.isNotEmpty()) onClaimed(own)
+    }
+
+    private suspend fun onHealth(data: JsonObject) {
         val problem = data.text("problem")
         note = data.text("note") ?: note
         when (problem) {
             null -> {
+                if (data.text("alreadyClaimed") == "true") onClaimed(item.games)
                 onUserTurn(false)
                 if (!presence.isAttended) extend(pageLimit())
             }

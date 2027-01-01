@@ -45,8 +45,9 @@ sealed interface PageMessage {
             return ToBackground(id, action, message["data"] as? JsonObject ?: JsonObject(emptyMap()))
         }
 
-        private fun JsonArray.texts(): List<String> = mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
     }
 }
+
+internal fun JsonArray.texts(): List<String> = mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

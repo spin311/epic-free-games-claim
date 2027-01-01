@@ -233,7 +233,7 @@ export default defineContentScript({
 
             // Never thrown, so one unlinked platform can't block the rest of the claim run.
             if (outcome === "failed" || outcome === "already-claimed") {
-                if (outcome === "already-claimed") await reportHealth(offerUrl);
+                if (outcome === "already-claimed") await reportHealth(offerUrl, undefined, { alreadyClaimed: true });
                 else await reportHealth(offerUrl, "unfinished", { note: findGetGameButton(document) ? `Get game had no effect; showing: ${withoutAccountName(describeCheckoutScreen(document))}` : "no Get game button" });
                 await closeCurrentTab();
                 return;
@@ -289,7 +289,7 @@ export default defineContentScript({
         }
 
         // Never throws: the tab must still close, or go on to the redeem page, after it.
-        async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string } = {}) {
+        async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string; alreadyClaimed?: boolean } = {}) {
             await tellBackground("reportHealth", { platform: Platforms.PrimeGaming, problem, offerUrl, ...detail });
         }
 

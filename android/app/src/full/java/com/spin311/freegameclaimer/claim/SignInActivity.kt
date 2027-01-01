@@ -63,7 +63,7 @@ class SignInActivity : ComponentActivity() {
             openInBrowser = { url -> openInBrowser(this, url) },
         )
         page = storePage
-        val signIn = SignIn(store, storePage).also { this.signIn = it }
+        val signIn = SignIn(store, storePage, StateRecords(fgc.repository)::claimed).also { this.signIn = it }
         setContent { FgcTheme { SignInScreen(store, signIn, storePage) } }
         lifecycleScope.launch {
             signIn.run()

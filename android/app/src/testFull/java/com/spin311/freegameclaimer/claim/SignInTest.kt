@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,15 +35,20 @@ class SignInTest {
     }
 
     @Test fun `asks a script that reads the session only when asked`() = runTest {
+        val claimed = mutableListOf<String>()
         val store = testConfig.store(Platforms.PRIME).copy(signInCheck = SignInCheck("https://luna.example/claims/home", "getFreeGames"))
         val page = page { url, _ -> ready(url) }
         page.onSend = { login(Platforms.PRIME, true) }
-        val job = launch { SignIn(store, page).run() }
+        val job = launch { SignIn(store, page) { claimed += it }.run() }
         runCurrent()
         assertFalse("the membership comes after the session", job.isCompleted)
         page.events.trySend(PageEvent.PrimeMembership(true))
         runCurrent()
+        assertFalse("the offers already claimed come last", job.isCompleted)
+        page.say("primeClaimedOffers", mapOf("ids" to JsonArray(listOf("${Platforms.PRIME}|a", "${Platforms.EPIC}|b").map(::JsonPrimitive))))
+        runCurrent()
         assertTrue(job.isCompleted)
+        assertEquals(listOf("${Platforms.PRIME}|a"), claimed)
         assertEquals("getFreeGames", page.sent.single()["action"]?.jsonPrimitive?.content)
     }
 
@@ -67,7 +74,7 @@ class SignInTest {
         page.ready("https://luna.amazon.de/")
         runCurrent()
         page.events.trySend(PageEvent.PrimeMembership(true))
-        runCurrent()
+        advanceTimeBy(6_000)
         assertTrue(job.isCompleted)
     }
 

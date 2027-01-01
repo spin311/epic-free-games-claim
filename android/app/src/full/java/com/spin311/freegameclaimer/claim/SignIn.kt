@@ -15,7 +15,7 @@ import java.net.URI
 import java.net.URLEncoder
 
 /** Follows a sign-in until the store's page script sees the session. */
-class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
+class SignIn(private val store: StoreConfig, private val page: ClaimPage, private val onClaimed: suspend (List<String>) -> Unit = {}) {
     enum class Status { SIGNING_IN, CHECKING, NOT_SEEN, OTHER_ACCOUNT }
 
     private val state = MutableStateFlow(Status.SIGNING_IN)
@@ -24,6 +24,7 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
     private var hasSeenLogin = false
     private var formOrigin: String? = null
     private var isUserCheck = false
+    private var hasClaimedOffers = false
 
     /** Returns once signed in. */
     suspend fun run() {
@@ -41,11 +42,19 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
                 }
                 is PageEvent.Loaded -> if (hasLeftLogin(event)) check()
                 is PageEvent.Ready -> ready(event.url)
-                is PageEvent.Message -> page.reply(event.id)
+                is PageEvent.Message -> onMessage(event)
                 is PageEvent.Broken -> state.value = Status.NOT_SEEN
                 is PageEvent.PrimeMembership, PageEvent.SkipPressed -> Unit
             }
         }
+    }
+
+    private suspend fun onMessage(message: PageEvent.Message) {
+        if (store.platform == Platforms.PRIME && message.action == PRIME_CLAIMED_OFFERS) {
+            onClaimed(claimedPrimeIds(message))
+            hasClaimedOffers = true
+        }
+        page.reply(message.id)
     }
 
     private fun ready(url: String) {
@@ -76,10 +85,20 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
         }
     }
 
-    // Prime Gaming's script reads the membership just after the session, and the page is gone once this returns.
+    // Prime Gaming's script reads the membership just after the session, and the page also says what the account already
+    // claimed. It is gone once this returns.
     private suspend fun awaitMembership() {
         if (store.platform != Platforms.PRIME) return
-        withTimeoutOrNull(MEMBERSHIP_LIMIT_MS) { do { val event = page.events.receive() } while (event !is PageEvent.PrimeMembership) }
+        var hasPrime: Boolean? = null
+        withTimeoutOrNull(MEMBERSHIP_LIMIT_MS) {
+            while (hasPrime == null || (hasPrime == true && !hasClaimedOffers)) {
+                when (val event = page.events.receive()) {
+                    is PageEvent.PrimeMembership -> hasPrime = event.hasPrime
+                    is PageEvent.Message -> onMessage(event)
+                    else -> Unit
+                }
+            }
+        }
     }
 
     /** The user says they are signed in: look where the store's script can see it. */

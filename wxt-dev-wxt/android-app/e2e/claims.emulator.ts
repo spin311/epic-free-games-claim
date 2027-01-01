@@ -1,3 +1,4 @@
+import { PRIME_OFFERS, primeStore } from '@/release/offline/primeStore.ts';
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { EPIC_GAME, type EpicMode, epicStore } from '@/release/offline/epicStore';
@@ -11,6 +12,7 @@ const listed = (platform: Platforms, title: string, link: string) => toListedGam
 const epicGame = listed(Platforms.Epic, EPIC_GAME.title, `https://store.epicgames.com/en-US/p/${EPIC_GAME.slug}`);
 const steamGame = listed(Platforms.Steam, STEAM_GAME.title, `https://store.steampowered.com/app/${STEAM_GAME.appId}/`);
 const gogGame = listed(Platforms.GOG, GOG_GAME.title, `https://www.gog.com/en/game/${GOG_GAME.slug}`);
+const primeGame = listed(Platforms.PrimeGaming, PRIME_OFFERS.gog.title, `https://luna.amazon.com/claims/${PRIME_OFFERS.gog.slug}/dp/offline-item-${PRIME_OFFERS.gog.slug}`);
 const indieGalaGame = listed(Platforms.IndieGala, INDIEGALA_GAME.title, `https://freebies.indiegala.com/${INDIEGALA_GAME.slug}`);
 
 // Epic's script holds an order that reads paid for two minutes before it gives up.
@@ -151,6 +153,15 @@ describe('GOG', () => {
     const { store, app } = await claimWith(test, 'signedOut');
     expect(await app.results()).toContain('Not logged in');
     expect(store.claims).toBe(0);
+  });
+});
+
+describe('Prime Gaming', () => {
+  it('marks an offer the account claimed earlier as claimed', async (test) => {
+    const store = primeStore(['gog'], 'prime', true);
+    const app = await claimInApp(test, [store], [primeGame]);
+    expect(await app.results()).toContain('Claimed');
+    expect(store.claims).toEqual([]);
   });
 });
 
