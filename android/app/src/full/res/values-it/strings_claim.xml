@@ -15,6 +15,7 @@
     <string name="result_failed">Non riuscito</string>
     <string name="result_stopped">Saltato</string>
     <string name="log_in_to">Accedi a %1$s</string>
+    <string name="login_other_account">Questo accesso non arriva all\'app. Usa il modulo con e-mail e password. Non hai ancora una password? Creala con il ripristino della password dello store.</string>
     <string name="login_hint">Accedi con e-mail e password. Google e Facebook non permettono di usare i loro pulsanti dentro le app.</string>
     <string name="login_hint_epic">Non hai una password? Creane una con \"Forgot password?\" sulla pagina di Epic.</string>
     <string name="login_done">Ho effettuato l\'accesso</string>

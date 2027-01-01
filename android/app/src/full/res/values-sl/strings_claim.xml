@@ -15,6 +15,7 @@
     <string name="result_failed">Ni uspelo</string>
     <string name="result_stopped">Preskočeno</string>
     <string name="log_in_to">Prijava v %1$s</string>
+    <string name="login_other_account">Ta prijava ne doseže aplikacije. Uporabite obrazec z e-pošto in geslom. Še nimate gesla? Nastavite ga s ponastavitvijo gesla v trgovini.</string>
     <string name="login_hint">Prijavite se z e-pošto in geslom. Google in Facebook ne dovolita uporabe svojih gumbov v aplikacijah.</string>
     <string name="login_hint_epic">Nimate gesla? Nastavite ga z možnostjo »Forgot password?« na Epicovi strani.</string>
     <string name="login_done">Prijava je opravljena</string>

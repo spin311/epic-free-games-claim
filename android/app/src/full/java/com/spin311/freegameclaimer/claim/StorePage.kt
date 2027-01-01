@@ -43,6 +43,8 @@ class StorePage(
     private val storage: PageStorage,
     /** Off for a page the user only looks at: the script would claim on it. */
     private val runsScripts: Boolean = true,
+    /** On a login page: what to do when the user picks an account of another site. */
+    private val onOtherAccount: (() -> Unit)? = null,
     private val openInBrowser: (String) -> Unit,
 ) : ClaimPage {
     override val events = Channel<PageEvent>(Channel.UNLIMITED)
@@ -186,6 +188,7 @@ class StorePage(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame) return false
             val url = request.url.toString()
+            if (refusesOtherAccount(view, url)) return true
             return when (NavigationRules.decide(url, store ?: return true)) {
                 Navigation.Stay -> false
                 Navigation.Refuse -> true
@@ -196,12 +199,22 @@ class StorePage(
         // A form sent to another site passes shouldOverrideUrlLoading by, and this screen shows no address.
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = keepOnSite(view, url)
 
+        private fun refusesOtherAccount(view: WebView, url: String): Boolean {
+            val refuse = onOtherAccount ?: return false
+            if (!isOtherAccountLogin(url, store ?: return false)) return false
+            view.post(refuse)
+            return true
+        }
+
         private fun keepOnSite(view: WebView, url: String) {
             val current = store ?: return
             if (url == BLANK) return
             host = Uri.parse(url).host.orEmpty()
+            if (refusesOtherAccount(view, url)) return view.stopLoading()
             if (NavigationRules.decide(url, current) == Navigation.Stay) return
             view.stopLoading()
+            // A login page sent the user to another site by itself: another account's login, whatever its host.
+            onOtherAccount?.let { view.post(it); return }
             view.loadUrl(BLANK)
             isLoading = false
             events.trySend(PageEvent.Broken("the page left the store's site"))
@@ -219,6 +232,8 @@ class StorePage(
             val current = store ?: return
             if (url == BLANK) return
             isLoading = false
+            // Stopped on its way to another account's login, which isn't the end of this one.
+            if (onOtherAccount != null && isOtherAccountLogin(url, current)) return
             events.trySend(PageEvent.Loaded(url, current.runsOn(url)))
         }
 

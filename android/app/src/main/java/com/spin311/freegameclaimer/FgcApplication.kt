@@ -1,8 +1,11 @@
 package com.spin311.freegameclaimer
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import com.spin311.freegameclaimer.check.CheckRunner
 import com.spin311.freegameclaimer.check.CheckWorker
 import com.spin311.freegameclaimer.check.ListingEngine
@@ -27,7 +30,19 @@ class FgcApplication : Application() {
         super.onCreate()
         NewGamesNotice.createChannel(this)
         CheckWorker.schedule(this)
+        if (BuildConfig.DEBUG) keepScreenOn()
     }
+
+    // A phone that locks in the middle of a test ends it.
+    private fun keepScreenOn() = registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) = activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    })
 
     private fun logError(message: String, error: Throwable) {
         Log.e(LOG_TAG, message, error)

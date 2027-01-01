@@ -71,6 +71,21 @@ class SignInTest {
         assertTrue(job.isCompleted)
     }
 
+    @Test fun `brings the form back when the user picks another account's login`() = runTest {
+        val store = testConfig.store(Platforms.GOG)
+        val page = page()
+        val signIn = SignIn(store, page)
+        val job = launch { signIn.run() }
+        runCurrent()
+        signIn.refuseOtherAccount()
+        runCurrent()
+        assertEquals(SignIn.Status.OTHER_ACCOUNT, signIn.status.value)
+        assertEquals(listOf(store.loginUrl, store.loginUrl), page.opened.map { it.first })
+        page.login(Platforms.GOG, true)
+        runCurrent()
+        assertTrue(job.isCompleted)
+    }
+
     @Test fun `checks another site once the login page is left`() = runTest {
         val store = testConfig.store(Platforms.INDIEGALA).copy(signInCheck = SignInCheck("https://freebies.indiegala.example/"), loginUrl = "https://www.indiegala.example/login")
         val page = page { url, visit -> if (visit == 1) loadedWithoutScript(url) else login(Platforms.INDIEGALA, true) }

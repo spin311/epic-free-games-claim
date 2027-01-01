@@ -15,6 +15,7 @@
     <string name="result_failed">No ha funcionado</string>
     <string name="result_stopped">Omitido</string>
     <string name="log_in_to">Entrar en %1$s</string>
+    <string name="login_other_account">Ese inicio de sesión no llega a la aplicación. Usa el formulario de correo y contraseña. ¿Aún no tienes contraseña? Créala con la opción de restablecerla de la tienda.</string>
     <string name="login_hint">Entra con tu correo y contraseña. Google y Facebook no permiten usar sus botones dentro de aplicaciones.</string>
     <string name="login_hint_epic">¿No tienes contraseña? Crea una con \"Forgot password?\" en la página de Epic.</string>
     <string name="login_done">Ya he entrado</string>

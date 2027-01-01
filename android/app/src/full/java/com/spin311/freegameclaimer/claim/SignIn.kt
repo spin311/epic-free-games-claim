@@ -16,7 +16,7 @@ import java.net.URLEncoder
 
 /** Follows a sign-in until the store's page script sees the session. */
 class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
-    enum class Status { SIGNING_IN, CHECKING, NOT_SEEN }
+    enum class Status { SIGNING_IN, CHECKING, NOT_SEEN, OTHER_ACCOUNT }
 
     private val state = MutableStateFlow(Status.SIGNING_IN)
     val status: StateFlow<Status> = state.asStateFlow()
@@ -35,7 +35,7 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
                     if (event.isSignedIn) return awaitMembership()
                     if (state.value == Status.CHECKING) {
                         state.value = Status.NOT_SEEN
-                        if (isUserCheck) formOrigin?.let(::openForm)
+                        if (isUserCheck && store.signInCheck != null) showForm()
                     }
                     isUserCheck = false
                 }
@@ -89,6 +89,14 @@ class SignIn(private val store: StoreConfig, private val page: ClaimPage) {
         page.open(store, store.signInCheck?.url ?: store.loginUrl)
         checks.trySend(Unit)
     }
+
+    /** The user picked Google or the like. The form is opened afresh, since the store's button waits for that login for ever. */
+    fun refuseOtherAccount() {
+        state.value = Status.OTHER_ACCOUNT
+        showForm()
+    }
+
+    private fun showForm() = formOrigin?.let(::openForm) ?: page.open(store, store.loginUrl)
 
     // IndieGala signs in on a site its script doesn't run on, then opens another page there.
     private fun hasLeftLogin(event: PageEvent.Loaded): Boolean {

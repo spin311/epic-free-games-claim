@@ -23,6 +23,23 @@ object NavigationRules {
     }
 }
 
+private val LOGIN_PROVIDERS = listOf(
+    "accounts.google.com", "facebook.com", "appleid.apple.com", "discord.com", "login.live.com", "login.microsoftonline.com", "xbox.com",
+    "steamcommunity.com", "sony.com", "playstation.com", "accounts.nintendo.com", "twitter.com", "x.com", "lego.com", "disney.com",
+)
+private val LOGIN_PATH = Regex("oauth|openid|login|signin|authorize|/gsi/", RegexOption.IGNORE_CASE)
+
+// IndieGala's own step before it sends the user there.
+private val OWN_HANDOFF = Regex("^/accounts/(google|facebook)/login")
+
+/** A store's "log in with Google" and the like. A login there ends in a window or a browser the store's page in the app never hears from. */
+fun isOtherAccountLogin(url: String, store: StoreConfig): Boolean {
+    val uri = parse(url) ?: return false
+    if (store.sites.any { isOn(uri, it) }) return OWN_HANDOFF.containsMatchIn(uri.path.orEmpty())
+    if (LOGIN_PROVIDERS.none { isOn(uri, it) }) return false
+    return uri.host == "accounts.google.com" || LOGIN_PATH.containsMatchIn(uri.path.orEmpty())
+}
+
 /** A page of a store the app knows, or of one Prime Gaming gives codes for. */
 fun isRedeemPage(url: String, config: ClaimConfig): Boolean {
     val uri = parse(url)?.takeIf { it.scheme == "https" } ?: return false

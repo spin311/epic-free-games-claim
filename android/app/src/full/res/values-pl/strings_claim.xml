@@ -15,6 +15,7 @@
     <string name="result_failed">Nie udało się</string>
     <string name="result_stopped">Pominięto</string>
     <string name="log_in_to">Logowanie: %1$s</string>
+    <string name="login_other_account">To logowanie nie dotrze do aplikacji. Użyj formularza z e-mailem i hasłem. Nie masz jeszcze hasła? Ustaw je przez resetowanie hasła w sklepie.</string>
     <string name="login_hint">Zaloguj się e-mailem i hasłem. Google i Facebook nie pozwalają używać swoich przycisków w aplikacjach.</string>
     <string name="login_hint_epic">Nie masz hasła? Ustaw je przez „Forgot password?” na stronie Epic.</string>
     <string name="login_done">Jestem po zalogowaniu</string>

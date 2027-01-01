@@ -15,6 +15,7 @@
     <string name="result_failed">Échec</string>
     <string name="result_stopped">Ignoré</string>
     <string name="log_in_to">Connexion à %1$s</string>
+    <string name="login_other_account">Cette connexion ne parvient pas à l\'application. Utilisez le formulaire e-mail et mot de passe. Pas encore de mot de passe ? Créez-en un avec la réinitialisation de la boutique.</string>
     <string name="login_hint">Connectez-vous avec votre e-mail et votre mot de passe. Google et Facebook n\'autorisent pas leurs boutons dans les applications.</string>
     <string name="login_hint_epic">Pas de mot de passe ? Créez-en un avec « Forgot password? » sur la page d\'Epic.</string>
     <string name="login_done">Je suis connecté</string>

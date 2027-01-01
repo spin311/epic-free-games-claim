@@ -15,6 +15,7 @@
     <string name="result_failed">未成功</string>
     <string name="result_stopped">已略過</string>
     <string name="log_in_to">登入 %1$s</string>
+    <string name="login_other_account">應用程式無法接收該登入方式。請使用電子郵件和密碼表單。還沒有密碼？可透過商店的重設密碼功能設定。</string>
     <string name="login_hint">請使用電子郵件和密碼登入。Google 和 Facebook 不允許在應用程式內使用其登入按鈕。</string>
     <string name="login_hint_epic">沒有密碼？可在 Epic 頁面透過「Forgot password?」設定。</string>
     <string name="login_done">我已登入</string>

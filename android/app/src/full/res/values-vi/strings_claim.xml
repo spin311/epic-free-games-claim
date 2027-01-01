@@ -15,6 +15,7 @@
     <string name="result_failed">Không thành công</string>
     <string name="result_stopped">Đã bỏ qua</string>
     <string name="log_in_to">Đăng nhập %1$s</string>
+    <string name="login_other_account">Ứng dụng không nhận được kiểu đăng nhập đó. Hãy dùng biểu mẫu email và mật khẩu. Chưa có mật khẩu? Tạo bằng chức năng đặt lại mật khẩu của cửa hàng.</string>
     <string name="login_hint">Đăng nhập bằng email và mật khẩu. Google và Facebook không cho phép dùng nút của họ trong ứng dụng.</string>
     <string name="login_hint_epic">Chưa có mật khẩu? Tạo mật khẩu bằng \"Forgot password?\" trên trang của Epic.</string>
     <string name="login_done">Tôi đã đăng nhập</string>

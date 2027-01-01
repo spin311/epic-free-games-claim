@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 /** A store's own sign-in page. The app never sees the password; the WebView keeps the store's cookies. */
 class SignInActivity : ComponentActivity() {
     private var page: StorePage? = null
+    private var signIn: SignIn? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Header.toArgb()), SystemBarStyle.dark(Header.toArgb()))
@@ -58,10 +59,11 @@ class SignInActivity : ComponentActivity() {
             scope = lifecycleScope,
             scripts = scripts,
             storage = PageStorage(fgc.repository, scripts.config),
+            onOtherAccount = { signIn?.refuseOtherAccount() },
             openInBrowser = { url -> openInBrowser(this, url) },
         )
         page = storePage
-        val signIn = SignIn(store, storePage)
+        val signIn = SignIn(store, storePage).also { this.signIn = it }
         setContent { FgcTheme { SignInScreen(store, signIn, storePage) } }
         lifecycleScope.launch {
             signIn.run()
@@ -86,6 +88,7 @@ class SignInActivity : ComponentActivity() {
             Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (status == SignIn.Status.NOT_SEEN) Text(stringResource(R.string.login_not_seen), color = Warn, style = MaterialTheme.typography.bodyMedium)
+                    if (status == SignIn.Status.OTHER_ACCOUNT) Text(stringResource(R.string.login_other_account), color = Warn, style = MaterialTheme.typography.bodyMedium)
                     if (page.host.isNotEmpty()) Text(page.host, style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.login_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (store.platform == Platforms.EPIC) {

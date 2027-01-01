@@ -15,6 +15,7 @@
     <string name="result_failed">Não funcionou</string>
     <string name="result_stopped">Pulado</string>
     <string name="log_in_to">Entrar: %1$s</string>
+    <string name="login_other_account">Esse login não chega ao app. Use o formulário de e-mail e senha. Ainda não tem senha? Crie uma com a redefinição de senha da loja.</string>
     <string name="login_hint">Entre com seu e-mail e senha. Google e Facebook não permitem usar seus botões dentro de apps.</string>
     <string name="login_hint_epic">Sem senha? Crie uma com \"Forgot password?\" na página da Epic.</string>
     <string name="login_done">Já entrei</string>

@@ -40,4 +40,17 @@ class NavigationRulesTest {
             assertTrue(File("build/extension/claim/assets/pages/${store.script}.js").exists())
         }
     }
+
+    @Test fun `tells another account's login from a link to the same site`() {
+        val gog = testConfig.store(Platforms.GOG)
+        assertTrue(isOtherAccountLogin("https://accounts.google.com/v3/signin/identifier?x=1", gog))
+        assertTrue(isOtherAccountLogin("https://steamcommunity.com/openid/login?x=1", gog))
+        assertTrue(isOtherAccountLogin("https://discord.com/api/oauth2/authorize?x=1", gog))
+        val indieGala = gog.copy(sites = listOf("indiegala.com"))
+        assertTrue(isOtherAccountLogin("https://www.indiegala.com/accounts/google/login/?next=x", indieGala))
+        assertFalse(isOtherAccountLogin("https://www.indiegala.com/login", indieGala))
+        assertFalse(isOtherAccountLogin("https://www.facebook.com/gogcom", gog))
+        assertFalse(isOtherAccountLogin("https://login.gog.com/auth?x=1", gog))
+        assertFalse(isOtherAccountLogin("https://steamcommunity.com/openid/login", gog.copy(sites = listOf("steamcommunity.com"))))
+    }
 }
