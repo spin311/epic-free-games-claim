@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
@@ -65,6 +66,8 @@ class StorePage(
     private var isBroken = false
 
     private fun createView() = WebView(context).also { created ->
+        // At its default size, to fit its content, a page's 100% and 100vh are 0, and Luna shows nothing at all.
+        created.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         created.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

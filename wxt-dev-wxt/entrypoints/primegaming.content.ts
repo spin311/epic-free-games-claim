@@ -6,7 +6,7 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem, getStorageItems, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
-import { detectAndRecordLoginState, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
+import { detectAndRecordLoginState, openPrimeAccountMenu, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
 import {
     cardsToClaim,
     claimExternalOfferPage,
@@ -53,6 +53,13 @@ export default defineContentScript({
         void recordSignInFromPage(Platforms.PrimeGaming);
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
+        async function readLogin() {
+            const closeMenu = await openPrimeAccountMenu();
+            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            closeMenu();
+            return loginState;
+        }
+
         // The offer list renders only under the "Games" tab, which isn't always the default
         // (deep links, for example).
         async function openGamesTabAndGetOfferList(): Promise<Element | null> {
@@ -75,7 +82,7 @@ export default defineContentScript({
 
         async function getFreeGamesList() {
             await waitForPageLoad();
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await readLogin();
             if (loginState === false) {
                 console.info("[primegaming] not signed in; skipping");
                 await closeCurrentTab();
@@ -145,7 +152,7 @@ export default defineContentScript({
                 return;
             }
 
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await readLogin();
             if (loginState === false) {
                 await closeCurrentTab();
                 return;
@@ -190,7 +197,7 @@ export default defineContentScript({
         }
 
         async function claimCurrentExternalOfferUnsafe(offerUrl: string) {
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await readLogin();
             if (loginState === false) {
                 await reportNotTried(offerUrl);
                 await closeCurrentTab();

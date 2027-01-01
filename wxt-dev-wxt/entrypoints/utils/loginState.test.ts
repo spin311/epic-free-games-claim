@@ -7,6 +7,7 @@ import {
   readEpicLoginState,
   readSteamLoginState,
   readIndieGalaLoginState,
+  openPrimeAccountMenu,
   readPrimeGamingLoginState,
   readLoginState,
   detectLoginState,
@@ -92,6 +93,33 @@ describe('readIndieGalaLoginState', () => {
   it('is null on the main site while only the served signed-out menu is there', () => {
     const doc = docFrom('<li id="main-menu-user"><div class="not-logged"><a href="/login">LOGIN</a></div></li>');
     expect(readIndieGalaLoginState(doc)).toBeNull();
+  });
+});
+
+describe('openPrimeAccountMenu', () => {
+  const phonePage = (entry: string) => {
+    const doc = docFrom('<button data-a-target="amazon-dropdown-header-interactable"></button><div id="menu"></div>');
+    const menu = doc.querySelector('#menu')!;
+    doc.querySelector('button')!.addEventListener('click', () => {
+      menu.innerHTML = menu.innerHTML ? '' : `<button data-a-target="${entry}">x</button>`;
+    });
+    return doc;
+  };
+
+  it.each([['user-dropdown__sign-out', true], ['user-dropdown__sign-in', false]])('shows the session on a phone: %s', async (entry, isSignedIn) => {
+    const doc = phonePage(entry);
+    expect(readPrimeGamingLoginState(doc)).toBeNull();
+    const close = await openPrimeAccountMenu(doc);
+    expect(readPrimeGamingLoginState(doc)).toBe(isSignedIn);
+    close();
+    expect(doc.querySelector('#menu')!.innerHTML).toBe('');
+  });
+
+  it('leaves the menu alone where the page shows the session itself', async () => {
+    const doc = phonePage('user-dropdown__sign-in');
+    doc.body.append(docFrom('<span data-a-target="user-dropdown-first-name-text">Jane</span>').body.firstChild!);
+    (await openPrimeAccountMenu(doc))();
+    expect(doc.querySelector('#menu')!.innerHTML).toBe('');
   });
 });
 
