@@ -4,14 +4,16 @@ export interface RedeemStore extends FakeStore {
   redeemed: string[];
 }
 
-// "blocked": the button never becomes clickable, as while a security check waits.
-export function gogRedeemStore(mode: 'open' | 'blocked' = 'open'): RedeemStore {
+// "blocked": the button never becomes clickable, as while a security check waits. "signedOut": until the session has
+// been asked for a few times, as when the user signs in meanwhile.
+export function gogRedeemStore(mode: 'open' | 'blocked' | 'used' | 'signedOut' = 'open'): RedeemStore {
   const redeemed: string[] = [];
+  let refusals = mode === 'signedOut' ? 3 : 0;
   return {
     hosts: ['www.gog.com'],
     redeemed,
     answer({ method, path, body }) {
-      if (path === '/giveaway/status') return json({}, 404);
+      if (path === '/giveaway/status') return json({}, refusals-- > 0 ? 401 : 404);
       if (path === '/user/data/games') return json({ owned: redeemed.length > 0 ? [1, 2] : [1] });
       if (path === '/offline/redeem' && method === 'POST') {
         redeemed.push(body);
@@ -22,6 +24,7 @@ export function gogRedeemStore(mode: 'open' | 'blocked' = 'open'): RedeemStore {
         <script>
           const button = document.querySelector('button');
           button.addEventListener('click', async () => {
+            if (${mode === 'used'}) { document.querySelector('main').innerHTML += '<div class="warning-message"><b><p>The code was already used.</p></b></div>'; return; }
             if (button.textContent === 'Continue') { button.textContent = 'Redeem'; return; }
             await fetch('/offline/redeem', { method: 'POST', body: document.querySelector('#codeInput').value });
             document.querySelector('main').innerHTML = '<h1 class="success-message">Done</h1>';

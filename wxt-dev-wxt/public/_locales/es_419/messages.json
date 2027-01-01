@@ -799,6 +799,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "La activación en Steam no terminó"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Inicia sesión en GOG y vuelve a intentarlo"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG dice que este código ya se usó"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG dice que este código ya venció"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG dice que este código no se puede canjear en tu país"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Ganada en la ruleta; el regalo aún no aparece en G. Giveaway"
   },

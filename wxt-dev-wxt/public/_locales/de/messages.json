@@ -801,6 +801,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Die Aktivierung bei Steam wurde nicht abgeschlossen"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Melden Sie sich bei GOG an und versuchen Sie es dann erneut"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG sagt, dieser Code wurde bereits benutzt"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG sagt, dieser Code ist abgelaufen"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG sagt, dieser Code kann in Ihrem Land nicht eingelöst werden"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Am Glücksrad gewonnen; das Geschenk erschien noch nicht in G. Giveaway"
   },

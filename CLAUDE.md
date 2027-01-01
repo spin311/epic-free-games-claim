@@ -479,6 +479,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   listed, so list-only mode shows them; the canary checks that), `legacyGamesRedeem.ts` (Legacy Games promo-form helpers),
   `optionalAccess.ts` / `runtimeContentScripts.ts` (optional host access — see `wxt.config.ts` below),
   `network.ts` (`fetchWithRetry`: every background store request goes through `background.fetchStore`, which gives it 60 s, retries included, when the caller sets no limit of its own: a request that never answered held a run open for good, #134. `assertStoreOk` reads 429, 5xx, 407 (a proxy on the user's side asking for its login, #381) and 403 as "network": a 403 is a rate limit or bot check refusing this browser for now (Steam's search page and IndieGala's freebies page, #166, #168), so it waits out the grace (`StoreRefusedError`, a `NetworkError`), but unlike other network errors still opens the store's fallback tab, which a real browser may get through (once that tab lists games, `settleRefusedCheck` records the check OK, #495); only Luna's GraphQL keeps 403 as "changed", since there it means the Origin rule failed),
+  GOG codes: `gog.content.ts` redeems a handed-over code; signed out, it keeps the code with a reason and goes on once the
+  session is there (10 minutes), and after a code GOG didn't take it watches for the user finishing by hand.
+  `readRedeemRefusal` reads GOG's English refusals (used, expired, country). The Android app runs the same script (`CodeRedeem.kt`),
   `storageQueue.ts` (`updateStorageItem`: one key's read-modify-write, one at a time per key. Every shared
   list changes only through it, in the background: `epicClaimed` (an Epic claim tab sends `epicClaimed`),
   `epicUnavailable`, the claim attempts, `indieGalaClaimed`, `indieGalaGames`' marks and `pendingRedemptions`

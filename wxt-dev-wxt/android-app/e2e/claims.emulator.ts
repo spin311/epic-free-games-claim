@@ -1,3 +1,4 @@
+import { gogRedeemStore } from '@/release/offline/redeemStores.ts';
 import { PRIME_OFFERS, primeStore } from '@/release/offline/primeStore.ts';
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
@@ -162,6 +163,32 @@ describe('Prime Gaming', () => {
     const app = await claimInApp(test, [store], [primeGame]);
     expect(await app.results()).toContain('Claimed');
     expect(store.claims).toEqual([]);
+  });
+});
+
+describe('a Prime Gaming code for GOG', () => {
+  const loggedIn = { signedIn: { [Platforms.PrimeGaming]: true, [Platforms.GOG]: true } };
+  const { code } = PRIME_OFFERS.gog;
+
+  it('is redeemed on GOG right after the claim', async (test) => {
+    const gog = gogRedeemStore();
+    const app = await claimInApp(test, [primeStore(['gog']), gog], [primeGame], loggedIn);
+    expect(await app.results(90_000)).toContain('Claimed');
+    expect(gog.redeemed).toEqual([code]);
+    expect((await app.state()).codes).toEqual([]);
+  });
+
+  it('is shown when GOG did not take it', async (test) => {
+    const gog = gogRedeemStore('blocked');
+    const app = await claimInApp(test, [primeStore(['gog']), gog], [primeGame], loggedIn);
+    await app.tap('Skip this game');
+    const results = await app.results();
+    expect(results).toEqual(expect.arrayContaining([code, 'Redeem']));
+    await app.pressBack();
+    await app.screenShows('Codes to redeem: 1');
+    await app.tap('Codes');
+    await app.screenShows(String(code));
+    expect(gog.redeemed).toEqual([]);
   });
 });
 

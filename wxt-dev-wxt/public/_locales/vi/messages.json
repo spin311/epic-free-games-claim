@@ -799,6 +799,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Kích hoạt trên Steam chưa xong"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Đăng nhập GOG rồi thử lại"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG báo mã này đã được dùng"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG báo mã này đã hết hạn"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG báo không thể đổi mã này ở quốc gia của bạn"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Trúng từ vòng quay; quà chưa hiện trong G. Giveaway"
   },

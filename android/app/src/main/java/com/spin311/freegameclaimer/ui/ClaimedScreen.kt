@@ -25,9 +25,14 @@ import java.time.Instant
 
 /** What the app has claimed, newest first, month by month. */
 @Composable
-fun ClaimedScreen(history: List<ClaimedGame>, actions: AppActions, tabs: @Composable () -> Unit) {
+fun ClaimedScreen(history: List<ClaimedGame>, codeCount: Int, openCodes: () -> Unit, actions: AppActions, tabs: @Composable () -> Unit) {
     val context = LocalContext.current
-    Scaffold(topBar = { FgcTopBar(stringResource(R.string.claimed_tab)) }, bottomBar = tabs) { padding ->
+    Scaffold(topBar = {
+        Column {
+            FgcTopBar(stringResource(R.string.claimed_tab))
+            CodesBar(codeCount, openCodes)
+        }
+    }, bottomBar = tabs) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),

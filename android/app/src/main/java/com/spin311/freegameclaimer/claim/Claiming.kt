@@ -2,6 +2,7 @@ package com.spin311.freegameclaimer.claim
 
 import android.content.Context
 import android.content.Intent
+import com.spin311.freegameclaimer.data.RedeemCode
 import kotlinx.coroutines.flow.StateFlow
 
 /** What the screens may ask of claiming. The `listing` flavor's [ClaimFeature] offers none of it. */
@@ -17,6 +18,9 @@ interface Claiming {
 
     /** The claim screen for these games, or null without claiming. */
     fun claimIntent(context: Context, gameIds: List<String>): Intent?
+
+    /** The claim screen for a saved code the app can redeem itself, or null. */
+    fun redeemIntent(context: Context, code: RedeemCode): Intent?
     fun signInIntent(context: Context, platform: String): Intent?
 
     /** A store's page in the app, with the login the app has there, or null where it can't show it. */

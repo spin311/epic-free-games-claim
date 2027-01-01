@@ -77,4 +77,6 @@
     <string name="login_needed_why">Inicia sesión para que la aplicación pueda reclamar los juegos de estas tiendas.</string>
     <string name="power_saving">El ahorro de batería está activado. Puede detener las reclamaciones con la aplicación cerrada. Para evitarlo, elige «Sin restricciones» en la batería de la aplicación.</string>
     <string name="power_saving_short">El ahorro de batería puede detener las reclamaciones en segundo plano.</string>
+    <string name="redeem">Canjear</string>
+    <string name="codes_waiting">Códigos por canjear: %1$s</string>
 </resources>

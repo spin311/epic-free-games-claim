@@ -77,4 +77,6 @@
     <string name="login_needed_why">Faça login para que o app possa resgatar os jogos dessas lojas.</string>
     <string name="power_saving">A economia de bateria está ativada. Ela pode interromper os resgates com o app fechado. Para evitar isso, escolha \"Sem restrições\" na bateria do app.</string>
     <string name="power_saving_short">A economia de bateria pode interromper os resgates em segundo plano.</string>
+    <string name="redeem">Resgatar</string>
+    <string name="codes_waiting">Códigos a resgatar: %1$s</string>
 </resources>

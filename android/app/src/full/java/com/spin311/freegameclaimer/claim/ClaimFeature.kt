@@ -9,6 +9,8 @@ import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 import com.spin311.freegameclaimer.BuildConfig
 import com.spin311.freegameclaimer.LOG_TAG
+import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.RedeemCode
 import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -18,6 +20,7 @@ import kotlin.coroutines.resume
 
 object ClaimFeature : Claiming {
     const val EXTRA_GAMES = "games"
+    const val EXTRA_CODE = "code"
     const val EXTRA_PLATFORM = "platform"
     const val EXTRA_URL = "url"
 
@@ -48,6 +51,9 @@ object ClaimFeature : Claiming {
 
     override fun claimIntent(context: Context, gameIds: List<String>): Intent =
         Intent(context, ClaimActivity::class.java).putExtra(EXTRA_GAMES, gameIds.toTypedArray())
+
+    override fun redeemIntent(context: Context, code: RedeemCode): Intent? =
+        if (claimsOn(Platforms.GOG) && code.isForGog()) Intent(context, ClaimActivity::class.java).putExtra(EXTRA_CODE, code.key) else null
 
     override fun signInIntent(context: Context, platform: String): Intent =
         Intent(context, SignInActivity::class.java).putExtra(EXTRA_PLATFORM, platform)

@@ -77,4 +77,6 @@
     <string name="login_needed_why">請登入，讓應用程式領取這些商店的遊戲。</string>
     <string name="power_saving">省電模式已開啟，應用程式關閉後可能無法領取遊戲。如要避免，請在應用程式設定的電池選項中選取「無限制」。</string>
     <string name="power_saving_short">省電模式可能會阻止在背景領取遊戲。</string>
+    <string name="redeem">兌換</string>
+    <string name="codes_waiting">待兌換：%1$s</string>
 </resources>

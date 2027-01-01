@@ -11,7 +11,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import com.spin311.freegameclaimer.check.NewGamesNotice
+import com.spin311.freegameclaimer.data.AppState
+import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.RedeemCode
 import com.spin311.freegameclaimer.fgc
 import com.spin311.freegameclaimer.ui.FgcTheme
 import com.spin311.freegameclaimer.ui.Header
@@ -51,7 +54,8 @@ class ClaimActivity : ComponentActivity() {
             .filter { it.id in ids && state.isClaimable(it) && ClaimFeature.claimsOn(it.platform) }
         // Restored after Android ended the app, or opened again from the recent apps: a claim starts from a tap or from opening the app, never by itself.
         val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState != null || isFromRecents || games.isEmpty() || !ClaimFeature.isSupported()) {
+        val code = intent.getStringExtra(ClaimFeature.EXTRA_CODE)?.let { key -> state.codes.firstOrNull { it.key == key && it.isForGog() } }
+        if (savedInstanceState != null || isFromRecents || (games.isEmpty() && code == null) || !ClaimFeature.isSupported()) {
             leave()
             return
         }
@@ -66,7 +70,7 @@ class ClaimActivity : ComponentActivity() {
             openInBrowser = { url -> openInBrowser(this, url) },
         )
         queue = ClaimQueue(
-            items = claimItems(games, scripts.config.primeClaimsUrl),
+            items = if (code != null) listOf(redeemItem(code, gameOf(code, state))) else claimItems(games, scripts.config.primeClaimsUrl),
             page = page,
             config = scripts.config,
             records = StateRecords(fgc.repository),
@@ -76,6 +80,10 @@ class ClaimActivity : ComponentActivity() {
         setContent { FgcTheme { ClaimScreen(queue.progress, page, actions()) } }
         start()
     }
+
+    private fun gameOf(code: RedeemCode, state: AppState): Game =
+        (state.history.map { it.game } + state.lists[Platforms.PRIME].orEmpty()).firstOrNull { it.platform == Platforms.PRIME && it.title == code.title }
+            ?: Game("${Platforms.GOG}|${code.key}", code.title, Platforms.GOG, code.platform, code.redeemUrl, code.redeemUrl)
 
     private fun start() {
         run = lifecycleScope.launch {
@@ -99,6 +107,7 @@ class ClaimActivity : ComponentActivity() {
         },
         skip = { page.events.trySend(PageEvent.SkipPressed) },
         retry = { ids -> restart(ClaimFeature.claimIntent(this, ids)) },
+        redeem = { code -> ClaimFeature.redeemIntent(this, code)?.let(::restart) },
         signIn = { platform -> startActivity(ClaimFeature.signInIntent(this, platform)) },
         signedIn = fgc.repository.state.map { it.signedIn.filterValues { isSignedIn -> isSignedIn }.keys },
         open = { game -> openGame(this, game, fgc.repository.state.value.signedIn[game.platform] == true) },

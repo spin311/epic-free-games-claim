@@ -883,6 +883,22 @@
     "message": "Activation on Steam didn't finish",
     "description": "In the Needs manual redeem list, under a Steam key: the Steam page that activates it closed before it reported back."
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Sign in to GOG, then try again",
+    "description": "In the Needs manual redeem list, under a GOG code: why GOG didn't take it."
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG says this code was already used",
+    "description": "In the Needs manual redeem list, under a GOG code: why GOG didn't take it."
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG says this code has expired",
+    "description": "In the Needs manual redeem list, under a GOG code: why GOG didn't take it."
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG says this code can't be redeemed in your country",
+    "description": "In the Needs manual redeem list, under a GOG code: why GOG didn't take it."
+  },
   "pendingReasonGiftNotShown": {
     "message": "Won on the wheel; its gift didn't show up in G. Giveaway yet",
     "description": "In the Needs manual redeem list: a Steam key won on IndieGala's wheel isn't in the user's IndieGala library yet. \"G. Giveaway\" is the name of a tab in that library: keep it as IndieGala shows it."

@@ -1,3 +1,4 @@
+import type { PendingReasonKey } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
@@ -257,6 +258,18 @@ export async function fetchOwnedGameIds(fetchImpl: typeof fetch = fetch): Promis
 // works in any UI language.
 export function hasRedeemSuccessScreen(root: Document | HTMLElement): boolean {
     return root.querySelector(".success-message") !== null;
+}
+
+// GOG's own words, in English because GOG_REDEEM_URL is pinned to /en/. Anything else it says gives no reason.
+const REFUSALS: readonly [RegExp, PendingReasonKey][] = [
+    [/already (been )?used/i, "pendingReasonGogUsed"],
+    [/code (has )?expired/i, "pendingReasonGogExpired"],
+    [/cannot be redeemed in your country/i, "pendingReasonGogRegion"],
+];
+
+export function readRedeemRefusal(root: Document | HTMLElement): PendingReasonKey | undefined {
+    const text = [...root.querySelectorAll(".warning-message, form")].map((element) => element.textContent ?? "").join(" ");
+    return REFUSALS.find(([words]) => words.test(text))?.[1];
 }
 
 // "Continue" vanishing or the URL changing proves nothing: both lead to a second "Redeem" step.

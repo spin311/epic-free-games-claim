@@ -114,6 +114,8 @@ class StorePage(
         view.destroy()
     }
 
+    override fun handOver(store: StoreConfig, items: JsonObject) = storage.put(store, items)
+
     override fun send(message: JsonObject) = post(buildJsonObject {
         put("kind", "message")
         put("message", message)

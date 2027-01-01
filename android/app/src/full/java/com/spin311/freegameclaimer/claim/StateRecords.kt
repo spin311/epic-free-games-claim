@@ -7,6 +7,8 @@ import com.spin311.freegameclaimer.data.RedeemCode
 class StateRecords(private val repository: AppRepository, private val now: () -> Long = System::currentTimeMillis) : ClaimRecords {
     override fun isClaimed(id: String) = id in repository.state.value.claimed
 
+    override fun isSignedIn(platform: String) = repository.state.value.signedIn[platform] == true
+
     override suspend fun tried(ids: List<String>) {
         repository.update { it.withAutoTried(ids, now()) }
     }

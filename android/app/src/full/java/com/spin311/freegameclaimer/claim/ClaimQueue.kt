@@ -2,6 +2,7 @@ package com.spin311.freegameclaimer.claim
 
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.RedeemCode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,12 @@ class ClaimQueue(
                 add(item.games.map { GameOutcome(it, reason) })
                 return@forEachIndexed
             }
+            item.code?.let { code ->
+                state.update { it.copy(current = item, index = index + 1) }
+                add(item.games.map { GameOutcome(it, ClaimResult.CODE_SAVED, code = code) })
+                redeem(item, code)
+                return@forEachIndexed
+            }
             // The background may have claimed it while this queue waited for its turn.
             if (item.games.all { records.isClaimed(it.id) }) {
                 add(item.games.map { GameOutcome(it, ClaimResult.CLAIMED) })
@@ -53,7 +60,7 @@ class ClaimQueue(
             pause(maxOf(if (hasOpenedPage) config.spacingMs else 0, orderWait(item, records, config)))
             hasOpenedPage = true
             presence.awaitForeground()
-            val claim = PageClaim(item, page, config, records, presence, clock) { isUserTurn -> state.update { it.copy(isUserTurn = isUserTurn) } }
+            val claim = PageClaim(item, page, config, records, presence, clock, ::setUserTurn)
             running = claim
             // Before the claim: one cut off halfway may have ordered the game.
             records.tried(item.games.map(Game::id))
@@ -66,9 +73,22 @@ class ClaimQueue(
             }
             if (outcome.isLimited) stopped[item.platform] = ClaimResult.LIMIT
             if (outcome.startedCheckout) records.epicCheckoutEnded()
+            outcome.code?.takeIf { it.isForGog() && records.isSignedIn(Platforms.GOG) }?.let { redeem(redeemItem(it, item.games.first()), it) }
         }
         state.update { it.copy(current = null, isDone = true) }
     }
+
+    // Its game is already among the outcomes, with its code, in case this is stopped halfway.
+    private suspend fun redeem(item: ClaimItem, code: RedeemCode) {
+        state.update { it.copy(current = item) }
+        presence.awaitForeground()
+        val isRedeemed = CodeRedeem(code, page, config, records, presence, clock, ::setUserTurn).run()
+        if (!isRedeemed) return
+        val ids = item.games.map(Game::id)
+        state.update { it.copy(outcomes = it.outcomes.map { outcome -> if (outcome.game.id in ids) GameOutcome(outcome.game, ClaimResult.CLAIMED) else outcome }) }
+    }
+
+    private fun setUserTurn(isUserTurn: Boolean) = state.update { it.copy(isUserTurn = isUserTurn) }
 
     /** After the run was cancelled: whatever has no outcome yet wasn't claimed, save what the last page confirmed. */
     fun stop() {

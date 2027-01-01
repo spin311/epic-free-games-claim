@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.data.Game
+import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.RedeemCode
+import com.spin311.freegameclaimer.ui.CodeRow
 import com.spin311.freegameclaimer.ui.FgcTopBar
 import com.spin311.freegameclaimer.ui.GameImage
 import com.spin311.freegameclaimer.ui.IconText
@@ -52,6 +55,7 @@ class ClaimScreenActions(
     val stop: () -> Unit,
     val skip: () -> Unit,
     val retry: (List<String>) -> Unit,
+    val redeem: (RedeemCode) -> Unit,
     val signIn: (String) -> Unit,
     val signedIn: Flow<Set<String>>,
     val open: (Game) -> Unit,
@@ -137,16 +141,20 @@ private fun ResultsScreen(outcomes: List<GameOutcome>, actions: ClaimScreenActio
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(outcomes, key = { it.game.id }) { ResultCard(it, mainAction(it, outcomes, it.game.platform in signedIn, actions), actions) }
+            items(outcomes, key = { it.game.id }) { ResultCard(it, mainAction(it, outcomes, signedIn, actions), actions) }
         }
     }
 }
 
-private class MainAction(val label: Int, val run: () -> Unit)
+private class MainAction(val label: Int, val storeName: String? = null, val run: () -> Unit)
 
 /** Logged out: the login first, then every game of that store again. */
-private fun mainAction(outcome: GameOutcome, all: List<GameOutcome>, isSignedIn: Boolean, actions: ClaimScreenActions): MainAction? = when (outcome.result) {
-    ClaimResult.SIGNED_OUT -> if (isSignedIn) {
+private fun mainAction(outcome: GameOutcome, all: List<GameOutcome>, signedIn: Set<String>, actions: ClaimScreenActions): MainAction? = when (outcome.result) {
+    ClaimResult.CODE_SAVED -> outcome.code?.takeIf { it.isForGog() }?.let { code ->
+        if (Platforms.GOG in signedIn) MainAction(R.string.redeem) { actions.redeem(code) }
+        else MainAction(R.string.log_in_to, shortStoreName(Platforms.GOG)) { actions.signIn(Platforms.GOG) }
+    }
+    ClaimResult.SIGNED_OUT -> if (outcome.game.platform in signedIn) {
         val games = all.filter { it.result == ClaimResult.SIGNED_OUT && it.game.platform == outcome.game.platform }
         MainAction(R.string.try_again) { actions.retry(games.map { it.game.id }) }
     } else MainAction(R.string.log_in) { actions.signIn(outcome.game.platform) }
@@ -172,13 +180,14 @@ private fun ResultCard(outcome: GameOutcome, main: MainAction?, actions: ClaimSc
                 if (isGood) MaterialTheme.colorScheme.primary else Warn,
                 Modifier.padding(top = 12.dp),
             )
+            if (outcome.result == ClaimResult.CODE_SAVED) outcome.code?.takeIf { it.code.isNotEmpty() }?.let { CodeRow(it) }
             if (outcome.result == ClaimResult.FAILED) {
                 TextButton({ actions.report(outcome) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.report_problem)) }
             }
             // Halves, so Open is in the same place on every card.
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) {
-                    if (main != null) Button(main.run, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) { Text(stringResource(main.label)) }
+                    if (main != null) Button(main.run, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small) { Text(if (main.storeName != null) stringResource(main.label, main.storeName) else stringResource(main.label)) }
                 }
                 OutlinedButton({ actions.open(outcome.game) }, Modifier.weight(1f), shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.open)) }
             }

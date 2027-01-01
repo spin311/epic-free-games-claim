@@ -122,13 +122,13 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                 val text = query
                 if (text != null) SearchBar(text, { query = it }, { query = null })
                 else FgcTopBar(stringResource(R.string.app_name)) {
-                    if (state.codes.isNotEmpty()) TextButton(openCodes) { Text(stringResource(R.string.codes)) }
                     IconButton({ query = "" }) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search)) }
                     IconButton({ isFiltering = true }) {
                         Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filter), tint = if (filter.isNarrowed) MaterialTheme.colorScheme.primary else LocalContentColor.current)
                     }
                 }
                 if (isHeld) PowerSavingBar()
+                CodesBar(state.codes.size, openCodes)
             }
         },
         bottomBar = {

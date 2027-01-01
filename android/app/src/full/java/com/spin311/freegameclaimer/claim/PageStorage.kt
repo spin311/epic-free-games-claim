@@ -48,6 +48,11 @@ class PageStorage(private val repository: AppRepository, private val config: Cla
         return listOfNotNull(isSignedIn?.let { PageEvent.LoginState(store.platform, it) }, hasPrime?.let(PageEvent::PrimeMembership))
     }
 
+    /** From the app itself, for [store]'s script to read. */
+    fun put(store: StoreConfig, added: JsonObject) {
+        items = items + (store.platform to items[store.platform].orEmpty() + added)
+    }
+
     fun remove(store: StoreConfig, keys: List<String>) {
         items = items + (store.platform to items[store.platform].orEmpty() - keys.toSet())
     }

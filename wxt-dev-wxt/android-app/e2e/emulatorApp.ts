@@ -167,8 +167,8 @@ const controls: EmulatorApp = {
 };
 
 /** Claims these games from the app's list. The stores must be the only ones the pages need. */
-export async function claimInApp(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[]): Promise<EmulatorApp> {
-  const app = await openWith(test, stores, games);
+export async function claimInApp(test: TestContext, stores: readonly FakeStore[], games: readonly ListedGame[], state: object = {}): Promise<EmulatorApp> {
+  const app = await openWith(test, stores, games, state);
   await tap(games.length === 1 ? 'Claim' : 'Claim all');
   return app;
 }

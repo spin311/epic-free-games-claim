@@ -5,7 +5,7 @@ import {FreeGamesResponse} from "@/entrypoints/types/freeGamesResponse.ts";
 import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
-import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
+import {claimGiveaway, fetchGiveaway, fetchOwnedGameIds, hasRedeemSuccessScreen, readGogSession, readRedeemRefusal, storeGogGiveaway, waitForRedeemConfirmation} from "@/entrypoints/utils/gogGiveaway.ts";
 import {findButtonByAnyText, setControlledInputValue, submitRedeemCode} from "@/entrypoints/utils/redeemCode.ts";
 import {readRedeemCode} from "@/entrypoints/utils/redeemHandoff.ts";
 import {recordRedeemFallback, removePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -16,6 +16,8 @@ import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScr
 // English labels, since the code arrives on GOG_REDEEM_URL, which is pinned to /en/.
 const GOG_SUBMIT_LABELS = ['Continue', 'Redeem'];
 const REDEEM_CONFIRM_TIMEOUT_MS = 15_000;
+const USER_REDEEM_TIMEOUT_MS = 10 * 60_000;
+const SESSION_POLL_MS = 5_000;
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('gog');
 
@@ -54,9 +56,14 @@ export default defineContentScript({
 
             try {
                 await waitForPageLoad();
+                // Signed out, GOG's form only leads to its login, which may or may not reload this page.
+                if (await readGogSession() === false) {
+                    await recordRedeemFallback(code, "GOG", title, retryUrl, "pendingReasonGogSignedOut");
+                    if (!await waitForSession()) return;
+                }
                 const input = await waitForElement(document, '#codeInput') as HTMLInputElement | null;
                 if (!input) {
-                    // Signed out, a slow load or changed markup all look alike here; the code must not be lost.
+                    // A slow load or changed markup: the code must not be lost.
                     await recordRedeemFallback(code, "GOG", title, retryUrl);
                     return;
                 }
@@ -85,10 +92,7 @@ export default defineContentScript({
                 );
 
                 if (isRedeemed) {
-                    // First, so the badge the claim updates doesn't count a waiting code.
-                    await removePendingRedemption(code);
-                    await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "GOG"});
-                    await closeCurrentTab();
+                    await finishRedeem(code, title);
                     return;
                 }
 
@@ -97,11 +101,31 @@ export default defineContentScript({
                 }
                 // The tab stays open so the user sees what's blocking it (captcha, already used) and
                 // finishes; the fallback record and clipboard copy are extra safety.
-                await recordRedeemFallback(code, "GOG", title, retryUrl);
+                await recordRedeemFallback(code, "GOG", title, retryUrl, readRedeemRefusal(document));
+                const isShown = () => hasRedeemSuccessScreen(document);
+                if (await waitForRedeemConfirmation(null, fetchOwnedGameIds, isShown, wait, USER_REDEEM_TIMEOUT_MS)) await finishRedeem(code, title);
             } catch (error: unknown) {
                 console.error("[gog] redeem attempt failed:", error);
                 await recordRedeemFallback(code, "GOG", title, retryUrl);
             }
+        }
+
+        async function waitForSession(): Promise<boolean> {
+            const deadline = Date.now() + USER_REDEEM_TIMEOUT_MS;
+            while (Date.now() < deadline) {
+                await wait(SESSION_POLL_MS);
+                if (await readGogSession() !== true) continue;
+                await recordLoginState(Platforms.GOG, true);
+                return true;
+            }
+            return false;
+        }
+
+        async function finishRedeem(code: string, title: string) {
+            // First, so the badge the claim updates doesn't count a waiting code.
+            await removePendingRedemption(code);
+            await reportClaimConfirmed({platform: Platforms.PrimeGaming, title, store: "GOG"});
+            await closeCurrentTab();
         }
 
         async function getFreeGamesList() {

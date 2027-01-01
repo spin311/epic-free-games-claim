@@ -14,8 +14,7 @@ import {
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
   storeGogGiveaway,
-  withKnownGogMark,
-} from './gogGiveaway';
+  withKnownGogMark, readRedeemRefusal } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
 import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
@@ -466,5 +465,20 @@ describe('storeGogGiveaway', () => {
 
     await expect(storeGogGiveaway(null)).resolves.toBeNull();
     expect(await getStorageItem('gogGames')).toEqual([]);
+  });
+});
+
+describe('readRedeemRefusal', () => {
+  const page = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+
+  it.each([
+    ['<div class="warning-message"><b><p>The code was already used.</p></b></div>', 'pendingReasonGogUsed'],
+    ['<form>Code already used! This code has already been used.</form>', 'pendingReasonGogUsed'],
+    ['<div class="warning-message">Uh oh. This code has expired.</div>', 'pendingReasonGogExpired'],
+    ['<form>This code is locale-restricted and cannot be redeemed in your country.</form>', 'pendingReasonGogRegion'],
+    ['<form>You can only use this code once.</form>', undefined],
+    ['<p>already used</p>', undefined],
+  ])('reads %s', (html, reason) => {
+    expect(readRedeemRefusal(page(html))).toBe(reason);
   });
 });

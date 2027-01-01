@@ -804,6 +804,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Aktivasi di Steam tidak selesai"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Login ke GOG, lalu coba lagi"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG bilang kode ini sudah dipakai"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG bilang kode ini sudah kedaluwarsa"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG bilang kode ini tidak bisa ditukarkan di negara kamu"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Menang di wheel; gift-nya belum muncul di G. Giveaway"
   },

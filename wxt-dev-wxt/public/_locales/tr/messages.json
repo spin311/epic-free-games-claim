@@ -801,6 +801,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Steam'de etkinleştirme tamamlanmadı"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "GOG'a giriş yapın, sonra yeniden deneyin"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG bu kodun zaten kullanıldığını söylüyor"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG bu kodun süresinin dolduğunu söylüyor"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG bu kodun ülkenizde kullanılamayacağını söylüyor"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Şans Çarkı'nda kazandığınız ödül henüz G. Giveaway sekmesinde görünmüyor."
   },

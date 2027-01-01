@@ -1,6 +1,9 @@
 package com.spin311.freegameclaimer.claim
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -11,9 +14,18 @@ interface ClaimPage {
 
     /** Drops whatever the page before still had to say. */
     fun open(store: StoreConfig, url: String)
+    /** What the store's script finds in its storage, beside what its pages wrote. */
+    fun handOver(store: StoreConfig, items: JsonObject)
     fun send(message: JsonObject)
     fun reply(id: Long, response: JsonElement = JsonNull)
     fun close()
+}
+
+// Not withTimeoutOrNull, which can drop an event that arrives as the time runs out.
+@OptIn(ExperimentalCoroutinesApi::class)
+internal suspend fun ClaimPage.nextEvent(waitMs: Long): PageEvent? = select {
+    events.onReceive { it }
+    onTimeout(waitMs) { null }
 }
 
 sealed interface PageEvent {

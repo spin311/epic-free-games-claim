@@ -3,9 +3,6 @@ package com.spin311.freegameclaimer.claim
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
 import com.spin311.freegameclaimer.data.RedeemCode
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.selects.onTimeout
-import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -16,10 +13,10 @@ import kotlinx.serialization.json.put
 import java.net.URI
 
 private const val PAGE_LIMIT_MS = 3 * 60_000L
-private const val USER_LIMIT_MS = 10 * 60_000L
+internal const val USER_LIMIT_MS = 10 * 60_000L
 // The script reports before its page has finished loading. One that hasn't by then is an error page.
 private const val SILENT_PAGE_MS = 10_000L
-private const val AFTER_RETURN_MS = 60_000L
+internal const val AFTER_RETURN_MS = 60_000L
 // For a page that reloads itself for ever.
 private const val HARD_LIMIT_MS = 30 * 60_000L
 // In the background: Android ends the whole job after 10 minutes, and nobody is there to answer a page that asks.
@@ -33,7 +30,7 @@ private const val LINK_ACCOUNT_KEY = "healthPrimeLinkAccount"
 private const val FREE_GAME_LIMIT_KEY = "healthEpicFreeGameLimit"
 // For a user who keeps going to other games' pages.
 private const val MAX_REOPENS = 3
-private const val REDEEM_ID_PARAM = "extRedeem"
+internal const val REDEEM_ID_PARAM = "extRedeem"
 
 /** Lets a claim's time limits wait while the app is off the screen, where Android may freeze it. */
 interface Presence {
@@ -61,11 +58,12 @@ class PageClaim(
     private val clock: () -> Long,
     private val onUserTurn: (Boolean) -> Unit,
 ) {
-    data class Outcome(val games: List<GameOutcome>, val startedCheckout: Boolean, val isSignedOut: Boolean, val isLimited: Boolean)
+    data class Outcome(val games: List<GameOutcome>, val startedCheckout: Boolean, val isSignedOut: Boolean, val isLimited: Boolean, val code: RedeemCode?)
 
     private val store = config.store(item.platform)
     private val claimedIds = mutableSetOf<String>()
     private var result: ClaimResult? = null
+    private var savedCode: RedeemCode? = null
     private var note: String? = null
     var startedCheckout = false
         private set
@@ -87,19 +85,12 @@ class PageClaim(
         extend(pageLimit())
         page.open(store, item.url)
         while (!isOver) {
-            val event = nextEvent()
+            val event = page.nextEvent(deadline - clock())
             if (event != null) handle(event) else if (!canGoOn()) finishLate(clock() - startedAt)
         }
         onUserTurn(false)
         page.close()
         return outcome()
-    }
-
-    // Not withTimeoutOrNull, which can drop an event that arrives as the time runs out.
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun nextEvent(): PageEvent? = select {
-        page.events.onReceive { it }
-        onTimeout(deadline - clock()) { null }
     }
 
     // Time spent off the screen isn't the page's fault.
@@ -311,7 +302,9 @@ class PageClaim(
 
     // Amazon counts an offer claimed once it shows its code, so the script leaves its page open. Nothing is left to wait for.
     private suspend fun onCode(code: RedeemCode) {
-        records.addCode(if (code.title.isBlank()) code.copy(title = item.games.first().title) else code)
+        val named = if (code.title.isBlank()) code.copy(title = item.games.first().title) else code
+        records.addCode(named)
+        savedCode = named
         onClaimed(item.games)
         records.gained(item.games)
         result = ClaimResult.CODE_SAVED
@@ -357,9 +350,9 @@ class PageClaim(
         val last = result ?: ClaimResult.UNCONFIRMED
         val games = item.games.map { game ->
             val isMissed = game.id !in claimedIds && (last == ClaimResult.CLAIMED || last == ClaimResult.CODE_SAVED)
-            GameOutcome(game, if (isMissed) ClaimResult.UNCONFIRMED else last, note)
+            GameOutcome(game, if (isMissed) ClaimResult.UNCONFIRMED else last, note, savedCode)
         }
-        return Outcome(games, startedCheckout, last == ClaimResult.SIGNED_OUT, last == ClaimResult.LIMIT)
+        return Outcome(games, startedCheckout, last == ClaimResult.SIGNED_OUT, last == ClaimResult.LIMIT, savedCode)
     }
 }
 

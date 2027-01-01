@@ -909,6 +909,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "لم يكتمل التفعيل على Steam"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "سجل الدخول إلى GOG، ثم حاول مرة أخرى"
+  },
+  "pendingReasonGogUsed": {
+    "message": "يقول GOG إن هذا الرمز استُخدم بالفعل"
+  },
+  "pendingReasonGogExpired": {
+    "message": "يقول GOG إن صلاحية هذا الرمز انتهت"
+  },
+  "pendingReasonGogRegion": {
+    "message": "يقول GOG إنه لا يمكن استخدام هذا الرمز في بلدك"
+  },
   "pendingReasonGiftNotShown": {
     "message": "فُزت بها على العجلة؛ لم تظهر هديتها في G. Giveaway بعد"
   },

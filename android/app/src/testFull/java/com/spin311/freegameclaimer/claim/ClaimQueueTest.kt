@@ -2,6 +2,7 @@ package com.spin311.freegameclaimer.claim
 
 import com.spin311.freegameclaimer.data.Game
 import com.spin311.freegameclaimer.data.Platforms
+import com.spin311.freegameclaimer.data.RedeemCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -468,6 +469,57 @@ class ClaimQueueTest {
         assertEquals(listOf("test-code", ""), records.codes.map { it.code })
         assertEquals("Other", records.codes[1].title)
         assertEquals(listOf(offer.id, other.id), records.claimed)
+    }
+
+    private val gogCode = RedeemCode("Offer", "GOG", "test-code", "https://www.gog.com/en/redeem", 0)
+
+    @Test fun `a GOG code is redeemed on GOG right after the claim, when logged in there`() = runTest {
+        val offer = gameOn(Platforms.PRIME, "Offer")
+        val entry = JsonObject(mapOf("code" to "test-code", "platform" to "GOG", "title" to "Offer", "redeemUrl" to "https://www.gog.com/en/redeem").mapValues { JsonPrimitive(it.value) })
+        records.signedIn += Platforms.GOG
+        val page = page { url, _ ->
+            ready(url)
+            if (url == offer.claimLink) say("pendingRedemption", mapOf("add" to entry))
+            else {
+                say("pendingRedemption", "remove" to "test-code")
+                say("closeTab")
+            }
+        }
+        val queue = queue(page, offer)
+        queue.run()
+        assertEquals(mapOf("Offer" to ClaimResult.CLAIMED), queue.results())
+        assertTrue(records.codes.isEmpty())
+        assertEquals("one claim, not two", listOf(offer.id), records.gained)
+        val handedOver = page.handedOver.single()["pendingRedemptions"]!!.jsonArray.single().jsonObject
+        assertEquals("the script finds the code by the address", page.opened[1].first, handedOver["redeemUrl"]?.jsonPrimitive?.content)
+        assertTrue("the address doesn't hold the code", "test-code" !in page.opened[1].first)
+    }
+
+    @Test fun `a code GOG didn't take stays saved, and the user gets time on its page`() = runTest {
+        records.codes += gogCode
+        val item = redeemItem(gogCode, gameOn(Platforms.PRIME, "Offer"))
+        val page = page { url, _ ->
+            ready(url)
+            say("pendingRedemption", "remove" to "another-code")
+            say("pendingRedemption", mapOf("add" to JsonObject(emptyMap())))
+        }
+        val queue = ClaimQueue(listOf(item), page, testConfig, records, presence) { currentTime }
+        val job = launch { queue.run() }
+        advanceTimeBy(5 * 60_000)
+        assertTrue(queue.progress.value.isUserTurn)
+        job.join()
+        assertEquals(mapOf("Offer" to ClaimResult.CODE_SAVED), queue.results())
+        assertEquals(gogCode, queue.progress.value.outcomes.single().code)
+        assertEquals(listOf(gogCode), records.codes)
+    }
+
+    @Test fun `redeeming ends when GOG says logged out`() = runTest {
+        records.codes += gogCode
+        val page = page { url, _ -> ready(url); events.trySend(PageEvent.LoginState(Platforms.GOG, false)) }
+        val queue = ClaimQueue(listOf(redeemItem(gogCode, gameOn(Platforms.PRIME, "Offer"))), page, testConfig, records, presence) { currentTime }
+        queue.run()
+        assertEquals(mapOf("Offer" to ClaimResult.CODE_SAVED), queue.results())
+        assertEquals(0, currentTime)
     }
 
     @Test fun `a page can't speak for another store or save a code for an unknown page`() = runTest {

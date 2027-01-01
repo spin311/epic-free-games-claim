@@ -45,6 +45,9 @@ class FakePage(private val clock: () -> Long, private val script: FakePage.(url:
         script(url, opened.size)
     }
 
+    val handedOver = mutableListOf<JsonObject>()
+    override fun handOver(store: StoreConfig, items: JsonObject) { handedOver += items }
+
     override fun send(message: JsonObject) {
         sent += message
         onSend()
@@ -69,7 +72,9 @@ class FakeRecords(private val clock: () -> Long = { 0 }) : ClaimRecords {
     val codes = mutableListOf<RedeemCode>()
     val tried = mutableListOf<String>()
     val signedOut = mutableListOf<String>()
+    val signedIn = mutableSetOf<String>()
     override fun isClaimed(id: String) = id in claimed
+    override fun isSignedIn(platform: String) = platform in signedIn
     override suspend fun tried(ids: List<String>) { tried += ids }
     override suspend fun untried(ids: List<String>) { tried -= ids.toSet() }
     override suspend fun signedOut(platform: String, ids: List<String>) { signedOut += platform }

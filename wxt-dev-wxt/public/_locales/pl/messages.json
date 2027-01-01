@@ -853,6 +853,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Aktywacja na Steam nie została ukończona"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Zaloguj się do GOG, a następnie spróbuj ponownie"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG informuje, że ten kod został już użyty"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG informuje, że ten kod wygasł"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG informuje, że tego kodu nie można zrealizować w Twoim kraju"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Wygrana na kole fortuny nagroda nie pojawiła się jeszcze w G. Giveaway"
   },

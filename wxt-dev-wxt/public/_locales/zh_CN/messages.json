@@ -799,6 +799,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Steam 激活未完成"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "请先登录 GOG，再重试"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG 提示此兑换码已被使用"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG 提示此兑换码已过期"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG 提示此兑换码无法在你所在的国家/地区兑换"
+  },
   "pendingReasonGiftNotShown": {
     "message": "转盘赢得的礼物还没出现在 G. Giveaway 中"
   },

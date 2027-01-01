@@ -34,6 +34,7 @@ import com.spin311.freegameclaimer.check.UpdateCheck
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
 import com.spin311.freegameclaimer.data.Game
+import com.spin311.freegameclaimer.data.RedeemCode
 import com.spin311.freegameclaimer.fgc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -56,6 +57,8 @@ class AppActions(
     val update: ((AppState) -> AppState) -> Unit,
     val check: () -> Unit,
     val claim: (List<String>) -> Unit,
+    val canRedeem: (RedeemCode) -> Boolean,
+    val redeem: (RedeemCode) -> Unit,
     val signIn: (String) -> Unit,
     val signOutOfAll: () -> Unit,
     val openPage: (String) -> Unit,
@@ -136,6 +139,8 @@ private fun App() {
             update = { change -> scope.launch { app.repository.update(change) } },
             check = ::check,
             claim = { ids -> ClaimFeature.claimIntent(context, ids)?.let(context::startActivity) },
+            canRedeem = { code -> ClaimFeature.redeemIntent(context, code) != null },
+            redeem = { code -> ClaimFeature.redeemIntent(context, code)?.let(context::startActivity) },
             signIn = { platform -> ClaimFeature.signInIntent(context, platform)?.let(context::startActivity) },
             signOutOfAll = { scope.launch { ClaimFeature.signOutOfAllStores(context) } },
             openPage = { url -> openInBrowser(context, url) },
@@ -179,9 +184,9 @@ private fun App() {
     saved.SaveableStateProvider(screen) {
         when (screen) {
             Screen.GAMES -> GamesScreen(state, GamesStatus(isChecking, hasFailed, canClaim, seenBefore), actions, { screen = Screen.CODES }, tabs)
-            Screen.CLAIMED -> ClaimedScreen(state.history, actions, tabs)
+            Screen.CLAIMED -> ClaimedScreen(state.history, state.codes.size, { screen = Screen.CODES }, actions, tabs)
             Screen.STORES -> StoresScreen(state, canClaim, actions, tabs)
-            Screen.CODES -> CodesScreen(state.codes, actions, back)
+            Screen.CODES -> CodesScreen(state, canClaim, actions, back)
             Screen.SETTINGS -> SettingsScreen(state, canClaim, actions, tabs)
         }
     }

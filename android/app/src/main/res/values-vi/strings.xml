@@ -77,4 +77,6 @@
     <string name="login_needed_why">Hãy đăng nhập để ứng dụng có thể nhận game từ các cửa hàng này.</string>
     <string name="power_saving">Chế độ tiết kiệm pin đang bật. Chế độ này có thể chặn việc nhận game khi ứng dụng đã đóng. Để tránh điều đó, hãy chọn \"Không hạn chế\" trong mục pin của ứng dụng.</string>
     <string name="power_saving_short">Chế độ tiết kiệm pin có thể chặn việc nhận game trong nền.</string>
+    <string name="redeem">Đổi mã</string>
+    <string name="codes_waiting">Mã chờ đổi: %1$s</string>
 </resources>

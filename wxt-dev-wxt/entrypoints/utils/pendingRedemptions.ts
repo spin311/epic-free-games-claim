@@ -17,6 +17,10 @@ export const PENDING_REASON_KEYS = [
     "pendingReasonSteamSignedOut",
     "pendingReasonSteamFailed",
     "pendingReasonSteamUnfinished",
+    "pendingReasonGogSignedOut",
+    "pendingReasonGogUsed",
+    "pendingReasonGogExpired",
+    "pendingReasonGogRegion",
     "pendingReasonGiftNotShown",
     "pendingReasonGiftPageNotOpened",
     "pendingReasonGiftNoKey",
@@ -152,9 +156,10 @@ export async function recordRedeemFallback(
     platform: RedeemPlatform,
     title: string,
     redeemUrl: string,
+    reasonKey?: PendingReasonKey,
 ): Promise<void> {
     // Stored first: the record keeps the code, and the clipboard copy must never block it.
-    await addPendingRedemption({ code, platform, title, redeemUrl, addedAt: new Date().toISOString() });
+    await addPendingRedemption({ code, platform, title, redeemUrl, addedAt: new Date().toISOString(), ...(reasonKey ? { reasonKey } : {}) });
     await copyToClipboardBestEffort(code);
 }
 
