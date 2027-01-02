@@ -37,6 +37,10 @@ data class RedeemCode(
 @Serializable
 data class ClaimedGame(val game: Game, val at: Long)
 
+/** The last time the donation card came up. [claimedCount] is how many games the app had claimed by then. */
+@Serializable
+data class DonateAsk(val shownAt: Long, val claimedCount: Int, val answeredAt: Long? = null, val hasOpened: Boolean = false)
+
 enum class GameSort { STORE, ENDING, NAME }
 
 /** When the app claims: in the background, on the screen each time it is opened, or only what the user taps. */
@@ -97,6 +101,7 @@ data class AppState(
     // When the last Epic orders were placed, which paces the next ones.
     val epicOrders: List<Long> = emptyList(),
     val epicCheckoutEndedAt: Long? = null,
+    val donateAsk: DonateAsk? = null,
 ) {
     val storesOn: List<String> get() = Platforms.all.filterNot(storesOff::contains)
 
@@ -190,6 +195,23 @@ data class AppState(
 
     fun withEpicOrder(at: Long): AppState = copy(epicOrders = (epicOrders + at).takeLast(MAX_EPIC_ORDERS))
 
+    /** The extension's rules for its donation card (sponsorPrompt.ts). */
+    fun isDonateDue(now: Long): Boolean {
+        if (history.size < DONATE_MIN_CLAIMED) return false
+        val ask = donateAsk ?: return true
+        if (ask.answeredAt == null && now - ask.shownAt < DONATE_SHOWN_MS) return true
+        val wait = if (ask.hasOpened) DONATE_THANKS_MS else DONATE_REPEAT_MS
+        return now - (ask.answeredAt ?: ask.shownAt) >= wait && history.size - ask.claimedCount >= DONATE_REPEAT_CLAIMED
+    }
+
+    fun withDonateShown(now: Long): AppState {
+        val isStillOpen = donateAsk != null && donateAsk.answeredAt == null && now - donateAsk.shownAt < DONATE_SHOWN_MS
+        return if (isStillOpen || !isDonateDue(now)) this else copy(donateAsk = DonateAsk(now, history.size))
+    }
+
+    fun withDonateAnswer(now: Long, hasOpened: Boolean): AppState =
+        copy(donateAsk = DonateAsk(donateAsk?.shownAt ?: now, history.size, now, hasOpened))
+
     fun withoutCode(key: String): AppState = copy(codes = codes.filterNot { it.key == key })
 }
 
@@ -201,6 +223,13 @@ private const val ENDING_MS = 30 * 60 * 60 * 1000L
 // Under a day, so a daily check that runs a little early still counts as the next day.
 private const val AUTO_RETRY_MS = 20 * 60 * 60 * 1000L
 private const val MAX_EPIC_ORDERS = 10
+private const val DAY_MS = 24 * 60 * 60 * 1000L
+private const val DONATE_MIN_CLAIMED = 10
+private const val DONATE_REPEAT_CLAIMED = 20
+private const val DONATE_SHOWN_MS = 14 * DAY_MS
+private const val DONATE_REPEAT_MS = 120 * DAY_MS
+// Whether the page led to a donation isn't known, so it waits longer.
+private const val DONATE_THANKS_MS = 180 * DAY_MS
 // As steamPausedUntil in the extension.
 private const val STEAM_PAUSE_MS = 23 * 60 * 60 * 1000L
 

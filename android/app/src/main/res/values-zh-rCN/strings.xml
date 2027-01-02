@@ -79,4 +79,8 @@
     <string name="power_saving_short">省电模式可能会阻止后台领取游戏。</string>
     <string name="redeem">兑换</string>
     <string name="codes_waiting">待兑换：%1$s</string>
+    <plurals name="donate_title">
+        <item quantity="other">应用已为你领取了 %1$s 款游戏</item>
+    </plurals>
+    <string name="donate_text">免费，由我在业余时间开发。你的捐赠能让它在商店变动后继续可用。可一次性或按月捐赠。</string>
 </resources>

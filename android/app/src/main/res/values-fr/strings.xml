@@ -79,4 +79,9 @@
     <string name="power_saving_short">L\'économiseur de batterie peut bloquer les récupérations en arrière-plan.</string>
     <string name="redeem">Activer</string>
     <string name="codes_waiting">Codes à activer : %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">L\'application a récupéré %1$s jeu pour vous</item>
+        <item quantity="other">L\'application a récupéré %1$s jeux pour vous</item>
+    </plurals>
+    <string name="donate_text">Gratuite et développée sur mon temps libre. Vos dons permettent de la maintenir à jour quand les boutiques changent. Faites un don ponctuel ou mensuel.</string>
 </resources>

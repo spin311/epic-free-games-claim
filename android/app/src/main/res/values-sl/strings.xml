@@ -79,4 +79,11 @@
     <string name="power_saving_short">Varčevanje z energijo lahko ustavi prevzeme v ozadju.</string>
     <string name="redeem">Unovči</string>
     <string name="codes_waiting">Kode za unovčenje: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">Aplikacija je za vas prevzela že %1$s igro</item>
+        <item quantity="two">Aplikacija je za vas prevzela že %1$s igri</item>
+        <item quantity="few">Aplikacija je za vas prevzela že %1$s igre</item>
+        <item quantity="other">Aplikacija je za vas prevzela že %1$s iger</item>
+    </plurals>
+    <string name="donate_text">Brezplačna je in nastaja v mojem prostem času. Donacije poskrbijo, da deluje tudi, ko se trgovine spremenijo. Donirajte enkratno ali mesečno.</string>
 </resources>

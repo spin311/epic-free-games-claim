@@ -79,4 +79,8 @@
     <string name="power_saving_short">Chế độ tiết kiệm pin có thể chặn việc nhận game trong nền.</string>
     <string name="redeem">Đổi mã</string>
     <string name="codes_waiting">Mã chờ đổi: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="other">Ứng dụng đã nhận %1$s game cho bạn</item>
+    </plurals>
+    <string name="donate_text">Miễn phí và được làm trong thời gian rảnh của tôi. Các khoản quyên góp giúp ứng dụng tiếp tục chạy khi các cửa hàng thay đổi. Quyên góp một lần hoặc hằng tháng.</string>
 </resources>

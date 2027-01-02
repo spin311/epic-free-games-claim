@@ -40,6 +40,12 @@ fun compareVersions(a: String, b: String): Int {
 fun AppState.newerVersion(installed: String = BuildConfig.VERSION_NAME): String? =
     latestVersion?.takeIf { notifyUpdates && compareVersions(it, installed) > 0 }
 
+fun isFromGooglePlay(context: Context): Boolean = installer(context) == "com.android.vending"
+
+private fun installer(context: Context): String? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(context.packageName)
+
 /** The app comes as a file from GitHub, so nothing else would tell the user of a new version. */
 object UpdateCheck {
     private const val CHANNEL = "updates"
@@ -48,7 +54,7 @@ object UpdateCheck {
     fun pageOf(version: String): String = RELEASE_URL + version
 
     /** Google Play updates the app by itself. */
-    fun isNeeded(context: Context): Boolean = installer(context) != "com.android.vending"
+    fun isNeeded(context: Context): Boolean = !isFromGooglePlay(context)
 
     /** Asks GitHub for the newest version, at most once a day. */
     suspend fun run(context: Context) {
@@ -83,8 +89,4 @@ object UpdateCheck {
         manager.notify(NOTICE_ID, NewGamesNotice.build(context, CHANNEL, context.getString(R.string.update_available, version), listOf(context.getString(R.string.update_open)), onTap))
         context.fgc.repository.update { it.copy(notifiedVersion = version) }
     }
-
-    private fun installer(context: Context): String? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
-        else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(context.packageName)
 }

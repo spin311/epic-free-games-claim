@@ -79,4 +79,9 @@
     <string name="power_saving_short">Il risparmio energetico può bloccare i riscatti in background.</string>
     <string name="redeem">Riscatta</string>
     <string name="codes_waiting">Codici da riscattare: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">L\'app ha riscattato %1$s gioco per te</item>
+        <item quantity="other">L\'app ha riscattato %1$s giochi per te</item>
+    </plurals>
+    <string name="donate_text">Gratuita e sviluppata nel mio tempo libero. Le donazioni la fanno funzionare anche quando gli store cambiano. Dona una volta o ogni mese.</string>
 </resources>

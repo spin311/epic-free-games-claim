@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spin311.freegameclaimer.R
 import com.spin311.freegameclaimer.check.UpdateCheck
+import com.spin311.freegameclaimer.check.isFromGooglePlay
 import com.spin311.freegameclaimer.check.newerVersion
 import com.spin311.freegameclaimer.claim.ClaimFeature
 import com.spin311.freegameclaimer.data.AppState
@@ -97,6 +98,13 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
     val pickedNow = claimable.filter { it.id in picked }
 
     val signedOut = state.storesOn.filter { needsLogin(it, state, status.canClaim, ClaimFeature::claimsOn) }
+
+    val mayAskToDonate = remember { !isFromGooglePlay(context) }
+    // One card at a time, and never over something the user has to fix.
+    val asksToDonate = mayAskToDonate && newerVersion == null && signedOut.isEmpty() && claimingNow == null && state.isDonateDue(System.currentTimeMillis())
+    LaunchedEffect(asksToDonate) {
+        if (asksToDonate) actions.update { it.withDonateShown(System.currentTimeMillis()) }
+    }
 
     val currentIds = games.filterNot(Game::future).map(Game::id)
     LaunchedEffect(currentIds) {
@@ -152,6 +160,7 @@ fun GamesScreen(state: AppState, status: GamesStatus, actions: AppActions, openC
                 }
                 if (newerVersion != null) item(key = "update") { Column(Modifier.padding(top = 12.dp)) { UpdateCard(newerVersion, actions) } }
                 if (signedOut.isNotEmpty()) item(key = "login") { Column(Modifier.padding(top = 12.dp)) { LoginNote(signedOut, actions) } }
+                if (asksToDonate) item(key = "donate") { Column(Modifier.padding(top = 12.dp)) { DonateCard(state.history.size, actions) } }
                 item(key = "status") { CheckStatus(state, status, newIds.size, actions) }
                 if (current.isEmpty() && !status.isChecking) item(key = "empty") {
                     EmptyNote(state, games, onReset = {

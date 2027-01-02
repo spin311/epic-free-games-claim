@@ -15,6 +15,8 @@ const val SOURCE_URL = "https://github.com/spin311/epic-free-games-claim"
 
 private const val CONTACT_URL = "https://svitspindler.com/contact"
 
+private const val DONATE_URL = "https://svitspindler.com/donate?src=epic-free-games-claim-android"
+
 private const val MAX_NOTE_LENGTH = 1500
 
 fun openInBrowser(context: Context, url: String) {
@@ -33,6 +35,10 @@ fun openGame(context: Context, game: Game, isLoggedIn: Boolean) {
     val page = if (isLoggedIn) claiming.storePageIntent(context, game.platform, game.link) else null
     if (page == null) openInBrowser(context, game.link) else context.startActivity(page)
 }
+
+/** The ways to donate, in the language of [catalog], the extension's name for it (`pt_BR`). */
+fun donateUrl(catalog: String): String =
+    DONATE_URL + (if (catalog == "en") "" else "&lang=" + catalog.replace('_', '-')) + "#how-to-donate"
 
 /** The website's contact form. Its message can't be filled in by a link, so the versions go in the subject. */
 fun contactUrl(): String = Uri.parse(CONTACT_URL).buildUpon()

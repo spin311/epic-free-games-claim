@@ -79,4 +79,9 @@
     <string name="power_saving_short">El ahorro de batería puede detener las reclamaciones en segundo plano.</string>
     <string name="redeem">Canjear</string>
     <string name="codes_waiting">Códigos por canjear: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">La aplicación ya reclamó %1$s juego por ti</item>
+        <item quantity="other">La aplicación ya reclamó %1$s juegos por ti</item>
+    </plurals>
+    <string name="donate_text">Gratis y hecha en mi tiempo libre. Las donaciones la mantienen funcionando cuando las tiendas cambian. Dona una vez o cada mes.</string>
 </resources>

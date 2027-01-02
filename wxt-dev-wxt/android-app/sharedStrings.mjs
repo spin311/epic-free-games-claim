@@ -39,6 +39,7 @@ export const SHARED_STRINGS = {
   open_on_amazon: 'pendingOpenOnAmazon',
   code_not_read: 'pendingAmazonCodeNotRead',
   not_now: 'promptNotNow',
+  donate: 'sponsorCardButton',
   how_it_works: 'welcomeHowItWorks',
   no_prime: 'primeNoMembership',
   result_limit: 'healthEpicFreeGameLimit',

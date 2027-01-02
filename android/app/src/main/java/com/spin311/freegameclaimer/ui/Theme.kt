@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
 val Header = Color(0xFF18191B)
 val Muted = Color(0xFFA4A6AB)
 val Warn = Color(0xFFF0AD4E)
+/** The extension's donate pink. White on it has a contrast of 5.1. */
+val Donate = Color(0xFFBF3989)
 private val Brand = Color(0xFF60EA67)
 /** The brand green for what is on, but can't work yet. */
 val BrandFaded = Color(0xFF3C7D40)

@@ -13,6 +13,10 @@ A fix to a store goes into the extension and reaches the app with its next build
 
 Once a day the app asks GitHub's API for this repo's tags that start with `android-v`, unless it was installed by Google Play or the user turned that off in Settings. A higher version than its own is shown in the app and in one notification, with a link to that tag's release. So a release needs the tag `android-v<versionName>`, and a higher `versionCode`.
 
+## Donation card
+
+After 10 games the app claimed, Free Games shows one card that asks for a donation. It follows the extension's rules (`sponsorPrompt.ts`): two weeks without an answer, then at least 120 days and 20 more games before the next one. An install from Google Play never shows it.
+
 ## Build
 
 You need Node 22, JDK 21 and the Android SDK with platform 37.2.

@@ -79,4 +79,9 @@
     <string name="power_saving_short">A economia de bateria pode interromper os resgates em segundo plano.</string>
     <string name="redeem">Resgatar</string>
     <string name="codes_waiting">Códigos a resgatar: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">O app já resgatou %1$s jogo para você</item>
+        <item quantity="other">O app já resgatou %1$s jogos para você</item>
+    </plurals>
+    <string name="donate_text">Grátis e feito no meu tempo livre. As doações mantêm tudo funcionando quando as lojas mudam. Doe uma vez ou todo mês.</string>
 </resources>

@@ -79,4 +79,11 @@
     <string name="power_saving_short">Oszczędzanie baterii może zatrzymać odbieranie gier w tle.</string>
     <string name="redeem">Aktywuj</string>
     <string name="codes_waiting">Kody do aktywacji: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">Aplikacja odebrała dla Ciebie %1$s grę</item>
+        <item quantity="few">Aplikacja odebrała dla Ciebie %1$s gry</item>
+        <item quantity="many">Aplikacja odebrała dla Ciebie %1$s gier</item>
+        <item quantity="other">Aplikacja odebrała dla Ciebie %1$s gry</item>
+    </plurals>
+    <string name="donate_text">Jest darmowa i tworzę ją w wolnym czasie. Wsparcie pozwala utrzymać ją w działaniu, gdy sklepy coś zmieniają. Wesprzyj jednorazowo lub co miesiąc.</string>
 </resources>

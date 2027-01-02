@@ -80,4 +80,9 @@
     <string name="power_saving_short">Power saving can stop background claims.</string>
     <string name="redeem">Redeem</string>
     <string name="codes_waiting">Codes to redeem: %1$s</string>
+    <plurals name="donate_title">
+        <item quantity="one">The app has claimed %1$s game for you</item>
+        <item quantity="other">The app has claimed %1$s games for you</item>
+    </plurals>
+    <string name="donate_text">Free and built in my spare time. Donations keep it working when stores change. Donate once or monthly.</string>
 </resources>
