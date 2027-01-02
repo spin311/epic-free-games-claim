@@ -34,6 +34,7 @@ import { MICROSOFT_REDEEM_URL } from "@/entrypoints/utils/microsoftRedeem.ts";
 import { findLegacyRedeemUrl } from "@/entrypoints/utils/legacyGamesRedeem.ts";
 import { startRedeem } from "@/entrypoints/utils/redeemHandoff.ts";
 import { getRndInteger, realClick, wait, waitForElement, waitForPageLoad } from "@/entrypoints/utils/helpers.ts";
+import { describeCheckoutScreen } from "@/entrypoints/utils/epicCheckoutTrace.ts";
 import { describeError } from "@/entrypoints/utils/diagnosticText.ts";
 import type { HealthDetailKey, HealthProblem } from "@/entrypoints/utils/health.ts";
 import { runtimeContentScriptOptions } from "@/entrypoints/utils/runtimeContentScripts.ts";
@@ -222,7 +223,7 @@ export default defineContentScript({
             // Never thrown, so one unlinked platform can't block the rest of the claim run.
             if (outcome === "failed" || outcome === "already-claimed") {
                 if (outcome === "already-claimed") await reportHealth(offerUrl);
-                else await reportHealth(offerUrl, "unfinished", { note: findGetGameButton(document) ? "Get game had no effect" : "no Get game button" });
+                else await reportHealth(offerUrl, "unfinished", { note: findGetGameButton(document) ? `Get game had no effect; showing: ${withoutAccountName(describeCheckoutScreen(document))}` : "no Get game button" });
                 await closeCurrentTab();
                 return;
             }
@@ -268,6 +269,12 @@ export default defineContentScript({
                 }
                 location.href = redeemUrl;
             }
+        }
+
+        // The note goes into public problem reports, and a dialog's label can greet the user.
+        function withoutAccountName(text: string): string {
+            const name = document.querySelector('[data-a-target="user-dropdown-first-name-text"]')?.textContent?.trim();
+            return name ? text.replaceAll(name, "[name]") : text;
         }
 
         // Never throws: the tab must still close, or go on to the redeem page, after it.

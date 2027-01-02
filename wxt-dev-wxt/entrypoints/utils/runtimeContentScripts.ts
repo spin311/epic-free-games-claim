@@ -7,7 +7,7 @@ import { ACCESS_GROUP_ORIGINS, type AccessGroup, LUNA_REGIONAL_HOSTS } from "./o
 
 type RegisteredContentScript = Browser.scripting.RegisteredContentScript;
 
-export type RuntimeScriptId = "gog" | "indiegala" | "indiegalaWheel" | "primegaming" | "microsoft" | "legacygames" | "meta";
+export type RuntimeScriptId = "gog" | "indiegala" | "indiegalaWheel" | "primegaming" | "microsoft" | "legacygames" | "epicSignIn" | "meta";
 
 export type RuntimeContentScript = {
   group: AccessGroup;
@@ -51,6 +51,8 @@ export const RUNTIME_CONTENT_SCRIPTS: Readonly<Record<RuntimeScriptId, RuntimeCo
     runAt: "document_idle",
     allFrames: false,
   },
+  // Not document_idle: Epic's logout page moves on by itself, and its sign-in page renders long after this.
+  epicSignIn: { group: "epicSignIn", matches: ["https://www.epicgames.com/id/*"], runAt: "document_end", allFrames: false },
 };
 
 const RUNTIME_SCRIPT_IDS = Object.keys(RUNTIME_CONTENT_SCRIPTS) as RuntimeScriptId[];
@@ -73,9 +75,10 @@ function matchesPattern(url: string, pattern: string): boolean {
     return new RegExp(`^${escaped}$`).test(url);
 }
 
+// Never the sign-in script: this finds the script a claim message goes to, and that one takes none.
 export function runtimeScriptForUrl(url: string | undefined): RuntimeScriptId | null {
     if (!url) return null;
-    return RUNTIME_SCRIPT_IDS.find((id) => allMatches(id).some((pattern) => matchesPattern(url, pattern))) ?? null;
+    return RUNTIME_SCRIPT_IDS.find((id) => id !== "epicSignIn" && allMatches(id).some((pattern) => matchesPattern(url, pattern))) ?? null;
 }
 
 export type RuntimeContentScriptOptions = {

@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic oturumunuzu sürekli kapatıyor. Şifrenizi girerken \"Beni hatırla\" kutusunu işaretleyin."
+    "message": "Epic oturumunuzu sürekli kapatıyor."
+  },
+  "epicAccountSelect": {
+    "message": "Otomatik giriş yap"
+  },
+  "epicAccountSelectTip": {
+    "message": "Epic oturumunuzu kapattığında uzantı, Epic'in giriş sayfasını açar ve Epic'in hatırladığı hesabı seçer. Hiçbir zaman şifre girmez. Birden fazla hesap varsa orada en son seçtiğinizi seçer."
+  },
+  "epicAccountSelectOn": {
+    "message": "Otomatik giriş açık. Epic şifre veya captcha isterse kendiniz giriş yapın."
   },
   "epicSignOutHintLink": {
     "message": "Neden?"
@@ -420,6 +429,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Ücretsiz bir oyunun sayfasında \"Al\" düğmesi bulunamadı"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic şimdilik bu hesaba başka ücretsiz oyun eklemiyor. Tekrar denemeden önce 24 saat bekleyin."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic'in ödeme işlemi tamamlanmadı; yarın tekrar denenecek"
   },
@@ -520,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "Çoğunlukla Olumsuz"
   },
+  "epicSalesTip": {
+    "message": "Epic'in ücretsiz oyunlarının yanı sıra, yayıncıların sınırlı bir süre için ücretsiz yaptığı ücretli oyunları da alır. Birçoğu küçük ve az bilinen oyunlardır."
+  },
   "epicSales": {
-    "message": "%100 indirimler"
+    "message": "%100 indirimli diğer oyunlar"
   },
   "epicAndroid": {
     "message": "Android oyunları"
@@ -941,6 +956,9 @@
   },
   "skipRulesTitle": {
     "message": "Oyunları atla"
+  },
+  "steamTip": {
+    "message": "Yalnızca sınırlı bir süre için %100 indirimli olan ücretli oyunları alır. Her zaman ücretsiz olan oyunlar, demolar ve DLC'ler alınmaz."
   },
   "skipRulesTip": {
     "message": "Burada seçtiklerinize uyan ücretsiz Steam oyunları otomatik olarak alınmaz. Bunları yine de Ücretsiz Oyunlar sekmesinden alabilirsiniz."

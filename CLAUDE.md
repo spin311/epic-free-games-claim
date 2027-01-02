@@ -277,7 +277,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   A redeem page acts only on a code the extension handed over (`utils/redeemHandoff.ts`), since any website can link to
   one: `primegaming.content.ts` puts the code in the pending list first, with a link that carries a random id
   (`?extRedeem=<id>`), and opens that; `readRedeemCode` gives a page only a code listed for its store under that id
-  (or, for entries saved until 4.4.1, under `?extCode=`). A redeemed code leaves the list before the claim is confirmed
+  (or, for entries saved until 4.4.1, under `?extCode=`). A redeemed code leaves the list before the claim is confirmed. Microsoft's form is in a
+  cross-origin frame, so the background stashes its code with the tab's id and gives it once, to that tab's frame only
+  (`utils/microsoftRedeemStash.ts`): until 4.4.1 any redeem page open at that moment could take it, and two could submit it
 - Messages and links from store pages: `background.ts`' `POPUP_ACTIONS` are refused from a web page (by the sender's
   address, since Firefox for Android opens the popup as a tab), and a listed game's link must be on its store's own host
   (`utils/storeLinks.ts`), so a store that moves to a new host needs it added there
@@ -376,8 +378,8 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (`signedOutStores`, only a stored `false`), with the store's Log in link from `utils/loginUrls.ts`. Under Epic's
   line, once a recorded Epic sign-in turned into a sign-out on two different days (UTC) within 14 days (`utils/epicSignOuts.ts`, storage
   `epicSignOuts`, written by the background's storage listener when `epicLoggedIn` goes from `true` to `false`; the
-  12-hour recheck's `null` doesn't count), a hint to tick Epic's "Remember me" with a "Why?" link to the website's FAQ
-  (`#epic-sign-in`). Most reports of Epic signed out after a browser start (#430, #444) show it on several days
+  12-hour recheck's `null` doesn't count), an offer to switch on `epicAccountSelect` (below), or once it is on what is left
+  to the user, with a "Why?" link to the website's FAQ (`#epic-sign-in`). Most reports of Epic signed out after a browser start (#430, #444) show it on several days
   (Dec 21 2026). Problem reports add the 14-day count to Epic's line. `PendingRedemptions` sits right after it, also above the tabs
 - `hooks/useStorage.ts` — typed wrapper over `browser.storage`. `useStorage` (settings the popup edits) and
   `useStorageValue` (read-only, which `useCurrentGames` uses for every game list so it updates while the install
@@ -451,7 +453,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   once a day (`indieGalaClaimAttempts`), and none while IndieGala is recorded signed out. IndieGala's
   `login` answer (HTTP 200 `{"status":"login"}`) records signed out, stops the run's remaining tabs
   (`claimGames`' `shouldContinue`) and clears all attempts, so the first run after signing in claims them
-  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Its
+  all; "Claim now" skips the day and the signed-out gate. Every outcome goes to the activity log. Once
+  the account is known signed in, the background lists the freebies without its cookie: IndieGala's IP check
+  locked accounts over that request (#557). Its
   freebies page answering 404 is "network" (the site down, as on Dec 9 2026), not "changed", so no
   fallback tab opens; a 404 anywhere else stays "changed". Before
   4.1.4 the popup's list also decided claims and was written before claiming, so a freebie listed while
@@ -553,7 +557,9 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   (Firefox keeps no alarms). Any run that reached a store, "Claim now" included, ends the wait through
   `endFirstClaimWait`: it clears `firstClaimAt`, `welcomePending` and the alarm, and stamps `lastOpened`
   only if unset. It does nothing unless a wait is on (`firstClaimAt` set, or `welcomePending` still
-  true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install only
+  true after the alarm cleared `firstClaimAt`), so existing users' runs change nothing. Install stores
+  `epicSalesCheck` false unless a choice is stored (4.4.2: a new user gets only Epic's own free games; with nothing stored it stays on, as for
+  everyone who installed earlier). It only
   lists Epic's games, extras included (`listGamesAfterInstall`, never claims): Steam is left to the first run),
   `welcome.ts` (`WELCOME_URL`, the website's setup page with `?welcome=1` that install opens in a tab, and only that tab carries the flag; `SETUP_URL`, the same section without it, for the popup card's "How it works" link; `welcomePending`,
   which the popup's `WelcomeCard` — chosen before every other prompt by `sponsorPrompt.ts`'s
@@ -593,6 +599,26 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   answer yet, worded without alarm) apart from `signedOut`,
   `uninstallPage.ts` + `lifecycleUrls.ts` (`setUninstallPage` sets the uninstall address on install, update and browser start, since Firefox forgets it on restart: `svitspindler.com/uninstall?extension=Free+Game+Claimer&v=…&browser=…&lang=…&installed=…`. `installedOn` (UTC date) is saved at install in `storage.local`; an updating user has none, so `installed` is left out. The Firefox build sends only `extension`, `v` and `browser` (Mozilla's technical-data consent rule). A refused address is logged, never thrown; its `lang` is the browser's UI language, which the uninstall stats read),
   `siteLanguage.ts` (`withSiteLanguage`: every other svitspindler.com link the extension opens (welcome tab, How it works, What's new, Donate, Contact, the milestone card) gets `lang=<catalog>`, the popup's catalog as BCP 47 (`zh-CN`, `es-419`), so the website opens in the popup's language. Applied where the link is used, not in the constants, since it reads `browser.i18n`. Left out on Firefox (the same consent rule) and for the English catalog, which is the fallback for untranslated languages: the website then reads the browser's language. Existing parameters stay first, a `#section` stays last),
+  `epicAccountSelect.ts` (#567, the setting "Sign in automatically", default off, needs the `epicSignIn` group). Epic's
+  tokens last 8 hours and are renewed only while its `EPIC_SESSION_AP` cookie exists; some sign-ins get it as a session
+  cookie, gone when the browser closes, while the account stays remembered for 13 months. Epic's sign-in page then shows
+  "Welcome back", and a click on the account signs in without a password or captcha (seen live Dec 30 2026, Chrome and Firefox).
+  A run with a game to claim, or a card's Claim, that finds Epic signed out calls `signInToEpicAgain`: one background tab
+  at `EPIC_LOGIN_URL`, where `epicSignIn.content.ts` clicks the account, only in that tab (`epicSignInTask`, by tab id).
+  The store page it returns to records the sign-in, which ends the wait, and the run claims what is left. A store page
+  that finds no sign-in sets Epic's `EPIC_AUTH_SKIP` cookie for 30 s, and until it expires the store looks for none
+  (read live Dec 30 2026); the claim tab that found the sign-out has just set it, so the sign-in tab's store page is
+  loaded once more after 32 s (`waitForEpicSignIn`; the offline store does the same). When
+  Cloudflare's check covers that page, the claim tab reads the sign-in instead, or shows the user the check there. Live on
+  Dec 30 2026 that check came after every sign-in in a background tab (3 in Chrome, 1 in Firefox, and once in Chrome
+  without the extension) and after none in a tab in front (4, without the extension), all in driven browsers. How often
+  users get it is unknown; the extension doesn't work around it.
+  One sign-in per run; a claim tab that still finds a sign-out counts as a failed try. A sign-in tab in front stays open. With several
+  accounts it takes the one the user last clicked on that page (`epicChosenAccount`), never a guess. Not after the user
+  signed out themself (`epicUserSignedOut`, seen on `/id/logout`), and a failed try waits 12 hours
+  (`epicSelectFailedAt`) unless the user started the run. The extension never handles a password; account ids stay in
+  storage and are in no log or problem report. Switching it off clears
+  the chosen account and the failed try; only a sign-in clears the user's own sign-out,
   `captchaNotice.ts` (while a captcha waits, epic.content.ts shows a banner at the page's top edge
   and marks the tab title; both go when the captcha does or the script gives up),
   `epicPageState.ts` (what an Epic claim tab shows: "Get", "In Library", a signed-out store (the
@@ -682,7 +708,7 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   2026 in Chrome, signed in to a test account in Slovenia, without ordering: Celeste's checkout read paid
   (€3.99, "Pay Now"); a publisher's -100% sale and Skull and Bones Deluxe Edition (the
   week's free game) free (€0.00, "Add to library"). A whole claim with the build wasn't run),
-  `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
+  `epicCheckoutMessage.ts` (Epic's own messages inside the checkout: the region message settles the game like the page's gate; "unable to download any more free games" (#523, English only) ends the claim with `healthEpicFreeGameLimit`, no "Try again", and stops the run's other Epic claims; a checkout ending on "Continue browsing" is unfinished, not changed. "TRY AGAIN" is the captcha's own button and always in the page), `epicPurchaseDone.ts` (when a claim counts as done, from Epic's purchase bundle: the
   checkout frame's confirmation text, Epic's post-purchase launcher dialog — "Get" is a quick
   purchase, and when Epic completes it at once it goes straight to "Is Epic Games Launcher
   installed?", with no checkout frame and no "It's all yours" — or the buy button saying "In

@@ -11,15 +11,20 @@ export type EpicPurchaseEnd =
     | { kind: "done" }
     | { kind: "timeout" }
     | { kind: "notFree"; total: string }
-    | { kind: "refused" };
+    | { kind: "refused" }
+    // Epic's own messages in the checkout (epicCheckoutMessage.ts).
+    | { kind: "unavailable" }
+    | { kind: "limit" };
 
-export type EpicClaimEnd = "claimed" | "captchaUnsolved" | "unfinished" | "notFree" | "refused";
+export type EpicClaimEnd = "claimed" | "captchaUnsolved" | "unfinished" | "notFree" | "refused" | "unavailable" | "limit";
 
 export interface EpicClaimEndDeps {
     recordClaimed: () => Promise<void>;
     reportUnfinished: () => Promise<void>;
     reportNotFree: (total: string) => Promise<void>;
     reportRefused: () => Promise<void>;
+    reportUnavailable: () => Promise<void>;
+    reportLimit: () => Promise<void>;
     closeTab: () => Promise<void>;
 }
 
@@ -53,6 +58,10 @@ export async function finishEpicClaim(
         await deps.reportNotFree(purchase.total);
     } else if (end === "refused") {
         await deps.reportRefused();
+    } else if (end === "unavailable") {
+        await deps.reportUnavailable();
+    } else if (end === "limit") {
+        await deps.reportLimit();
     } else if (end === "claimed") {
         await deps.recordClaimed();
     } else if (end === "captchaUnsolved") {
@@ -66,6 +75,6 @@ export async function finishEpicClaim(
 
 function claimEnd(purchase: EpicPurchaseEnd, isCaptchaUp: boolean): EpicClaimEnd {
     if (purchase.kind === "done") return "claimed";
-    if (purchase.kind === "notFree" || purchase.kind === "refused") return purchase.kind;
+    if (purchase.kind !== "timeout") return purchase.kind;
     return isCaptchaUp ? "captchaUnsolved" : "unfinished";
 }

@@ -340,7 +340,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic ciągle Cię wylogowuje. Przy wpisywaniu hasła zaznacz „Zapamiętaj mnie”."
+    "message": "Epic ciągle Cię wylogowuje."
+  },
+  "epicAccountSelect": {
+    "message": "Loguj automatycznie"
+  },
+  "epicAccountSelectTip": {
+    "message": "Gdy Epic Cię wyloguje, rozszerzenie otwiera stronę logowania Epic i wybiera konto, które Epic pamięta. Nigdy nie wpisuje hasła. Jeśli kont jest kilka, wybiera to, które ostatnio tam wskazano."
+  },
+  "epicAccountSelectOn": {
+    "message": "Automatyczne logowanie jest włączone. Jeśli Epic poprosi o hasło lub captchę, zaloguj się samodzielnie."
   },
   "epicSignOutHintLink": {
     "message": "Dlaczego?"
@@ -472,6 +481,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Nie znaleziono przycisku „Zdobądź” na stronie darmowej gry"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic na razie nie doda kolejnych darmowych gier do tego konta. Poczekaj 24 godziny przed kolejną próbą."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Zamówienie w Epic nie zostało dokończone; kolejna próba jutro"
   },
@@ -572,8 +584,11 @@
   "steamRatingMostlyNegative": {
     "message": "W większości negatywne"
   },
+  "epicSalesTip": {
+    "message": "Oprócz darmowych gier od Epic odbiera też płatne gry, które wydawcy udostępniają za darmo przez ograniczony czas. Wiele z nich to małe, mało znane gry."
+  },
   "epicSales": {
-    "message": "Przeceny o 100%"
+    "message": "Inne gry przecenione o 100%"
   },
   "epicAndroid": {
     "message": "Gry na Androida"
@@ -1029,6 +1044,9 @@
   },
   "skipRulesTitle": {
     "message": "Pomijanie gier"
+  },
+  "steamTip": {
+    "message": "Odbiera tylko płatne gry przecenione o 100% na ograniczony czas. Gry zawsze darmowe, dema i DLC nie są odbierane."
   },
   "skipRulesTip": {
     "message": "Darmowe gry ze Steam pasujące do tego, co tu wybierzesz, nie są odbierane automatycznie. Nadal możesz je odebrać w karcie Darmowe gry."

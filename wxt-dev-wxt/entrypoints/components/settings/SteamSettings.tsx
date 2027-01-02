@@ -5,6 +5,7 @@ import HealthStatus from "@/entrypoints/components/HealthStatus.tsx";
 import { useStorage, useStorageValue } from "@/entrypoints/hooks/useStorage.ts";
 import { LOGIN_STATE_KEYS, LoginState } from "@/entrypoints/utils/loginState.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
+import { t } from "@/entrypoints/utils/i18n.ts";
 import { STEAM_LOGIN_URL } from "@/entrypoints/utils/loginUrls.ts";
 
 function SteamSettings() {
@@ -15,6 +16,7 @@ function SteamSettings() {
     return (
         <div className="platform-group">
             <Checkbox isName name="Steam" checked={steamCheck} onChange={e => setSteamCheck(e.target.checked)}
+                      tip={steamCheck ? t("steamTip") : undefined}
                       trailing={steamCheck && <><HealthStatus platform={Platforms.Steam}/><LoginStatus state={steamLoggedIn} loginUrl={STEAM_LOGIN_URL} platform={Platforms.Steam}/></>}/>
             {steamCheck && <div className="sub-options"><SkipRulesSettings/></div>}
         </div>

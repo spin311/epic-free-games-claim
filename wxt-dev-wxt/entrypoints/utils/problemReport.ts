@@ -195,12 +195,13 @@ async function describeStoreExtras(platform: Platforms, granted: ReadonlySet<Acc
 
 // Defaults as the background applies them: -100% sales on, the mobile platforms off.
 async function describeEpicExtras(granted: ReadonlySet<AccessGroup>): Promise<string> {
-    const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck", EPIC_SIGN_OUTS_KEY]);
+    const flags = await getStorageItems(["epicSalesCheck", "epicAndroidCheck", "epicIosCheck", "epicAccountSelect", EPIC_SIGN_OUTS_KEY]);
     const signOuts = recentSignOuts(flags[EPIC_SIGN_OUTS_KEY], new Date());
     return [
         `-100% sales ${describeToggle("epicSalesCheck", flags.epicSalesCheck !== false, granted)}`,
         `Android ${describeToggle("epicAndroidCheck", flags.epicAndroidCheck === true, granted)}`,
         `iOS ${describeToggle("epicIosCheck", flags.epicIosCheck === true, granted)}`,
+        `account select ${describeToggle("epicAccountSelect", flags.epicAccountSelect === true, granted)}`,
         ...(signOuts > 0 ? [`signed out after a sign-in ${signOuts} ${signOuts === 1 ? "time" : "times"} in 14 days`] : []),
     ].join("; ");
 }

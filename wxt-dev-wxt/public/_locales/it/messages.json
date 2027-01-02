@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic continua a disconnetterti. Spunta «Ricordami» quando inserisci la password."
+    "message": "Epic continua a disconnetterti."
+  },
+  "epicAccountSelect": {
+    "message": "Accedi automaticamente"
+  },
+  "epicAccountSelectTip": {
+    "message": "Quando Epic ti disconnette, l'estensione apre la pagina di accesso di Epic e sceglie l'account che Epic ricorda. Non inserisce mai una password. Se ce ne sono più d'uno, sceglie l'ultimo che hai selezionato lì."
+  },
+  "epicAccountSelectOn": {
+    "message": "L'accesso automatico è attivo. Se Epic chiede una password o un captcha, accedi tu."
   },
   "epicSignOutHintLink": {
     "message": "Perché?"
@@ -418,6 +427,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Pulsante \"Ottieni\" non trovato sulla pagina di un gioco gratuito"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Per ora Epic non aggiunge altri giochi gratuiti a questo account. Aspetta 24 ore prima di riprovare."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "L'ordine su Epic non si è concluso; si riprova domani"
   },
@@ -518,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Perlopiù negative"
   },
+  "epicSalesTip": {
+    "message": "Oltre ai giochi gratuiti di Epic, riscatta anche giochi a pagamento che gli editori rendono gratuiti per un periodo limitato. Molti sono giochi piccoli e poco conosciuti."
+  },
   "epicSales": {
-    "message": "Sconti del 100%"
+    "message": "Altri giochi scontati del 100%"
   },
   "epicAndroid": {
     "message": "Giochi Android"
@@ -939,6 +954,9 @@
   },
   "skipRulesTitle": {
     "message": "Giochi da saltare"
+  },
+  "steamTip": {
+    "message": "Riscatta solo i giochi a pagamento scontati del 100% per un periodo limitato. I giochi sempre gratuiti, le demo e i DLC non vengono riscattati."
   },
   "skipRulesTip": {
     "message": "I giochi gratuiti di Steam che corrispondono a ciò che scegli qui non vengono riscattati automaticamente. Puoi comunque riscattarli nella scheda Giochi gratuiti."

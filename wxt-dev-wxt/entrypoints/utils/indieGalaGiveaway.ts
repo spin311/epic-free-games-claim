@@ -142,12 +142,11 @@ export type FreebiesPage = {
   loginState: LoginState;
 };
 
-// Public, so it runs from the background; credentialed anyway, since the page's header shows the
-// user's session. A non-ok answer throws so the caller falls back to a tab, except a NetworkError:
+// Public, so it runs from the background; "include" also reads the user's session from the page's header. A non-ok answer throws so the caller falls back to a tab, except a NetworkError:
 // a 404 here means IndieGala is down (it answers 404 during outages), not changed.
-export async function fetchFreebiesPage(fetchImpl: typeof fetch = fetch): Promise<FreebiesPage> {
+export async function fetchFreebiesPage(fetchImpl: typeof fetch = fetch, credentials: RequestCredentials = "include"): Promise<FreebiesPage> {
   const what = "IndieGala's freebies page";
-  const answer = await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials: "include" });
+  const answer = await fetchImpl(INDIEGALA_FREEBIES_URL, { credentials });
   if (answer.status === 404) throw new NetworkError(`${what} answered 404`);
   const response = assertStoreOk(answer, what);
   const html = await response.text();

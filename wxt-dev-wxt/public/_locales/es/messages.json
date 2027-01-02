@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic cierra tu sesión una y otra vez. Marca «Recordarme» al escribir tu contraseña."
+    "message": "Epic cierra tu sesión una y otra vez."
+  },
+  "epicAccountSelect": {
+    "message": "Iniciar sesión automáticamente"
+  },
+  "epicAccountSelectTip": {
+    "message": "Cuando Epic cierra tu sesión, la extensión abre la página de inicio de sesión de Epic y elige la cuenta que Epic recuerda. Nunca escribe una contraseña. Si hay varias, elige la última que seleccionaste allí."
+  },
+  "epicAccountSelectOn": {
+    "message": "El inicio de sesión automático está activado. Si Epic pide una contraseña o un captcha, inicia sesión tú."
   },
   "epicSignOutHintLink": {
     "message": "¿Por qué?"
@@ -418,6 +427,9 @@
   "healthEpicGetButtonMissing": {
     "message": "No se encontró el botón \"Obtener\" en la página de un juego gratis"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic no añade más juegos gratis a esta cuenta por ahora. Espera 24 horas antes de volver a intentarlo."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "El pedido en Epic no se completó; se reintentará mañana"
   },
@@ -518,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Mayormente negativas"
   },
+  "epicSalesTip": {
+    "message": "Además de los juegos gratis de Epic, reclama juegos de pago que sus editores regalan por tiempo limitado. Muchos son juegos pequeños y poco conocidos."
+  },
   "epicSales": {
-    "message": "Rebajas del 100 %"
+    "message": "Otros juegos con un 100 % de descuento"
   },
   "epicAndroid": {
     "message": "Juegos para Android"
@@ -948,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Omitir juegos"
+  },
+  "steamTip": {
+    "message": "Solo reclama juegos de pago con un 100 % de descuento por tiempo limitado. No reclama juegos que siempre son gratis, demos ni DLC."
   },
   "skipRulesTip": {
     "message": "Los juegos gratis de Steam que coincidan con lo que elijas aquí no se reclaman automáticamente. Puedes reclamarlos en la pestaña Juegos gratis."

@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { type FakeStore, html, json, type StoreReply } from './storeServer';
+import { type FakeStore, html, json, redirect, type StoreReply } from './storeServer';
 
 export const EPIC_GAME = { slug: 'offline-quest-a1b2c3', title: 'Offline Quest' };
 
+// "oneAccount", "twoAccounts": signed out, with accounts remembered on Epic's "Welcome back" page.
 // "captcha": the order waits until `solveCaptcha`. "securityCheck": the product page is Cloudflare's until
-// `passSecurityCheck`. "repriced": the free order's button turns into a paid one once clicked. "translated": a German product page and a Swedish
+// `passSecurityCheck`. "repriced": the free order's button turns into a paid one once clicked. "limit": the order is refused with
+// Epic's free-game limit message. "translated": a German product page and a Swedish
 // checkout, whose words only the checkout's own messages name, with the EU consent after the order.
-export type EpicMode = 'free' | 'translated' | 'paid' | 'repriced' | 'captcha' | 'securityCheck' | 'signedOut' | 'owned';
+export type EpicMode = 'free' | 'translated' | 'paid' | 'repriced' | 'limit' | 'captcha' | 'securityCheck' | 'signedOut' | 'owned' | 'oneAccount' | 'twoAccounts';
 
 export interface EpicStore extends FakeStore {
   orders: string[];
+  signIns: string[];
   solveCaptcha(): void;
   passSecurityCheck(): void;
 }
@@ -80,6 +83,11 @@ const CHECKOUT_BEHAVIOUR = `
           order.disabled = false;
           return;
         }
+        if (status === 'limit') {
+          order.disabled = false;
+          document.body.insertAdjacentHTML('beforeend', '<div><p>Your account is unable to download any more free games at this time, please wait 24 hours before trying to redeem a free game again.</p></div>');
+          return;
+        }
         if (status === 'repriced') {
           order.textContent = 'Pay Now';
           order.disabled = false;
@@ -109,8 +117,38 @@ function checkoutPage(mode: EpicMode): StoreReply {
   return { headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: page.replace('</body>', `${CHECKOUT_BEHAVIOUR}</body>`) };
 }
 
+const SIGN_IN_SKIP_MS = 30_000;
+export const EPIC_ACCOUNTS = ['0123456789abcdef0123456789abcdef', 'fedcba9876543210fedcba9876543210'];
+
+// The markup read live on Dec 30 2026. A click activates the account, then Epic goes back to the store.
+function welcomeBackPage(accounts: readonly string[]): StoreReply {
+  return html(`
+    <h1>Welcome back</h1>
+    ${accounts.map((id) => `<div id="account-${id}" role="button" tabindex="0"><span>Player</span></div>`).join('')}
+    <button id="use-different-account">Use another account</button>
+    <script>
+      for (const card of document.querySelectorAll('[id^="account-"]')) card.addEventListener('click', async () => {
+        await fetch('/id/api/auth/slots/' + card.id.slice(8) + '/activate', { method: 'POST' });
+        location.href = 'https://store.epicgames.com/en-US/';
+      });
+    </script>`, 'Confirm Your Account');
+}
+
 export function epicStore(mode: EpicMode): EpicStore {
   const orders: string[] = [];
+  const signIns: string[] = [];
+  const accounts = mode === 'oneAccount' ? EPIC_ACCOUNTS.slice(0, 1) : mode === 'twoAccounts' ? EPIC_ACCOUNTS : [];
+  // As its EPIC_AUTH_SKIP cookie does (read live Dec 30 2026): a store page that found no sign-in keeps the store from
+  // looking for one again for 30 s.
+  let skipsSignInUntil = 0;
+  const isSignedIn = () => {
+    if (mode === 'signedOut') return false;
+    if (accounts.length === 0) return true;
+    if (Date.now() < skipsSignInUntil) return false;
+    if (signIns.length > 0) return true;
+    skipsSignInUntil = Date.now() + SIGN_IN_SKIP_MS;
+    return false;
+  };
   let isCaptchaWaiting = mode === 'captcha';
   let isSecurityCheckUp = mode === 'securityCheck';
 
@@ -123,11 +161,20 @@ export function epicStore(mode: EpicMode): EpicStore {
     if (path === `/en-US/p/${EPIC_GAME.slug}`) {
       return isSecurityCheckUp
         ? html('<div id="challenge-running"></div>', 'Just a moment...')
-        : productPage(mode !== 'signedOut', mode === 'owned' || orders.length > 0, mode === 'translated');
+        : productPage(isSignedIn(), mode === 'owned' || orders.length > 0, mode === 'translated');
+    }
+    if (path === '/en-US/') return html(`<egs-navigation isloggedin="${isSignedIn()}"></egs-navigation>`);
+    if (path === '/id/login') return redirect('/id/login/switch-account');
+    if (path === '/id/login/switch-account') return welcomeBackPage(accounts);
+    const slot = /^\/id\/api\/auth\/slots\/([^/]+)\/activate$/.exec(path)?.[1];
+    if (method === 'POST' && slot) {
+      signIns.push(slot);
+      return json({});
     }
     if (path === '/purchase') return checkoutPage(mode);
     if (method === 'POST' && path === '/purchase/order') {
       if (isCaptchaWaiting) return json({ status: 'captcha' });
+      if (mode === 'limit') return json({ status: 'limit' });
       if (mode === 'translated' && body === SWEDISH['add.to.library']) return json({ status: 'consent' });
       if (mode === 'repriced' && body === FREE_LABEL) return json({ status: 'repriced' });
       orders.push(body);
@@ -137,8 +184,9 @@ export function epicStore(mode: EpicMode): EpicStore {
   }
 
   return {
-    hosts: ['store.epicgames.com', 'store-site-backend-static-ipv4.ak.epicgames.com', 'newassets.hcaptcha.com'],
+    hosts: ['store.epicgames.com', 'www.epicgames.com', 'store-site-backend-static-ipv4.ak.epicgames.com', 'newassets.hcaptcha.com'],
     orders,
+    signIns,
     answer,
     solveCaptcha: () => { isCaptchaWaiting = false; },
     passSecurityCheck: () => { isSecurityCheckUp = false; },

@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "A Epic vive desconectando você. Marque \"Lembrar de mim\" ao digitar sua senha."
+    "message": "A Epic vive desconectando você."
+  },
+  "epicAccountSelect": {
+    "message": "Entrar automaticamente"
+  },
+  "epicAccountSelectTip": {
+    "message": "Quando a Epic desconecta você, a extensão abre a página de login da Epic e escolhe a conta que a Epic lembra. Ela nunca digita uma senha. Se houver várias, escolhe a última que você selecionou lá."
+  },
+  "epicAccountSelectOn": {
+    "message": "O login automático está ativado. Se a Epic pedir uma senha ou um captcha, entre você mesmo."
   },
   "epicSignOutHintLink": {
     "message": "Por quê?"
@@ -418,6 +427,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Não foi possível encontrar o botão \"Obter\" na página de um jogo grátis"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Por enquanto, a Epic não adiciona mais jogos grátis a esta conta. Espere 24 horas antes de tentar de novo."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "O checkout da Epic não terminou; nova tentativa amanhã"
   },
@@ -518,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Bem negativas"
   },
+  "epicSalesTip": {
+    "message": "Além dos jogos grátis da Epic, também resgata jogos pagos que as distribuidoras oferecem de graça por tempo limitado. Muitos são jogos pequenos e pouco conhecidos."
+  },
   "epicSales": {
-    "message": "Promoções de 100%"
+    "message": "Outros jogos com 100% de desconto"
   },
   "epicAndroid": {
     "message": "Jogos para Android"
@@ -948,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Pular jogos"
+  },
+  "steamTip": {
+    "message": "Só resgata jogos pagos com 100% de desconto por tempo limitado. Jogos sempre gratuitos, demos e DLCs não são resgatados."
   },
   "skipRulesTip": {
     "message": "Os jogos grátis da Steam que correspondem ao que você escolher aqui não são resgatados automaticamente. Você ainda pode resgatá-los na aba Jogos grátis."

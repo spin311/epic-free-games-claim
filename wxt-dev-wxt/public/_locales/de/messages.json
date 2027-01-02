@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic meldet Sie immer wieder ab. Setzen Sie bei der Passworteingabe das Häkchen bei „Angemeldet bleiben“."
+    "message": "Epic meldet Sie immer wieder ab."
+  },
+  "epicAccountSelect": {
+    "message": "Automatisch anmelden"
+  },
+  "epicAccountSelectTip": {
+    "message": "Wenn Epic Sie abmeldet, öffnet die Erweiterung die Anmeldeseite von Epic und wählt das Konto, das Epic sich gemerkt hat. Ein Passwort gibt sie nie ein. Bei mehreren Konten nimmt sie das, das Sie dort zuletzt gewählt haben."
+  },
+  "epicAccountSelectOn": {
+    "message": "Die automatische Anmeldung ist an. Wenn Epic ein Passwort oder ein Captcha verlangt, melden Sie sich selbst an."
   },
   "epicSignOutHintLink": {
     "message": "Warum?"
@@ -420,6 +429,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Die Schaltfläche \"Holen\" auf der Seite eines Gratis-Spiels wurde nicht gefunden"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic fügt diesem Konto vorerst keine weiteren kostenlosen Spiele hinzu. Warten Sie 24 Stunden, bevor Sie es erneut versuchen."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epics Bezahlvorgang wurde nicht abgeschlossen; morgen wird es erneut versucht"
   },
@@ -520,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "Größtenteils negativ"
   },
+  "epicSalesTip": {
+    "message": "Sichert neben den Gratis-Spielen von Epic auch kostenpflichtige Spiele, die ihre Publisher zeitweise gratis anbieten. Viele davon sind kleine, wenig bekannte Spiele."
+  },
   "epicSales": {
-    "message": "100%-Rabatte"
+    "message": "Weitere Spiele mit 100 % Rabatt"
   },
   "epicAndroid": {
     "message": "Android-Spiele"
@@ -941,6 +956,9 @@
   },
   "skipRulesTitle": {
     "message": "Spiele überspringen"
+  },
+  "steamTip": {
+    "message": "Sichert nur kostenpflichtige Spiele, die zeitweise um 100 % reduziert sind. Dauerhaft kostenlose Spiele, Demos und DLCs werden nicht gesichert."
   },
   "skipRulesTip": {
     "message": "Gratis-Spiele von Steam, auf die Ihre Auswahl hier zutrifft, werden nicht automatisch gesichert. Im Tab Gratis-Spiele können Sie sie trotzdem sichern."

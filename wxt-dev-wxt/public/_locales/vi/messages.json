@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic liên tục đăng xuất bạn. Hãy đánh dấu \"Ghi nhớ tôi\" khi nhập mật khẩu."
+    "message": "Epic liên tục đăng xuất bạn."
+  },
+  "epicAccountSelect": {
+    "message": "Tự động đăng nhập"
+  },
+  "epicAccountSelectTip": {
+    "message": "Khi Epic đăng xuất bạn, tiện ích mở trang đăng nhập của Epic và chọn tài khoản mà Epic ghi nhớ. Tiện ích không bao giờ nhập mật khẩu. Nếu có nhiều tài khoản, tiện ích chọn tài khoản bạn đã chọn gần nhất ở đó."
+  },
+  "epicAccountSelectOn": {
+    "message": "Tự động đăng nhập đang bật. Nếu Epic yêu cầu mật khẩu hoặc captcha, hãy tự đăng nhập."
   },
   "epicSignOutHintLink": {
     "message": "Tại sao?"
@@ -418,6 +427,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Không tìm thấy nút \"Get\" trên trang game miễn phí"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Hiện Epic không thêm game miễn phí nào nữa vào tài khoản này. Hãy đợi 24 giờ trước khi thử lại."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Bước thanh toán của Epic chưa xong; sẽ thử lại vào ngày mai"
   },
@@ -518,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Khá tiêu cực"
   },
+  "epicSalesTip": {
+    "message": "Ngoài game miễn phí của Epic, tiện ích còn nhận các game trả phí được nhà phát hành tặng miễn phí trong thời gian có hạn. Nhiều game trong số đó là game nhỏ, ít người biết."
+  },
   "epicSales": {
-    "message": "Giảm giá 100%"
+    "message": "Game khác giảm giá 100%"
   },
   "epicAndroid": {
     "message": "Game Android"
@@ -948,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Bỏ qua game"
+  },
+  "steamTip": {
+    "message": "Chỉ nhận game trả phí đang giảm giá 100% trong thời gian có hạn. Không nhận game luôn miễn phí, bản demo và DLC."
   },
   "skipRulesTip": {
     "message": "Game Steam miễn phí khớp với lựa chọn của bạn ở đây sẽ không được nhận tự động. Bạn vẫn có thể nhận chúng trong thẻ Game miễn phí."

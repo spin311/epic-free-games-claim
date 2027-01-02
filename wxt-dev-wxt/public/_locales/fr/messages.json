@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic vous déconnecte sans cesse. Cochez « Se souvenir de moi » en saisissant votre mot de passe."
+    "message": "Epic vous déconnecte sans cesse."
+  },
+  "epicAccountSelect": {
+    "message": "Se connecter automatiquement"
+  },
+  "epicAccountSelectTip": {
+    "message": "Quand Epic vous déconnecte, l'extension ouvre la page de connexion d'Epic et choisit le compte qu'Epic a gardé en mémoire. Elle ne saisit jamais de mot de passe. S'il y en a plusieurs, elle prend le dernier que vous y avez choisi."
+  },
+  "epicAccountSelectOn": {
+    "message": "La connexion automatique est activée. Si Epic demande un mot de passe ou un captcha, connectez-vous vous-même."
   },
   "epicSignOutHintLink": {
     "message": "Pourquoi ?"
@@ -418,6 +427,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Bouton « Obtenir » introuvable sur la page d’un jeu gratuit"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic n’ajoute plus de jeux gratuits à ce compte pour le moment. Attendez 24 heures avant de réessayer."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "La commande Epic n’a pas abouti ; nouvel essai demain"
   },
@@ -518,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "Plutôt négatives"
   },
+  "epicSalesTip": {
+    "message": "En plus des jeux gratuits d'Epic, récupère aussi des jeux payants que leurs éditeurs offrent pour une durée limitée. Beaucoup sont de petits jeux peu connus."
+  },
   "epicSales": {
-    "message": "Promos à -100 %"
+    "message": "Autres jeux à -100 %"
   },
   "epicAndroid": {
     "message": "Jeux Android"
@@ -948,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "Jeux à ignorer"
+  },
+  "steamTip": {
+    "message": "Récupère uniquement les jeux payants à -100 % pour une durée limitée. Les jeux toujours gratuits, les démos et les DLC ne sont pas récupérés."
   },
   "skipRulesTip": {
     "message": "Les jeux Steam gratuits qui correspondent à vos choix ici ne sont pas récupérés automatiquement. Vous pouvez toujours les récupérer dans l'onglet Jeux gratuits."

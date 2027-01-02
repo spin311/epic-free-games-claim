@@ -112,3 +112,33 @@ describe('in list-only mode', () => {
   });
 });
 
+
+describe('while Epic keeps signing the user out', () => {
+  beforeEach(async () => {
+    await setStorageItem('epicLoggedIn', false);
+    await setStorageItem('epicSignOuts', ['2026-12-19T15:00:00.000Z', '2026-12-20T15:00:00.000Z']);
+  });
+
+  it('offers to sign in automatically, and says so once it is on', async () => {
+    const notice = await render(createElement(SignInNotice));
+
+    act(() => notice.querySelector<HTMLButtonElement>('.sign-in-notice__hint button')!.click());
+    await settle();
+
+    expect(await getStorageItem('epicAccountSelect')).toBe(true);
+    expect(notice.querySelector('.sign-in-notice__hint button')).toBeNull();
+    expect(notice.querySelector('.sign-in-notice__hint')?.textContent).toContain('Automatic sign-in is on');
+  });
+
+  it('asks for access to the sign-in page first, and stays off when refused', async () => {
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockResolvedValue(false as never);
+    const request = vi.spyOn(fakeBrowser.permissions, 'request').mockResolvedValue(false as never);
+    const notice = await render(createElement(SignInNotice));
+
+    act(() => notice.querySelector<HTMLButtonElement>('.sign-in-notice__hint button')!.click());
+    await settle();
+
+    expect(request).toHaveBeenCalledWith({ origins: ['https://www.epicgames.com/id/*'] });
+    expect(await getStorageItem('epicAccountSelect')).not.toBe(true);
+  });
+});

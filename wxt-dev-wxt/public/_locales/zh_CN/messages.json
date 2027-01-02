@@ -286,7 +286,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic 总是让你退出登录。输入密码时请勾选“记住我”。"
+    "message": "Epic 总是让你退出登录。"
+  },
+  "epicAccountSelect": {
+    "message": "自动登录"
+  },
+  "epicAccountSelectTip": {
+    "message": "当 Epic 让你退出登录时，扩展会打开 Epic 的登录页面，并选择 Epic 记住的账号。它从不输入密码。如果有多个账号，会选择你上次在那里选的账号。"
+  },
+  "epicAccountSelectOn": {
+    "message": "自动登录已开启。如果 Epic 要求输入密码或验证码，请自行登录。"
   },
   "epicSignOutHintLink": {
     "message": "为什么？"
@@ -418,6 +427,9 @@
   "healthEpicGetButtonMissing": {
     "message": "在免费游戏页面上找不到“获取”按钮"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic 暂时不再向此账号添加免费游戏。请等待 24 小时后再试。"
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic 结账未完成，明天会重试"
   },
@@ -518,8 +530,11 @@
   "steamRatingMostlyNegative": {
     "message": "多半差评"
   },
+  "epicSalesTip": {
+    "message": "除 Epic 自己的免费游戏外，还会领取发行商限时免费赠送的付费游戏。其中许多是知名度不高的小型游戏。"
+  },
   "epicSales": {
-    "message": "100% 折扣"
+    "message": "其他 100% 折扣的游戏"
   },
   "epicAndroid": {
     "message": "Android 游戏"
@@ -948,6 +963,9 @@
   },
   "skipRulesTitle": {
     "message": "跳过游戏"
+  },
+  "steamTip": {
+    "message": "只领取限时 100% 折扣的付费游戏。始终免费的游戏、试玩版和 DLC 不会领取。"
   },
   "skipRulesTip": {
     "message": "符合此处所选条件的 Steam 免费游戏不会自动领取。你仍可在“免费游戏”标签页中领取。"

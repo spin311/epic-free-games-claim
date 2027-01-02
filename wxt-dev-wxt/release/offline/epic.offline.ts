@@ -1,14 +1,14 @@
 import { describe, expect, it, type TestContext } from 'vitest';
-import { EPIC_GAME, type EpicMode, epicStore } from './epicStore';
+import { EPIC_ACCOUNTS, EPIC_GAME, type EpicMode, epicStore } from './epicStore';
 import { openWith, waitUntil } from './offlineChrome';
 
 // A paid order is held for epic.content.ts's CHECKOUT_TIMEOUT_MS (120 s) before the claim gives up.
 const PAID_ORDER_TIMEOUT_MS = 170_000;
 const EPIC_KEY = `p/${EPIC_GAME.slug}`;
 
-async function claimWith(test: TestContext, mode: EpicMode) {
+async function claimWith(test: TestContext, mode: EpicMode, settings: Record<string, unknown> = {}) {
   const store = epicStore(mode);
-  const chrome = await openWith(test, store, 'epicCheck');
+  const chrome = await openWith(test, store, 'epicCheck', settings);
   await chrome.claimNow();
   const waitForWarning = (problem: string) =>
     waitUntil(`the "${problem}" warning`, async () => (await chrome.stored()).epicClaimHealth?.lastError?.problem === problem);
@@ -53,6 +53,14 @@ describe.concurrent('Epic', () => {
     expect((await chrome.claims()).count).toBe(0);
   });
 
+  it("ends the claim with its own warning when Epic allows the account no more free games", async (test) => {
+    const { store, chrome } = await claimWith(test, 'limit');
+    const stored = await chrome.runEnd();
+    expect(store.orders).toEqual([]);
+    expect(stored.epicClaimHealth.lastError).toMatchObject({ problem: 'unfinished', detailKey: 'healthEpicFreeGameLimit' });
+    expect(stored.epicClaimed ?? []).toEqual([]);
+  });
+
   it('leaves a captcha to the user and finishes the claim after it', async (test) => {
     const { store, chrome, waitForWarning } = await claimWith(test, 'captcha');
     await waitForWarning('captcha');
@@ -82,6 +90,34 @@ describe.concurrent('Epic', () => {
     expect(store.orders).toEqual([]);
     expect(stored.epicLoggedIn).toBe(false);
     expect(stored.epicClaimed ?? []).toEqual([]);
+  });
+
+  it('signs in with the remembered account and claims, in the same run', async (test) => {
+    const { store, chrome } = await claimWith(test, 'oneAccount', { epicAccountSelect: true });
+    const stored = await chrome.runEnd();
+    expect(store.signIns).toEqual([EPIC_ACCOUNTS[0]]);
+    expect(store.orders).toEqual(['Add to library']);
+    expect(stored.epicClaimed).toEqual([EPIC_KEY]);
+    expect(chrome.storeTab('www.epicgames.com/id/')).toBeUndefined();
+  });
+
+  it('signs in with nothing while the setting is off', async (test) => {
+    const { store, chrome } = await claimWith(test, 'oneAccount');
+    await chrome.runEnd();
+    expect(store.signIns).toEqual([]);
+    expect(store.orders).toEqual([]);
+  });
+
+  it('picks none of two accounts until the user chose one, then that one', async (test) => {
+    const { store, chrome } = await claimWith(test, 'twoAccounts', { epicAccountSelect: true });
+    await chrome.runEnd();
+    expect(store.signIns).toEqual([]);
+
+    await chrome.store({ epicChosenAccount: EPIC_ACCOUNTS[1] });
+    await chrome.claimNow();
+    await chrome.runEnd();
+    expect(store.signIns).toEqual([EPIC_ACCOUNTS[1]]);
+    expect(store.orders).toHaveLength(1);
   });
 
   it('counts nothing for a game already in the library', async (test) => {

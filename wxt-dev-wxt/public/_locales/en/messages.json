@@ -341,8 +341,20 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic keeps signing you out. Tick \"Remember me\" when you enter your password.",
-    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out, after being signed in, on two different days within 14 days. \"Remember me\" is the checkbox Epic's sign-in page shows next to the password; use the name Epic gives it in your language if you know it. A \"Why?\" link to the website's FAQ follows."
+    "message": "Epic keeps signing you out.",
+    "description": "Popup, above the tabs, under Epic's \"not logged in\" line: shown once Epic was found signed out, after being signed in, on two different days within 14 days. A \"Sign in automatically\" button (epicAccountSelect) and a \"Why?\" link to the website's FAQ follow."
+  },
+  "epicAccountSelect": {
+    "message": "Sign in automatically",
+    "description": "Settings, under Epic Games: checkbox to have the extension sign in to Epic again when Epic has signed the user out. Also the button after \"Epic keeps signing you out.\" above the tabs. Keep it short."
+  },
+  "epicAccountSelectTip": {
+    "message": "When Epic signs you out, the extension opens Epic's sign-in page and picks the account Epic remembers. It never enters a password. If there are several, it picks the one you last chose there.",
+    "description": "Settings: tip behind the \"i\" next to \"Sign in automatically\". Epic's page shows \"Welcome back\" with the accounts it remembers, and a click on one signs in without a password."
+  },
+  "epicAccountSelectOn": {
+    "message": "Automatic sign-in is on. If Epic asks for a password or a captcha, sign in yourself.",
+    "description": "Popup, above the tabs, under Epic's \"not logged in\" line, once \"Sign in automatically\" is on: shown right after switching it on, and when it could not sign in. A \"Why?\" link follows."
   },
   "epicSignOutHintLink": {
     "message": "Why?",
@@ -468,6 +480,10 @@
     "message": "Couldn't find the \"Get\" button on a free game's page",
     "description": "Tooltip on Epic's \"Store changed\" warning: what went wrong. \"Get\" is the label of Epic's own button; use the label Epic's store shows in your language."
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic won't add more free games to this account for now. Wait 24 hours before trying again.",
+    "description": "Tooltip and explanation on Epic's \"Claim unfinished\" warning when Epic itself refuses the order: it limits how many free games an account can add in a short time."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic's checkout didn't finish; it's retried tomorrow",
     "description": "Tooltip on Epic's \"Claim unfinished\" warning: what went wrong."
@@ -582,8 +598,12 @@
     "message": "Mostly Negative",
     "description": "Steam's name for a review score, in the Min. rating dropdown. Use the wording Steam's store shows in your language."
   },
+  "epicSalesTip": {
+    "message": "Besides Epic's own free games, also claims paid games their publishers make free for a limited time. Many are small, little-known games.",
+    "description": "Settings: tip behind the \"i\" next to epicSales. \"Epic's own free games\" are the weekly ones, claimed without this checkbox."
+  },
   "epicSales": {
-    "message": "100%-off sales",
+    "message": "Other games at 100% off",
     "description": "Settings, under Epic Games: checkbox to also claim games a publisher has put on sale at 100% off for a limited time (beyond Epic's weekly free games). Kept short: \"limited-time\" is left out."
   },
   "epicAndroid": {
@@ -1040,6 +1060,10 @@
   "skipRulesTitle": {
     "message": "Skip games",
     "description": "Settings: title of a folded group of rules that keep a free game from being claimed automatically."
+  },
+  "steamTip": {
+    "message": "Only claims paid games that are 100% off for a limited time. Games that are always free, demos and DLC aren't claimed.",
+    "description": "Settings: tip behind the \"i\" in the Steam row."
   },
   "skipRulesTip": {
     "message": "Free Steam games that match what you choose here aren't claimed automatically. You can still claim them in the Free Games tab.",

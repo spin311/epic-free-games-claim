@@ -12,6 +12,8 @@ function deps() {
       reportUnfinished: vi.fn(async () => { calls.push('reportUnfinished'); }),
       reportNotFree: vi.fn(async (total: string) => { calls.push(`reportNotFree ${total}`); }),
       reportRefused: vi.fn(async () => { calls.push('reportRefused'); }),
+      reportUnavailable: vi.fn(async () => { calls.push('reportUnavailable'); }),
+      reportLimit: vi.fn(async () => { calls.push('reportLimit'); }),
       closeTab: vi.fn(async () => { calls.push('closeTab'); }),
     },
   };

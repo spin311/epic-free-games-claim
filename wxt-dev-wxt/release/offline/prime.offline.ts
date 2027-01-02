@@ -91,16 +91,25 @@ describe.concurrent('Prime Gaming', () => {
     const store = makeStore();
     const chrome = await openWith(test, [store], 'primeGamingCheck', { primeGamingLegacyEmail: EMAIL });
     const redeemed = () => ('submissions' in store ? store.submissions.map((form) => form.coupon_code) : store.redeemed);
-    const visit = async (search: string) => (await chrome.context.newPage()).goto(`${page}?${search}`);
+    const visit = async (search: string, onSubmit = () => {}) => {
+      const tab = await chrome.context.newPage();
+      tab.on('request', (request) => { if (request.method() === 'POST') onSubmit(); });
+      await tab.goto(`${page}?${search}`);
+    };
+    let plantedSubmits = 0;
+    const countSubmit = () => { plantedSubmits += 1; };
 
-    await visit('extCode=PLANTED');
-    await visit('extRedeem=PLANTED');
+    await visit('extCode=PLANTED', countSubmit);
+    await visit('extRedeem=PLANTED', countSubmit);
     await new Promise((done) => setTimeout(done, TAB_SETTLE_MS));
     await chrome.store({ pendingRedemptions: [{ code, platform, title: 'A game', redeemUrl: `${page}?extRedeem=known`, addedAt: new Date().toISOString() }] });
     await visit('extRedeem=known');
 
     await waitUntil('the listed code to be redeemed', () => redeemed().includes(code));
+    // The planted tabs are still open, and a second submit can come after the first.
+    await new Promise((done) => setTimeout(done, TAB_SETTLE_MS));
     expect(redeemed()).toEqual([code]);
+    expect(plantedSubmits).toBe(0);
   });
 
   async function expectCodeKept(chrome: Chrome, entry: Record<string, string>) {
@@ -152,7 +161,7 @@ describe.concurrent('Prime Gaming', () => {
     await waitUntil('the report', async () => (await chrome.stored()).primeGamingClaimHealth?.lastError);
     await chrome.tabClosed('luna.amazon.com');
     expect((await chrome.stored()).primeGamingClaimHealth.lastError)
-      .toMatchObject({ problem: 'unfinished', detail: 'Get game had no effect', game: `${amazon.slug}/dp/offline-item-${amazon.slug}` });
+      .toMatchObject({ problem: 'unfinished', detail: 'Get game had no effect; showing: no dialog open', game: `${amazon.slug}/dp/offline-item-${amazon.slug}` });
     expect((await chrome.claims()).count).toBe(0);
   });
 

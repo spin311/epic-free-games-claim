@@ -16,7 +16,7 @@ export type LunaRegionalHost = typeof LUNA_REGIONAL_HOSTS[number];
 // Each regional Luna site is a group of its own: a user needs only the one Amazon sends them to, so
 // that's all they're asked for. No toggle requires one.
 export type AccessGroup =
-    | "gog" | "indieGala" | "primeGaming" | "microsoft" | "legacyGames" | "epicStore" | "epicMobile" | "steamApi" | "fab" | "meta"
+    | "gog" | "indieGala" | "primeGaming" | "microsoft" | "legacyGames" | "epicStore" | "epicMobile" | "epicSignIn" | "steamApi" | "fab" | "meta"
     | LunaRegionalHost;
 
 export function isLunaRegionalHost(host: unknown): host is LunaRegionalHost {
@@ -39,6 +39,8 @@ export const ACCESS_GROUP_ORIGINS: Readonly<Record<AccessGroup, readonly string[
   // asks for it.
   epicStore: ["https://store.epicgames.com/*"],
   epicMobile: ["https://egs-platform-service.store.epicgames.com/*"],
+  // Epic's sign-in pages, for selecting the remembered account (epicAccountSelect.ts).
+  epicSignIn: ["https://www.epicgames.com/id/*"],
   // Steam's GetItems, the only place Steam gives a game's AI disclosure to a script.
   steamApi: ["https://api.steampowered.com/*"],
   fab: ["https://www.fab.com/*"],
@@ -68,6 +70,7 @@ export const TOGGLE_ACCESS_GROUPS = {
   epicSalesCheck: ["epicStore"],
   epicAndroidCheck: ["epicMobile"],
   epicIosCheck: ["epicMobile"],
+  epicAccountSelect: ["epicSignIn"],
   fabCheck: ["fab"],
   metaCheck: ["meta"],
   skipAiDisclosed: ["steamApi"],

@@ -315,7 +315,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic vás stále odhlasuje. Pri zadávaní hesla začiarknite „Zapamätať si ma“."
+    "message": "Epic vás stále odhlasuje."
+  },
+  "epicAccountSelect": {
+    "message": "Prihlasovať automaticky"
+  },
+  "epicAccountSelectTip": {
+    "message": "Keď vás Epic odhlási, rozšírenie otvorí prihlasovaciu stránku Epicu a vyberie účet, ktorý si Epic pamätá. Heslo nikdy nezadáva. Ak je účtov viac, vyberie ten, ktorý ste tam zvolili naposledy."
+  },
+  "epicAccountSelectOn": {
+    "message": "Automatické prihlasovanie je zapnuté. Ak Epic chce heslo alebo captchu, prihláste sa sami."
   },
   "epicSignOutHintLink": {
     "message": "Prečo?"
@@ -447,6 +456,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Na stránke hry zadarmo sa nenašlo tlačidlo „Get“"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic teraz na tento účet nepridá ďalšie hry zadarmo. Pred ďalším pokusom počkajte 24 hodín."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Objednávka v Epic sa nedokončila; skúsi sa znova zajtra"
   },
@@ -547,8 +559,11 @@
   "steamRatingMostlyNegative": {
     "message": "Skôr záporné"
   },
+  "epicSalesTip": {
+    "message": "Okrem hier zadarmo od Epicu získava aj platené hry, ktoré ich vydavatelia dávajú na obmedzený čas zadarmo. Často ide o malé a málo známe hry."
+  },
   "epicSales": {
-    "message": "100% zľavy"
+    "message": "Ďalšie hry so zľavou 100 %"
   },
   "epicAndroid": {
     "message": "Hry pre Android"
@@ -986,6 +1001,9 @@
   },
   "skipRulesTitle": {
     "message": "Preskakovať hry"
+  },
+  "steamTip": {
+    "message": "Získava len platené hry so zľavou 100 % na obmedzený čas. Hry, ktoré sú zadarmo stále, demá ani DLC sa nezískavajú."
   },
   "skipRulesTip": {
     "message": "Hry zadarmo zo Steamu, ktoré zodpovedajú tomu, čo tu vyberiete, sa nezískajú automaticky. Stále ich môžete získať na karte Hry zadarmo."

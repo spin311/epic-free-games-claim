@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic terus membuat kamu logout. Centang \"Ingat saya\" saat memasukkan password."
+    "message": "Epic terus membuat kamu logout."
+  },
+  "epicAccountSelect": {
+    "message": "Login otomatis"
+  },
+  "epicAccountSelectTip": {
+    "message": "Saat Epic membuat kamu logout, extension ini membuka halaman login Epic dan memilih akun yang diingat Epic. Password tidak pernah diisi. Kalau ada beberapa akun, yang dipilih adalah akun yang terakhir kamu pilih di sana."
+  },
+  "epicAccountSelectOn": {
+    "message": "Login otomatis aktif. Kalau Epic meminta password atau captcha, login sendiri."
   },
   "epicSignOutHintLink": {
     "message": "Kenapa?"
@@ -420,6 +429,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Tombol \"Dapatkan\" tidak ketemu di halaman game gratis"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic untuk sementara tidak menambahkan game gratis lagi ke akun ini. Tunggu 24 jam sebelum mencoba lagi."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Checkout Epic tidak selesai; dicoba lagi besok"
   },
@@ -520,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "Sebagian Besar Negatif"
   },
+  "epicSalesTip": {
+    "message": "Selain game gratis dari Epic, juga claim game berbayar yang digratiskan penerbitnya untuk waktu terbatas. Banyak di antaranya game kecil yang kurang dikenal."
+  },
   "epicSales": {
-    "message": "Sale 100% off"
+    "message": "Game lain diskon 100%"
   },
   "epicAndroid": {
     "message": "Game Android"
@@ -947,6 +962,9 @@
   },
   "skipRulesTitle": {
     "message": "Skip game"
+  },
+  "steamTip": {
+    "message": "Hanya claim game berbayar yang diskon 100% untuk waktu terbatas. Game yang selalu gratis, demo, dan DLC tidak di-claim."
   },
   "skipRulesTip": {
     "message": "Game gratis Steam yang cocok dengan pilihanmu di sini tidak di-claim otomatis. Kamu tetap bisa claim di tab Game Gratis."

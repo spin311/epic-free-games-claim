@@ -342,7 +342,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic vas vedno znova odjavi. Ko vpisujete geslo, označite »Zapomni si me«."
+    "message": "Epic vas vedno znova odjavi."
+  },
+  "epicAccountSelect": {
+    "message": "Samodejna prijava"
+  },
+  "epicAccountSelectTip": {
+    "message": "Ko vas Epic odjavi, razširitev odpre Epicovo stran za prijavo in izbere račun, ki si ga je Epic zapomnil. Gesla nikoli ne vpiše. Če je računov več, izbere tistega, ki ste ga tam nazadnje izbrali."
+  },
+  "epicAccountSelectOn": {
+    "message": "Samodejna prijava je vklopljena. Če Epic zahteva geslo ali captcho, se prijavite sami."
   },
   "epicSignOutHintLink": {
     "message": "Zakaj?"
@@ -474,6 +483,9 @@
   "healthEpicGetButtonMissing": {
     "message": "Na strani brezplačne igre ni bilo mogoče najti gumba »Get«"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic temu računu za zdaj ne doda več brezplačnih iger. Pred novim poskusom počakajte 24 ur."
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Nakup v Epicu se ni končal; jutri bo nov poskus"
   },
@@ -574,8 +586,11 @@
   "steamRatingMostlyNegative": {
     "message": "Večinoma negativne"
   },
+  "epicSalesTip": {
+    "message": "Poleg Epicovih brezplačnih iger prevzame tudi plačljive igre, ki jih založniki za omejen čas ponudijo brezplačno. Med njimi je veliko majhnih in manj znanih iger."
+  },
   "epicSales": {
-    "message": "100-odstotni popusti"
+    "message": "Druge igre s 100-odstotnim popustom"
   },
   "epicAndroid": {
     "message": "Igre za Android"
@@ -1031,6 +1046,9 @@
   },
   "skipRulesTitle": {
     "message": "Izpusti igre"
+  },
+  "steamTip": {
+    "message": "Prevzame samo plačljive igre, ki imajo za omejen čas 100-odstotni popust. Iger, ki so vedno brezplačne, demov in DLC-jev ne prevzema."
   },
   "skipRulesTip": {
     "message": "Brezplačne igre na Steamu, ki ustrezajo temu, kar izberete tukaj, se ne prevzamejo samodejno. Še vedno jih lahko prevzamete v zavihku Brezplačne igre."

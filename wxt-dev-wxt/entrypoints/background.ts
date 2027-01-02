@@ -5,6 +5,7 @@ import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} fr
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
 import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {CLAIM_HISTORY_KEY, parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
+import {stashMicrosoftCode, takeMicrosoftCode} from "@/entrypoints/utils/microsoftRedeemStash.ts";
 import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
 import {isStoreListingLink} from "@/entrypoints/utils/storeLinks.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
@@ -28,6 +29,14 @@ import {
 import {isSteamAgeCheckPage, parseSteamAgeCheckOutcome, passAgeCheckInMainWorld, SteamAgeCheckOutcome} from "@/entrypoints/utils/steamAgeCheck.ts";
 import {META_GAMES_KEY, META_LAST_CHECK_KEY, META_URL} from "@/entrypoints/utils/metaGames.ts";
 import {GOG_HOME_URL, fetchGiveaway, storeGogGiveaway} from "@/entrypoints/utils/gogGiveaway.ts";
+import {
+  EPIC_ACCOUNT_SELECT_KEY,
+  EPIC_CHOSEN_ACCOUNT_KEY,
+  EPIC_SELECT_FAILED_AT_KEY,
+  EPIC_USER_SIGNED_OUT_KEY,
+  type EpicSelectOutcome,
+  parseEpicSelectOutcome,
+} from "@/entrypoints/utils/epicAccountSelect.ts";
 import {EPIC_SIGN_OUTS_KEY, withSignOut} from "@/entrypoints/utils/epicSignOuts.ts";
 
 type GogClaimAttempt = { title: string; at: string };
@@ -251,7 +260,7 @@ import {WELCOME_PENDING_KEY, WELCOME_URL} from "@/entrypoints/utils/welcome.ts";
 import {withSiteLanguage} from "@/entrypoints/utils/siteLanguage.ts";
 import {INSTALLED_ON_KEY, setUninstallPage} from "@/entrypoints/utils/uninstallPage.ts";
 import {todayUtc} from "@/entrypoints/utils/lifecycleUrls.ts";
-import {isEpicSignInPage} from "@/entrypoints/utils/loginUrls.ts";
+import {EPIC_LOGIN_URL, isEpicSignInPage} from "@/entrypoints/utils/loginUrls.ts";
 import {
   CLAIM_TAB_SPACING_MS,
   describeEpicClaimWait,
@@ -324,6 +333,26 @@ const CLAIMING_BADGE_COLOR = "#f0ad4e";
 // wakes the worker); two overlapping syncs would register the same script id.
 let contentScriptSync: Promise<void> = Promise.resolve();
 
+const EPIC_SIGN_IN_POLL_MS = 500;
+const EPIC_SIGN_IN_MAX_POLLS = 120;
+// 10 s: epic.content.ts reads the header within a few.
+const EPIC_BACK_AT_STORE_POLLS = 20;
+// The store looks for no sign-in for 30 s after one of its pages found none (its EPIC_AUTH_SKIP cookie, read live
+// Dec 30 2026), and the claim tab has just been that page.
+const EPIC_SIGN_IN_SKIP_POLLS = 32_000 / EPIC_SIGN_IN_POLL_MS;
+type EpicSignInEnd = Exclude<EpicSelectOutcome, "selected"> | "signedIn" | "backAtStore" | "tabClosed" | "timedOut";
+// `tabId` is a promise: the tab's script can ask before its id is known.
+type EpicSignIn = { tabId: Promise<number | undefined>; end: EpicSignInEnd | null; done: Promise<boolean> };
+const EPIC_SIGN_IN_NOTES: Record<EpicSignInEnd, string> = {
+  signedIn: "signed in again with the remembered account",
+  backAtStore: "selected the remembered account; the store page did not show the sign-in, so the claim tab checks it",
+  severalAccounts: "Epic remembers several accounts and the user has not picked one yet, so not signed in",
+  noAccount: "Epic's sign-in page showed no remembered account, so not signed in",
+  needsUser: "Epic asked for more than the account, so the sign-in is left to the user",
+  tabClosed: "the sign-in tab was closed before Epic signed in",
+  timedOut: "Epic did not sign in within a minute",
+};
+
 const RUN_REQUEST_ACTIONS: ReadonlySet<string> = new Set(["claim", "retryEpicClaim", "claimListedGame"]);
 
 export function isRunRequest(request: MessageRequest): boolean {
@@ -340,9 +369,10 @@ function isFromWebPage(sender?: Browser.runtime.MessageSender): boolean {
   return sender?.url !== undefined && !sender.url.startsWith(browser.runtime.getURL("/"));
 }
 
-type ClaimStop = "signed out" | "list only";
+type ClaimStop = "signed out" | "free game limit" | "list only";
 const CLAIM_STOP_NOTES: Record<ClaimStop, string> = {
   "signed out": "stopped after a claim tab found the account signed out",
+  "free game limit": "stopped after Epic refused the account more free games for now",
   "list only": "stopped because list-only mode was switched on",
 };
 
@@ -420,6 +450,9 @@ export const background = {
   // A second run would open a second claim tab for every game the first is
   // still claiming. Not the stored isClaiming: a worker stopped mid-run leaves it set.
   isRunInProgress: false,
+
+  // Epic refused the account more free games (#523): this run's other Epic claims would be refused too.
+  isEpicLimitReached: false,
   storeChecksThisRun: 0,
   runOutcomes: [] as RunOutcome[],
   claimTabsThisRun: 0,
@@ -430,6 +463,8 @@ export const background = {
   claimProgressHolder: null as Platforms | null,
   // Epic tabs that clicked "Get": the 15 s before the next Epic claim run from their close.
   epicCheckoutTabs: new Set<number>(),
+  // The tab opened to select the remembered Epic account.
+  epicSignIn: null as EpicSignIn | null,
   // Fab claim tabs checking out a -100% sale: the task their script asks for, and the call that ends the wait for it.
   fabCheckouts: new Map<number, { task: FabCheckoutTask; settle: (end: FabCheckoutEnd) => void; isAsked: boolean }>(),
   // The one Epic claim tab that may check out ("opening" while it opens), so two checkouts never run at once.
@@ -1172,6 +1207,7 @@ export const background = {
     // A card's pick taken before the run may still have its Epic tab open: two checkouts never run at once.
     // The other stores' tabs don't check out with Epic, so they don't wait for it.
     if (!pickedByUser && isEpicBatch) await this.pickQueue;
+    if (!pickedByUser && isEpicBatch) this.isEpicLimitReached = false;
     const progressOwner = isEpicBatch ? Platforms.Epic : games[0].platform;
 
     // Prime Gaming's offers share one claims page, whose script claims them all in
@@ -1184,7 +1220,8 @@ export const background = {
     // A game the user picked is claimed in list-only mode; a run's claims stop
     // once it is on.
     const listOnlyStop = async (): Promise<ClaimStop | null> => (!pickedByUser && await this.readListOnly() ? "list only" : null);
-    const stopBeforeNext = async () => (await listOnlyStop()) ?? ((await shouldContinue()) ? null : "signed out");
+    const stopBeforeNext = async () => (await listOnlyStop()) ?? (isEpicBatch && this.isEpicLimitReached ? "free game limit" : null)
+        ?? ((await shouldContinue()) ? null : "signed out");
     try {
       for (let i = 0; i < uniqueByLink.length; i++) {
         const game = uniqueByLink[i];
@@ -1692,7 +1729,9 @@ export const background = {
       const problem = parseHealthProblem(request.data.problem);
       if (!problem) return;
       if (offerUrl) await this.stampPrimeReport(offerUrl);
-      await this.recordClaimProblem(platform, problem, parseHealthDetailKey(request.data?.detailKey), note, offerUrl ?? sender?.url);
+      const detailKey = parseHealthDetailKey(request.data?.detailKey);
+      if (detailKey === "healthEpicFreeGameLimit") this.isEpicLimitReached = true;
+      await this.recordClaimProblem(platform, problem, detailKey, note, offerUrl ?? sender?.url);
     } else if (request.action === "primeClaimNotTried") {
       // Signed out or without Prime, which the popup says elsewhere: this try is no failed claim.
       if (typeof request.data?.offerUrl === "string") await this.stampPrimeReport(request.data.offerUrl);
@@ -1746,6 +1785,11 @@ export const background = {
       const tab = sender?.tab;
       if (tab?.id == null || tab.windowId == null) return "left";
       return this.showStalledCheckout(tab.id, tab.windowId);
+    } else if (request.action === "epicSignInTask") {
+      return this.isEpicSignInTab(sender);
+    } else if (request.action === "epicSignInResult") {
+      const outcome = parseEpicSelectOutcome(request.data?.outcome);
+      if (this.epicSignIn && outcome && outcome !== "selected" && await this.isEpicSignInTab(sender)) this.epicSignIn.end = outcome;
     } else if (request.action === "epicClaimSignedOut") {
       await this.recordEpicClaimSignedOut(sender?.url, "");
     } else if (request.action === "epicClaimPageLeft") {
@@ -1797,6 +1841,10 @@ export const background = {
       }
     } else if (request.action === "pendingRedemption") {
       return await this.changePendingRedemptions(request.data);
+    } else if (request.action === "stashMicrosoftCode") {
+      await stashMicrosoftCode(sender);
+    } else if (request.action === "takeMicrosoftCode") {
+      return await takeMicrosoftCode(sender);
     } else if (request.action === "wheelSignedOut") {
       // The day's spin is still to come: the next run retries once a check
       // sees the session again.
@@ -2213,6 +2261,10 @@ export const background = {
     }
     const epicLogin = changes[LOGIN_STATE_KEYS[Platforms.Epic]];
     if (epicLogin?.oldValue === true && epicLogin.newValue === false) await this.recordEpicSignOut();
+    if (epicLogin?.newValue === true) await setStorageItems({ [EPIC_USER_SIGNED_OUT_KEY]: null, [EPIC_SELECT_FAILED_AT_KEY]: null });
+    if (changes[EPIC_ACCOUNT_SELECT_KEY]?.newValue === false) {
+      await setStorageItems({ [EPIC_CHOSEN_ACCOUNT_KEY]: null, [EPIC_SELECT_FAILED_AT_KEY]: null });
+    }
     const switchedOff = PLATFORM_FLAG_KEYS.filter((key) => changes[key]?.newValue === false).map((key) => PLATFORM_BY_FLAG_KEY[key]);
     for (const platform of switchedOff) await this.handleStoreSwitchOff(platform);
     // Fab is a store under Epic, so Epic's switch going off turns Fab off too.
@@ -2346,6 +2398,10 @@ export const background = {
         console.error("Could not mark What's new as seen:", e);
         void logError("markWhatsNewSeen", e);
       });
+      // Off for new users only: with nothing stored it is on, as for everyone who installed before 4.4.2.
+      // A stored choice stays, since Safari keeps an extension's data through a reinstall.
+      await updateStorageItem<boolean>("epicSalesCheck", (stored) => stored ?? false)
+        .catch((e: unknown) => logError("setEpicSalesDefault", e));
       const firstClaimAt = firstClaimTime(new Date());
       await setStorageItem(FIRST_CLAIM_AT_KEY, firstClaimAt);
       await setStorageItem(WELCOME_PENDING_KEY, true);
@@ -2479,7 +2535,15 @@ export const background = {
     // A recorded sign-out is checked again by one claim tab every 12 hours: Epic renews a "remember me"
     // session on a page load, which a run that opens no tab never makes (#430, #436).
     let checksSignIn = false;
-    if (!force && await isSignedOut()) {
+    let isSignInTried = false;
+    let hasSignedIn = false;
+    const signInOnce = async (): Promise<boolean> => {
+      if (isSignInTried || await this.readListOnly() || (await getStorageItem<boolean>("epicCheck")) === false) return false;
+      isSignInTried = true;
+      hasSignedIn = await this.signInToEpicAgain(force);
+      return hasSignedIn;
+    };
+    if (!force && await isSignedOut() && !(toClaim.length > 0 && await signInOnce())) {
       if (toClaim.length === 0 || !isSignInRecheckDue(await getStorageItem(EPIC_SIGN_IN_RECHECK_KEY), now)) {
         await logActivity(`${Platforms.Epic}: signed out, so no claim tab opened`);
         return;
@@ -2497,14 +2561,105 @@ export const background = {
     // Each attempt is stamped as its tab opens, not up front: games a stop held
     // back weren't tried. An opened tab counts even if the run dies in it.
     // The check is spent, and the old sign-out cleared, only as its tab opens: that tab's header then decides.
+    const opened = new Set<string>();
     const beforeOpen = async (game: FreeGame) => {
+      opened.add(game.link);
       if (checksSignIn) {
         checksSignIn = false;
         await setStorageItems({ [EPIC_SIGN_IN_RECHECK_KEY]: new Date().toISOString(), [LOGIN_STATE_KEYS[Platforms.Epic]]: null });
       }
       await this.stampClaimAttempt("epicClaimAttempts", game.link, new Date().toISOString());
     };
-    if (toClaim.length > 0) await this.claimGames(toClaim, async () => !(await isSignedOut()), { beforeOpen });
+    if (toClaim.length === 0) return;
+    const claim = (games: FreeGame[]) => this.claimGames(games, async () => !(await isSignedOut()), { beforeOpen });
+    await claim(toClaim);
+    if (await isSignedOut() && await signInOnce()) {
+      // Those not opened, and the one whose tab found the sign-out: its attempt was dropped.
+      const tried = (await getStorageItem<ClaimAttempts>("epicClaimAttempts")) ?? {};
+      await claim(toClaim.filter((game) => !opened.has(game.link) || tried[game.link] === undefined));
+    }
+    // Epic took the account but the claim tab still found a sign-out: trying each run would only repeat that.
+    if (hasSignedIn && await isSignedOut()) await this.stampEpicSelectFailed();
+  },
+
+  async isEpicSignInTab(sender?: Browser.runtime.MessageSender): Promise<boolean> {
+    const tabId = await this.epicSignIn?.tabId;
+    return tabId !== undefined && sender?.tab?.id === tabId;
+  },
+
+  // Only with the user's switch on, and never after they signed out themself. A failed try waits 12 hours, unless
+  // the user started this run. A second caller shares the try that is going.
+  async signInToEpicAgain(isUserStarted: boolean): Promise<boolean> {
+    const stored = await getStorageItems([EPIC_ACCOUNT_SELECT_KEY, EPIC_USER_SIGNED_OUT_KEY, EPIC_SELECT_FAILED_AT_KEY]);
+    if (stored[EPIC_ACCOUNT_SELECT_KEY] !== true || !hasAccessFor(EPIC_ACCOUNT_SELECT_KEY, await this.readGrantedAccess())) return false;
+    if (this.epicSignIn) return this.epicSignIn.done;
+    if (stored[EPIC_USER_SIGNED_OUT_KEY] === true) {
+      await logActivity(`${Platforms.Epic}: the user signed out, so not signed in again`);
+      return false;
+    }
+    if (!isUserStarted && !isSignInRecheckDue(stored[EPIC_SELECT_FAILED_AT_KEY], new Date())) return false;
+    const signIn: EpicSignIn = {
+      tabId: browser.tabs.create({ url: EPIC_LOGIN_URL, active: false }).then((tab) => tab?.id),
+      end: null,
+      done: Promise.resolve(false),
+    };
+    this.epicSignIn = signIn;
+    signIn.done = this.finishEpicSignIn(signIn);
+    return signIn.done;
+  },
+
+  async finishEpicSignIn(signIn: EpicSignIn): Promise<boolean> {
+    const end = await this.waitForEpicSignIn(signIn).catch(async (e: unknown): Promise<EpicSignInEnd> => {
+      await logError("waitForEpicSignIn", e);
+      return "tabClosed";
+    });
+    await this.closeEpicSignInTab(await signIn.tabId.catch(() => undefined), end);
+    this.epicSignIn = null;
+    await logActivity(`${Platforms.Epic}: ${EPIC_SIGN_IN_NOTES[end]}`);
+    if (end === "signedIn") return true;
+    if (end === "backAtStore") {
+      await setStorageItem(LOGIN_STATE_KEYS[Platforms.Epic], null);
+      return true;
+    }
+    await this.stampEpicSelectFailed();
+    return false;
+  },
+
+  async stampEpicSelectFailed(): Promise<void> {
+    await setStorageItem(EPIC_SELECT_FAILED_AT_KEY, new Date().toISOString());
+  },
+
+  // The store page Epic returns to records the sign-in (epic.content.ts). Cloudflare's check can cover that page
+  // (seen Dec 30 2026): then the claim tab reads the sign-in, and shows the user a check that waits there.
+  async waitForEpicSignIn(signIn: EpicSignIn): Promise<EpicSignInEnd> {
+    const tabId = await signIn.tabId;
+    if (tabId === undefined) return "tabClosed";
+    let pollsAtStore = 0;
+    let hasReloaded = false;
+    for (let poll = 0; poll < EPIC_SIGN_IN_MAX_POLLS; poll++) {
+      if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === true) return "signedIn";
+      if (signIn.end !== null) return signIn.end;
+      const tab = await browser.tabs.get(tabId).catch(() => null);
+      if (!tab) return "tabClosed";
+      if (tab.url?.startsWith("https://store.epicgames.com/") && ++pollsAtStore > EPIC_BACK_AT_STORE_POLLS) {
+        if (hasReloaded) return "backAtStore";
+        if (poll >= EPIC_SIGN_IN_SKIP_POLLS) {
+          hasReloaded = true;
+          pollsAtStore = 0;
+          await browser.tabs.reload(tabId).catch(() => undefined);
+        }
+      }
+      await this.wait(EPIC_SIGN_IN_POLL_MS);
+    }
+    return "timedOut";
+  },
+
+  // A tab in front stays: the user may be typing a password or solving a captcha in it.
+  async closeEpicSignInTab(tabId: number | undefined, end: EpicSignInEnd): Promise<void> {
+    if (tabId === undefined) return;
+    const tab = await browser.tabs.get(tabId).catch(() => null);
+    if (!tab || (tab.active && end !== "signedIn")) return;
+    await browser.tabs.remove(tabId).catch(() => undefined);
   },
 
   // A list-only run prunes and checks warnings like a claiming one, but opens no tab.
@@ -2595,6 +2750,10 @@ export const background = {
     await logActivity(`${pick.platform}: claiming ${pageAddress(game.link)}, picked in the popup`);
     if (pick.platform === Platforms.Fab) await this.runFabClaimTab([game], { pickedByUser: true });
     else await this.claimGames([game], undefined, { pickedByUser: true });
+    if (pick.platform !== Platforms.Epic || (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) !== false) return;
+    if (!(await this.signInToEpicAgain(true)) || !(await this.recordListedClaim(pick.platform, game))) return;
+    await this.claimGames([game], undefined, { pickedByUser: true });
+    if ((await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.Epic])) === false) await this.stampEpicSelectFailed();
   },
 
   // Not through claimEpicGames, claimIndieGalaFreebies or claimFabFreebies: they prune their claimed
@@ -2790,7 +2949,10 @@ export const background = {
   },
 
   async getIndieGalaGamesList(shouldClaim: boolean = true, force: boolean = false) {
-    const { freebies, loginState } = await fetchFreebiesPage((input, init) => this.fetchStore(input, init));
+    // A known sign-in has nothing to learn from the page, and IndieGala's IP check locked accounts over this
+    // request (#557). A claim tab still finds a session that has ended.
+    const isSignedIn = (await getStorageItem<LoginState>(LOGIN_STATE_KEYS[Platforms.IndieGala])) === true;
+    const { freebies, loginState } = await fetchFreebiesPage((input, init) => this.fetchStore(input, init), isSignedIn ? "omit" : "include");
     // Read before the claim gate: no claim tab opens once "signed out" is stored, so
     // only this can clear it. Only a signed-in header counts, as with Steam's.
     if (loginState === true) await recordLoginState(Platforms.IndieGala, true);

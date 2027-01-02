@@ -288,7 +288,16 @@
     }
   },
   "epicSignOutHint": {
-    "message": "Epic から何度もサインアウトされています。パスワード入力時に「ログイン状態を保持する」にチェックを入れてください。"
+    "message": "Epic から何度もサインアウトされています。"
+  },
+  "epicAccountSelect": {
+    "message": "自動でログイン"
+  },
+  "epicAccountSelectTip": {
+    "message": "Epic からサインアウトされると、拡張機能が Epic のログインページを開き、Epic が記憶しているアカウントを選びます。パスワードを入力することはありません。複数ある場合は、そのページで最後に選んだアカウントを使います。"
+  },
+  "epicAccountSelectOn": {
+    "message": "自動ログインはオンです。Epic がパスワードや CAPTCHA を求めた場合は、ご自身でログインしてください。"
   },
   "epicSignOutHintLink": {
     "message": "なぜ？"
@@ -420,6 +429,9 @@
   "healthEpicGetButtonMissing": {
     "message": "無料ゲームのページに「入手」ボタンが見つかりませんでした"
   },
+  "healthEpicFreeGameLimit": {
+    "message": "Epic は現在、このアカウントに無料ゲームをこれ以上追加できません。24 時間待ってから再試行してください。"
+  },
   "healthEpicCheckoutUnfinished": {
     "message": "Epic の購入手続きが完了しませんでした。明日再試行します"
   },
@@ -520,8 +532,11 @@
   "steamRatingMostlyNegative": {
     "message": "やや不評"
   },
+  "epicSalesTip": {
+    "message": "Epic の無料ゲームに加えて、パブリッシャーが期間限定で無料にしている有料ゲームも入手します。あまり知られていない小規模なゲームも多くあります。"
+  },
   "epicSales": {
-    "message": "100%オフセール"
+    "message": "その他の100%オフのゲーム"
   },
   "epicAndroid": {
     "message": "Android ゲーム"
@@ -944,6 +959,9 @@
   },
   "skipRulesTitle": {
     "message": "ゲームをスキップ"
+  },
+  "steamTip": {
+    "message": "期間限定で100%オフの有料ゲームだけを入手します。常に無料のゲーム、体験版、DLC は入手しません。"
   },
   "skipRulesTip": {
     "message": "ここで選んだ条件に当てはまる Steam の無料ゲームは自動で入手されません。「無料ゲーム」タブからは入手できます。"

@@ -107,8 +107,8 @@ const EPIC_MOBILE_TOGGLES = {
 type EpicExtraFlags = { epicSalesCheck?: boolean | null } &
     Partial<Record<typeof EPIC_MOBILE_TOGGLES[EpicMobilePlatform], boolean | null>>;
 
-// Publisher sales default on (claimed like the curated games), mobile giveaways off (games
-// for a phone); each also needs Epic on and its site access granted.
+// Publisher sales are on when nothing is stored; a new install stores them off (handleInstall). Mobile giveaways
+// default off (games for a phone); each also needs Epic on and its site access granted.
 export function resolveEpicExtras(
     flags: EpicExtraFlags,
     isEpicOn: boolean,
