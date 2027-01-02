@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Dừng</string>
+    <string name="stop_question">Dừng nhận game?</string>
+    <string name="stop_text">Các game chưa nhận vẫn còn trong danh sách.</string>
+    <string name="keep_claiming">Tiếp tục nhận</string>
+    <string name="skip_game">Bỏ qua game này</string>
+    <string name="your_turn">Đến lượt bạn: làm theo yêu cầu của trang này. Sau đó việc nhận game sẽ tự tiếp tục.</string>
+    <string name="next_page_in">Game tiếp theo sau %1$s giây</string>
+    <string name="results">Kết quả</string>
+    <string name="result_code_saved">Đã lưu mã trong mục Mã</string>
+    <string name="result_signed_out">Chưa đăng nhập</string>
+    <string name="result_not_free">Hiện không miễn phí</string>
+    <string name="result_unconfirmed">Chưa xác nhận. Có thể bạn đã có game này.</string>
+    <string name="result_failed">Không thành công</string>
+    <string name="result_stopped">Đã bỏ qua</string>
+    <string name="log_in_to">Đăng nhập %1$s</string>
+    <string name="login_other_account">Ứng dụng không nhận được kiểu đăng nhập đó. Hãy dùng biểu mẫu email và mật khẩu. Chưa có mật khẩu? Tạo bằng chức năng đặt lại mật khẩu của cửa hàng.</string>
+    <string name="login_hint">Đăng nhập bằng email và mật khẩu. Google và Facebook không cho phép dùng nút của họ trong ứng dụng.</string>
+    <string name="login_hint_epic">Chưa có mật khẩu? Tạo mật khẩu bằng \"Forgot password?\" trên trang của Epic.</string>
+    <string name="login_done">Tôi đã đăng nhập</string>
+    <string name="login_checking">Đang kiểm tra…</string>
+    <string name="login_not_seen">Cửa hàng chưa hiển thị bạn đã đăng nhập.</string>
+    <string name="sign_out_all">Đăng xuất khỏi tất cả cửa hàng</string>
+    <string name="sign_out_text">Thao tác này cũng xóa cookie của các cửa hàng khỏi ứng dụng.</string>
+    <string name="cancel">Hủy</string>
+    <string name="channel_claims">Nhận game</string>
+    <string name="notice_claimed">Đã nhận giúp bạn</string>
+    <string name="notice_finish">Chạm để hoàn tất việc nhận</string>
+    <string name="opening_store">Đang mở %1$s…</string>
+    <string name="remember_title">Đánh dấu \"Ghi nhớ tôi\" khi đăng nhập</string>
+    <string name="remember_text">Tùy chọn này nằm ở trang nhập mật khẩu. Nếu không chọn, Epic sẽ lại đăng xuất bạn sau vài giờ.</string>
+    <string name="open_in_browser">Mở trong trình duyệt</string>
+</resources>

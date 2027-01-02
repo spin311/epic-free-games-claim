@@ -1,0 +1,41 @@
+name: Android app
+
+# The app runs the extension's own store code, so a change there can break it too.
+on:
+  pull_request:
+    paths: ["android/**", "wxt-dev-wxt/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main]
+    paths: ["android/**", "wxt-dev-wxt/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wxt-dev-wxt/package-lock.json
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+        working-directory: wxt-dev-wxt
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+      - name: Tests, lint and both builds
+        run: ./gradlew test{Full,Listing}DebugUnitTest lint{Full,Listing}Release assembleRelease
+        working-directory: android

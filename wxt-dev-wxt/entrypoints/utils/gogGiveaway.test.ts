@@ -14,8 +14,7 @@ import {
   hasRedeemSuccessScreen,
   waitForRedeemConfirmation,
   storeGogGiveaway,
-  withKnownGogMark,
-} from './gogGiveaway';
+  withKnownGogMark, readRedeemRefusal } from './gogGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { StoreChangedError } from '@/entrypoints/utils/network.ts';
 import { getStorageItem, setStorageItem } from '@/entrypoints/hooks/useStorage.ts';
@@ -276,6 +275,17 @@ describe('claimGiveaway', () => {
     await expect(claimGiveaway(fetchImpl)).resolves.toBe('already-claimed');
   });
 
+  it('asks GOG whether the account has the giveaway after a 409 or a lost answer', async () => {
+    const answers = (claim: () => Promise<Response>, isClaimed: boolean) => vi.fn((url: string) =>
+      url === GOG_CLAIM_URL ? claim() : Promise.resolve(response(200, { isClaimed }))) as unknown as typeof fetch;
+    const conflict = () => Promise.resolve(response(409, {}));
+    const lost = () => Promise.reject(new TypeError('Failed to fetch'));
+
+    await expect(claimGiveaway(answers(conflict, true))).resolves.toBe('already-claimed');
+    await expect(claimGiveaway(answers(lost, true))).resolves.toBe('already-claimed');
+    await expect(claimGiveaway(answers(conflict, false))).resolves.toBe('failed');
+  });
+
   it('reports unauthorized on 401', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(response(401, { message: 'Unauthorized' }));
 
@@ -455,5 +465,20 @@ describe('storeGogGiveaway', () => {
 
     await expect(storeGogGiveaway(null)).resolves.toBeNull();
     expect(await getStorageItem('gogGames')).toEqual([]);
+  });
+});
+
+describe('readRedeemRefusal', () => {
+  const page = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+
+  it.each([
+    ['<div class="warning-message"><b><p>The code was already used.</p></b></div>', 'pendingReasonGogUsed'],
+    ['<form>Code already used! This code has already been used.</form>', 'pendingReasonGogUsed'],
+    ['<div class="warning-message">Uh oh. This code has expired.</div>', 'pendingReasonGogExpired'],
+    ['<form>This code is locale-restricted and cannot be redeemed in your country.</form>', 'pendingReasonGogRegion'],
+    ['<form>You can only use this code once.</form>', undefined],
+    ['<p>already used</p>', undefined],
+  ])('reads %s', (html, reason) => {
+    expect(readRedeemRefusal(page(html))).toBe(reason);
   });
 });

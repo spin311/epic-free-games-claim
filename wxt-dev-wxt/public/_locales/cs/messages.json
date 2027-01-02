@@ -831,6 +831,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Aktivace na Steamu se nedokončila"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Přihlaste se do GOG a potom to zkuste znovu"
+  },
+  "pendingReasonGogUsed": {
+    "message": "Podle GOG už byl tento kód použit"
+  },
+  "pendingReasonGogExpired": {
+    "message": "Podle GOG platnost tohoto kódu vypršela"
+  },
+  "pendingReasonGogRegion": {
+    "message": "Podle GOG tento kód nelze ve vaší zemi uplatnit"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Výhra z kola; dárek se zatím neukázal v G. Giveaway"
   },

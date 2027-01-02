@@ -804,6 +804,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Steam での有効化が完了しませんでした"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "GOG にログインしてから再試行してください"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG によると、このコードは既に使用されています"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG によると、このコードは期限切れです"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG によると、このコードはお住まいの国では引き換えできません"
+  },
   "pendingReasonGiftNotShown": {
     "message": "ホイールで当選しましたが、まだ G. Giveaway に景品が表示されていません"
   },

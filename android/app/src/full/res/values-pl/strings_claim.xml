@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Zatrzymaj</string>
+    <string name="stop_question">Przerwać odbieranie?</string>
+    <string name="stop_text">Nieodebrane gry zostają na liście.</string>
+    <string name="keep_claiming">Odbieraj dalej</string>
+    <string name="skip_game">Pomiń tę grę</string>
+    <string name="your_turn">Twoja kolej: zrób to, o co prosi strona. Potem odbieranie ruszy samo.</string>
+    <string name="next_page_in">Następna gra za %1$s s</string>
+    <string name="results">Wyniki</string>
+    <string name="result_code_saved">Kod zapisany w sekcji Kody</string>
+    <string name="result_signed_out">Nie zalogowano</string>
+    <string name="result_not_free">Teraz nie jest za darmo</string>
+    <string name="result_unconfirmed">Brak potwierdzenia. Możliwe, że już masz tę grę.</string>
+    <string name="result_failed">Nie udało się</string>
+    <string name="result_stopped">Pominięto</string>
+    <string name="log_in_to">Logowanie: %1$s</string>
+    <string name="login_other_account">To logowanie nie dotrze do aplikacji. Użyj formularza z e-mailem i hasłem. Nie masz jeszcze hasła? Ustaw je przez resetowanie hasła w sklepie.</string>
+    <string name="login_hint">Zaloguj się e-mailem i hasłem. Google i Facebook nie pozwalają używać swoich przycisków w aplikacjach.</string>
+    <string name="login_hint_epic">Nie masz hasła? Ustaw je przez „Forgot password?” na stronie Epic.</string>
+    <string name="login_done">Jestem po zalogowaniu</string>
+    <string name="login_checking">Sprawdzanie…</string>
+    <string name="login_not_seen">Sklep jeszcze nie pokazuje zalogowania.</string>
+    <string name="sign_out_all">Wyloguj ze wszystkich sklepów</string>
+    <string name="sign_out_text">Usuwa to też pliki cookie sklepów z tej aplikacji.</string>
+    <string name="cancel">Anuluj</string>
+    <string name="channel_claims">Odbieranie gier</string>
+    <string name="notice_claimed">Odebrano dla Ciebie</string>
+    <string name="notice_finish">Dotknij, aby dokończyć odbieranie</string>
+    <string name="opening_store">Otwieranie: %1$s…</string>
+    <string name="remember_title">Przy logowaniu zaznacz „Zapamiętaj mnie”</string>
+    <string name="remember_text">Ta opcja jest na stronie, na której wpisujesz hasło. Bez niej Epic wyloguje Cię po kilku godzinach.</string>
+    <string name="open_in_browser">Otwórz w przeglądarce</string>
+</resources>

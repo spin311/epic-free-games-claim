@@ -1,3 +1,4 @@
+import type { PendingReasonKey } from "@/entrypoints/utils/pendingRedemptions.ts";
 import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { assertStoreOk, StoreChangedError } from "@/entrypoints/utils/network.ts";
@@ -180,9 +181,25 @@ export async function readGogSession(fetchImpl: typeof fetch = fetch): Promise<L
     }
 }
 
-// GET: GOG's CSRF guard answers a token-less POST with 403 before auth. Never throws: a failed
-// claim must not abort the claim run.
+// GOG answers 409 for a giveaway the account already has, and a lost answer may hide a claim that went
+// through: its own status settles both.
+async function hasGiveaway(fetchImpl: typeof fetch): Promise<boolean> {
+    try {
+        const status = await fetchImpl(GOG_STATUS_URL, JSON_REQUEST);
+        return status.ok && asRecord(parseJsonBody(await status.text()))?.isClaimed === true;
+    } catch {
+        return false;
+    }
+}
+
+// Never throws: a failed claim must not abort the claim run.
 export async function claimGiveaway(fetchImpl: typeof fetch = fetch): Promise<ClaimOutcome> {
+    const outcome = await requestClaim(fetchImpl);
+    return outcome === "failed" && await hasGiveaway(fetchImpl) ? "already-claimed" : outcome;
+}
+
+// GET: GOG's CSRF guard answers a token-less POST with 403 before auth.
+async function requestClaim(fetchImpl: typeof fetch): Promise<ClaimOutcome> {
     try {
         const response = await fetchImpl(GOG_CLAIM_URL, {
             method: "GET",
@@ -241,6 +258,18 @@ export async function fetchOwnedGameIds(fetchImpl: typeof fetch = fetch): Promis
 // works in any UI language.
 export function hasRedeemSuccessScreen(root: Document | HTMLElement): boolean {
     return root.querySelector(".success-message") !== null;
+}
+
+// GOG's own words, in English because GOG_REDEEM_URL is pinned to /en/. Anything else it says gives no reason.
+const REFUSALS: readonly [RegExp, PendingReasonKey][] = [
+    [/already (been )?used/i, "pendingReasonGogUsed"],
+    [/code (has )?expired/i, "pendingReasonGogExpired"],
+    [/cannot be redeemed in your country/i, "pendingReasonGogRegion"],
+];
+
+export function readRedeemRefusal(root: Document | HTMLElement): PendingReasonKey | undefined {
+    const text = [...root.querySelectorAll(".warning-message, form")].map((element) => element.textContent ?? "").join(" ");
+    return REFUSALS.find(([words]) => words.test(text))?.[1];
 }
 
 // "Continue" vanishing or the URL changing proves nothing: both lead to a second "Redeem" step.

@@ -53,7 +53,7 @@ const CLAIM_MARK_IDENTITY: Partial<Record<Platforms, (link: string) => string | 
     [Platforms.GOG]: pageIdentity,
 };
 
-async function markListedClaim(platform: Platforms, url: string | undefined): Promise<void> {
+export async function markListedClaim(platform: Platforms, url: string | undefined): Promise<void> {
     const identity = CLAIM_MARK_IDENTITY[platform];
     const claimed = identity && url ? identity(url) : null;
     if (!identity || claimed === null) return;

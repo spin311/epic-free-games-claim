@@ -64,15 +64,34 @@ export function readIndieGalaLoginState(doc: QueryRoot): LoginState {
 }
 
 // The user dropdown renders only when signed in, a "Sign in" button only when signed out;
-// neither means the page hasn't hydrated. Luna translates the label but not data-a-target.
+// neither means the page hasn't hydrated, or is as narrow as a phone: there both are in the account menu.
+// Luna translates the label but not data-a-target.
 export function readPrimeGamingLoginState(doc: Document): LoginState {
-    if (doc.querySelector('[data-a-target="user-dropdown-first-name-text"]')) return true;
-    const hasSignIn = doc.querySelector('[data-a-target="sign-in-button"]') !== null
+    if (doc.querySelector('[data-a-target="user-dropdown-first-name-text"], [data-a-target="user-dropdown__sign-out"]')) return true;
+    const hasSignIn = doc.querySelector('[data-a-target="sign-in-button"], [data-a-target="user-dropdown__sign-in"]') !== null
         || Array.from(doc.querySelectorAll('button')).some(
             (btn) => (btn.textContent ?? '').trim().toLowerCase() === 'sign in'
         );
     if (hasSignIn) return false;
     return null;
+}
+
+const PRIME_ACCOUNT_MENU = '[data-a-target="amazon-dropdown-header-interactable"]';
+const PRIME_HEADER_SETTLE_MS = 1_000;
+
+// Opens Luna's account menu on a page too narrow to show the session beside it, and returns what closes it again.
+export async function openPrimeAccountMenu(doc: Document = document, timeoutMs: number = DETECT_TIMEOUT_MS): Promise<() => void> {
+    const stay = () => {};
+    const deadline = Date.now() + timeoutMs;
+    while (!doc.querySelector(PRIME_ACCOUNT_MENU)) {
+        if (readPrimeGamingLoginState(doc) !== null || Date.now() >= deadline) return stay;
+        await wait(POLL_INTERVAL_MS);
+    }
+    await wait(PRIME_HEADER_SETTLE_MS);
+    if (readPrimeGamingLoginState(doc) !== null) return stay;
+    const toggle = () => { doc.querySelector<HTMLElement>(PRIME_ACCOUNT_MENU)?.click(); };
+    toggle();
+    return toggle;
 }
 
 // No GOG: its session comes from /giveaway/status, which the GOG content script records

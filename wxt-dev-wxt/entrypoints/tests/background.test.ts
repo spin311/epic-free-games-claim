@@ -4206,6 +4206,15 @@ describe('GOG claimed marks', () => {
     expect(await storedMark()).toEqual([true]);
   });
 
+  it('marks a giveaway the account already had, without counting a claim', async () => {
+    await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '' }]);
+
+    await Object.create(background).handleMessage({ target: 'background', action: 'gogAlreadyClaimed' }, { url: DEAD_AGE } as never);
+
+    expect(await storedMark()).toEqual([true]);
+    expect(await getStorageItem('counter')).toBeFalsy();
+  });
+
   // The worker's request may go without the session cookie.
   it("keeps the mark through the worker's 401", async () => {
     await setStorageItem('gogGames', [{ title: 'Dead Age 2', platform: Platforms.GOG, link: DEAD_AGE, img: '', claimed: true }]);

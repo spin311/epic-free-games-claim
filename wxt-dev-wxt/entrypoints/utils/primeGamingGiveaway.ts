@@ -27,6 +27,20 @@ export function readOfferCardTitle(card: Element): string | undefined {
   return card.querySelector('.item-card-details__body__primary')?.textContent?.trim() || undefined;
 }
 
+// Undefined means every offer; a list that doesn't read as titles picks none, so it never claims too much.
+export function readPickedTitles(data: unknown): string[] | undefined {
+  if (typeof data !== "object" || data === null || !("titles" in data)) return undefined;
+  const { titles } = data;
+  return Array.isArray(titles) ? titles.filter((title): title is string => typeof title === "string") : [];
+}
+
+export function cardsToClaim(cards: readonly HTMLElement[], titles?: readonly string[]): HTMLElement[] {
+  const internal = cards.filter(isInternalOfferCard);
+  if (titles === undefined) return internal;
+  const picked = new Set(titles);
+  return internal.filter((card) => picked.has(readOfferCardTitle(card) ?? ""));
+}
+
 export function parseOfferCard(card: Element, baseUrl: string): FreeGame | null {
   const title = card.querySelector('.item-card-details__body__primary')?.textContent?.trim();
   const href = card.querySelector('a')?.getAttribute('href');

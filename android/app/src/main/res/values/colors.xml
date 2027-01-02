@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#1F2023</color>
+    <color name="header">#18191B</color>
+    <color name="icon_background">#5316C2</color>
+    <color name="brand">#60EA67</color>
+</resources>

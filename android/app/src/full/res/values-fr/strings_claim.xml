@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">Arrêter</string>
+    <string name="stop_question">Arrêter la récupération ?</string>
+    <string name="stop_text">Les jeux pas encore récupérés restent dans la liste.</string>
+    <string name="keep_claiming">Continuer</string>
+    <string name="skip_game">Passer ce jeu</string>
+    <string name="your_turn">À vous : faites ce que cette page demande. La récupération reprend ensuite toute seule.</string>
+    <string name="next_page_in">Jeu suivant dans %1$s s</string>
+    <string name="results">Résultats</string>
+    <string name="result_code_saved">Code enregistré dans Codes</string>
+    <string name="result_signed_out">Non connecté</string>
+    <string name="result_not_free">Pas gratuit actuellement</string>
+    <string name="result_unconfirmed">Non confirmé. Vous l\'avez peut-être déjà.</string>
+    <string name="result_failed">Échec</string>
+    <string name="result_stopped">Ignoré</string>
+    <string name="log_in_to">Connexion à %1$s</string>
+    <string name="login_other_account">Cette connexion ne parvient pas à l\'application. Utilisez le formulaire e-mail et mot de passe. Pas encore de mot de passe ? Créez-en un avec la réinitialisation de la boutique.</string>
+    <string name="login_hint">Connectez-vous avec votre e-mail et votre mot de passe. Google et Facebook n\'autorisent pas leurs boutons dans les applications.</string>
+    <string name="login_hint_epic">Pas de mot de passe ? Créez-en un avec « Forgot password? » sur la page d\'Epic.</string>
+    <string name="login_done">Je suis connecté</string>
+    <string name="login_checking">Vérification…</string>
+    <string name="login_not_seen">La boutique ne vous montre pas encore connecté.</string>
+    <string name="sign_out_all">Se déconnecter de toutes les boutiques</string>
+    <string name="sign_out_text">Cela supprime aussi les cookies des boutiques de cette application.</string>
+    <string name="cancel">Annuler</string>
+    <string name="channel_claims">Récupérations</string>
+    <string name="notice_claimed">Récupéré pour vous</string>
+    <string name="notice_finish">Touchez pour terminer</string>
+    <string name="opening_store">Ouverture de %1$s…</string>
+    <string name="remember_title">Cochez « Se souvenir de moi » en vous connectant</string>
+    <string name="remember_text">La case est sur la page où vous saisissez votre mot de passe. Sans elle, Epic vous déconnecte au bout de quelques heures.</string>
+    <string name="open_in_browser">Ouvrir dans le navigateur</string>
+</resources>

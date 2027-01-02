@@ -3,7 +3,7 @@ import {MessageRequest} from "@/entrypoints/types/messageRequest.ts";
 import {getStorageItem, getStorageItems, setStorageItem, setStorageItems} from "@/entrypoints/hooks/useStorage.ts";
 import {CLAIMED_VISIBLE_PLATFORMS_KEY, VISIBLE_PLATFORMS_KEY, withStoreShown} from "@/entrypoints/utils/platformFilter.ts";
 import {updateStorageItem} from "@/entrypoints/utils/storageQueue.ts";
-import {addListedClaims, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
+import {addListedClaims, markListedClaim, readListedGames, recordConfirmedClaim, startClaimHistory} from "@/entrypoints/utils/confirmedClaims.ts";
 import {CLAIM_HISTORY_KEY, parseClaimConfirmed} from "@/entrypoints/utils/claimHistory.ts";
 import {stashMicrosoftCode, takeMicrosoftCode} from "@/entrypoints/utils/microsoftRedeemStash.ts";
 import {dropPendingRedemption, PENDING_REDEMPTIONS_STORAGE_KEY, readPendingRedemption, savePendingRedemption} from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -1744,6 +1744,8 @@ export const background = {
       if (!claim) return false;
       await recordConfirmedClaim(claim, sender?.url);
       return true;
+    } else if (request.action === "gogAlreadyClaimed") {
+      await markListedClaim(Platforms.GOG, sender?.url);
     } else if (request.action === "epicClaimNoProductPage") {
       // Epic sent a claim tab to a /site/ page (see epicPageState.ts): logged
       // for problem reports; the game's attempt stands, so it's tried tomorrow.

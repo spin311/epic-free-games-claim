@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stop">停止</string>
+    <string name="stop_question">停止领取？</string>
+    <string name="stop_text">尚未领取的游戏会保留在列表中。</string>
+    <string name="keep_claiming">继续领取</string>
+    <string name="skip_game">跳过此游戏</string>
+    <string name="your_turn">需要你操作：请按此页面的要求完成，之后会自动继续领取。</string>
+    <string name="next_page_in">%1$s 秒后处理下一个游戏</string>
+    <string name="results">结果</string>
+    <string name="result_code_saved">兑换码已保存到“兑换码”</string>
+    <string name="result_signed_out">未登录</string>
+    <string name="result_not_free">目前不免费</string>
+    <string name="result_unconfirmed">未确认。你可能已拥有此游戏。</string>
+    <string name="result_failed">未成功</string>
+    <string name="result_stopped">已跳过</string>
+    <string name="log_in_to">登录 %1$s</string>
+    <string name="login_other_account">应用无法接收该登录方式。请使用邮箱和密码表单。还没有密码？可通过商店的重置密码功能设置。</string>
+    <string name="login_hint">请使用邮箱和密码登录。Google 和 Facebook 不允许在应用内使用其登录按钮。</string>
+    <string name="login_hint_epic">没有密码？可在 Epic 页面通过“Forgot password?”设置。</string>
+    <string name="login_done">我已登录</string>
+    <string name="login_checking">正在检查…</string>
+    <string name="login_not_seen">商店尚未显示你已登录。</string>
+    <string name="sign_out_all">退出所有商店</string>
+    <string name="sign_out_text">这也会从此应用中删除商店的 Cookie。</string>
+    <string name="cancel">取消</string>
+    <string name="channel_claims">领取</string>
+    <string name="notice_claimed">已为你领取</string>
+    <string name="notice_finish">点按以完成领取</string>
+    <string name="opening_store">正在打开 %1$s…</string>
+    <string name="remember_title">登录时请勾选“记住我”</string>
+    <string name="remember_text">该选项在输入密码的页面上。如果不勾选，几小时后 Epic 会再次让你退出登录。</string>
+    <string name="open_in_browser">在浏览器中打开</string>
+</resources>

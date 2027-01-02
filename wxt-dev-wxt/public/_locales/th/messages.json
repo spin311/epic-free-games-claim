@@ -804,6 +804,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "การเปิดใช้งานบน Steam ไม่เสร็จสิ้น"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "เข้าสู่ระบบ GOG แล้วลองอีกครั้ง"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG แจ้งว่าโค้ดนี้ถูกใช้ไปแล้ว"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG แจ้งว่าโค้ดนี้หมดอายุแล้ว"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG แจ้งว่าโค้ดนี้ใช้ในประเทศของคุณไม่ได้"
+  },
   "pendingReasonGiftNotShown": {
     "message": "ได้จากวงล้อ แต่ของขวัญยังไม่ปรากฏใน G. Giveaway"
   },

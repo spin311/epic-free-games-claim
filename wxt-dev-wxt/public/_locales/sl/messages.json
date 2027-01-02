@@ -855,6 +855,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Aktivacija na Steamu se ni končala"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Prijavite se v GOG in nato poskusite znova"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG pravi, da je bila ta koda že uporabljena"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG pravi, da je ta koda potekla"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG pravi, da te kode v vaši državi ni mogoče unovčiti"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Zadeto na kolesu; darilo se v G. Giveaway še ni prikazalo"
   },

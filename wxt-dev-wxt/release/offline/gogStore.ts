@@ -36,6 +36,7 @@ export function gogStore(mode: GogMode): GogStore {
       }
       if (path === '/giveaway/claim') {
         if (!isSignedIn) return json({}, 401);
+        if (mode === 'owned' || store.claims > 0) return json({}, 409);
         store.claims++;
         return json({});
       }

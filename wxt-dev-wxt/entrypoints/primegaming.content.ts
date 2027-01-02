@@ -6,8 +6,9 @@ import { FreeGame } from "@/entrypoints/types/freeGame.ts";
 import { Platforms } from "@/entrypoints/enums/platforms.ts";
 import { getStorageItem, getStorageItems, setStorageItem } from "@/entrypoints/hooks/useStorage.ts";
 import { closeCurrentTab, onClaimMessage } from "@/entrypoints/utils/contentMessaging.ts";
-import { detectAndRecordLoginState, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
+import { detectAndRecordLoginState, openPrimeAccountMenu, recordPrimeMembership, recordSignInFromPage } from "@/entrypoints/utils/loginState.ts";
 import {
+    cardsToClaim,
     claimExternalOfferPage,
     claimOfferCard,
     detectExternalPlatform,
@@ -17,7 +18,6 @@ import {
     extractRedeemCode,
     findGetGameButton,
     hasPrimeMembership,
-    isInternalOfferCard,
     markPrimeGameClaimed,
     isOfferDetailsPage,
     parseExternalOffers,
@@ -26,6 +26,7 @@ import {
     readAllowedExternalPlatforms,
     readOfferTitle,
     readOfferCardTitle,
+    readPickedTitles,
     EXTERNAL_PLATFORM_STORE_NAMES,
 } from "@/entrypoints/utils/primeGamingGiveaway.ts";
 import { recordMissingCode, recordRedeemFallback } from "@/entrypoints/utils/pendingRedemptions.ts";
@@ -52,6 +53,13 @@ export default defineContentScript({
         void recordSignInFromPage(Platforms.PrimeGaming);
         onClaimMessage({ getFreeGames: getFreeGamesList, claimGames: claimCurrentGames });
 
+        async function readLogin() {
+            const closeMenu = await openPrimeAccountMenu();
+            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            closeMenu();
+            return loginState;
+        }
+
         // The offer list renders only under the "Games" tab, which isn't always the default
         // (deep links, for example).
         async function openGamesTabAndGetOfferList(): Promise<Element | null> {
@@ -74,7 +82,7 @@ export default defineContentScript({
 
         async function getFreeGamesList() {
             await waitForPageLoad();
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await readLogin();
             if (loginState === false) {
                 console.info("[primegaming] not signed in; skipping");
                 await closeCurrentTab();
@@ -134,8 +142,8 @@ export default defineContentScript({
             await closeCurrentTab();
         }
 
-        // Internal offers share one claim page, so one visit claims every unclaimed internal card.
-        async function claimCurrentGames() {
+        // Internal offers share one claim page, so one visit claims every unclaimed internal card, or the picked ones.
+        async function claimCurrentGames(data?: unknown) {
             await waitForPageLoad();
 
             // Each external offer has a page of its own, so the background opens one tab per offer.
@@ -144,12 +152,14 @@ export default defineContentScript({
                 return;
             }
 
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await readLogin();
             if (loginState === false) {
                 await closeCurrentTab();
                 return;
             }
-            if (!hasPrimeMembership(document)) {
+            const hasPrime = hasPrimeMembership(document);
+            await recordPrimeMembership(hasPrime);
+            if (!hasPrime) {
                 await closeCurrentTab();
                 return;
             }
@@ -160,9 +170,9 @@ export default defineContentScript({
                 return;
             }
 
-            const cards = Array.from(
-                offerList.querySelectorAll<HTMLElement>('.item-card__action')
-            ).filter(isInternalOfferCard);
+            const cards = cardsToClaim(
+                Array.from(offerList.querySelectorAll<HTMLElement>('.item-card__action')), readPickedTitles(data),
+            );
 
             for (const card of cards) {
                 await wait(getRndInteger(300, 700));
@@ -187,7 +197,7 @@ export default defineContentScript({
         }
 
         async function claimCurrentExternalOfferUnsafe(offerUrl: string) {
-            const loginState = await detectAndRecordLoginState(Platforms.PrimeGaming);
+            const loginState = await readLogin();
             if (loginState === false) {
                 await reportNotTried(offerUrl);
                 await closeCurrentTab();
@@ -202,6 +212,7 @@ export default defineContentScript({
                 await closeCurrentTab();
                 return;
             }
+            await recordPrimeMembership(true);
 
             // "Get game" going away is a library claim only for Epic and the Amazon Games App.
             // GOG, Windows and Legacy show a code, counted once that site's redeem page takes it.
@@ -222,7 +233,7 @@ export default defineContentScript({
 
             // Never thrown, so one unlinked platform can't block the rest of the claim run.
             if (outcome === "failed" || outcome === "already-claimed") {
-                if (outcome === "already-claimed") await reportHealth(offerUrl);
+                if (outcome === "already-claimed") await reportHealth(offerUrl, undefined, { alreadyClaimed: true });
                 else await reportHealth(offerUrl, "unfinished", { note: findGetGameButton(document) ? `Get game had no effect; showing: ${withoutAccountName(describeCheckoutScreen(document))}` : "no Get game button" });
                 await closeCurrentTab();
                 return;
@@ -278,7 +289,7 @@ export default defineContentScript({
         }
 
         // Never throws: the tab must still close, or go on to the redeem page, after it.
-        async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string } = {}) {
+        async function reportHealth(offerUrl: string, problem?: HealthProblem, detail: { detailKey?: HealthDetailKey; note?: string; alreadyClaimed?: boolean } = {}) {
             await tellBackground("reportHealth", { platform: Platforms.PrimeGaming, problem, offerUrl, ...detail });
         }
 

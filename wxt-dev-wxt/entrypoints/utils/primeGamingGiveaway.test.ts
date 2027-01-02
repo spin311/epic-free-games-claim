@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  cardsToClaim,
   claimExternalOfferPage,
   claimOfferCard,
   detectExternalPlatform,
@@ -19,6 +20,7 @@ import {
   primeGameAccessToggle,
   readAllowedExternalPlatforms,
   readOfferTitle,
+  readPickedTitles,
 } from './primeGamingGiveaway';
 import { Platforms } from '@/entrypoints/enums/platforms.ts';
 import { FreeGame } from '@/entrypoints/types/freeGame.ts';
@@ -674,5 +676,36 @@ describe('markPrimeGameClaimed', () => {
   it('leaves the list as it was when no offer matches', () => {
     expect(markPrimeGameClaimed(games, 'https://luna.amazon.com/claims/hue-epic/dp/x').map((game) => game.claimed))
         .toEqual([false, false]);
+  });
+});
+
+describe('cardsToClaim', () => {
+  const card = (title: string) => elFrom(INTERNAL_CARD.replace('Some Game', title)) as HTMLElement;
+  const cards = [card('First'), elFrom(EXTERNAL_CARD) as HTMLElement, card('Second')];
+  const titles = (picked?: string[]) => cardsToClaim(cards, picked)
+    .map((element) => element.querySelector('.item-card-details__body__primary')?.textContent);
+
+  it('claims every internal card when no titles were picked', () => {
+    expect(titles()).toEqual(['First', 'Second']);
+  });
+
+  it('claims only the picked titles, never an external card', () => {
+    expect(titles(['Second', 'Other Game'])).toEqual(['Second']);
+  });
+
+  it('claims nothing for an empty pick', () => {
+    expect(titles([])).toEqual([]);
+  });
+});
+
+describe('readPickedTitles', () => {
+  it('reads a claim message without titles as every offer', () => {
+    expect(readPickedTitles(undefined)).toBeUndefined();
+    expect(readPickedTitles({})).toBeUndefined();
+  });
+
+  it('keeps only text, and picks none when the titles do not read', () => {
+    expect(readPickedTitles({ titles: ['First', 3] })).toEqual(['First']);
+    expect(readPickedTitles({ titles: 'First' })).toEqual([]);
   });
 });

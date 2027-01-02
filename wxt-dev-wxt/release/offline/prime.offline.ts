@@ -126,6 +126,22 @@ describe.concurrent('Prime Gaming', () => {
     expect(chrome.storeTab('www.gog.com')).toBeDefined();
   });
 
+  it('says why GOG refused a code', async (test) => {
+    const store = gogRedeemStore('used');
+    const chrome = await run(test, [primeStore(['gog']), store], { primeGamingClaimGog: true });
+    await waitUntil('the reason to be kept with the code', async () =>
+      (await chrome.stored()).pendingRedemptions?.[0]?.reasonKey === 'pendingReasonGogUsed', 40_000);
+    expect(store.redeemed).toEqual([]);
+  });
+
+  it('redeems a GOG code once the user has signed in there', async (test) => {
+    const store = gogRedeemStore('signedOut');
+    const chrome = await run(test, [primeStore(['gog']), store], { primeGamingClaimGog: true });
+    await waitUntil('the code to be redeemed', async () => store.redeemed.length === 1
+      && (await chrome.stored()).pendingRedemptions?.length === 0, 40_000);
+    expect(store.redeemed).toEqual([gog.code]);
+  });
+
   it('keeps a code Legacy Games rejects', async (test) => {
     const store = legacyRedeemStore('rejects');
     const settings = { primeGamingClaimLegacy: true, primeGamingLegacyEmail: EMAIL };

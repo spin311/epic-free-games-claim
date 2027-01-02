@@ -855,6 +855,18 @@
   "pendingReasonSteamUnfinished": {
     "message": "Активация в Steam не завершилась"
   },
+  "pendingReasonGogSignedOut": {
+    "message": "Войдите в GOG, затем повторите попытку"
+  },
+  "pendingReasonGogUsed": {
+    "message": "GOG сообщает, что код уже использован"
+  },
+  "pendingReasonGogExpired": {
+    "message": "GOG сообщает, что срок действия кода истёк"
+  },
+  "pendingReasonGogRegion": {
+    "message": "GOG сообщает, что этот код нельзя активировать в вашей стране"
+  },
   "pendingReasonGiftNotShown": {
     "message": "Выиграно на колесе, но подарок пока не появился в G. Giveaway"
   },
