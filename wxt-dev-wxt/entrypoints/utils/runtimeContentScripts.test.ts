@@ -174,7 +174,7 @@ describe('syncRuntimeContentScripts', () => {
   });
 
   it('covers every runtime script id', () => {
-    const ids: RuntimeScriptId[] = ['epicSignIn', 'gog', 'indiegala', 'indiegalaWheel', 'primegaming', 'microsoft', 'legacygames'];
+    const ids: RuntimeScriptId[] = ['epicSignIn', 'gog', 'indiegala', 'indiegalaWheel', 'primegaming', 'microsoft', 'legacygames', 'meta'];
     expect(Object.keys(RUNTIME_CONTENT_SCRIPTS).sort()).toEqual([...ids].sort());
   });
 });

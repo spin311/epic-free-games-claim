@@ -7,7 +7,7 @@ import { ACCESS_GROUP_ORIGINS, type AccessGroup, LUNA_REGIONAL_HOSTS } from "./o
 
 type RegisteredContentScript = Browser.scripting.RegisteredContentScript;
 
-export type RuntimeScriptId = "gog" | "indiegala" | "indiegalaWheel" | "primegaming" | "microsoft" | "legacygames" | "epicSignIn";
+export type RuntimeScriptId = "gog" | "indiegala" | "indiegalaWheel" | "primegaming" | "microsoft" | "legacygames" | "epicSignIn" | "meta";
 
 export type RuntimeContentScript = {
   group: AccessGroup;
@@ -23,6 +23,7 @@ export const RUNTIME_CONTENT_SCRIPTS: Readonly<Record<RuntimeScriptId, RuntimeCo
   gog: { group: "gog", matches: ["https://www.gog.com/*"], runAt: "document_idle", allFrames: false },
   indiegala: { group: "indieGala", matches: ["https://freebies.indiegala.com/*"], runAt: "document_idle", allFrames: false },
   indiegalaWheel: { group: "indieGala", matches: ["https://www.indiegala.com/*"], runAt: "document_idle", allFrames: false },
+  meta: { group: "meta", matches: ["https://www.meta.com/*"], runAt: "document_idle", allFrames: false },
   // gaming.amazon.com/home redirects to luna.amazon.com/claims/home, which renders the offers, so
   // both hosts must match.
   primegaming: {

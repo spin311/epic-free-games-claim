@@ -15,6 +15,7 @@ describe('resolvePlatformToggles', () => {
       claimGog: false,
       claimIndieGala: false,
       claimPrimeGaming: false,
+      claimMeta: false,
     });
   });
 

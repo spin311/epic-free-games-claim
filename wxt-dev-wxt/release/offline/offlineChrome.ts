@@ -9,7 +9,7 @@ import { type FakeStore, startStoreServer } from './storeServer';
 const POLL_MS = 500;
 // ALARM_NAME in entrypoints/utils/scheduling.ts.
 const CHECK_ALARM = 'checkFreeGames';
-const ALL_STORES_OFF = { epicCheck: false, steamCheck: false, gogCheck: false, indieGalaCheck: false, primeGamingCheck: false };
+const ALL_STORES_OFF = { epicCheck: false, steamCheck: false, gogCheck: false, indieGalaCheck: false, primeGamingCheck: false, metaCheck: false };
 
 type StoreFlag = keyof typeof ALL_STORES_OFF;
 export type Stored = Record<string, any>;

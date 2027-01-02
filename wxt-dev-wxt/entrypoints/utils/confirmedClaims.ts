@@ -25,6 +25,7 @@ export const GAME_LIST_KEYS: Record<Platforms, string> = {
     [Platforms.GOG]: "gogGames",
     [Platforms.IndieGala]: "indieGalaGames",
     [Platforms.PrimeGaming]: "primeGamingGames",
+    [Platforms.Meta]: "metaGames",
 };
 
 export async function readListedGames(platforms: readonly Platforms[] = Object.values(Platforms)): Promise<FreeGame[]> {
@@ -51,6 +52,7 @@ async function addToClaimHistory(claim: ClaimConfirmed, url: string | undefined,
 const CLAIM_MARK_IDENTITY: Partial<Record<Platforms, (link: string) => string | number | null>> = {
     [Platforms.Steam]: steamAppId,
     [Platforms.GOG]: pageIdentity,
+    [Platforms.Meta]: pageIdentity,
 };
 
 async function markListedClaim(platform: Platforms, url: string | undefined): Promise<void> {

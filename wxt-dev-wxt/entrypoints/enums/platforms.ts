@@ -4,5 +4,6 @@ export enum Platforms {
     Fab = "Fab",
     GOG = "GOG",
     IndieGala = "IndieGala",
-    PrimeGaming = "Prime Gaming"
+    PrimeGaming = "Prime Gaming",
+    Meta = "Meta Horizon+"
 }
