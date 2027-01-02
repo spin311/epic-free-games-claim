@@ -4,13 +4,14 @@ import {recordLoginState} from "@/entrypoints/utils/loginState.ts";
 import {closeCurrentTab, onClaimMessage} from "@/entrypoints/utils/contentMessaging.ts";
 import {reportClaimConfirmed} from "@/entrypoints/utils/claimReport.ts";
 import {wait, waitForPageLoad} from "@/entrypoints/utils/helpers.ts";
-import {readMonthlyGames, redeemMetaGame} from "@/entrypoints/utils/metaGames.ts";
+import {readCatalogueLinks, readHorizonGames, redeemMetaGame} from "@/entrypoints/utils/metaGames.ts";
 import {oncePerPageRun} from "@/entrypoints/utils/oncePerPageRun.ts";
 import {runtimeContentScriptOptions} from "@/entrypoints/utils/runtimeContentScripts.ts";
 
 const { matches, runAt, allFrames, registration } = runtimeContentScriptOptions('meta');
 
 const LIST_ATTEMPTS = 40;
+const SETTLE_MS = 2000;
 
 // Claims only when the background asks, in a tab it opened.
 export default defineContentScript({
@@ -20,33 +21,37 @@ export default defineContentScript({
             return;
         }
 
-        onClaimMessage({getFreeGames: listMonthlyGames, claimGames: redeemShownGame});
+        onClaimMessage({getFreeGames: listGames, claimGames: redeemShownGame});
 
         // The user's own visit (the popup's "Log in") records the sign-in: no run or recheck would.
         void recordSignIn();
 
         async function recordSignIn() {
             const games = await readRenderedGames();
-            if (games?.some((game) => game.claimed !== undefined)) await recordLoginState(Platforms.Meta, true);
+            if (games?.length) await recordLoginState(Platforms.Meta, true);
         }
 
-        async function listMonthlyGames() {
+        async function listGames() {
             const games = await readRenderedGames();
-            await browser.runtime.sendMessage({target: 'background', action: 'metaListing', data: {games}});
+            // Only the Horizon+ page leads on: a catalogue page is the end of it.
+            const catalogues = isHorizonPage() ? readCatalogueLinks(document) : undefined;
+            await browser.runtime.sendMessage({target: 'background', action: 'metaListing', data: {games, catalogues}});
             await closeCurrentTab();
         }
 
-        // Product pages have no monthly section, so only the Horizon+ page is waited for.
+        function isHorizonPage() {
+            return location.pathname.includes("/meta-horizon-plus");
+        }
+
+        // A product page shows related cards only, so it isn't read.
         async function readRenderedGames() {
-            if (!location.pathname.includes("/meta-horizon-plus")) return null;
+            if (!isHorizonPage() && !location.pathname.includes("/experiences/section/")) return null;
             await waitForPageLoad();
             // The store renders after load.
-            let games = readMonthlyGames(document);
-            for (let i = 0; i < LIST_ATTEMPTS && !games?.some((game) => game.claimed !== undefined); i++) {
-                await wait(500);
-                games = readMonthlyGames(document);
-            }
-            return games;
+            for (let i = 0; i < LIST_ATTEMPTS && !readHorizonGames(document)?.length; i++) await wait(500);
+            // The sections may not all appear at once.
+            await wait(SETTLE_MS);
+            return readHorizonGames(document);
         }
 
         async function redeemShownGame() {

@@ -1,5 +1,5 @@
 import { describe, expect, it, type TestContext } from 'vitest';
-import { META_GAME, type MetaMode, metaStore } from './metaStore';
+import { META_CATALOGUE_GAME, META_GAME, type MetaMode, metaStore } from './metaStore';
 import { openWith, waitUntil } from './offlineChrome';
 
 async function checkWith(test: TestContext, mode: MetaMode) {
@@ -12,11 +12,11 @@ async function checkWith(test: TestContext, mode: MetaMode) {
 }
 
 describe.concurrent('Meta Horizon+', () => {
-  it('redeems the monthly game once and reads as signed in', async (test) => {
+  it('redeems the month\'s and the catalogue\'s games once each, and reads as signed in', async (test) => {
     const { store, chrome } = await checkWith(test, 'unredeemed');
-    await waitUntil('the claim to be counted', async () => (await chrome.claims()).count === 1);
-    expect(store.redeems).toBe(1);
-    expect((await chrome.claims()).titles).toEqual([META_GAME.title]);
+    await waitUntil('both claims to be counted', async () => (await chrome.claims()).count === 2);
+    expect([...store.redeemed].sort()).toEqual([META_GAME.path, META_CATALOGUE_GAME.path]);
+    expect([...(await chrome.claims()).titles].sort()).toEqual([META_GAME.title, META_CATALOGUE_GAME.title]);
     expect((await chrome.stored()).metaLoggedIn).toBe(true);
     await chrome.tabClosed('www.meta.com');
   });
@@ -24,13 +24,13 @@ describe.concurrent('Meta Horizon+', () => {
   it('claims nothing already redeemed, and reads as signed in', async (test) => {
     const { store, chrome } = await checkWith(test, 'redeemed');
     await waitUntil('the sign-in to be recorded', async () => (await chrome.stored()).metaLoggedIn === true);
-    expect(store.redeems).toBe(0);
+    expect(store.redeemed).toEqual([]);
   });
 
   it('records no sign-in from a page without Redeem labels', async (test) => {
     const { store, chrome } = await checkWith(test, 'signedOut');
     await chrome.tabClosed('www.meta.com');
-    expect(store.redeems).toBe(0);
+    expect(store.redeemed).toEqual([]);
     expect((await chrome.stored()).metaLoggedIn).toBeUndefined();
   });
 

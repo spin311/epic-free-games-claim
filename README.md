@@ -26,7 +26,7 @@ On a phone? On Android it runs in Firefox for Android: install it from the same 
 - Steam: free-to-keep games, with an optional minimum review score.
 - GOG: giveaways.
 - IndieGala: freebies and the daily Wheel of Fortune. Steam keys won on the wheel are activated automatically.
-- Meta Horizon+: redeems the month's games into your Meta account. Requires a Horizon+ subscription.
+- Meta Horizon+: redeems the month's games and the catalogues' games into your Meta account. Requires a Horizon+ subscription.
 - Prime Gaming: claims offers and redeems the codes on Amazon Games, Epic Games, GOG, Microsoft Store or Legacy Games. Requires Amazon Prime.
 - Lists current and upcoming free games, filterable by store. Hide the ones you don't want to see; they are still claimed.
 - List-only mode: checks the stores and lists their free games without claiming any; claim the ones you want from their cards.

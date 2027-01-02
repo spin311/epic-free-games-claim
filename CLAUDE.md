@@ -152,10 +152,11 @@ join it as a comment. Reports without diagnostics don't count. Fixtures: the 4.3
   tab count); a Fab pick goes to `runFabClaimTab` instead. Never via
   `claimEpicGames` / `claimIndieGalaFreebies` / `claimFabFreebies`: they prune the claimed records to the games given.
 - **Meta Horizon+** (`utils/metaGames.ts`, `meta.content.ts`): optional `https://www.meta.com/*`, default off, subscribers
-  only. Monthly games only. Rendered client-side, so a run lists it in a tab at most once a day; each unclaimed game then
-  gets a claim tab that presses the product page's `role=button` "Redeem" (related cards carry the same label inside
-  links) and waits for "Install". The signed-in list page and an owned product page were seen on 30 Dec 2026; an
-  unowned product page, signed out and no subscription were not. No offline stand-in or canary.
+  only. Every game whose card says "Redeem": the month's and the catalogues', not add-ons or the priced deals. Rendered
+  client-side, so at most once a day a run lists the Horizon+ page in a tab, then the "See all" page of each section with
+  something to redeem (three games show without it; about 24 load there, unredeemed first). Each unclaimed game then gets
+  a claim tab that presses the product page's `role=button` "Redeem" (related cards carry the same label inside links) and
+  waits for "Install". Seen live: the signed-in pages, and claims. Not seen: signed out, no subscription. No canary.
 - **Fab** (fab.com, Epic's asset store; 4.4, spec `docs/superpowers/specs/2026-12-16-fab-assets-and-hidden-games-design.md`).
   Its own store (`Platforms.Fab`, chip, health, sign-in state, `fabGames` list) but only under Epic: it is effective
   while `epicCheck !== false && fabCheck === true` (`resolvePlatformToggles`' `claimFab`) and the `fab` access group

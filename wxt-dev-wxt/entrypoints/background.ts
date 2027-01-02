@@ -917,23 +917,37 @@ export const background = {
     await this.openTabAndSendActionToContent(META_URL, "getFreeGames");
   },
 
-  // Null: the page has no monthly games section.
-  async handleMetaListing(games: unknown) {
+  // `games` null: the page shows no cards. `catalogues` comes from the Horizon+ page only: each is listed in a tab
+  // of its own, whose answer adds the unredeemed games not listed yet.
+  async handleMetaListing(data: { games?: unknown; catalogues?: unknown } | undefined) {
+    const { games, catalogues } = data ?? {};
     if (!Array.isArray(games)) {
-      await this.recordStoreFailure(Platforms.Meta, new StoreChangedError("Meta Horizon+ page has no monthly games section"));
+      await this.recordStoreFailure(Platforms.Meta, new StoreChangedError("Meta Horizon+ page shows no games"));
       return;
     }
     const listed = (games as FreeGame[]).filter((game) => game?.platform === Platforms.Meta && isStoreListingLink(game.platform, game.link));
-    await setStorageItem(META_GAMES_KEY, listed);
-    await this.recordStoreOk(Platforms.Meta);
-    // No card says "Redeem" or "Redeemed": signed out and no subscription look alike, so neither is recorded.
-    if (listed.every((game) => game.claimed === undefined)) {
-      await logActivity(`${Platforms.Meta}: no Redeem button, so signed out or no Horizon+ subscription`);
-      return;
+    let unredeemed = listed.filter((game) => game.claimed === false);
+    if (Array.isArray(catalogues)) {
+      await setStorageItem(META_GAMES_KEY, listed);
+      await this.recordStoreOk(Platforms.Meta);
+      // Signed out and no subscription look alike, so neither is recorded.
+      if (listed.length === 0) {
+        await logActivity(`${Platforms.Meta}: nothing marked Redeem, so signed out or no Horizon+ subscription`);
+        return;
+      }
+      await recordLoginState(Platforms.Meta, true);
+    } else {
+      await updateStorageItem<FreeGame[]>(META_GAMES_KEY, (stored) => {
+        const known = Array.isArray(stored) ? stored : [];
+        unredeemed = unredeemed.filter((game) => !known.some((other) => other.link === game.link));
+        return [...known, ...unredeemed];
+      });
     }
-    await recordLoginState(Platforms.Meta, true);
-    if (await this.readListOnly()) return;
-    await this.claimGames(listed.filter((game) => game.claimed === false));
+    if (!(await this.readListOnly())) await this.claimGames(unredeemed);
+    for (const link of Array.isArray(catalogues) ? catalogues : []) {
+      if (!isStoreListingLink(Platforms.Meta, link)) continue;
+      await this.openTabAndSendActionToContent(link, "getFreeGames").catch((e: unknown) => this.recordStoreFailure(Platforms.Meta, e));
+    }
   },
 
   // `force` ("Claim now") asks Steam even during the pause a refusal starts.
@@ -1628,7 +1642,7 @@ export const background = {
       if (freebies.length > 0) await this.claimIndieGalaFreebies(freebies);
       if (others.length > 0) await this.claimGames(others);
     } else if (request.action === "metaListing") {
-      await this.handleMetaListing(request.data?.games);
+      await this.handleMetaListing(request.data);
     } else if (request.action === "metaClaimResult") {
       const outcome = request.data?.outcome;
       if (outcome === "failed") {

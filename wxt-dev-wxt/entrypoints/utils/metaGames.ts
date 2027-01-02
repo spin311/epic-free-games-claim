@@ -2,16 +2,15 @@ import {Platforms} from "@/entrypoints/enums/platforms.ts";
 import {FreeGame} from "@/entrypoints/types/freeGame.ts";
 import {realClick, wait} from "@/entrypoints/utils/helpers.ts";
 
-// The Horizon+ subscription's monthly games, redeemable only in their month. Not the catalogue, which a
-// subscriber plays without redeeming for as long as a title is in it.
+// The games a Horizon+ subscription includes: the month's, redeemable only in their month, and the catalogues'.
 
 export const META_GAMES_KEY = "metaGames";
 export const META_LAST_CHECK_KEY = "metaLastCheck";
 // The labels are read in English: the site redirects to the visitor's own English locale.
 export const META_URL = "https://www.meta.com/en-gb/experiences/meta-horizon-plus/";
 
-const PRODUCT_PATH = /\/experiences\/[^/]+\/\d+\/?$/;
-const HEADING = "monthly games";
+const PRODUCT_PATH = /\/experiences\/(?!section\/|view\/)[^/]+\/\d+\/?$/;
+const SECTION_PATH = /\/experiences\/section\/\d+\/?$/;
 // A dialog that says any of this is never confirmed.
 const PAID_DIALOG = /\b(buy|purchase|pay|payment|checkout|place order|subscribe|upgrade)\b/i;
 const CONFIRM_LABEL = /^(redeem|confirm)$/i;
@@ -22,41 +21,62 @@ const textOf = (element: Element) => (element.textContent ?? "").trim();
 const leaves = (root: ParentNode) => [...root.querySelectorAll("*")].filter((element) => element.children.length === 0);
 
 function productLinks(root: Element): HTMLAnchorElement[] {
-    return [...root.querySelectorAll<HTMLAnchorElement>("a[href]")].filter((link) => PRODUCT_PATH.test(new URL(link.href).pathname));
+    return [...root.querySelectorAll<HTMLAnchorElement>("a[href]")].filter((link) => PRODUCT_PATH.test(pathOf(link)));
 }
 
-// Null while the section isn't on the page: not loaded yet, or the page changed. `claimed` stays unset when
-// a card says neither "Redeem" nor "Redeemed" (signed out, or no subscription).
-export function readMonthlyGames(doc: Document): FreeGame[] | null {
-    let section: Element | null = leaves(doc.body).find((element) => textOf(element).toLowerCase() === HEADING) ?? null;
-    // The first ancestor with a product link holds the monthly cards only.
-    while (section && productLinks(section).length === 0) section = section.parentElement;
-    if (!section || section === doc.body) return null;
+const pathOf = (link: HTMLAnchorElement) => new URL(link.href).pathname;
+const isState = (text: string) => /^redeem(ed)?$/i.test(text);
 
+// A "Horizon+" card links its image and title apart; a catalogue card is one link around both. The image's
+// block can hold a badge ("Top seller"), never the title.
+function readTitle(card: Element, links: HTMLAnchorElement[]): string | undefined {
+    const titleLink = links.filter((link) => link.children.length === 0).map(textOf).find(Boolean);
+    if (titleLink) return titleLink;
+    return [...links[0].children].filter((block) => !block.querySelector("img")).flatMap(leaves).map(textOf).find(Boolean);
+}
+
+// The games a subscriber redeems at no cost: a deal's card shows a price instead of "Redeem" or "Redeemed", as
+// every card should when signed out or without the subscription. Add-ons are left out. Null while the page shows
+// no cards: not loaded yet, or changed.
+export function readHorizonGames(doc: Document): FreeGame[] | null {
+    const anchors = productLinks(doc.body);
+    if (anchors.length === 0) return null;
     const games = new Map<string, FreeGame>();
-    for (const anchor of productLinks(section)) {
-        const link = new URL(anchor.href);
-        link.search = "";
-        // A card can have several links (image, title): read the whole card around them.
+    for (const anchor of anchors) {
         let card: Element = anchor;
-        while (card.parentElement && card.parentElement !== section
-        && new Set(productLinks(card.parentElement).map((other) => new URL(other.href).pathname)).size === 1) {
+        while (card.parentElement && card.parentElement !== doc.body
+        && new Set(productLinks(card.parentElement).map(pathOf)).size === 1) {
             card = card.parentElement;
         }
-        const texts = leaves(card).map(textOf).filter(Boolean);
-        // The title is a link of its own; the image's link holds only a badge ("Top seller").
-        const title = productLinks(card).filter((other) => other.children.length === 0).map(textOf).find(Boolean);
-        if (!title) continue;
-        const state = texts.find((text) => /^redeem(ed)?$/i.test(text))?.toLowerCase();
+        const texts = leaves(card).map(textOf);
+        const state = texts.find(isState)?.toLowerCase();
+        const title = state && readTitle(card, card === anchor ? [anchor] : productLinks(card));
+        if (!title || texts.some((text) => /^add-on\b/i.test(text))) continue;
+        const link = new URL(anchor.href);
+        link.search = "";
         games.set(link.pathname, {
             title,
             platform: Platforms.Meta,
             link: link.href,
             img: card.querySelector("img")?.src ?? "",
-            ...(state && {claimed: state === "redeemed"}),
+            claimed: state === "redeemed",
         });
     }
     return [...games.values()];
+}
+
+// The "See all" pages of the sections with something to redeem: the Horizon+ page shows three games of each.
+// shortcut: such a page loads about 24 cards until scrolled, unredeemed first, so a longer backlog takes several
+// days. Scroll it if Meta changes that order.
+export function readCatalogueLinks(doc: Document): string[] {
+    const sectionLinks = (root: ParentNode) =>
+        [...root.querySelectorAll<HTMLAnchorElement>("a[href]")].filter((link) => SECTION_PATH.test(pathOf(link)));
+    return [...new Set(sectionLinks(doc).filter((link) => {
+        let section: Element | null = link;
+        while (section && productLinks(section).length === 0) section = section.parentElement;
+        // The menu's Wishlist has the same kind of address, but no games of its own: its block is the whole page.
+        return section !== null && sectionLinks(section).length === 1 && leaves(section).some((element) => isState(textOf(element)));
+    }).map((link) => link.href))];
 }
 
 // A real button only: related games further down carry "Redeem" labels inside links.
